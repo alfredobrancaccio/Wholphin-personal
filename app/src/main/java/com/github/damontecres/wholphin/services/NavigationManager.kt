@@ -83,6 +83,29 @@ class NavigationManager
             log()
         }
 
+        /**
+         * Replaces the destination right below the current one with [destination], if it satisfies [matches]
+         *
+         * The rest of the back stack is unchanged. Returns true if it was replaced
+         */
+        fun replaceBelowTop(
+            destination: Destination,
+            matches: (Destination) -> Boolean,
+        ): Boolean {
+            val replaced =
+                synchronized(this) {
+                    val index = backStack.size - 2
+                    if (index >= 0 && matches(backStack[index])) {
+                        backStack[index] = destination
+                        true
+                    } else {
+                        false
+                    }
+                }
+            if (replaced) log()
+            return replaced
+        }
+
         private fun log() {
             val dest = backStack.lastOrNull().toString()
             Timber.i("Current Destination: %s", dest)

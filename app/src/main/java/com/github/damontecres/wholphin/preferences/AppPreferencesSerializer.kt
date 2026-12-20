@@ -36,7 +36,8 @@ class AppPreferencesSerializer
                                 controllerTimeoutMs = AppPreference.ControllerTimeout.defaultValue
                                 seekBarSteps = AppPreference.SeekBarSteps.defaultValue.toInt()
                                 showDebugInfo = AppPreference.PlaybackDebugInfo.defaultValue
-                                autoPlayNext = AppPreference.AutoPlayNextUp.defaultValue
+                                autoPlayNext = AppPreference.AutoPlayNextUp.defaultValue > 0
+                                autoPlayNextMovies = AppPreference.AutoPlayNextUp.defaultValue > 1
                                 autoPlayNextDelaySeconds =
                                     AppPreference.AutoPlayNextDelay.defaultValue
                                 skipBackOnResumeSeconds =
@@ -56,6 +57,7 @@ class AppPreferencesSerializer
                                 resolutionSwitching = AppPreference.ResolutionSwitching.defaultValue
                                 cinemaMode = AppPreference.CinemaMode.defaultValue
                                 dpadSeekMode = AppPreference.DpadSeekModePref.defaultValue
+                                movieCollectionNextUp = AppPreference.MovieCollectionNextUp.defaultValue
 
                                 overrides =
                                     PlaybackOverrides

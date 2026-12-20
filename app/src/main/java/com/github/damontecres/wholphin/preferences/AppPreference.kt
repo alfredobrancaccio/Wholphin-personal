@@ -256,16 +256,44 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.hide,
             )
 
+        /**
+         * Index into [R.array.auto_play_next_options]: 0 is disabled, 1 is episodes only, 2 is episodes and movies
+         *
+         * Backed by [PlaybackPreferences.autoPlayNext] and [PlaybackPreferences.autoPlayNextMovies] so existing preferences keep working
+         */
         val AutoPlayNextUp =
-            AppSwitchPreference<AppPreferences>(
+            AppChoicePreference<AppPreferences, Int>(
                 title = R.string.auto_play_next,
-                defaultValue = true,
-                getter = { it.playbackPreferences.autoPlayNext },
-                setter = { prefs, value ->
-                    prefs.updatePlaybackPreferences { autoPlayNext = value }
+                defaultValue = 1,
+                getter = {
+                    val playback = it.playbackPreferences
+                    when {
+                        !playback.autoPlayNext -> 0
+                        playback.autoPlayNextMovies -> 2
+                        else -> 1
+                    }
                 },
-                summaryOn = R.string.enabled,
-                summaryOff = R.string.disabled,
+                setter = { prefs, value ->
+                    prefs.updatePlaybackPreferences {
+                        autoPlayNext = value > 0
+                        autoPlayNextMovies = value > 1
+                    }
+                },
+                displayValues = R.array.auto_play_next_options,
+                indexToValue = { it },
+                valueToIndex = { it },
+                subtitles = R.array.auto_play_next_summaries,
+            )
+
+        val MovieCollectionNextUp =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.movie_collection_next_up,
+                defaultValue = false,
+                getter = { it.playbackPreferences.movieCollectionNextUp },
+                setter = { prefs, value ->
+                    prefs.updatePlaybackPreferences { movieCollectionNextUp = value }
+                },
+                summary = R.string.movie_collection_next_up_summary,
             )
 
         val SkipBackOnResume =
@@ -1223,6 +1251,7 @@ val basicPreferences =
             preferences =
                 listOf(
                     AppPreference.ShowNextUpTiming,
+                    AppPreference.MovieCollectionNextUp,
                     AppPreference.AutoPlayNextUp,
                     AppPreference.AutoPlayNextDelay,
                     AppPreference.PassOutProtection,
