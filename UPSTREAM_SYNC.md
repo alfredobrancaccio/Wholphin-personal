@@ -26,21 +26,26 @@ I tre commit funzionali provengono dal fork pubblico (`ce77acec`, `11525717`, `7
 | `testDefaultDebugUnitTest` | **557 test, 0 falliti, 0 errori, 0 ignorati** |
 | ktlint 1.8.0 sui 14 file `.kt` modificati | **0 violazioni** |
 | `assembleDefaultDebug` | OK |
-| `assembleFiretvRelease` (firmato con chiave temporanea di prova) | OK, APK universale + arm64-v8a, armeabi-v7a, x86_64 |
-| `lintFiretvRelease` | **FALLISCE: 252 errori, 106 avvisi — identico a upstream puro `0c2b871a`** (baseline); nessun problema in file personalizzati (`personal/res` e i 14 file `.kt` inclusi). Errori preesistenti: `NewApi` (minSdk 24) nel codice generato Seerr, `RestrictedApi` in `TvProviderWorker.kt`, traduzioni, ecc. |
-| Metadati APK (`aapt2 dump badging`) | package `io.github.alfredobrancaccio.wholphin.personal`, label "Wholphin Personal", icona e banner personalizzati, `leanback-launchable-activity`, `UPDATING_ENABLED = false` |
-| Aggiornabilità (due build firmate r1 → r2 con la stessa chiave) | stesso package, stesso certificato V2 (SHA-256 `dbd370a8…a1ebe4`), `versionCode` 63001 → 63002, `apksigner verify` OK |
+| **`assembleDefaultRelease`** (variante di riferimento; firmato con chiave temporanea di prova) | OK, APK universale + arm64-v8a, armeabi-v7a, x86_64 |
+| `assembleFiretvRelease` (verifica iniziale, variante non più usata) | OK |
+| **`lintDefaultRelease`** | **FALLISCE: 252 errori, 108 avvisi su `main`; 252 errori, 107 avvisi su upstream puro `0c2b871a`** (baseline). L'avviso in più è lo stesso `MonochromeLauncherIcon` già presente upstream su `ic_launcher.xml`, segnalato due volte perché esiste sia l'originale sia l'override in `personal/res`. Nessun errore nuovo. Errori preesistenti: `NewApi` (minSdk 24) nel codice generato Seerr, `RestrictedApi` in `TvProviderWorker.kt`, traduzioni, ecc. |
+| `lintFiretvRelease` (verifica iniziale) | 252 errori, 106 avvisi, identico a upstream puro |
+| Metadati APK `defaultRelease` (`aapt2 dump badging`, `BuildConfig`) | package `io.github.alfredobrancaccio.wholphin.personal`, label "Wholphin Personal", icona e banner personalizzati, `leanback-launchable-activity` (compare nella home Fire TV), `leanback` non obbligatorio, `UPDATING_ENABLED = false`, `DISCOVER_ENABLED = true` (Seerr incluso), firma con la chiave configurata, `versionCode` 63001 |
+| Aggiornabilità (due build `firetv` firmate r1 → r2 con la stessa chiave; la logica di versione e firma è indipendente dal flavor ed è stata verificata anche su `defaultRelease`) | stesso package, stesso certificato V2 (SHA-256 `dbd370a8…a1ebe4`), `versionCode` 63001 → 63002, `apksigner verify` OK |
 
 ### Versione dell'APK personale
-- `versionName` = `git describe` (es. `1.1.2-82-gc81e470c`), `PERSONAL_REVISION = 1`, `versionCode = 63 × 1000 + 1 = 63001`.
-- Nome file: `Wholphin-Personal-firetv-release-<versionName>-r1[-<abi>].apk`.
+- Variante di riferimento: **`defaultRelease`** (Android TV standard con Seerr, installata sulla Fire TV).
+- `versionName` = `git describe` (es. `1.1.2-83-gc355b095`), `PERSONAL_REVISION = 1`, `versionCode = 63 × 1000 + 1 = 63001` (63 = tag `v*`/`p*` upstream a questa sync).
+- **Ultimo APK distribuito: nessuno** (il primo sarà r1, `versionCode` 63001). Da aggiornare a ogni distribuzione: ogni APK successivo deve avere `versionCode` strettamente maggiore.
+- Nome file: `app/build/outputs/apk/default/release/Wholphin-Personal-default-release-<versionName>-r1.apk` (universale; esistono anche le varianti `-arm64-v8a`, `-armeabi-v7a`, `-x86_64`).
 - **Nessun APK di produzione è stato prodotto**: la chiave di firma personale non è disponibile in questo ambiente. Gli APK costruiti per i test usavano una chiave temporanea eliminabile e non vanno installati.
 
 ### Limitazioni e problemi aperti
 1. **Chiave di firma di produzione da creare/fornire dal proprietario** (vedi `personal/signing.properties.example`). Va conservata con backup: se persa, nessun APK potrà più aggiornare quelli installati.
 2. **Installazione sopra l'app personale precedente non provata su dispositivo/emulatore** (nessuno disponibile): verificate solo le condizioni (package, certificato, `versionCode`). Prima installazione = app nuova: impostazioni e login dell'app ufficiale non vengono migrati.
 3. **Aggiornamenti integrati disattivati** per scelta; si aggiorna via `adb install -r`/sideload del nuovo APK.
-4. Lint fallisce anche su upstream: confrontare sempre con la baseline sopra (252/106).
+4. Lint fallisce anche su upstream: confrontare sempre con la baseline di `lintDefaultRelease` sopra (252 errori / 107 avvisi su upstream, 108 su `main`).
 5. Verifica grafica: le risorse sono quelle fornite dal proprietario; non controllate su Fire TV reale. `ic_launcher-playstore.png` è in `personal/branding/` ma non usato dall'app.
 6. I workflow CI di upstream (`.github/workflows`) non è adattato al repository privato; non fa parte del flusso personale.
 7. Numeri di campo proto (27, 28, `AUTOMATIC = 3`) potrebbero essere reclamati dall'upstream in futuro: controllare a ogni sync.
+8. **Tag upstream assenti su `origin`**: il push dei tag è rifiutato (HTTP 403 dall'ambiente cloud). Prima di qualsiasi build: `git fetch upstream --tags` e verificare `git tag --list 'v*' 'p*' | wc -l` ≥ 63. Un conteggio inferiore abbasserebbe il `versionCode` e impedirebbe l'aggiornamento. Non ritentare il push dei tag.

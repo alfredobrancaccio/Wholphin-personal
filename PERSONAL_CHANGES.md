@@ -72,9 +72,11 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
   - `versionName` = `git describe` upstream (invariato). `versionCode = (numero tag v*/p*) × 1000 + PERSONAL_REVISION`, con `PERSONAL_REVISION` in `personal/version.properties` (1–999). Incrementarlo a ogni APK distribuito.
   - Firma release letta da `personal/signing.properties` (git-ignored) o da variabili `PERSONAL_*`; keystore mai nel repository. Senza chiave l'APK release resta non firmato.
   - `UPDATING_ENABLED=false` su tutti i flavor: l'updater integrato (che punta alle release upstream, con altra chiave e altro applicationId) non offre né installa nulla. Gli aggiornamenti si fanno installando il nuovo APK personale sopra il precedente (`adb install -r`, stessa chiave, `versionCode` maggiore).
-  - Nome file: `Wholphin-Personal-<flavor>-<buildType>-<versionName>-r<revisione>[-<abi>].apk`.
+  - Nome file: `Wholphin-Personal-<flavor>-<buildType>-<versionName>-r<revisione>[-<abi>].apk`; per la variante di riferimento: `app/build/outputs/apk/default/release/Wholphin-Personal-default-release-<versionName>-r<revisione>.apk` (universale, da installare).
+  - **Variante di riferimento: `defaultRelease`** (Android TV standard con Seerr, installata anche sulla Fire TV). Le personalizzazioni sono applicate a tutti i flavor (`default`, `appstore`, `firetv`) ma solo `defaultRelease` va compilata e distribuita: `firetv`/`appstore` sono senza Seerr.
+  - **Tag git**: il `versionCode` usa il numero di tag `v*`/`p*`; i tag upstream non sono su `origin` (push rifiutato, HTTP 403) e vanno recuperati con `git fetch upstream --tags` prima di ogni build.
 - **File**: `personal/personal.gradle`, `personal/version.properties`, `personal/signing.properties.example`, `.gitignore` (voce `personal/signing.properties`), `app/build.gradle.kts` (una sola riga finale `apply(from = ...)`).
-- **Dipendenze**: Android Gradle Plugin (API `androidComponents.onVariants`, `sourceSets.res.directories`); tag git completi; chiave di firma in possesso del proprietario.
+- **Dipendenze**: Android Gradle Plugin (API `androidComponents.onVariants`, `sourceSets.res.directories`); tag git completi (`git fetch upstream --tags`); chiave di firma in possesso del proprietario.
 - **Test**: verifica manuale (vedi `UPSTREAM_SYNC.md`): stesso package, stesso certificato, `versionCode` crescente tra due build.
 - **Rimozione**: non prevista. Se l'upstream cambiasse il calcolo di `versionCode` o il DSL dei source set, adattare `personal.gradle`.
 

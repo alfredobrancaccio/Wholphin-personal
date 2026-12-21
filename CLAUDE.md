@@ -29,12 +29,19 @@ Dopo ogni intervento aggiornare **entrambi** i file (e questo, se cambiano le re
 
 - `main` = cronologia upstream completa (con i tag `v*`, necessari al calcolo di versione) + merge `--no-ff` dei branch `personal/*`.
 - `personal/next-up-movie-collections`, `personal/next-up-automatic`, `personal/search-keyboard-dismissal`, `personal/branding`: ciascuno è una singola personalizzazione basata su upstream/main; i merge commit su `main` rendono ogni funzione revertibile come unità.
-- Clone di lavoro sempre **completo** (non shallow, con tag): `versionCode` dipende dal numero di tag `v*`/`p*`.
+- **Tag upstream**: non sono presenti su `origin` (il push dei tag è rifiutato con HTTP 403 dall'ambiente cloud; non ritentare). Ogni nuova sessione deve recuperarli dal repository ufficiale **prima di qualsiasi compilazione**:
+  ```bash
+  git fetch upstream --tags
+  git tag --list 'v*' 'p*' | wc -l   # deve essere >= del valore registrato in UPSTREAM_SYNC.md (ora 63)
+  ```
+  Il clone di lavoro deve essere **completo** (non shallow): `versionCode` dipende dal numero di tag `v*`/`p*`. Con meno tag il `versionCode` calerebbe e l'APK non si installerebbe sopra il precedente.
 
 ## Ambiente di build
 
 - JDK 21, Android SDK con `platforms;android-37.1` e `build-tools;37.0.0`; `local.properties` con `sdk.dir=...` (è git-ignored).
-- Target Fire TV: flavor `firetv`, build `release`. Output: `app/build/outputs/apk/firetv/release/Wholphin-Personal-firetv-release-<versione>-r<revisione>[-<abi>].apk`.
+- **Variante di riferimento permanente: `defaultRelease`** (flavor `default`, build `release`): Android TV standard, **con** integrazione Seerr (`DISCOVER_ENABLED=true`), installata anche sulla Fire TV (il manifest ha `LEANBACK_LAUNCHER`, quindi compare nella home). Non compilare né distribuire `firetv`/`appstore` (senza Seerr). L'updater integrato è disattivato su tutti i flavor.
+- Output: `app/build/outputs/apk/default/release/Wholphin-Personal-default-release-<versione>-r<revisione>[-<abi>].apk`. Da installare: il file **senza** suffisso ABI (universale).
+- La configurazione di `personal/personal.gradle` (applicationId, risorse, versione, firma, nome file, updater) è verificata su `defaultRelease`.
 - Firma: `personal/signing.properties` (git-ignored, vedi `.example`) oppure variabili `PERSONAL_KEYSTORE_FILE`, `PERSONAL_KEYSTORE_PASSWORD`, `PERSONAL_KEY_ALIAS`, `PERSONAL_KEY_PASSWORD`. Senza chiave l'APK release non è firmato e **non va distribuito**. La chiave di produzione la custodisce il proprietario; non generarne una nuova in sostituzione (romperebbe gli aggiornamenti).
 - Ogni nuovo APK da installare sopra il precedente: incrementare `PERSONAL_REVISION` in `personal/version.properties` (1–999).
 
@@ -42,13 +49,13 @@ Controlli standard (come CI upstream, più lint):
 
 ```bash
 ./gradlew testDefaultDebugUnitTest
-./gradlew assembleFiretvRelease      # con la chiave di firma configurata
+./gradlew assembleDefaultRelease     # con la chiave di firma configurata
 ./gradlew assembleDefaultDebug
-./gradlew lintFiretvRelease
+./gradlew lintDefaultRelease
 ktlint --relative <file .kt modificati>   # ktlint 1.8.0, vedi .pre-commit-config.yaml
 ```
 
-`lintFiretvRelease` fallisce già su upstream puro (baseline all'ultima sync in `UPSTREAM_SYNC.md`): confrontare i conteggi con la baseline e verificare che nessun problema riguardi file personalizzati.
+`lintDefaultRelease` fallisce già su upstream puro (baseline all'ultima sync in `UPSTREAM_SYNC.md`): confrontare i conteggi con la baseline e verificare che nessun problema riguardi file personalizzati.
 
 ## Procedura standard di sincronizzazione con l'upstream
 
@@ -60,7 +67,7 @@ Quando il proprietario chiede "aggiorna Wholphin-Personal all'ultima versione uf
 4. **Integrare** su un branch `sync/<versione-upstream>` creato da `main`: `git merge upstream/main`. Non riscrivere la storia di `main`.
 5. **Risolvere i conflitti valutando il comportamento**, non solo il testo: leggere entrambe le versioni, capire cosa fa l'upstream ora, e riadattare la personalizzazione. Punti noti di attrito: `PlaybackViewModel.kt` e `PlaybackViewModelTests.kt` (Next Up), `WholphinDataStore.proto` (numeri di campo), `AppPreference.kt`, `strings.xml`, `EditTextBox.kt`.
 6. **Se una personalizzazione è diventata ufficiale**: verificare l'equivalenza funzionale (comportamento, preferenze esistenti, test) *prima* di eliminare la mia implementazione; se mancano dettagli, mantenere solo la differenza minima. Rimuovendola, mantenere la compatibilità dei dati salvati (preferenze proto già in uso sulla Fire TV).
-7. **Eseguire i controlli**: test unitari, ktlint, Android Lint (confronto con baseline), compilazioni `assembleFiretvRelease` e `assembleDefaultDebug`.
-8. **Verificare l'aggiornabilità**: stesso `applicationId`, stesso certificato di firma, `versionCode` maggiore della versione personale precedente (incrementare `PERSONAL_REVISION` se serve), nessun cambiamento di schema Room/DataStore non migrato; verificare anche che le impostazioni salvate restino leggibili (nessun campo proto rinumerato o rimosso).
+7. **Eseguire i controlli**: test unitari, ktlint, Android Lint (confronto con baseline), compilazioni `assembleDefaultRelease` e `assembleDefaultDebug`.
+8. **Verificare l'aggiornabilità**: stesso `applicationId`, stesso certificato di firma, `versionCode` strettamente maggiore dell'ultimo APK distribuito (registrato in `UPSTREAM_SYNC.md`; incrementare `PERSONAL_REVISION` per ogni APK nuovo; verificare il conteggio dei tag con `git fetch upstream --tags`), nessun cambiamento di schema Room/DataStore non migrato; verificare anche che le impostazioni salvate restino leggibili (nessun campo proto rinumerato o rimosso).
 9. **Aggiornare la documentazione**: `PERSONAL_CHANGES.md`, `UPSTREAM_SYNC.md`, e questo file se cambia qualcosa.
 10. **Presentare un rapporto** (novità upstream, conflitti, personalizzazioni mantenute/adattate/rimosse, risultati dei controlli, versione APK, limitazioni) e **attendere l'autorizzazione** prima di qualsiasi push o pubblicazione.
