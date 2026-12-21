@@ -2,6 +2,14 @@
 
 Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in cima, mantenere la precedente come storico sintetico).
 
+## Interventi dopo l'ultima sincronizzazione
+
+### 2026-12-21 — Correzione del banner Fire TV (nessuna nuova sync upstream)
+- Upstream di riferimento invariato (`0c2b871a`). `PERSONAL_REVISION` invariato (1): la correzione sarà inclusa nel prossimo APK programmato; **nessun APK con la correzione è stato distribuito**.
+- Problema segnalato dal proprietario sulla Fire TV: il launcher Amazon mostrava l'icona quadrata del delfino con bande grigie invece del banner rettangolare.
+- Causa: su Android 8+ `@mipmap/ic_banner` si risolveva nell'`adaptive-icon` XML (canvas quadrato) che oscurava il banner PNG 16:9. Soluzione: override `<bitmap>` + `ic_banner_wide.png` in `personal/res` (dettagli e verifica in `PERSONAL_CHANGES.md`, voce 5). Requisito permanente.
+- Verifiche eseguite: build `assembleDefaultRelease` (non firmata, non distribuita, APK cancellato); `aapt2 dump resources`: `mipmap/ic_banner` (anydpi-v26) = `bitmap` → `ic_banner_wide` (PNG 320×180 RGB), identico pixel per pixel a `ic_banner.png` fornito; label, `versionCode` 63001, applicationId e icona launcher invariati. Non eseguiti (non necessari): test unitari, ktlint, lint (nessun codice Kotlin toccato). **Non verificato su dispositivo**: la resa finale sul launcher Amazon va controllata sulla Fire TV con il prossimo APK; se persistesse, sospettare un banner a livello di activity/icona usata dal launcher e aggiornare questo registro.
+
 ## Sincronizzazione corrente — 2026-12-21 (inizializzazione del repository)
 
 - **Upstream di riferimento**: `damontecres/Wholphin` `main` @ `0c2b871a63bc11360d4237c0f87a314c5709c60e` ("Improved start/stop activity tracking for music (#2377)", 2026-12-20), `git describe`: `v1.1.2-74-g0c2b871a`. Ultimo tag: `v1.1.2`.
