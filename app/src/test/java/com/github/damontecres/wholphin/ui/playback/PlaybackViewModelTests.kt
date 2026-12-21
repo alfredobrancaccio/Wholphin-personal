@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.playback
 
 import android.content.Context
 import android.widget.Toast
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
@@ -1158,5 +1159,508 @@ class PlaybackViewModelTests {
             } finally {
                 viewModel.segmentJob?.cancel()
             }
+        }
+
+    // Tests for ShowNextUpWhen.AUTOMATIC & related outro behavior
+
+    private val videoDuration = 120.seconds
+
+    private fun outro(
+        start: Double,
+        end: Double,
+        type: MediaSegmentType = MediaSegmentType.OUTRO,
+        itemId: UUID = movie2.id,
+    ) = MediaSegmentDto(
+        id = UUID.randomUUID(),
+        itemId = itemId,
+        type = type,
+        startTicks = start.seconds.inWholeTicks,
+        endTicks = end.seconds.inWholeTicks,
+    )
+
+    private fun segmentsResult(items: List<MediaSegmentDto>) = MediaSegmentDtoQueryResult(items, items.size, 0)
+
+    private fun setPosition(seconds: Double) {
+        every { mockPlayer.currentPosition } returns seconds.seconds.inWholeMilliseconds
+    }
+
+    private fun TestScope.advanceSegmentTicks() = testScheduler.advanceTimeBy(1600.milliseconds)
+
+    /**
+     * Plays the second item (so the third is the next up) of a playlist with the given segments
+     */
+    private suspend fun TestScope.withOutroScenario(
+        showNextUp: ShowNextUpWhen,
+        skipOutros: SkipSegmentBehavior = SkipSegmentBehavior.IGNORE,
+        segments: List<MediaSegmentDto>,
+        durationMs: Long = videoDuration.inWholeMilliseconds,
+        positionSeconds: Double,
+        block: suspend (PlaybackViewModel) -> Unit,
+    ) {
+        setupForPlaylist()
+        setupPreferences {
+            showNextUpWhen = showNextUp
+            this.skipOutros = skipOutros
+            autoPlayNext = false
+        }
+        coEvery { mockMediaSegmentsApi.getItemSegments(movie.id) } returns
+            successResponse(segmentsResult(emptyList()))
+        coEvery { mockMediaSegmentsApi.getItemSegments(movie2.id) } returns
+            successResponse(segmentsResult(segments))
+        every { mockPlayer.duration } returns durationMs
+        setPosition(positionSeconds)
+
+        val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+        try {
+            // TODO better testability, this starts an infinite loop
+            viewModel.playNextUp()
+            advanceSegmentTicks()
+            Assert.assertEquals(1, viewModel.state.value.playlistIndex)
+            block(viewModel)
+        } finally {
+            viewModel.segmentJob?.cancel()
+        }
+    }
+
+    @Test
+    fun `Automatic shows next up at start of terminal outro`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val terminal = outro(100.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                segments = listOf(terminal),
+                positionSeconds = 100.5,
+            ) { viewModel ->
+                Assert.assertEquals(
+                    movie3,
+                    viewModel.state.value.nextUp
+                        ?.data,
+                )
+                verify(exactly = 0) { mockPlayer.seekTo(any()) }
+            }
+        }
+
+    @Test
+    fun `Automatic terminal outro has priority over an overlapping segment`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            // The overlapping segment comes first, as returned by the server
+            val preview = outro(105.0, 118.0, type = MediaSegmentType.PREVIEW)
+            val terminal = outro(100.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                segments = listOf(preview, terminal),
+                positionSeconds = 110.0,
+            ) { viewModel ->
+                Assert.assertEquals(
+                    movie3,
+                    viewModel.state.value.nextUp
+                        ?.data,
+                )
+                verify(exactly = 0) { mockPlayer.seekTo(any()) }
+            }
+        }
+
+    @Test
+    fun `Automatic does not show next up before the terminal outro`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val terminal = outro(100.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                segments = listOf(terminal),
+                positionSeconds = 99.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+            }
+        }
+
+    @Test
+    fun `Automatic intermediate outro asks to skip and does not show next up`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            // Outro ends well before the end, there is a post credits scene
+            val intermediate = outro(80.0, 90.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                skipOutros = SkipSegmentBehavior.ASK_TO_SKIP,
+                segments = listOf(intermediate),
+                positionSeconds = 85.0,
+            ) { viewModel ->
+                viewModel.state.value.also { state ->
+                    Assert.assertNull(state.nextUp)
+                    Assert.assertEquals(intermediate, state.currentSegment?.segment)
+                    Assert.assertFalse(state.currentSegment?.interacted == true)
+                }
+                // Next up is shown at the end of playback instead
+                viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+                // Not advanceUntilIdle, the segment listener never completes
+                testScheduler.advanceTimeBy(100.milliseconds)
+                Assert.assertEquals(
+                    movie3,
+                    viewModel.state.value.nextUp
+                        ?.data,
+                )
+            }
+        }
+
+    @Test
+    fun `Automatic intermediate outro with auto skip keeps the following scene`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val intermediate = outro(80.0, 90.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                skipOutros = SkipSegmentBehavior.AUTO_SKIP,
+                segments = listOf(intermediate),
+                positionSeconds = 85.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+                // Skipped exactly once and only to the end of the outro, not the end of the video
+                verify(exactly = 1) {
+                    mockPlayer.seekTo(intermediate.endTicks.ticks.inWholeMilliseconds + 1)
+                }
+                verify(exactly = 1) { mockPlayer.seekTo(any()) }
+            }
+        }
+
+    @Test
+    fun `Automatic with multiple outros only shows next up for the last`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val first = outro(30.0, 40.0)
+            val second = outro(60.0, 70.0)
+            val terminal = outro(105.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                skipOutros = SkipSegmentBehavior.ASK_TO_SKIP,
+                // Intentionally not sorted
+                segments = listOf(terminal, first, second),
+                positionSeconds = 35.0,
+            ) { viewModel ->
+                viewModel.state.value.also { state ->
+                    Assert.assertNull(state.nextUp)
+                    Assert.assertEquals(first, state.currentSegment?.segment)
+                }
+
+                setPosition(65.0)
+                advanceSegmentTicks()
+                viewModel.state.value.also { state ->
+                    Assert.assertNull(state.nextUp)
+                    Assert.assertEquals(second, state.currentSegment?.segment)
+                }
+
+                setPosition(110.0)
+                advanceSegmentTicks()
+                viewModel.state.value.also { state ->
+                    Assert.assertEquals(movie3, state.nextUp?.data)
+                }
+                verify(exactly = 0) { mockPlayer.seekTo(any()) }
+            }
+        }
+
+    private suspend fun TestScope.toleranceScenario(
+        outroEnd: Double,
+        expectNextUp: Boolean,
+    ) {
+        withOutroScenario(
+            showNextUp = ShowNextUpWhen.AUTOMATIC,
+            segments = listOf(outro(100.0, outroEnd)),
+            positionSeconds = 101.0,
+        ) { viewModel ->
+            Assert.assertEquals(expectNextUp, viewModel.state.value.nextUp != null)
+        }
+    }
+
+    @Test
+    fun `Automatic tolerance below threshold`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            toleranceScenario(outroEnd = 116.0, expectNextUp = true)
+        }
+
+    @Test
+    fun `Automatic tolerance at threshold`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            toleranceScenario(outroEnd = 115.0, expectNextUp = true)
+        }
+
+    @Test
+    fun `Automatic tolerance above threshold`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            toleranceScenario(outroEnd = 114.999, expectNextUp = false)
+        }
+
+    @Test
+    fun `Automatic with unknown duration falls back to end of playback`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                segments = listOf(outro(100.0, 120.0)),
+                durationMs = C.TIME_UNSET,
+                positionSeconds = 105.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+                viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+                // Not advanceUntilIdle, the segment listener never completes
+                testScheduler.advanceTimeBy(100.milliseconds)
+                Assert.assertEquals(
+                    movie3,
+                    viewModel.state.value.nextUp
+                        ?.data,
+                )
+            }
+        }
+
+    @Test
+    fun `Automatic with zero duration falls back to end of playback`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                segments = listOf(outro(100.0, 120.0)),
+                durationMs = 0L,
+                positionSeconds = 105.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+            }
+        }
+
+    @Test
+    fun `Automatic with inconsistent segment falls back to end of playback`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            // Segment ends way after the video does, eg it was created for a different version
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                segments = listOf(outro(100.0, 400.0)),
+                positionSeconds = 105.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+            }
+        }
+
+    @Test
+    fun `Automatic without segments shows next up at end of playback`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            setupForPlaylist()
+            setupPreferences { showNextUpWhen = ShowNextUpWhen.AUTOMATIC }
+            coEvery { mockMediaSegmentsApi.getItemSegments(any()) } returns
+                successResponse(segmentsResult(emptyList()))
+            every { mockPlayer.duration } returns videoDuration.inWholeMilliseconds
+            setPosition(110.0)
+
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            try {
+                viewModel.playNextUp()
+                advanceSegmentTicks()
+                Assert.assertNull(viewModel.state.value.nextUp)
+
+                viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+                // Not advanceUntilIdle, the segment listener never completes
+                testScheduler.advanceTimeBy(100.milliseconds)
+                Assert.assertEquals(
+                    movie3,
+                    viewModel.state.value.nextUp
+                        ?.data,
+                )
+            } finally {
+                viewModel.segmentJob?.cancel()
+            }
+        }
+
+    @Test
+    fun `Automatic ignores segments other than outros`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val outro = outro(80.0, 95.0)
+            val preview = outro(95.0, 120.0, MediaSegmentType.PREVIEW)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                skipOutros = SkipSegmentBehavior.ASK_TO_SKIP,
+                segments = listOf(outro, preview),
+                positionSeconds = 100.0,
+            ) { viewModel ->
+                // Preview is not treated as part of the outro
+                viewModel.state.value.also { state ->
+                    Assert.assertNull(state.nextUp)
+                    // Preview skip behavior is the default which is ignore
+                    Assert.assertNull(state.currentSegment)
+                }
+            }
+        }
+
+    @Test
+    fun `Automatic does not auto skip terminal outro while next up is shown`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val terminal = outro(100.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                skipOutros = SkipSegmentBehavior.AUTO_SKIP,
+                segments = listOf(terminal),
+                positionSeconds = 101.0,
+            ) { viewModel ->
+                advanceSegmentTicks()
+                viewModel.state.value.also { state ->
+                    Assert.assertEquals(movie3, state.nextUp?.data)
+                    // Can still be skipped manually
+                    Assert.assertEquals(terminal, state.currentSegment?.segment)
+                    Assert.assertFalse(state.currentSegment?.interacted == true)
+                }
+                verify(exactly = 0) { mockPlayer.seekTo(any()) }
+            }
+        }
+
+    @Test
+    fun `Automatic dismissing next up keeps watching credits and allows manual skip`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val terminal = outro(100.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.AUTOMATIC,
+                skipOutros = SkipSegmentBehavior.AUTO_SKIP,
+                segments = listOf(terminal),
+                positionSeconds = 101.0,
+            ) { viewModel ->
+                Assert.assertNotNull(viewModel.state.value.nextUp)
+
+                viewModel.cancelUpNextEpisode()
+                advanceSegmentTicks()
+                advanceSegmentTicks()
+
+                viewModel.state.value.also { state ->
+                    // Not shown again & not skipped
+                    Assert.assertNull(state.nextUp)
+                    Assert.assertEquals(terminal, state.currentSegment?.segment)
+                    Assert.assertFalse(state.currentSegment?.interacted == true)
+                }
+                verify(exactly = 0) { mockPlayer.seekTo(any()) }
+
+                // Manual skip works
+                viewModel.updateSegment(terminal.id, false)
+                testScheduler.advanceTimeBy(10.milliseconds)
+                verify(exactly = 1) {
+                    mockPlayer.seekTo(terminal.endTicks.ticks.inWholeMilliseconds + 1)
+                }
+            }
+        }
+
+    @Test
+    fun `Automatic terminal outro auto skips when there is no next item`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            setupForPlaylist()
+            setupPreferences {
+                showNextUpWhen = ShowNextUpWhen.AUTOMATIC
+                skipOutros = SkipSegmentBehavior.AUTO_SKIP
+            }
+            val terminal = outro(100.0, 120.0, itemId = movie3.id)
+            coEvery { mockMediaSegmentsApi.getItemSegments(any()) } returns
+                successResponse(segmentsResult(emptyList()))
+            coEvery { mockMediaSegmentsApi.getItemSegments(movie3.id) } returns
+                successResponse(segmentsResult(listOf(terminal)))
+            every { mockPlayer.duration } returns videoDuration.inWholeMilliseconds
+            setPosition(101.0)
+
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            try {
+                viewModel.playNextUp()
+                viewModel.playNextUp()
+                advanceSegmentTicks()
+                viewModel.state.value.also { state ->
+                    Assert.assertFalse(state.hasNext)
+                    Assert.assertNull(state.nextUp)
+                }
+                // Same as the other modes, the configured behavior is used
+                verify(exactly = 1) {
+                    mockPlayer.seekTo(terminal.endTicks.ticks.inWholeMilliseconds + 1)
+                }
+            } finally {
+                viewModel.segmentJob?.cancel()
+            }
+        }
+
+    // Other modes are unchanged
+
+    @Test
+    fun `During credits shows next up for any outro`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.DURING_CREDITS,
+                segments = listOf(outro(80.0, 90.0)),
+                positionSeconds = 85.0,
+            ) { viewModel ->
+                Assert.assertEquals(
+                    movie3,
+                    viewModel.state.value.nextUp
+                        ?.data,
+                )
+            }
+        }
+
+    @Test
+    fun `During credits still auto skips outro after next up`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val terminal = outro(100.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.DURING_CREDITS,
+                skipOutros = SkipSegmentBehavior.AUTO_SKIP,
+                segments = listOf(terminal),
+                positionSeconds = 101.0,
+            ) { viewModel ->
+                Assert.assertNotNull(viewModel.state.value.nextUp)
+                verify(exactly = 1) {
+                    mockPlayer.seekTo(terminal.endTicks.ticks.inWholeMilliseconds + 1)
+                }
+            }
+        }
+
+    @Test
+    fun `End of playback does not show next up during outro`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.END_OF_PLAYBACK,
+                segments = listOf(outro(100.0, 120.0)),
+                positionSeconds = 105.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+            }
+        }
+
+    @Test
+    fun `End of playback still auto skips terminal outro`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val terminal = outro(100.0, 120.0)
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.END_OF_PLAYBACK,
+                skipOutros = SkipSegmentBehavior.AUTO_SKIP,
+                segments = listOf(terminal),
+                positionSeconds = 105.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+                verify(exactly = 1) {
+                    mockPlayer.seekTo(terminal.endTicks.ticks.inWholeMilliseconds + 1)
+                }
+            }
+        }
+
+    @Test
+    fun `Never does not show next up during outro`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.NEXT_UP_NEVER,
+                segments = listOf(outro(100.0, 120.0)),
+                positionSeconds = 105.0,
+            ) { viewModel ->
+                Assert.assertNull(viewModel.state.value.nextUp)
+            }
+        }
+
+    @Test
+    fun `Automatic shows next up at end of playback`() =
+        runTest(testDispatcher) {
+            setupForPlaylist()
+            setupPreferences { showNextUpWhen = ShowNextUpWhen.AUTOMATIC }
+
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            Assert.assertNull(viewModel.state.value.nextUp)
+
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+
+            Assert.assertEquals(
+                movie2,
+                viewModel.state.value.nextUp
+                    ?.data,
+            )
         }
 }

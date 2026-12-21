@@ -1163,6 +1163,9 @@ class PlaybackViewModel
         private val autoSkippedSegments = mutableSetOf<UUID>()
         private val outroShownSegments = mutableSetOf<UUID>()
 
+        // Terminal outros where Next Up was shown in `ShowNextUpWhen.AUTOMATIC` mode
+        private val automaticNextUpOutros = mutableSetOf<UUID>()
+
         /**
          * Cancels listening for segments and clears current segment state
          */
@@ -1170,6 +1173,7 @@ class PlaybackViewModel
             segmentJob?.cancel()
             autoSkippedSegments.clear()
             outroShownSegments.clear()
+            automaticNextUpOutros.clear()
             _state.update { it.copy(currentSegment = null) }
         }
 
@@ -1185,10 +1189,22 @@ class PlaybackViewModel
                     if (segments.items.isNotEmpty()) {
                         while (isActive) {
                             delay(500L)
-                            val currentTicks =
-                                onMain { player.currentPosition.milliseconds.inWholeTicks }
+                            val (positionMs, durationMs) =
+                                onMain { player.currentPosition to player.duration }
+                            val currentTicks = positionMs.milliseconds.inWholeTicks
+                            // In automatic mode, the outro running until the end of the video (if any) triggers Next Up
+                            val terminalOutro =
+                                if (prefs.showNextUpWhen == ShowNextUpWhen.AUTOMATIC) {
+                                    findTerminalOutro(
+                                        segments.items,
+                                        itemId,
+                                        playerDurationOrNull(durationMs),
+                                    )
+                                } else {
+                                    null
+                                }
                             val currentSegment =
-                                segments.items
+                                (listOfNotNull(terminalOutro) + segments.items)
                                     .firstOrNull {
                                         it.type != MediaSegmentType.UNKNOWN && currentTicks >= it.startTicks && currentTicks < it.endTicks
                                     }
@@ -1209,23 +1225,43 @@ class PlaybackViewModel
                                 }
                                 val state = state.value
 
-                                if (currentSegment.type == MediaSegmentType.OUTRO &&
-                                    prefs.showNextUpWhen == ShowNextUpWhen.DURING_CREDITS &&
+                                val isTerminalOutro =
+                                    currentSegment.type == MediaSegmentType.OUTRO &&
+                                        currentSegment.id == terminalOutro?.id
+                                val showNextUpDuringOutro =
+                                    currentSegment.type == MediaSegmentType.OUTRO &&
+                                        (
+                                            prefs.showNextUpWhen == ShowNextUpWhen.DURING_CREDITS ||
+                                                isTerminalOutro
+                                        )
+                                if (showNextUpDuringOutro &&
                                     state.hasNext &&
                                     outroShownSegments.add(currentSegment.id)
                                 ) {
                                     val nextItem = state.nextItem()
                                     if (nextItem is PlaylistItem.Media) {
                                         Timber.v("Setting next up during outro to ${nextItem?.id}")
+                                        if (isTerminalOutro) automaticNextUpOutros.add(currentSegment.id)
                                         _state.update { it.copy(nextUp = nextItem.item) }
                                     }
                                 } else {
+                                    // If Next Up was shown for this outro, do not auto skip it
+                                    // Otherwise dismissing Next Up would jump to the end of the video
+                                    // The user can still skip it manually
+                                    val outroBehavior =
+                                        if (prefs.skipOutros == SkipSegmentBehavior.AUTO_SKIP &&
+                                            currentSegment.id in automaticNextUpOutros
+                                        ) {
+                                            SkipSegmentBehavior.ASK_TO_SKIP
+                                        } else {
+                                            prefs.skipOutros
+                                        }
                                     val behavior =
                                         when (currentSegment.type) {
                                             MediaSegmentType.COMMERCIAL -> prefs.skipCommercials
                                             MediaSegmentType.PREVIEW -> prefs.skipPreviews
                                             MediaSegmentType.RECAP -> prefs.skipRecaps
-                                            MediaSegmentType.OUTRO -> prefs.skipOutros
+                                            MediaSegmentType.OUTRO -> outroBehavior
                                             MediaSegmentType.INTRO -> prefs.skipIntros
                                             MediaSegmentType.UNKNOWN -> SkipSegmentBehavior.IGNORE
                                         }
