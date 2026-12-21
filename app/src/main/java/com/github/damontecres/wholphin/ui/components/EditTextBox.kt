@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -326,6 +327,7 @@ fun SearchEditTextBox(
     height: Dp = 40.dp,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
     EditTextBox(
         value,
         onValueChange,
@@ -339,7 +341,8 @@ fun SearchEditTextBox(
             KeyboardActions(
                 onSearch = {
                     onSearchClick.invoke()
-                    this.defaultKeyboardAction(ImeAction.Search)
+                    // Some keyboards (e.g. Fire OS) do not dismiss themselves after the search action
+                    keyboardController?.hide()
                 },
             ),
         leadingIcon = {
