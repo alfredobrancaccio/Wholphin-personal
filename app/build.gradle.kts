@@ -414,3 +414,6 @@ dependencies {
     androidTestImplementation(libs.hilt.android.testing)
     androidTestImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// Wholphin-Personal customizations (build, signing, branding): see personal/ and PERSONAL_CHANGES.md
+apply(from = rootProject.file("personal/personal.gradle"))

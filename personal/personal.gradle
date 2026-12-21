@@ -1,0 +1,72 @@
+// Wholphin-Personal build customizations. Applied from the last line of app/build.gradle.kts.
+// Everything that differs from upstream at build level lives here; see PERSONAL_CHANGES.md.
+// (Groovy on purpose: a Kotlin script plugin cannot see the Android Gradle Plugin classes.)
+
+def personalDir = rootProject.file("personal")
+
+// --- Application id: independent identity, cannot update or be updated by upstream Wholphin ---
+def personalApplicationId = "io.github.alfredobrancaccio.wholphin.personal"
+
+// --- Version: versionName stays upstream's `git describe`; versionCode is made monotonic ---
+def versionProps = new Properties()
+new File(personalDir, "version.properties").withInputStream { versionProps.load(it) }
+def personalRevision = versionProps.getProperty("PERSONAL_REVISION").toInteger()
+if (personalRevision < 1 || personalRevision > 999) {
+    throw new GradleException("PERSONAL_REVISION must be between 1 and 999")
+}
+def upstreamTagCount = providers.exec { commandLine("git", "tag", "--list", "v*", "p*") }
+        .standardOutput.asText.get().trim().readLines().size()
+
+// --- Signing: the keystore never lives in the repository ---
+def signingProps = new Properties()
+def signingFile = new File(personalDir, "signing.properties")
+if (signingFile.exists()) {
+    signingFile.withInputStream { signingProps.load(it) }
+}
+def signingValue = { String prop, String env ->
+    def fromEnv = System.getenv(env)
+    return fromEnv ? fromEnv : signingProps.getProperty(prop)
+}
+
+android {
+    defaultConfig {
+        applicationId personalApplicationId
+        versionCode upstreamTagCount * 1000 + personalRevision
+    }
+
+    // Branded launcher icons, TV banner and app name, overlaid on upstream's resources
+    ["default", "appstore", "firetv"].each { flavor ->
+        sourceSets.getByName(flavor).res.directories.add(new File(personalDir, "res").absolutePath)
+    }
+
+    // The in-app updater points at upstream's releases (different signing key and application id),
+    // so it must never offer or install them.
+    productFlavors.configureEach { flavor ->
+        flavor.buildConfigField("boolean", "UPDATING_ENABLED", "false")
+    }
+
+    def storeFilePath = signingValue("storeFile", "PERSONAL_KEYSTORE_FILE")
+    if (storeFilePath) {
+        signingConfigs {
+            create("personal") {
+                storeFile = file(storeFilePath)
+                storePassword = signingValue("storePassword", "PERSONAL_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "PERSONAL_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "PERSONAL_KEY_PASSWORD")
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("personal")
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            def abiFilter = output.filters.find { it.filterType.name() == "ABI" }
+            def abi = abiFilter != null ? "-${abiFilter.identifier}" : ""
+            output.outputFileName.set(
+                "Wholphin-Personal-${variant.flavorName}-${variant.buildType}-${output.versionName.get()}-r${personalRevision}${abi}.apk".toString()
+            )
+        }
+    }
+}

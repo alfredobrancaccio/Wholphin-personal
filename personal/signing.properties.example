@@ -1,0 +1,7 @@
+# Copy to personal/signing.properties (git-ignored) or provide the same values as environment variables.
+# Never commit the keystore or this file with real values.
+# Env var equivalents: PERSONAL_KEYSTORE_FILE, PERSONAL_KEYSTORE_PASSWORD, PERSONAL_KEY_ALIAS, PERSONAL_KEY_PASSWORD
+storeFile=/absolute/path/to/wholphin-personal.jks
+storePassword=changeit
+keyAlias=wholphin-personal
+keyPassword=changeit
