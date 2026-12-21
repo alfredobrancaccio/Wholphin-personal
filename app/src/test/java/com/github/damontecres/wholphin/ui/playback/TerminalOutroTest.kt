@@ -176,21 +176,26 @@ class TerminalOutroTest {
     }
 
     @Test
-    fun `next up preference values are stable and default is unchanged`() {
+    fun `next up preference values are stable and displayed with automatic before never`() {
         Assert.assertEquals(0, ShowNextUpWhen.END_OF_PLAYBACK.number)
         Assert.assertEquals(1, ShowNextUpWhen.DURING_CREDITS.number)
         Assert.assertEquals(2, ShowNextUpWhen.NEXT_UP_NEVER.number)
         Assert.assertEquals(3, ShowNextUpWhen.AUTOMATIC.number)
 
         val pref = AppPreference.ShowNextUpTiming
-        Assert.assertEquals(ShowNextUpWhen.END_OF_PLAYBACK, pref.defaultValue)
-        // Index in the options list matches the protobuf number
-        ShowNextUpWhen.entries
-            .filter { it != ShowNextUpWhen.UNRECOGNIZED }
-            .forEach {
-                Assert.assertEquals(it.number, pref.valueToIndex(it))
-                Assert.assertEquals(it, pref.indexToValue(it.number))
-            }
+        Assert.assertEquals(ShowNextUpWhen.AUTOMATIC, pref.defaultValue)
+        // Display order: end of playback, credits, automatic, never
+        val displayed = (0..3).map { pref.indexToValue(it) }
+        Assert.assertEquals(
+            listOf(
+                ShowNextUpWhen.END_OF_PLAYBACK,
+                ShowNextUpWhen.DURING_CREDITS,
+                ShowNextUpWhen.AUTOMATIC,
+                ShowNextUpWhen.NEXT_UP_NEVER,
+            ),
+            displayed,
+        )
+        displayed.forEachIndexed { index, value -> Assert.assertEquals(index, pref.valueToIndex(value)) }
         Assert.assertEquals(0, pref.valueToIndex(ShowNextUpWhen.UNRECOGNIZED))
     }
 }

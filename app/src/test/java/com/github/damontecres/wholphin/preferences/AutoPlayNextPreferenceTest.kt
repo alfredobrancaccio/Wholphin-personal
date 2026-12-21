@@ -23,6 +23,15 @@ class AutoPlayNextPreferenceTest {
     }
 
     @Test
+    fun `New installations default to next movie shown but asking before playing`() {
+        val defaults = AppPreferencesSerializer().defaultValue.playbackPreferences
+        Assert.assertFalse(defaults.autoPlayNext)
+        Assert.assertFalse(defaults.autoPlayNextMovies)
+        Assert.assertTrue(defaults.movieCollectionNextUp)
+        Assert.assertEquals(ShowNextUpWhen.AUTOMATIC, defaults.showNextUpWhen)
+    }
+
+    @Test
     fun `Disabled wins over the movies flag`() {
         Assert.assertEquals(0, pref.getter(prefs(autoPlay = false, movies = true)))
     }

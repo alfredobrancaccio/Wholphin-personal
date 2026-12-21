@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-21 — Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up (nessuna nuova sync upstream)
+- Requisiti permanenti (voce 7 di `PERSONAL_CHANGES.md`): "Show next up" ordinato Fine/Credits/Automatico/Mai con predefinito Automatico (numeri enum protobuf invariati); toggle collezioni film attivo; auto play Disabilitato; traduzioni italiane in `personal/res/values-it/personal_strings.xml`. Logica di Next Up invariata.
+- **I nuovi predefiniti valgono solo per un DataStore nuovo** (prima installazione o dati app cancellati): le installazioni già avviate conservano i valori salvati (nessuna migrazione aggiunta). Sull'installazione esistente del proprietario restano quindi i valori attuali (tipicamente: Fine riproduzione, toggle spento, auto play "Solo episodi") finché non vengono cambiati a mano in Impostazioni → Riproduzione → Next Up.
+- Verifiche: `testDefaultDebugUnitTest` **558 test, 0 falliti** (557 + 1 nuovo per i predefiniti; il test sull'ordine/valori enum è stato adattato); ktlint 1.8.0 sui 3 file `.kt` toccati: 0 violazioni; `lintDefaultRelease`: 252 errori, 109 avvisi (nessun errore nuovo; vedi sotto); stringhe italiane presenti nelle risorse impacchettate di `defaultRelease`; nessuna lingua definisce `show_next_up_when_options`. Nessun APK generato; `PERSONAL_REVISION` invariato (1). Non verificato visivamente su dispositivo.
+- **Baseline lint aggiornata**: `lintDefaultRelease` su `main` = 252 errori / **109** avvisi (upstream puro: 252 / 107). I due avvisi in più rispetto all'upstream sono `MonochromeLauncherIcon` (già presente upstream, contato due volte per l'override) e `IconDuplicates` (`ic_banner_wide.png` identico a `ic_banner.png`, voluto, vedi banner).
+
 ### 2026-12-21 — Correzione del banner Fire TV (nessuna nuova sync upstream)
 - Upstream di riferimento invariato (`0c2b871a`). `PERSONAL_REVISION` invariato (1): la correzione sarà inclusa nel prossimo APK programmato; **nessun APK con la correzione è stato distribuito**.
 - Problema segnalato dal proprietario sulla Fire TV: il launcher Amazon mostrava l'icona quadrata del delfino con bande grigie invece del banner rettangolare.
@@ -36,7 +42,7 @@ I tre commit funzionali provengono dal fork pubblico (`ce77acec`, `11525717`, `7
 | `assembleDefaultDebug` | OK |
 | **`assembleDefaultRelease`** (variante di riferimento; firmato con chiave temporanea di prova) | OK, APK universale + arm64-v8a, armeabi-v7a, x86_64 |
 | `assembleFiretvRelease` (verifica iniziale, variante non più usata) | OK |
-| **`lintDefaultRelease`** | **FALLISCE: 252 errori, 108 avvisi su `main`; 252 errori, 107 avvisi su upstream puro `0c2b871a`** (baseline). L'avviso in più è lo stesso `MonochromeLauncherIcon` già presente upstream su `ic_launcher.xml`, segnalato due volte perché esiste sia l'originale sia l'override in `personal/res`. Nessun errore nuovo. Errori preesistenti: `NewApi` (minSdk 24) nel codice generato Seerr, `RestrictedApi` in `TvProviderWorker.kt`, traduzioni, ecc. |
+| **`lintDefaultRelease`** | **FALLISCE: 252 errori, 108 avvisi su `main` alla prima sync (ora 109, vedi sopra); 252 errori, 107 avvisi su upstream puro `0c2b871a`** (baseline). L'avviso in più è lo stesso `MonochromeLauncherIcon` già presente upstream su `ic_launcher.xml`, segnalato due volte perché esiste sia l'originale sia l'override in `personal/res`. Nessun errore nuovo. Errori preesistenti: `NewApi` (minSdk 24) nel codice generato Seerr, `RestrictedApi` in `TvProviderWorker.kt`, traduzioni, ecc. |
 | `lintFiretvRelease` (verifica iniziale) | 252 errori, 106 avvisi, identico a upstream puro |
 | Metadati APK `defaultRelease` (`aapt2 dump badging`, `BuildConfig`) | package `io.github.alfredobrancaccio.wholphin.personal`, label "Wholphin Personal", icona e banner personalizzati, `leanback-launchable-activity` (compare nella home Fire TV), `leanback` non obbligatorio, `UPDATING_ENABLED = false`, `DISCOVER_ENABLED = true` (Seerr incluso), firma con la chiave configurata, `versionCode` 63001 |
 | Aggiornabilità (due build `firetv` firmate r1 → r2 con la stessa chiave; la logica di versione e firma è indipendente dal flavor ed è stata verificata anche su `defaultRelease`) | stesso package, stesso certificato V2 (SHA-256 `dbd370a8…a1ebe4`), `versionCode` 63001 → 63002, `apksigner verify` OK |
@@ -52,7 +58,7 @@ I tre commit funzionali provengono dal fork pubblico (`ce77acec`, `11525717`, `7
 1. **Chiave di firma di produzione da creare/fornire dal proprietario** (vedi `personal/signing.properties.example`). Va conservata con backup: se persa, nessun APK potrà più aggiornare quelli installati.
 2. **Installazione sopra l'app personale precedente non provata su dispositivo/emulatore** (nessuno disponibile): verificate solo le condizioni (package, certificato, `versionCode`). Prima installazione = app nuova: impostazioni e login dell'app ufficiale non vengono migrati.
 3. **Aggiornamenti integrati disattivati** per scelta; si aggiorna via `adb install -r`/sideload del nuovo APK.
-4. Lint fallisce anche su upstream: confrontare sempre con la baseline di `lintDefaultRelease` sopra (252 errori / 107 avvisi su upstream, 108 su `main`).
+4. Lint fallisce anche su upstream: confrontare sempre con la baseline di `lintDefaultRelease` sopra (252 errori / 107 avvisi su upstream puro; 252 / 109 su `main` dopo banner e impostazioni Next Up).
 5. Verifica grafica: le risorse sono quelle fornite dal proprietario; non controllate su Fire TV reale. `ic_launcher-playstore.png` è in `personal/branding/` ma non usato dall'app.
 6. I workflow CI di upstream (`.github/workflows`) non è adattato al repository privato; non fa parte del flusso personale.
 7. Numeri di campo proto (27, 28, `AUTOMATIC = 3`) potrebbero essere reclamati dall'upstream in futuro: controllare a ogni sync.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian translations of the strings added by the personal "next up" customizations -->
+<resources>
+    <string name="movie_collection_next_up">Prossimo film nelle collezioni</string>
+    <string name="movie_collection_next_up_summary">Mostra il prossimo film della collezione come prossimo da riprodurre, come per gli episodi di una serie</string>
+    <string name="auto_play_next_episodes">Solo episodi</string>
+    <string name="auto_play_next_episodes_and_movies">Episodi e film</string>
+    <string name="auto_play_next_episodes_summary">Riproduce automaticamente il prossimo episodio, per i film delle collezioni chiede prima</string>
+    <string name="auto_play_next_episodes_and_movies_summary">Riproduce automaticamente anche il prossimo film di una collezione</string>
+</resources>

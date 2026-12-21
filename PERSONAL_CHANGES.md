@@ -11,6 +11,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 2 | Modalità Automatic per Next Up | `personal/next-up-automatic` | `c75bdbba` (merge `4e19c13a`) | `automatic-next-up` @ `11525717` |
 | 3 | Chiusura tastiera dopo la ricerca | `personal/search-keyboard-dismissal` | `e6a00dbc` (merge `cc0bc7fc`) | `fix-search-keyboard-dismissal` @ `7235557c` |
 | 4–6 | Identità, logo, versione, firma, updater | `personal/branding` | `ecb12c6a` (merge `c81e470c`) | — (solo privato) |
+| 7 | Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up | — (direttamente su `main`) | vedi `UPSTREAM_SYNC.md` | — (solo privato) |
 
 ---
 
@@ -18,10 +19,10 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 
 - **Scopo**: dopo un film appartenente a una collezione, proporre il film successivo come Next Up, come per gli episodi.
 - **Comportamento atteso**:
-  - Nuova preferenza `MovieCollectionNextUp` (spenta di default), "Next up for movies in collections".
+  - Nuova preferenza `MovieCollectionNextUp`, "Next up for movies in collections" (predefinita **attiva** per le nuove installazioni, vedi voce 7).
   - Usa solo la collezione corrispondente alla collezione TMDb del film; collezioni manuali o tematiche sono ignorate.
   - I film vengono accodati dal film selezionato, nell'ordine di visualizzazione della collezione, con ripiego sulla data di première; le parti aggiuntive di un film restano accodate come prima.
-  - "Auto play next up" diventa a 3 valori: disabilitato / solo episodi / episodi e film. Le impostazioni esistenti mantengono il comportamento (mappate su `auto_play_next` + `auto_play_next_movies`).
+  - "Auto play next up" diventa a 3 valori: disabilitato / solo episodi / episodi e film. Le impostazioni esistenti mantengono il comportamento (mappate su `auto_play_next` + `auto_play_next_movies`). Predefinito per le nuove installazioni: Disabilitato (vedi voce 7).
   - Dopo essere passati a un altro film della collezione, tornando indietro si vedono i dettagli dell'ultimo film riprodotto, non del primo (`NavigationManager`).
 - **File** (`app/src/main/java/com/github/damontecres/wholphin/`): `data/model/Playlist.kt`, `preferences/AppPreference.kt`, `preferences/AppPreferencesSerializer.kt`, `services/NavigationManager.kt`, `services/PlaylistCreator.kt`, `ui/playback/PlaybackViewModel.kt`; `app/src/main/proto/WholphinDataStore.proto` (`PlaybackPreferences.movie_collection_next_up = 27`, `auto_play_next_movies = 28`); `app/src/main/res/values/strings.xml` (stringhe e array `auto_play_next_*`, `movie_collection_next_up*`).
 - **Dipendenze**: condivide `PlaybackViewModel.kt` e `PlaybackViewModelTests.kt` con la voce 2 (conflitto di soli import risolto: tenere entrambi). Nessuna dipendenza da modifiche del server.
@@ -32,7 +33,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 ## 2. Modalità "Automatic" per Next Up
 
 - **Scopo**: scegliere automaticamente quando mostrare Next Up usando i segmenti media (Outro) del server.
-- **Comportamento atteso**: nuovo valore `ShowNextUpWhen.AUTOMATIC` (=3, etichetta "Automatic"). Se un Outro termina entro 5 secondi dalla fine del video, Next Up compare all'inizio dell'Outro e l'Outro non viene saltato automaticamente mentre Next Up è visibile. Altrimenti (es. scena post-credits) gli Outro seguono l'impostazione di skip e Next Up compare a fine riproduzione.
+- **Comportamento atteso**: nuovo valore `ShowNextUpWhen.AUTOMATIC` (=3, etichetta "Automatic"). Visualizzato prima di "Mai" e predefinito per le nuove installazioni (vedi voce 7). Se un Outro termina entro 5 secondi dalla fine del video, Next Up compare all'inizio dell'Outro e l'Outro non viene saltato automaticamente mentre Next Up è visibile. Altrimenti (es. scena post-credits) gli Outro seguono l'impostazione di skip e Next Up compare a fine riproduzione.
 - **File**: `ui/playback/PlaybackViewModel.kt`, `ui/playback/TerminalOutro.kt` (nuovo, `findTerminalOutro`, tolleranza 5 s), `app/src/main/proto/WholphinDataStore.proto` (`ShowNextUpWhen.AUTOMATIC = 3`), `res/values/strings.xml` (voce nell'array delle opzioni, usa la stringa `automatic`).
 - **Dipendenze**: segmenti media (Outro) forniti dal server Jellyfin; condivide `PlaybackViewModel.kt` con la voce 1.
 - **Test**: `ui/playback/TerminalOutroTest`, `ui/playback/PlaybackViewModelTests`.
@@ -85,6 +86,21 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Dipendenze**: Android Gradle Plugin (API `androidComponents.onVariants`, `sourceSets.res.directories`); tag git completi (`git fetch upstream --tags`); chiave di firma in possesso del proprietario.
 - **Test**: verifica manuale (vedi `UPSTREAM_SYNC.md`): stesso package, stesso certificato, `versionCode` crescente tra due build.
 - **Rimozione**: non prevista. Se l'upstream cambiasse il calcolo di `versionCode` o il DSL dei source set, adattare `personal.gradle`.
+
+## 7. Impostazioni di riproduzione: valori predefiniti, ordine e traduzioni italiane (requisito permanente)
+
+- **Scopo**: per una nuova installazione, Next Up funziona come desiderato dal proprietario senza configurazioni, e le opzioni sono leggibili in italiano.
+- **Requisiti da preservare**:
+  1. **Show next up / "Mostra prossimo episodio"** (`AppPreference.ShowNextUpTiming`): ordine visualizzato **Fine riproduzione, Durante i titoli di coda, Automatico, Mai**; predefinito **Automatico** (`ShowNextUpWhen.AUTOMATIC`). Cambia solo l'ordine di visualizzazione: i numeri dell'enum protobuf restano `END_OF_PLAYBACK=0`, `DURING_CREDITS=1`, `NEXT_UP_NEVER=2`, `AUTOMATIC=3` e **non vanno mai modificati**. L'ordine è definito in due punti da tenere allineati: `ShowNextUpDisplayOrder` in `AppPreference.kt` (mappa indice → valore) e l'array `show_next_up_when_options` in `res/values/strings.xml`.
+  2. **Next up for movies in collections** (`AppPreference.MovieCollectionNextUp`): predefinito **attivo**.
+  3. **Auto play next up / "Riproduci automaticamente il prossimo episodio"** (`AppPreference.AutoPlayNextUp`): predefinito **Disabilitato** (0). Etichette italiane: **Disabilitato**, **Solo episodi**, **Episodi e film**.
+  4. Traduzioni italiane di titolo, descrizione e opzioni di (2) e (3) in `personal/res/values-it/personal_strings.xml` (sovrapposto come le altre risorse personali; l'inglese in `values/strings.xml` è invariato, le altre lingue ricadono sull'inglese). Terminologia coerente con `values-it` upstream: "Disabilitato", "Automatico", "Episodi", "Collezione", "Film", "Prossimo episodio".
+- **Logica**: invariata (voci 1 e 2). Cambiano solo `defaultValue` (usati da `AppPreferencesSerializer.defaultValue`) e la presentazione.
+- **Effetto sui dati esistenti**: i nuovi predefiniti valgono **solo per un DataStore nuovo** (prima installazione o dati app cancellati). Un'installazione già avviata ha il file delle preferenze già scritto e conserva i valori salvati; non è stata aggiunta nessuna migrazione in `AppUpgradeHandler`. In proto3 un valore uguale al default del campo (`false`, enum `0`) non è distinguibile da "mai impostato": una migrazione "solo per i non configurati" non è quindi affidabile senza un marcatore di versione.
+- **File**: `app/src/main/java/com/github/damontecres/wholphin/preferences/AppPreference.kt`, `app/src/main/res/values/strings.xml` (ordine dell'array), `personal/res/values-it/personal_strings.xml`.
+- **Test**: `ui/playback/TerminalOutroTest` (numeri enum stabili, ordine di visualizzazione, predefinito Automatico), `preferences/AutoPlayNextPreferenceTest` (predefiniti di una nuova installazione).
+- **Verifiche nelle sync upstream**: (a) i numeri di `ShowNextUpWhen` non sono cambiati; (b) nessuna lingua definisce un proprio `show_next_up_when_options` (`grep -l show_next_up_when_options app/src/main/res/values-*/strings.xml` deve restare vuoto: una traduzione Weblate con l'ordine upstream sfaserebbe indici e valori); (c) i `defaultValue` e l'ordine sono ancora quelli sopra; (d) le stringhe italiane upstream non sono state sostituite da traduzioni diverse per le stesse chiavi (se upstream aggiunge `movie_collection_next_up*` o `auto_play_next_*` in `values-it`, confrontare e uniformare).
+- **Rimozione**: non prevista. I predefiniti e l'ordine sono scelte permanenti del proprietario.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

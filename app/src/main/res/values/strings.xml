@@ -692,8 +692,8 @@
     <string-array name="show_next_up_when_options">
         <item>@string/next_up_playback_end</item>
         <item>@string/next_up_outro</item>
-        <item>@string/next_up_never</item>
         <item>@string/automatic</item>
+        <item>@string/next_up_never</item>
     </string-array>
 
     <string name="white">White</string>

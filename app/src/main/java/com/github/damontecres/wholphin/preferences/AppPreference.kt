@@ -264,7 +264,7 @@ sealed interface AppPreference<Pref, T> {
         val AutoPlayNextUp =
             AppChoicePreference<AppPreferences, Int>(
                 title = R.string.auto_play_next,
-                defaultValue = 1,
+                defaultValue = 0,
                 getter = {
                     val playback = it.playbackPreferences
                     when {
@@ -288,7 +288,7 @@ sealed interface AppPreference<Pref, T> {
         val MovieCollectionNextUp =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.movie_collection_next_up,
-                defaultValue = false,
+                defaultValue = true,
                 getter = { it.playbackPreferences.movieCollectionNextUp },
                 setter = { prefs, value ->
                     prefs.updatePlaybackPreferences { movieCollectionNextUp = value }
@@ -873,17 +873,30 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.nav_drawer_switch_on_focus_summary_off,
             )
 
+        /**
+         * Order the "Show next up" options are displayed in, matching [R.array.show_next_up_when_options]
+         *
+         * Only the display order differs from the protobuf numbers, which must never change
+         */
+        private val ShowNextUpDisplayOrder =
+            listOf(
+                ShowNextUpWhen.END_OF_PLAYBACK,
+                ShowNextUpWhen.DURING_CREDITS,
+                ShowNextUpWhen.AUTOMATIC,
+                ShowNextUpWhen.NEXT_UP_NEVER,
+            )
+
         val ShowNextUpTiming =
             AppChoicePreference<AppPreferences, ShowNextUpWhen>(
                 title = R.string.show_next_up_when,
-                defaultValue = ShowNextUpWhen.END_OF_PLAYBACK,
+                defaultValue = ShowNextUpWhen.AUTOMATIC,
                 getter = { it.playbackPreferences.showNextUpWhen },
                 setter = { prefs, value ->
                     prefs.updatePlaybackPreferences { showNextUpWhen = value }
                 },
                 displayValues = R.array.show_next_up_when_options,
-                indexToValue = { ShowNextUpWhen.forNumber(it) },
-                valueToIndex = { if (it != ShowNextUpWhen.UNRECOGNIZED) it.number else 0 },
+                indexToValue = { ShowNextUpDisplayOrder[it] },
+                valueToIndex = { ShowNextUpDisplayOrder.indexOf(it).coerceAtLeast(0) },
             )
 
         val ShowClock =
