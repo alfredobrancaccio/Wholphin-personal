@@ -39,6 +39,7 @@ import com.github.damontecres.wholphin.data.model.SeriesTrackChoiceType
 import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.mpv.MpvPlayer
 import com.github.damontecres.wholphin.preferences.AppPreference
+import com.github.damontecres.wholphin.preferences.PlaybackPreferences
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.ShowNextUpWhen
 import com.github.damontecres.wholphin.preferences.SkipSegmentBehavior
@@ -418,7 +419,11 @@ class PlaybackViewModel
             }
 
             if (!isPlaylist) {
-                val result = playlistCreator.createFrom(queriedItem)
+                val result =
+                    playlistCreator.createFrom(
+                        item = queriedItem,
+                        movieCollectionNextUp = preferences.appPreferences.playbackPreferences.movieCollectionNextUp,
+                    )
                 if (result is PlaylistCreationResult.Success && result.playlist.items.isNotEmpty()) {
                     _state.update {
                         it.copy(
@@ -621,6 +626,7 @@ class PlaybackViewModel
                     player.play()
                 }
                 listenForSegments(item.id)
+                updateMovieDetailsDestination(playlistItem)
                 return@withContext true
             }
 
@@ -1126,7 +1132,7 @@ class PlaybackViewModel
                                     playNextUp()
                                 }
 
-                                prefs.showNextUpWhen == ShowNextUpWhen.NEXT_UP_NEVER && !prefs.autoPlayNext -> {
+                                prefs.showNextUpWhen == ShowNextUpWhen.NEXT_UP_NEVER && !prefs.autoPlaysNext(nextItem) -> {
                                     Timber.v("Never show or auto play next up, returning")
                                     navigationManager.goBack()
                                 }
@@ -1305,6 +1311,35 @@ class PlaybackViewModel
                 }
             }
 
+        /**
+         * The last movie of a collection that was played, whose details page may be right below the playback
+         */
+        private var detailsMovieId: UUID? = null
+
+        /**
+         * When moving on to another movie of a collection, make going back show its details instead of the previous movie's
+         *
+         * Only replaces the details page the playback was opened from, so direct playback and the rest of the back stack are unaffected.
+         * Additional parts of a movie are not marked as collection movies, so they never change the details page
+         */
+        private fun updateMovieDetailsDestination(playing: PlaylistItem) {
+            if (playing !is PlaylistItem.Media || !playing.fromMovieCollection) return
+            val movie = playing.item
+            val previousId = detailsMovieId
+            detailsMovieId = movie.id
+            if (previousId != null && previousId != movie.id) {
+                navigationManager.replaceBelowTop(Destination.MediaItem(movie)) {
+                    it is Destination.MediaItem && it.type == BaseItemKind.MOVIE && it.itemId == previousId
+                }
+            }
+        }
+
+        /**
+         * Whether auto play applies to the [next] item: movies queued from a collection have their own setting
+         */
+        private fun PlaybackPreferences.autoPlaysNext(next: PlaylistItem?): Boolean =
+            autoPlayNext && (next !is PlaylistItem.Media || !next.fromMovieCollection || autoPlayNextMovies)
+
         private var lastInteractionDate: Date = Date()
 
         /**
@@ -1317,7 +1352,7 @@ class PlaybackViewModel
 
         fun shouldAutoPlayNextUp(): Boolean =
             preferences.appPreferences.playbackPreferences.let {
-                it.autoPlayNext &&
+                it.autoPlaysNext(state.value.nextItem()) &&
                     if (it.passOutProtectionMs > 0) {
                         (Date().time - lastInteractionDate.time) < it.passOutProtectionMs
                     } else {

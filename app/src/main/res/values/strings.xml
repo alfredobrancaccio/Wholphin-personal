@@ -329,6 +329,20 @@
     <string name="auto_check_for_updates">Automatically check for updates</string>
     <string name="auto_play_next_delay">Delay before playing next up</string>
     <string name="auto_play_next">Auto play next up</string>
+    <string name="auto_play_next_episodes">Episodes only</string>
+    <string name="auto_play_next_episodes_and_movies">Episodes and movies</string>
+    <string-array name="auto_play_next_options">
+        <item>@string/disabled</item>
+        <item>@string/auto_play_next_episodes</item>
+        <item>@string/auto_play_next_episodes_and_movies</item>
+    </string-array>
+    <string name="auto_play_next_episodes_summary">Auto play the next episode, movies in collections ask first</string>
+    <string name="auto_play_next_episodes_and_movies_summary">Also auto play the next movie in a collection</string>
+    <string-array name="auto_play_next_summaries">
+        <item></item><!-- Intentionally blank -->
+        <item>@string/auto_play_next_episodes_summary</item>
+        <item>@string/auto_play_next_episodes_and_movies_summary</item>
+    </string-array>
     <string name="check_for_updates">Check for updates</string>
     <string name="combine_continue_next_summary">Applies to TV Series only</string>
     <string name="combine_continue_next"><![CDATA[Combine Continue Watching & Next Up]]></string>
@@ -340,6 +354,8 @@
     <string name="install_update">Install update</string>
     <string name="installed_version">Installed version</string>
     <string name="max_homepage_items">Max items on home page rows</string>
+    <string name="movie_collection_next_up_summary">Show the next movie in its collection as next up</string>
+    <string name="movie_collection_next_up">Next up for movies in collections</string>
     <string name="nav_drawer_pins_summary">Choose the default items to show, others will be hidden</string>
     <string name="nav_drawer_pins">Customize Navigation Drawer Items</string>
     <string name="nav_drawer_switch_on_focus_summary_off">Click to switch pages</string>

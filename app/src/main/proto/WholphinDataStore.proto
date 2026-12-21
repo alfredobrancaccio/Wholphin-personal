@@ -96,6 +96,9 @@ message PlaybackPreferences {
   string external_player = 24;
   bool cinema_mode = 25;
   DpadSeekMode dpad_seek_mode = 26;
+  bool movie_collection_next_up = 27;
+  // Only used when auto_play_next is true, also auto plays the next movie of a collection
+  bool auto_play_next_movies = 28;
 }
 
 enum DpadSeekMode {

@@ -18,6 +18,7 @@ import com.github.damontecres.wholphin.ui.toServerString
 import com.github.damontecres.wholphin.util.GetEpisodesRequestHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -25,13 +26,16 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
+import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.playlistApi
 import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.CreatePlaylistDto
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.LocationType
 import org.jellyfin.sdk.model.api.MediaType
@@ -40,6 +44,7 @@ import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
+import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -116,6 +121,7 @@ class PlaylistCreator
             startIndex: Int = 0,
             sortAndDirection: SortAndDirection?,
             filter: GetItemsFilter,
+            fromMovieCollection: Boolean = false,
         ): Playlist {
             val includeItemTypes =
                 item.collectionType
@@ -150,14 +156,60 @@ class PlaylistCreator
                 GetItemsRequestHandler
                     .execute(api, request)
                     .content.items
-                    .convertAndAddParts()
+                    .convertAndAddParts(fromMovieCollection = fromMovieCollection)
             return Playlist(items)
+        }
+
+        /**
+         * Creates a playlist of the given movie followed by the next movies in its collection
+         *
+         * Only the collection matching the movie's TMDb collection is used, so thematic collections are ignored.
+         * Returns null if the movie is not in such a collection.
+         *
+         * Movies are sorted by the collection's display order, falling back to premiere date like the server does
+         */
+        private suspend fun createFromMovieCollection(movie: BaseItemDto): Playlist? {
+            try {
+                val tmdbCollectionId =
+                    movie.providerIds?.get("TmdbCollection")?.takeIf { it.isNotBlank() } ?: return null
+                val collection =
+                    api.libraryApi
+                        .getItemCollections(
+                            itemId = movie.id,
+                            fields = listOf(ItemFields.PROVIDER_IDS),
+                        ).content.items
+                        .firstOrNull { it.providerIds?.get("Tmdb") == tmdbCollectionId }
+                        ?: return null
+
+                // The server ignores the default sort for recursive queries, so use the display order explicitly
+                val sort =
+                    collection.displayOrder
+                        ?.let(ItemSortBy::fromNameOrNull)
+                        ?.takeIf { it != ItemSortBy.DEFAULT }
+                        ?: ItemSortBy.PREMIERE_DATE
+                val movies =
+                    createFromCollection(
+                        // Only include movies
+                        item = collection.copy(collectionType = CollectionType.MOVIES),
+                        sortAndDirection = SortAndDirection(sort, SortOrder.ASCENDING),
+                        filter = GetItemsFilter(),
+                        fromMovieCollection = true,
+                    ).items
+                val startIndex = movies.indexOfFirstOrNull { it.id == movie.id } ?: return null
+                return Playlist(movies.subList(startIndex, movies.size))
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Error creating playlist from collection for movie %s", movie.id)
+                return null
+            }
         }
 
         /**
          * Create a [Playlist] contextually based on the given item.
          *
-         * For example, an episode creates a queue of next up episodes in the series, or a movie creates one for its parts if needed
+         * For example, an episode creates a queue of next up episodes in the series, or a movie creates one for its parts if needed,
+         * optionally followed by the next movies in its collection
          */
         suspend fun createFrom(
             item: BaseItemDto,
@@ -166,6 +218,7 @@ class PlaylistCreator
             shuffled: Boolean = false,
             recursive: Boolean = false,
             filter: GetItemsFilter = GetItemsFilter(),
+            movieCollectionNextUp: Boolean = false,
         ): PlaylistCreationResult =
             when (item.type) {
                 BaseItemKind.BOX_SET,
@@ -298,8 +351,14 @@ class PlaylistCreator
                 BaseItemKind.MUSIC_VIDEO,
                 BaseItemKind.TRAILER,
                 -> {
+                    val collectionPlaylist =
+                        if (movieCollectionNextUp && item.type == BaseItemKind.MOVIE) {
+                            createFromMovieCollection(item)
+                        } else {
+                            null
+                        }
                     val list =
-                        buildList {
+                        collectionPlaylist?.items ?: buildList {
                             add(PlaylistItem.Media(BaseItem(item, false)))
 
                             if (item.partCount.gt(1)) {
@@ -327,12 +386,18 @@ class PlaylistCreator
                 }
             }
 
-        private suspend fun List<BaseItemDto>.convertAndAddParts(useSeriesForPrimary: Boolean = false): List<PlaylistItem> =
+        /**
+         * @param fromMovieCollection marks each item (but not its additional parts) as a movie of a movie collection
+         */
+        private suspend fun List<BaseItemDto>.convertAndAddParts(
+            useSeriesForPrimary: Boolean = false,
+            fromMovieCollection: Boolean = false,
+        ): List<PlaylistItem> =
             buildList {
                 this@convertAndAddParts
                     .filter { it.locationType != LocationType.VIRTUAL }
                     .forEach { ep ->
-                        add(PlaylistItem.Media(BaseItem(ep, useSeriesForPrimary)))
+                        add(PlaylistItem.Media(BaseItem(ep, useSeriesForPrimary), fromMovieCollection))
                         if (ep.partCount.gt(1)) {
                             val parts =
                                 api.videoApi.getAdditionalPart(ep.id).content.items.map { part ->

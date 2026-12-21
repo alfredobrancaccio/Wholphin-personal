@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.playback
 
 import android.content.Context
+import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
@@ -48,7 +49,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -405,7 +408,7 @@ class PlaybackViewModelTests {
             }
         }
 
-    private fun setupForPlaylist() {
+    private fun setupForPlaylist(items: Playlist = playlistItems) {
         coEvery { mockLibraryApi.getItem(playlist.id, any()) } returns
             successResponse(playlist)
         coEvery {
@@ -417,7 +420,7 @@ class PlaybackViewModelTests {
                 recursive = any(),
                 filter = any(),
             )
-        } returns PlaylistCreationResult.Success(playlistItems)
+        } returns PlaylistCreationResult.Success(items)
     }
 
     @Test
@@ -565,6 +568,249 @@ class PlaybackViewModelTests {
                 Assert.assertTrue(state.hasNext)
             }
             verify(exactly = 1) { mockNavigationManager.goBack() }
+        }
+
+    private val collectionItems =
+        Playlist(
+            listOf(movie, movie2, movie3).map {
+                PlaylistItem.Media(BaseItem(it), fromMovieCollection = true)
+            },
+        )
+
+    @Test
+    fun `Auto play episodes only does not auto play next movie in collection`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            setupPreferences {
+                showNextUpWhen = ShowNextUpWhen.END_OF_PLAYBACK
+                autoPlayNext = true
+                autoPlayNextMovies = false
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+
+            Assert.assertEquals(
+                movie2,
+                viewModel.state.value.nextUp
+                    ?.data,
+            )
+            Assert.assertFalse(viewModel.shouldAutoPlayNextUp())
+        }
+
+    @Test
+    fun `Auto play episodes and movies auto plays next movie in collection`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            setupPreferences {
+                showNextUpWhen = ShowNextUpWhen.END_OF_PLAYBACK
+                autoPlayNext = true
+                autoPlayNextMovies = true
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+
+            Assert.assertEquals(
+                movie2,
+                viewModel.state.value.nextUp
+                    ?.data,
+            )
+            Assert.assertTrue(viewModel.shouldAutoPlayNextUp())
+        }
+
+    @Test
+    fun `Auto play disabled never auto plays movies even if movies were enabled`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            setupPreferences {
+                autoPlayNext = false
+                autoPlayNextMovies = true
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+
+            Assert.assertFalse(viewModel.shouldAutoPlayNextUp())
+        }
+
+    @Test
+    fun `Auto play episodes only still auto plays other playlist items`() =
+        runTest(testDispatcher) {
+            setupForPlaylist()
+            setupPreferences {
+                autoPlayNext = true
+                autoPlayNextMovies = false
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+
+            Assert.assertTrue(viewModel.shouldAutoPlayNextUp())
+        }
+
+    @Test
+    fun `Never show next up without movie auto play leaves collection movie`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            setupPreferences {
+                showNextUpWhen = ShowNextUpWhen.NEXT_UP_NEVER
+                autoPlayNext = true
+                autoPlayNextMovies = false
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+
+            Assert.assertNull(viewModel.state.value.nextUp)
+            verify(exactly = 1) { mockNavigationManager.goBack() }
+        }
+
+    @Test
+    fun `Playing next movie in collection replaces details destination`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            verify(exactly = 0) { mockNavigationManager.replaceBelowTop(any(), any()) }
+
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+
+            val matches = slot<(Destination) -> Boolean>()
+            verify(exactly = 1) {
+                mockNavigationManager.replaceBelowTop(
+                    Destination.MediaItem(BaseItem(movie2)),
+                    capture(matches),
+                )
+            }
+            // Only the details of the movie that was playing are replaced
+            Assert.assertTrue(matches.captured(Destination.MediaItem(BaseItem(movie))))
+            Assert.assertFalse(matches.captured(Destination.MediaItem(BaseItem(movie3))))
+            Assert.assertFalse(matches.captured(Destination.Home()))
+        }
+
+    /**
+     * Fakes the back stack of [mockNavigationManager] so the details destination below the playback can be checked
+     */
+    private fun fakeBackStack(vararg destinations: Destination): MutableList<Destination> {
+        val backStack = destinations.toMutableList()
+        every { mockNavigationManager.replaceBelowTop(any(), any()) } answers {
+            val index = backStack.size - 2
+            val matches = secondArg<(Destination) -> Boolean>()
+            if (index >= 0 && matches(backStack[index])) {
+                backStack[index] = firstArg()
+                true
+            } else {
+                false
+            }
+        }
+        return backStack
+    }
+
+    // movie2 stands in for an additional part of movie, which is not marked as a collection movie
+    private val collectionItemsWithParts =
+        Playlist(
+            listOf(
+                PlaylistItem.Media(BaseItem(movie), fromMovieCollection = true),
+                PlaylistItem.Media(BaseItem(movie2)),
+                PlaylistItem.Media(BaseItem(movie3), fromMovieCollection = true),
+            ),
+        )
+
+    @Test
+    fun `Details destination follows collection movies across movie parts`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItemsWithParts)
+            val playback = Destination.PlaybackList(playlist.id)
+            val backStack = fakeBackStack(Destination.Home(), Destination.MediaItem(BaseItem(movie)), playback)
+            val viewModel = createViewModel(playback)
+
+            // The next part of the same movie keeps its details
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(Destination.MediaItem(BaseItem(movie)), backStack[1])
+
+            // Moving on to the next movie shows its details
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf(Destination.Home(), Destination.MediaItem(BaseItem(movie3)), playback), backStack)
+
+            // Going back to the part of the previous movie keeps the last movie's details
+            viewModel.playPrevious()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(Destination.MediaItem(BaseItem(movie3)), backStack[1])
+        }
+
+    @Test
+    fun `Details destination follows playing the previous movie in collection`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            val playback = Destination.PlaybackList(playlist.id)
+            val backStack = fakeBackStack(Destination.Home(), Destination.MediaItem(BaseItem(movie)), playback)
+            val viewModel = createViewModel(playback)
+
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(Destination.MediaItem(BaseItem(movie3)), backStack[1])
+
+            viewModel.playPrevious()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf(Destination.Home(), Destination.MediaItem(BaseItem(movie2)), playback), backStack)
+        }
+
+    @Test
+    fun `Direct playback of collection movies keeps the back stack`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            val playback = Destination.PlaybackList(playlist.id)
+            val backStack = fakeBackStack(Destination.Home(), playback)
+            val viewModel = createViewModel(playback)
+
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+
+            Assert.assertEquals(listOf(Destination.Home(), playback), backStack)
+        }
+
+    @Test
+    fun `Details destination skips a collection movie that fails to play`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(collectionItems)
+            val playback = Destination.PlaybackList(playlist.id)
+            val backStack = fakeBackStack(Destination.Home(), Destination.MediaItem(BaseItem(movie)), playback)
+            val viewModel = createViewModel(playback)
+            every { mockStreamChoiceService.chooseSource(match<BaseItemDto> { it.id == movie2.id }, any()) } returns null
+            mockkStatic(Toast::class)
+            every { Toast.makeText(any(), any<CharSequence>(), any()) } returns mockk(relaxed = true)
+
+            val replacements = mutableListOf<Destination>()
+            every { mockNavigationManager.replaceBelowTop(capture(replacements), any()) } answers {
+                backStack[1] = firstArg()
+                true
+            }
+
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+
+            // The movie without media sources is skipped, so its details are never shown
+            Assert.assertEquals(listOf(Destination.MediaItem(BaseItem(movie3))), replacements)
+            Assert.assertEquals(Destination.MediaItem(BaseItem(movie3)), backStack[1])
+            unmockkStatic(Toast::class)
+        }
+
+    @Test
+    fun `Playing a movie without a collection does not change navigation`() =
+        runTest(testDispatcher) {
+            setupForPlaylist()
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 0) { mockNavigationManager.replaceBelowTop(any(), any()) }
         }
 
     @Test

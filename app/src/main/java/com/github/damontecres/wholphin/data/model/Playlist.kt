@@ -31,6 +31,10 @@ sealed interface PlaylistItem {
 
     data class Media(
         override val item: BaseItem,
+        /**
+         * Whether this was queued as the next movie of a movie collection rather than as an episode, part, or user's playlist item
+         */
+        val fromMovieCollection: Boolean = false,
     ) : PlaylistItem {
         override val id: UUID
             get() = item.id
