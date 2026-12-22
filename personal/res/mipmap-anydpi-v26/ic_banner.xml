@@ -1,9 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Personal override of upstream's adaptive-icon banner. An adaptive icon is always rendered on a
-  square canvas, so TV launchers (Fire TV) drew a squared dolphin with side bands instead of the
-  16:9 banner. This plain bitmap keeps the rectangular banner (unchanged ic_banner.png, copied
-  as ic_banner_wide because this file's name shadows @mipmap/ic_banner on API 26+).
--->
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@mipmap/ic_banner_wide" />
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_banner_background"/><foreground><inset android:inset="18%" android:drawable="@mipmap/ic_banner_foreground"/></foreground></adaptive-icon>
