@@ -59,12 +59,15 @@ internal fun PlayerSpinner(modifier: Modifier = Modifier) {
             .drawBehind {
                 val width = 3.dp.toPx()
                 val stroke = Stroke(width, cap = StrokeCap.Round)
+                // A still dark edge, for bright pictures
+                val edge = Stroke(width + 2.dp.toPx())
                 val inset =
                     androidx.compose.ui.geometry
                         .Offset(width / 2, width / 2)
                 val arc =
                     androidx.compose.ui.geometry
                         .Size(size.width - width, size.height - width)
+                drawArc(Color.Black.copy(alpha = .5f), 0f, 360f, false, inset, arc, style = edge)
                 drawArc(Color.White.copy(alpha = .2f), 0f, 360f, false, inset, arc, style = stroke)
                 drawArc(Color.White, angle.value - 90f, 90f, false, inset, arc, style = stroke)
             },

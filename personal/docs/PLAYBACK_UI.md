@@ -27,7 +27,7 @@ I tasti dei pannelli usano `ActionKey` di `../redesign/ActionKeys.kt`, comune a 
 
 ## Telecomando a controlli nascosti
 
-- **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano. Tre punte al tratto, nella direzione del salto, si accendono in sequenza a ogni pressione, con sotto il totale («+30 s», «−10 s») a 20 sp semi grassetto; ombra leggera, nessun riquadro, 800 ms dall'ultima pressione (`personal/SkipSeconds.kt`).
+- **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano. Tre punte al tratto, nella direzione del salto, si accendono in sequenza a ogni pressione, con sotto il totale («+30 s», «−10 s») a 20 sp semi grassetto; ombra leggera (bordo scuro delle punte al 70%), nessun riquadro, 800 ms dall'ultima pressione (`personal/SkipSeconds.kt`).
   Con la preferenza **«Modalità barra di avanzamento con D-Pad»** (Avanzate, Riproduzione, dopo il salto dei segmenti; rimessa dal proprietario il 23 dicembre 2026) alla quantità saltata si aggiunge (`personal/DpadSeekPreview.kt`):
 
   | Scelta | Cosa si aggiunge |
@@ -136,13 +136,13 @@ Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'us
 - Selezionare il video riporta a schermo intero. **Back**: ferma il countdown; poi, se il video è in riproduzione, chiude Up Next, altrimenti esce. I tasti di salto e traccia non raggiungono il player.
 - Passaggio al successivo: **serie**, l'immagine si espande a schermo intero (Cinematic Expand, 650 ms); **film**, solo dissolvenza incrociata di 400 ms, senza zoom né deformazioni (decisione del proprietario).
 
-Nella ricerca il campo della lingua ha l'aspetto di una voce del pannello (bianco pieno con il focus); tastiera e tasto Cerca sono quelli di un normale campo di testo.
+Nella ricerca il campo della lingua ha l'aspetto di una voce del pannello (bianco pieno con il focus); tastiera e tasto Cerca sono quelli di un normale campo di testo. Dopo «Cerca» la tastiera viene chiusa con `LocalSoftwareKeyboardController.hide()` (voce 3 di `PERSONAL_CHANGES.md`) e il focus va al primo risultato; senza risultati resta sul campo, a tastiera chiusa.
 
 ## Caricamento, errore, informazioni di debug
 
 `LoadingPage`, `ErrorMessage`, `PlaybackDebugOverlay`, `PauseIndicator` e `SkipIndicator` di upstream restano intatti: il player usa i componenti di `personal/`.
 
-- **Caricamento**: anello di 40 dp, tratto 3 dp, bianco su traccia bianca al 20%, solo se l'attesa supera **400 ms**. All'avvio su nero (l'attesa non riparte tra una schermata di caricamento e la successiva), durante il film senza scurire lo schermo. Sopra una scena quasi bianca si vede poco.
+- **Caricamento**: anello di 40 dp, tratto 3 dp, bianco su traccia bianca al 20%, solo se l'attesa supera **400 ms**. All'avvio su nero (l'attesa non riparte tra una schermata di caricamento e la successiva), durante il film senza scurire lo schermo. Sotto il tratto c'è un bordo scuro fermo (nero 50%) per le scene bianche.
 - **Errore**: a sinistra con i margini del player su fondo scuro; titolo, tasto squadrato «Invia i log» (con il focus), poi messaggio e tutte le cause.
 - **Informazioni di debug**: stessi dati, con fondo, bordo, raggio e carattere dei pannelli. Se upstream aggiunge righe a `PlaybackDebugOverlay`, vanno riportate in `PlayerDebugInfo`. Le righe delle tracce restano `PlaybackTrackInfo` di upstream.
 

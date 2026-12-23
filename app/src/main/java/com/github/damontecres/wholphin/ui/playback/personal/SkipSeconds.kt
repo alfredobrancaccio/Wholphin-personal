@@ -91,7 +91,7 @@ internal fun SkipSeconds(
                             val lit = ((progress.value - order * CHEVRON_STEP) / CHEVRON_STEP).coerceIn(0f, 1f)
                             val alpha = CHEVRON_UNLIT + (1f - CHEVRON_UNLIT) * lit
                             translate(left + i * (width + gap), top) {
-                                drawPath(chevron, Color.Black.copy(alpha = .5f * alpha), style = edge)
+                                drawPath(chevron, Color.Black.copy(alpha = .7f * alpha), style = edge)
                                 drawPath(chevron, Color.White.copy(alpha = alpha), style = line)
                             }
                         }

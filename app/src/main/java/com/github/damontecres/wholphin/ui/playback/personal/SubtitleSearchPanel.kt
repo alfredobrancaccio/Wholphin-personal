@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -52,6 +53,15 @@ fun SubtitleSearchPanel(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Kept while the results replace the field, to leave the keyboard closed when they arrive
+    var searched by remember { mutableStateOf(false) }
+    val search = { lang: String ->
+        searched = true
+        // Some keyboards (e.g. Fire OS) do not dismiss themselves after the search action
+        keyboard?.hide()
+        onSearch(lang)
+    }
     PlayerPanel(stringResource(R.string.search_and_download_subtitles), 480.dp, onBack, modifier) {
         when (state) {
             SubtitleSearchStatus.Inactive -> {}
@@ -72,7 +82,7 @@ fun SubtitleSearchPanel(
             }
 
             is SubtitleSearchStatus.Success -> {
-                Results(state.options, language, onSearch, onClickDownload)
+                Results(state.options, language, searched, search, onClickDownload)
             }
         }
     }
@@ -138,12 +148,21 @@ private fun LanguageField(
 private fun Results(
     options: List<RemoteSubtitleInfo>,
     language: String,
+    searched: Boolean,
     onSearch: (String) -> Unit,
     onClickDownload: (RemoteSubtitleInfo) -> Unit,
 ) {
     var lang by rememberSaveable { mutableStateOf(language) }
     val textFocus = remember { FocusRequester() }
-    LaunchedEffect(options) { if (options.isEmpty()) textFocus.tryRequestFocus() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(options) {
+        // With results the first one takes the focus, see PanelList
+        if (options.isEmpty()) {
+            textFocus.tryRequestFocus()
+            // A focused field opens the keyboard by itself
+            if (searched) keyboard?.hide()
+        }
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
