@@ -37,8 +37,11 @@ object RedesignTokens {
     /** Between the end of a row, its focus included, and the title of the next one */
     val RowGap = 16.dp
 
-    /** Space around the image of a card, so the white focus is visible also without labels */
-    val CardInset = 3.dp
+    /** The outline of a focused card, and the room a row keeps for it */
+    val FocusOutline = 3.dp
+
+    /** The corners of the cards' images */
+    val ImageRadius = 8.dp
 
     const val MOVE_MS = 270
     const val FADE_MS = 150

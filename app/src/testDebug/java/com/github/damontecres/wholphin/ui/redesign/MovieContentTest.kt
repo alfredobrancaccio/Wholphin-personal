@@ -456,16 +456,16 @@ class MovieContentTest {
     fun cardsKeepTheAppsSizes() {
         show()
         press(Key.DirectionDown)
-        // Card sizes include the 3dp focus frame and the two label lines
+        // A card is as large as its image, plus the two label lines: the focus is drawn outside
         // People are portraits 2:3, as high as the posters
-        assertEquals(172 * 2 / 3 + 6, size("card_people_0").first)
-        assertEquals(172 + 6 + 40, size("card_people_0").second)
+        assertEquals(172 * 2 / 3, size("card_people_0").first)
+        assertEquals(172 + 40, size("card_people_0").second)
         press(Key.DirectionDown)
-        assertEquals(120 + 6, size("card_chapters_0").second)
-        assertEquals(213 + 6, size("card_chapters_0").first)
+        assertEquals(120, size("card_chapters_0").second)
+        assertEquals(213, size("card_chapters_0").first)
         press(Key.DirectionDown)
-        assertEquals(172 * 2 / 3 + 6, size("card_similar_0").first)
-        assertEquals(172 + 6 + 40, size("card_similar_0").second)
+        assertEquals(172 * 2 / 3, size("card_similar_0").first)
+        assertEquals(172 + 40, size("card_similar_0").second)
     }
 
     @Test
@@ -798,6 +798,52 @@ class MovieContentTest {
             composeTestRule.mainClock.autoAdvance = true
             settle()
         }
+    }
+
+    /** The focus is an outline around the image only: nothing moves, nothing is covered or cut */
+    @Test
+    fun focusIsAnOutlineAroundTheImage() {
+        show()
+        press(Key.DirectionDown)
+        focused("card_people_0")
+
+        fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+        fun pixel(
+            x: Float,
+            y: Float,
+        ) = composeTestRule
+            .onRoot()
+            .captureToImage()
+            .asAndroidBitmap()
+            .getPixel(x.toInt(), y.toInt())
+
+        // In pixels, two for each dp
+        val first = bounds("card_people_0")
+        val middle = first.top + 172
+        val white = android.graphics.Color.WHITE
+        val label = composeTestRule.onAllNodesWithText("Ada Riva", useUnmergedTree = true).fetchSemanticsNodes().last()
+        val labelAt = label.positionInRoot
+        // 3dp outside on the four sides of the image, also before the first card
+        assertEquals(white, pixel(first.left - 3, middle))
+        assertEquals(white, pixel(first.right + 3, middle))
+        assertEquals(white, pixel(first.center.x, first.top - 3))
+        assertEquals(white, pixel(first.center.x, first.top + 344 + 3))
+        assert(pixel(first.left - 8, middle) != white)
+        assert(pixel(first.left + 2, middle) != white)
+        assert(pixel(first.left + 2, first.top + 344 + 30) != white)
+
+        press(Key.DirectionRight)
+        assertEquals(first.size, bounds("card_people_0").size)
+        assert(pixel(bounds("card_people_0").left - 3, middle) != white)
+        assertEquals(
+            labelAt,
+            composeTestRule
+                .onAllNodesWithText("Ada Riva", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .last()
+                .positionInRoot,
+        )
     }
 
     @Test

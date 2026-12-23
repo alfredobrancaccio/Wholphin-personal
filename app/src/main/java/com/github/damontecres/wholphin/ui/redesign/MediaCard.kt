@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -29,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +39,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.cards.rememberFocusedAfterDelay
@@ -59,11 +60,12 @@ fun mediaRowHeight(
     showLabels: Boolean,
     fontScale: Float = 1f,
 ): Dp =
-    RedesignTokens.RowTitleHeight + cardHeight + RedesignTokens.CardInset * 2 +
+    RedesignTokens.RowTitleHeight + cardHeight + RedesignTokens.FocusOutline * 2 +
         (if (showLabels) LabelsHeight * fontScale else 0.dp)
 
 /**
- * A card: white fill when focused. The size is the image's, so the user's card settings apply as they are.
+ * A card: an outline around the image when focused, the labels under it never change. The size is the
+ * image's, so the user's card settings apply as they are.
  *
  * It does not decide what OK does, [onClick] does: the shape of a card is a user setting
  */
@@ -79,37 +81,42 @@ fun MediaCard(
     showLabels: Boolean = true,
     image: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(PlayerTheme.ImageShape.topStart)
     val interactionSource = remember { MutableInteractionSource() }
-    // Read by the labels only: the card itself is not composed again when it changes
+    // Read while drawing and by the labels only: the card is not composed again when they change
+    val focused = interactionSource.collectIsFocusedAsState()
     val scrolling = rememberFocusedAfterDelay(interactionSource)
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
         interactionSource = interactionSource,
-        shape = ClickableSurfaceDefaults.shape(shape),
+        shape = ClickableSurfaceDefaults.shape(RectangleShape),
         colors =
             ClickableSurfaceDefaults.colors(
                 containerColor = Color.Transparent,
                 contentColor = PlayerTheme.Content,
-                focusedContainerColor = PlayerTheme.FocusContainer,
-                focusedContentColor = PlayerTheme.FocusContent,
-                pressedContainerColor = PlayerTheme.FocusContainer,
-                pressedContentColor = PlayerTheme.FocusContent,
+                focusedContainerColor = Color.Transparent,
+                focusedContentColor = PlayerTheme.Content,
+                pressedContainerColor = Color.Transparent,
+                pressedContentColor = PlayerTheme.Content,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.width(width + RedesignTokens.CardInset * 2),
+        // Around the surface, which clips what is inside it
+        modifier = modifier.width(width).focusOutline(focused, height),
     ) {
-        Column(Modifier.padding(RedesignTokens.CardInset)) {
-            Box(Modifier.size(width, height).clip(shape), content = image)
+        Column {
+            Box(Modifier.size(width, height).clip(RoundedCornerShape(RedesignTokens.ImageRadius)), content = image)
             if (showLabels) {
-                Column(Modifier.height(LabelsHeight * LocalDensity.current.fontScale).padding(horizontal = 4.dp, vertical = 2.dp)) {
+                Column(
+                    Modifier
+                        .height(LabelsHeight * LocalDensity.current.fontScale)
+                        .padding(start = 2.dp, end = 2.dp, top = RedesignTokens.FocusOutline + 2.dp),
+                ) {
                     CardLabel(title.orEmpty(), scrolling, PlayerTheme.BodySize, FontWeight.SemiBold)
                     CardLabel(
                         subtitle.orEmpty(),
                         scrolling,
                         PlayerTheme.CaptionSize,
-                        color = LocalContentColor.current.copy(alpha = .7f),
+                        color = PlayerTheme.Content.copy(alpha = .7f),
                     )
                 }
             }
@@ -184,8 +191,9 @@ fun <T> MediaRow(
         )
         LazyRow(
             state = listState,
-            horizontalArrangement = Arrangement.spacedBy((spacing - RedesignTokens.CardInset * 2).coerceAtLeast(0.dp)),
-            contentPadding = PaddingValues(horizontal = LocalStartMargin.current - RedesignTokens.CardInset),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            // The room for the outline of the focused card
+            contentPadding = PaddingValues(horizontal = LocalStartMargin.current, vertical = RedesignTokens.FocusOutline),
             modifier = Modifier.focusRestorer(first),
         ) {
             itemsIndexed(items, key = { index, _ -> keys[index] }, contentType = { _, _ -> "card" }) { index, item ->
