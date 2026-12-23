@@ -118,7 +118,6 @@ import com.github.damontecres.wholphin.ui.playback.overlay.PauseIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackOverlay
 import com.github.damontecres.wholphin.ui.playback.overlay.SkipIndicator
-import com.github.damontecres.wholphin.ui.playback.overlay.SkipSegmentButton
 import com.github.damontecres.wholphin.ui.playback.personal.CinematicExpand
 import com.github.damontecres.wholphin.ui.playback.personal.CrossfadeRequest
 import com.github.damontecres.wholphin.ui.playback.personal.DpadSeekPreview
@@ -816,6 +815,9 @@ fun PlaybackPageContent(
                     hasQueue = state.playlist.items.count { it !is PlaylistItem.Intro } > 1,
                     openPanel = playbackDialog,
                     currentSegment = state.currentSegment?.segment,
+                    skipPrompt = showSegment,
+                    onSkipPrompt = { viewModel.updateSegment(state.currentSegment?.segment?.id, false) },
+                    onSkipPromptTimeout = { viewModel.updateSegment(state.currentSegment?.segment?.id, true) },
                     paused = !playWhenReady && playbackState != PlayerState.BUFFERING && !scrubState.isActive,
                     seekCount = seekCount,
                     showLogos = preferences.appPreferences.interfacePreferences.showLogos,
@@ -989,31 +991,6 @@ fun PlaybackPageContent(
                                 }
                         },
             )
-        }
-
-        // Ask to skip intros, etc button
-        AnimatedVisibility(
-            showSegment,
-            modifier =
-                Modifier
-                    .padding(40.dp)
-                    .align(Alignment.BottomEnd),
-        ) {
-            state.currentSegment?.let { segment ->
-                val focusRequester = remember { FocusRequester() }
-                LaunchedEffect(Unit) {
-                    focusRequester.tryRequestFocus()
-                    delay(10.seconds)
-                    viewModel.updateSegment(segment.segment.id, true)
-                }
-                SkipSegmentButton(
-                    type = segment.segment.type,
-                    onClick = {
-                        viewModel.updateSegment(segment.segment.id, false)
-                    },
-                    modifier = Modifier.focusRequester(focusRequester),
-                )
-            }
         }
 
         // Next up episode

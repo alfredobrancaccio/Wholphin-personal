@@ -74,11 +74,11 @@ import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.isDpadLeft
 import com.github.damontecres.wholphin.ui.playback.isDpadRight
 import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
-import com.github.damontecres.wholphin.ui.playback.personal.OptionPill
 import com.github.damontecres.wholphin.ui.playback.personal.OverlayHorizontalPadding
 import com.github.damontecres.wholphin.ui.playback.personal.PauseScreen
 import com.github.damontecres.wholphin.ui.playback.personal.PlayButton
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.playback.personal.SkipButton
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
 import com.github.damontecres.wholphin.ui.playback.personal.TimelineRow
 import com.github.damontecres.wholphin.ui.playback.personal.TopActionButton
@@ -86,7 +86,6 @@ import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.ActionKeys
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
-import com.github.damontecres.wholphin.ui.skipStringRes
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
 import kotlinx.coroutines.delay
@@ -97,6 +96,11 @@ import org.jellyfin.sdk.model.extensions.ticks
 import java.time.LocalTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+
+/** The button to skip a segment: how it appears & leaves, and how long it stays with the controls hidden */
+private const val SKIP_IN_MS = 250
+private const val SKIP_OUT_MS = 150
+private const val SKIP_PROMPT_MS = 10_000L
 
 /**
  * The overlay during playback: actions & title on top, timeline & options at the bottom
@@ -136,11 +140,18 @@ fun PlaybackOverlay(
     showLogos: Boolean = true,
     /** Thumbnail Scrubbing took over: the controls disappear at once, or two timelines would overlap */
     scrubbing: Boolean = false,
+    /** A segment can be skipped & the controls are hidden: show the button, with the focus, for a while */
+    skipPrompt: Boolean = false,
+    onSkipPrompt: () -> Unit = {},
+    onSkipPromptTimeout: () -> Unit = {},
     panel: @Composable (PlaybackDialogType, Modifier) -> Unit = { _, _ -> },
 ) {
     val focus = remember { OverlayFocus() }
     // Height of the timeline & the controls below it, which the panels stay above
-    var bottomHeight by remember { mutableIntStateOf(0) }
+    // Until first measured: the timeline with its Play/Pause button, the gap & the keys below
+    val defaultBottomHeight =
+        with(LocalDensity.current) { (PlayerTheme.PlayButtonSize + 8.dp + PlayerTheme.CapsuleHeight).roundToPx() }
+    var bottomHeight by remember { mutableIntStateOf(defaultBottomHeight) }
     var lastPanel by remember { mutableStateOf<PlaybackDialogType?>(null) }
     LaunchedEffect(openPanel) {
         if (openPanel != null) {
@@ -233,6 +244,58 @@ fun PlaybackOverlay(
                 onBottomHeight = { bottomHeight = it },
                 modifier = Modifier.alpha(if (showChrome) 1f else 0f),
             )
+        }
+
+        // A single button above the timeline, with or without the controls, so it never moves
+        val inControls = controllerViewState.controlsVisible && currentSegment != null && openPanel == null
+        var shownSegment by remember { mutableStateOf(currentSegment) }
+        if (currentSegment != null) shownSegment = currentSegment
+        AnimatedVisibility(
+            visible = !scrubbing && (inControls || (skipPrompt && currentSegment != null)),
+            enter = fadeIn(tween(SKIP_IN_MS)),
+            exit = if (scrubbing) ExitTransition.None else fadeOut(tween(SKIP_OUT_MS)),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = PlayerTheme.ScreenPadding,
+                        bottom =
+                            with(LocalDensity.current) { bottomHeight.toDp() } + PlayerTheme.BottomPadding + 8.dp,
+                    ),
+        ) {
+            shownSegment?.let { segment ->
+                LaunchedEffect(skipPrompt, segment.id) {
+                    if (skipPrompt) {
+                        focus.segment.tryRequestFocus()
+                        delay(SKIP_PROMPT_MS)
+                        onSkipPromptTimeout()
+                    }
+                }
+                SkipButton(
+                    type = segment.type,
+                    onClick = {
+                        if (controllerViewState.controlsVisible) {
+                            controllerViewState.pulseControls()
+                            player.seekTo(segment.endTicks.ticks.inWholeMilliseconds)
+                            focus.play.tryRequestFocus()
+                        } else {
+                            onSkipPrompt()
+                        }
+                    },
+                    modifier =
+                        Modifier
+                            .testTag("overlay_skip_segment")
+                            .focusRequester(focus.segment)
+                            .focusProperties {
+                                up = focus.exit
+                                down = focus.play
+                                left = FocusRequester.Cancel
+                                right = FocusRequester.Cancel
+                            }.onFocusChanged {
+                                if (it.isFocused && controllerViewState.controlsVisible) controllerViewState.pulseControls()
+                            },
+                )
+            }
         }
 
         if (controllerViewState.controlsVisible) {
@@ -419,34 +482,6 @@ private fun ControllerContent(
                     .fillMaxWidth()
                     .padding(bottom = PlayerTheme.BottomPadding),
         ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.End,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = OverlayHorizontalPadding),
-            ) {
-                if (currentSegment != null && openPanel == null) {
-                    OptionPill(
-                        text = stringResource(currentSegment.type.skipStringRes),
-                        onClick = {
-                            interact()
-                            player.seekTo(currentSegment.endTicks.ticks.inWholeMilliseconds)
-                            focus.play.tryRequestFocus()
-                        },
-                        modifier =
-                            Modifier
-                                .testTag("overlay_skip_segment")
-                                .focusRequester(focus.segment)
-                                .focusProperties {
-                                    up = focus.exit
-                                    down = focus.play
-                                },
-                    )
-                }
-            }
-
             val play by rememberUpdatedState {
                 interact()
                 if (showPlay) {

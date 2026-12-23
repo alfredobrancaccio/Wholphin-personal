@@ -98,7 +98,30 @@ Stessa macchina (4 core, 15 GB), build incrementale dopo una modifica a `Playbac
 
 In `~/.gradle/gradle.properties` (fuori dal repository): daemon, parallel, configuration cache, 6 GB per Gradle e 3 GB per Kotlin. **La build cache è spenta**: con `org.gradle.caching=true` KSP faceva fallire a intermittenza i test («Number of loaded files in snapshots differs»).
 
-## Altri punti
+## Pulsante Salta unificato
+
+| Richiesta | Prova (test sulla pagina) | Senza prova |
+|---|---|---|
+| Stesso posto nei due casi, mai doppio | centro identico prima, durante e dopo la comparsa dei controlli | — |
+| Focus a controlli nascosti, OK salta, 10 secondi | sì | — |
+| Back lo chiude senza uscire | sì, con il Back di sistema (nel banco di prova il tasto non lo raggiunge) | tasto Back del telecomando vero |
+| Cinque tipi, altezza 46 dp | sì | testo italiano a schermo |
+| Nessuna sovrapposizione con secondi saltati e barra D-Pad | sì | — |
+| Leggibilità su scena chiara | schermata: bianco con ombra, si distingue | televisore vero |
+| Dissolvenze 250/150 ms, niente lampeggio | solo codice | — |
+
+## Elementi del player ancora nello stile originale (ricognizione, niente modificato)
+
+| Elemento | Dove |
+|---|---|
+| Secondi saltati (freccia circolare) | `overlay/SkipIndicator.kt` |
+| Icona di pausa a controlli nascosti | `overlay/PauseIndicator.kt` |
+| Caricamento e buffering | `ui/components/LoadingPage` |
+| Pagina di errore (testo e tasto arrotondato) | `ui/components/ErrorMessage.kt` |
+| Informazioni di debug | `overlay/PlaybackDebugOverlay.kt` |
+| Ricerca sottotitoli | il pannello è nuovo; il campo della lingua è quello di upstream |
+
+
 
 | Punto | File principali | Prova | Cosa resta senza prova |
 |---|---|---|---|

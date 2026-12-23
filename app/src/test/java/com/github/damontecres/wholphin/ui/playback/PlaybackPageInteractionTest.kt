@@ -1,6 +1,8 @@
 package com.github.damontecres.wholphin.ui.playback
 
 import android.os.Looper
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -9,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -59,6 +63,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.UUID
 
 private const val DURATION_MS = 3_600_000L
 private const val START_MS = 600_000L
@@ -146,6 +151,9 @@ class PlaybackPageInteractionTest {
             coEvery { vm.cancelUpNextEpisode() } coAnswers { state.value = state.value.copy(nextUp = null) }
         }
 
+    /** The system Back, which in this test the key does not reach */
+    private var backDispatcher: OnBackPressedDispatcher? = null
+
     private fun setPage(dpadSeek: DpadSeekMode? = null) {
         val preferences =
             UserPreferences(
@@ -159,6 +167,7 @@ class PlaybackPageInteractionTest {
             )
         val imageUrlService = mockk<ImageUrlService>(relaxed = true)
         composeTestRule.setContent {
+            backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             WholphinTheme {
                 CompositionLocalProvider(
                     LocalImageUrlService provides imageUrlService,
@@ -385,6 +394,109 @@ class PlaybackPageInteractionTest {
         settle()
         assertPosition(900_000L)
         composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+    }
+
+    private fun offerSegment(segmentType: MediaSegmentType = MediaSegmentType.INTRO): UUID {
+        val segmentId = UUID.randomUUID()
+        val segment =
+            mockk<MediaSegmentDto>(relaxed = true) {
+                every { id } returns segmentId
+                every { type } returns segmentType
+                every { endTicks } returns 900_000L * 10_000L
+            }
+        state.value = state.value.copy(currentSegment = MediaSegmentState(segment, interacted = false))
+        return segmentId
+    }
+
+    private fun skipButtons() = composeTestRule.onAllNodesWithTag("overlay_skip_segment").fetchSemanticsNodes()
+
+    @Test
+    fun skipButtonStaysInPlaceWithAndWithoutControls() {
+        offerSegment()
+        setPage()
+        assertFalse(controls.controlsVisible)
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+        val place = skipButtons().single().boundsInRoot
+
+        // While the controls appear, and once they are there
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        repeat(4) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.waitForIdle()
+            assertEquals(place.center, skipButtons().single().boundsInRoot.center)
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        assertTrue(controls.controlsVisible)
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+        // Not focused, so without the scale
+        assertEquals(place.center, skipButtons().single().boundsInRoot.center)
+        press(Key.DirectionUp)
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+
+        press(Key.Back)
+        settle()
+        assertFalse(controls.controlsVisible)
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+        assertEquals(place.center, skipButtons().single().boundsInRoot.center)
+    }
+
+    @Test
+    fun okSkipsWithTheControlsHidden() {
+        val segmentId = offerSegment()
+        setPage()
+        press(Key.DirectionCenter)
+        verify(exactly = 1) { viewModel.updateSegment(segmentId, false) }
+    }
+
+    @Test
+    fun backClosesTheSkipButtonWithoutLeavingTheVideo() {
+        val segmentId = offerSegment()
+        setPage()
+        composeTestRule.runOnIdle { backDispatcher!!.onBackPressed() }
+        composeTestRule.waitForIdle()
+        verify(exactly = 1) { viewModel.updateSegment(segmentId, true) }
+        verify(exactly = 0) { viewModel.navigationManager.goBack() }
+    }
+
+    @Test
+    fun skipButtonLeavesAfterTenSeconds() {
+        val segmentId = offerSegment()
+        setPage()
+        verify(exactly = 0) { viewModel.updateSegment(segmentId, true) }
+        composeTestRule.mainClock.advanceTimeBy(10_000L)
+        composeTestRule.waitForIdle()
+        verify(exactly = 1) { viewModel.updateSegment(segmentId, true) }
+    }
+
+    @Test
+    fun everySegmentTypeHasTheSameButton() {
+        setPage()
+        listOf(
+            MediaSegmentType.INTRO,
+            MediaSegmentType.OUTRO,
+            MediaSegmentType.RECAP,
+            MediaSegmentType.PREVIEW,
+            MediaSegmentType.COMMERCIAL,
+        ).forEach { segmentType ->
+            offerSegment(segmentType)
+            settle()
+            assertEquals("$segmentType", 1, skipButtons().size)
+            composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused().assertHeightIsEqualTo(46.dp)
+        }
+    }
+
+    @Test
+    fun skippedSecondsNeverCoverTheSkipButton() {
+        withTrickplay()
+        offerSegment()
+        setPage(DpadSeekMode.SEEKBAR_TRICKPLAY)
+        skip(Key.DirectionRight)
+        composeTestRule.mainClock.advanceTimeBy(200L)
+        composeTestRule.waitForIdle()
+        assertDpadSeek(line = false, bar = true, preview = true)
+        assertEquals(0, skipButtons().size)
     }
 
     @Test

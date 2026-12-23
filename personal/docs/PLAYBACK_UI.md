@@ -47,7 +47,12 @@ In alto a sinistra: **Esci**, **Riavvia** (diventa **Precedente** nei primi seco
 
 In basso: riga con **Play/Pausa**, tempo trascorso, barra, tempo rimanente; sotto, le informazioni tecniche a sinistra (dai dati reali della sessione, ciò che non è noto non compare) e i tasti dei pannelli a destra: Audio, Sottotitoli, Capitoli, Coda, Impostazioni. Compaiono solo quelli con qualcosa da offrire; Sottotitoli c'è sempre, perché permette anche di cercarli e scaricarli.
 
-**Salta intro/sigla**: a controlli nascosti compare in basso a destra con il focus, per 10 secondi; a controlli visibili è un tasto sopra la barra. Nel secondo caso, dopo la scelta il focus torna su Play/Pausa.
+**Pulsante Salta** (intro, sigla finale, riassunto, anteprima, pubblicità): **un solo componente** (`personal/SkipButton.kt`, deciso dal proprietario il 23 dicembre 2026), **nello stesso posto** con e senza controlli: a destra sopra la barra, col margine `PlayerTheme.ScreenPadding`. Quando i controlli compaiono o spariscono non si sposta e non è mai doppio.
+
+- Aspetto dei tasti del player: altezza 46 dp, raggio 12, icona `personal_ic_next` a 22 dp e testo; a riposo `ControlSurface`, con il focus bianco pieno e testo scuro, scala 1,04, con un'ombra ferma per le scene chiare. Niente alone né lampeggio.
+- A controlli nascosti: compare in dissolvenza (250 ms, uscita 150 ms), senza scurire il video, già con il focus, per 10 secondi; OK salta, Back lo chiude senza uscire. Con «ignora» e «salta da solo» niente cambia. Non compare durante i secondi saltati e la barra del D-Pad, quindi non si sovrappongono.
+- A controlli visibili: si raggiunge con ↑ da Play/Pausa; dopo il salto il focus torna lì.
+- Il file upstream `overlay/SkipSegmentButton.kt` resta, inutilizzato.
 
 ### Focus
 

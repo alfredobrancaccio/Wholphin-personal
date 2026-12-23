@@ -67,3 +67,7 @@ Compose applica a queste animazioni la scala di sistema; il countdown di Up Next
 ## Icone
 
 `personal/res/drawable/personal_ic_*`: a contorno, disegnate per il player.
+
+## Pulsante Salta
+
+Tasto con etichetta: 46 dp, raggio 12, icona 22 dp, `ControlSurface` a riposo, bianco pieno con focus, scala 1,04, ombra ferma (nero 50%) solo con il focus. Comportamento in `PLAYBACK_UI.md`.
