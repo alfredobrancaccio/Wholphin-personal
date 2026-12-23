@@ -24,13 +24,13 @@ class LiftMetricsTest {
     @Test
     fun theNextRowTitleIsWholeOrOffScreen() {
         val tops = listOf(282.dp, 412.dp)
-        // It would be cut: pushed to the bottom edge
-        assertEquals(listOf(258.dp, 249.dp), rowExtents(listOf(249.dp, 249.dp), 540.dp, tops))
-        // It fits: nothing changes
-        assertEquals(listOf(165.dp, 165.dp), rowExtents(listOf(165.dp, 165.dp), 540.dp, tops))
-        // Small cards, the third row would be cut
-        val small = rowExtents(listOf(120.dp, 120.dp, 120.dp), 540.dp, listOf(282.dp))
-        assertEquals(listOf(138.dp, 120.dp, 120.dp), small)
+        // A gap between rows, and the next title off screen
+        assertEquals(listOf(265.dp, 249.dp), rowExtents(listOf(249.dp, 249.dp), 540.dp, tops))
+        // It fits: only the gap
+        assertEquals(listOf(181.dp, 165.dp), rowExtents(listOf(165.dp, 165.dp), 540.dp, tops))
+        // Small cards, the third title would be cut: pushed to the bottom edge
+        val small = rowExtents(listOf(100.dp, 100.dp, 100.dp), 540.dp, listOf(282.dp))
+        assertEquals(listOf(142.dp, 116.dp, 100.dp), small)
     }
 
     /** The same rule for every theme, this is what it gives today */

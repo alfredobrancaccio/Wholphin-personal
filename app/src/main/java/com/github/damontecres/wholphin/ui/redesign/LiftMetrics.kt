@@ -76,7 +76,11 @@ fun rowExtents(
     screenHeight: Dp,
     rowTops: List<Dp>,
 ): List<Dp> {
-    val extents = heights.toMutableList()
+    val extents =
+        heights
+            .mapIndexed { index, height ->
+                if (index < heights.lastIndex) height + RedesignTokens.RowGap else height
+            }.toMutableList()
     // From the end, so that the following rows are already placed
     for (first in heights.lastIndex - 1 downTo 0) {
         rowTops.forEach { top ->

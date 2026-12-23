@@ -20,6 +20,7 @@ Dopo ogni intervento aggiornare **entrambi** i file (e questo, se cambiano le re
 
 - Non modificare mai il fork pubblico `alfredobrancaccio/Wholphin` né i suoi branch (`movie-collection-next-up`, `automatic-next-up`, `fix-search-keyboard-dismissal`, destinati ai contributi ufficiali). Sono solo sorgenti in lettura.
 - Preservare identificativo applicativo (`io.github.alfredobrancaccio.wholphin.personal`), nome ("Wholphin Personal"), logo, firma e compatibilità di aggiornamento della versione personale (stessa chiave di firma, `versionCode` sempre crescente).
+- L'interfaccia deve restare usabile da chiunque abbia un proprio server: nessun nome di server, libreria o contenuto nel codice, e ogni elemento senza dati si nasconde.
 - Evitare refactoring non necessari, overengineering e test ridondanti.
 - **Impostazioni Next Up (requisito permanente)**: ordine di "Show next up" Fine/Credits/Automatico/Mai con predefinito Automatico, toggle collezioni film attivo e auto play Disabilitato per le nuove installazioni, traduzioni italiane in `personal/res/values-it/`; numeri dell'enum protobuf mai modificati; preferenze già salvate mai alterate. Dettagli e verifiche in `PERSONAL_CHANGES.md` (voce 7). Modifiche minime e mirate.
 - Mantenere le personalizzazioni isolate e identificabili: codice nelle posizioni upstream solo se inevitabile, tutto il resto in `personal/`.

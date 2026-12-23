@@ -24,12 +24,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.LocalContentColor
@@ -68,14 +67,11 @@ fun MediaCard(
     title: String? = null,
     subtitle: String? = null,
     showLabels: Boolean = true,
-    imageShape: Shape? = null,
-    centerLabels: Boolean = false,
     image: @Composable BoxScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(PlayerTheme.ImageShape.topStart)
     val interactionSource = remember { MutableInteractionSource() }
-    val focused by rememberFocusedAfterDelay(interactionSource)
-    val align = if (centerLabels) TextAlign.Center else TextAlign.Start
+    val scrolling by rememberFocusedAfterDelay(interactionSource)
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -94,24 +90,15 @@ fun MediaCard(
         modifier = modifier.width(width + RedesignTokens.CardInset * 2),
     ) {
         Column(Modifier.padding(RedesignTokens.CardInset)) {
-            Box(Modifier.size(width, height).clip(imageShape ?: shape), content = image)
+            Box(Modifier.size(width, height).clip(shape), content = image)
             if (showLabels) {
                 Column(Modifier.height(LabelsHeight * LocalDensity.current.fontScale).padding(horizontal = 4.dp, vertical = 2.dp)) {
-                    Text(
-                        text = title.orEmpty(),
-                        fontSize = PlayerTheme.BodySize,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = align,
-                        maxLines = 1,
-                        modifier = Modifier.fillMaxWidth().enableMarquee(focused),
-                    )
-                    Text(
-                        text = subtitle.orEmpty(),
-                        fontSize = PlayerTheme.CaptionSize,
+                    CardLabel(title.orEmpty(), scrolling, PlayerTheme.BodySize, FontWeight.SemiBold)
+                    CardLabel(
+                        subtitle.orEmpty(),
+                        scrolling,
+                        PlayerTheme.CaptionSize,
                         color = LocalContentColor.current.copy(alpha = .7f),
-                        textAlign = align,
-                        maxLines = 1,
-                        modifier = Modifier.fillMaxWidth().enableMarquee(focused),
                     )
                 }
             }
@@ -120,19 +107,45 @@ fun MediaCard(
 }
 
 /**
+ * One line under a card, ending with dots if it does not fit. Once the focus has been there for a
+ * while it scrolls instead, as in the app's cards
+ */
+@Composable
+private fun CardLabel(
+    text: String,
+    scrolling: Boolean,
+    fontSize: TextUnit,
+    fontWeight: FontWeight = FontWeight.Normal,
+    color: Color = Color.Unspecified,
+) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        maxLines = 1,
+        overflow = if (scrolling) TextOverflow.Clip else TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().then(if (scrolling) Modifier.enableMarquee(true) else Modifier),
+    )
+}
+
+/**
  * A titled horizontal row of cards. Entering it goes to the first card, then back to the last focused one
  *
+ * @param key what identifies an item, repeated values are told apart
  * @param spacing the space between images, the user's setting
  */
 @Composable
 fun <T> MediaRow(
     title: String,
     items: List<T>,
+    key: (T) -> Any,
     modifier: Modifier = Modifier,
     spacing: Dp = 16.dp,
     card: @Composable (index: Int, item: T, modifier: Modifier) -> Unit,
 ) {
     val first = remember { FocusRequester() }
+    val keys = remember(items) { uniqueKeys(items.map(key)) }
     Column(modifier) {
         Text(
             text = title,
@@ -151,9 +164,19 @@ fun <T> MediaRow(
             contentPadding = PaddingValues(horizontal = LocalStartMargin.current - RedesignTokens.CardInset),
             modifier = Modifier.focusRestorer(first),
         ) {
-            itemsIndexed(items) { index, item ->
+            itemsIndexed(items, key = { index, _ -> keys[index] }, contentType = { _, _ -> "card" }) { index, item ->
                 card(index, item, if (index == 0) Modifier.focusRequester(first) else Modifier)
             }
         }
+    }
+}
+
+/** The same values as text, the repeated ones numbered: a lazy list cannot have two equal keys */
+internal fun uniqueKeys(values: List<Any>): List<String> {
+    val seen = mutableMapOf<String, Int>()
+    return values.map {
+        val text = it.toString()
+        val times = seen.merge(text, 1, Int::plus)!!
+        if (times == 1) text else "$text#$times"
     }
 }

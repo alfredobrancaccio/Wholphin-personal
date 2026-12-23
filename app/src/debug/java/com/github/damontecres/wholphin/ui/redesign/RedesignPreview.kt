@@ -114,7 +114,7 @@ fun RedesignPreview(
             width: Dp,
             height: Dp,
         ) = LiftRow(key, mediaRowHeight(height, content.showLabels, fontScale)) {
-            MediaRow(title = title, items = previewItems, spacing = content.cardSpacing) { index, item, modifier ->
+            MediaRow(title = title, items = previewItems, key = { it }, spacing = content.cardSpacing) { index, item, modifier ->
                 MediaCard(
                     width = width,
                     height = height,

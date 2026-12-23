@@ -91,6 +91,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.util.UUID
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 
 /** Remote control navigation of the new movie page. Set REDESIGN_SHOTS to a folder to save screenshots */
@@ -356,6 +357,11 @@ class MovieContentTest {
     private fun shot(name: String) {
         val dir = System.getenv("REDESIGN_SHOTS") ?: return
         composeTestRule.waitForIdle()
+        // The backdrop's fade starts when it is first drawn and follows the real clock, not the test's one
+        composeTestRule.onRoot().captureToImage()
+        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        composeTestRule.mainClock.advanceTimeBy(100)
+        composeTestRule.waitForIdle()
         val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -420,7 +426,9 @@ class MovieContentTest {
         show()
         press(Key.DirectionDown)
         // Card sizes include the 3dp focus frame and the two label lines
-        assertEquals(108 + 6, size("card_people_0").first)
+        // People are portraits 2:3, as high as the posters
+        assertEquals(172 * 2 / 3 + 6, size("card_people_0").first)
+        assertEquals(172 + 6 + 40, size("card_people_0").second)
         press(Key.DirectionDown)
         assertEquals(120 + 6, size("card_chapters_0").second)
         assertEquals(213 + 6, size("card_chapters_0").first)
@@ -607,6 +615,53 @@ class MovieContentTest {
         canDelete = false
         settle()
         assert(!shown(R.string.delete))
+    }
+
+    /** At least 16dp from the end of a row, focus frame included, to the title of the next one */
+    @Test
+    fun rowsAreSpaced() {
+        show()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        fun gap(
+            card: String,
+            nextTitle: Int,
+        ): Float? {
+            val bottom =
+                composeTestRule
+                    .onNodeWithTag(card)
+                    .fetchSemanticsNode()
+                    .let { it.positionInRoot.y + it.size.height }
+            val title =
+                composeTestRule
+                    .onAllNodesWithText(context.getString(nextTitle))
+                    .fetchSemanticsNodes()
+                    .firstOrNull()
+                    ?.positionInRoot
+                    ?.y
+            return title?.let { (it - bottom) / 2 }
+        }
+        press(Key.DirectionDown)
+        // Under the people the next row may be all off screen, if not it keeps its distance
+        gap("card_people_0", R.string.chapters)?.let { assert(it >= 16f) { it } }
+        press(Key.DirectionDown)
+        val underChapters = gap("card_chapters_0", R.string.more_like_this)!!
+        assert(underChapters >= 16f) { underChapters }
+    }
+
+    /** 200 presses with a fixed seed, faster than the animations: the focus is never lost */
+    @Test
+    fun randomPressesNeverLoseTheFocus() {
+        show()
+        val keys = listOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+        val random = Random(42)
+        repeat(200) { step ->
+            val key = keys[random.nextInt(keys.size)]
+            composeTestRule.onRoot().performKeyInput { pressKey(key) }
+            composeTestRule.mainClock.advanceTimeBy(60)
+            composeTestRule.waitForIdle()
+            assertEquals("press $step", 1, composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
+        }
     }
 
     @Test

@@ -34,12 +34,21 @@ object RedesignTokens {
 
     val RowTitleHeight = 31.dp
 
+    /** Between the end of a row, its focus included, and the title of the next one */
+    val RowGap = 16.dp
+
     /** Space around the image of a card, so the white focus is visible also without labels */
     val CardInset = 3.dp
 
     const val MOVE_MS = 270
     const val FADE_MS = 150
     const val BACKDROP_MS = 400
+
+    /** How long a backdrop must be wanted before it is requested */
+    const val BACKDROP_WAIT_MS = 250L
+
+    /** How long the focus must rest on a card before the story tells more than its title */
+    const val STORY_WAIT_MS = 120L
 
     /** How long a missing backdrop must last before the previous one is removed */
     const val BACKDROP_HOLD_MS = 1000L

@@ -48,6 +48,8 @@ data class LiftRow(
      * down next to it. The commands stay reachable with up, which also brings them back
      */
     val hidesControls: Boolean = false,
+    /** Rows built alike can share what they are made of */
+    val contentType: Any = "media",
     val content: @Composable () -> Unit,
 )
 
@@ -165,7 +167,7 @@ fun LiftLayout(
                             lifted = it.hasFocus
                         }.testTag("rows"),
             ) {
-                itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+                itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row.contentType }) { index, row ->
                     Box(Modifier.height(extents[index])) {
                         // Rows scroll horizontally in the default way
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {

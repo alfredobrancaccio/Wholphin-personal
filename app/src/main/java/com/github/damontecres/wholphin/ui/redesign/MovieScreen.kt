@@ -26,6 +26,7 @@ import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.PersonContextActions
+import com.github.damontecres.wholphin.ui.data.AddToPlaylistDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.data.rememberAddToPlaylistDialog
@@ -44,6 +45,8 @@ fun MovieScreen(
         hiltViewModel<MovieViewModel, MovieViewModel.Factory>(
             creationCallback = { it.create(destination.itemId) },
         ),
+    // Replaced by the tests, its view model needs the whole app
+    playlists: @Composable (AddToPlaylistDialog) -> Unit = { it.Compose() },
 ) {
     val context = LocalContext.current
     LifecycleResumeEffect(Unit) {
@@ -189,5 +192,5 @@ fun MovieScreen(
             onDismissRequest = { overviewDialog = null },
         )
     }
-    playlistDialog.Compose()
+    playlists(playlistDialog)
 }

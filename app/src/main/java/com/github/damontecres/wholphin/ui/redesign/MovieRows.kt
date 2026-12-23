@@ -29,6 +29,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +55,6 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImage
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.PartiallyAvailableIndicator
 import com.github.damontecres.wholphin.ui.cards.PendingIndicator
-import com.github.damontecres.wholphin.ui.cards.personRowCardWidth
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
 import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
@@ -71,47 +71,56 @@ fun peopleRow(
     onLongClick: (Person) -> Unit,
 ): LiftRow {
     val title = stringResource(R.string.people_title)
-    return LiftRow("people", rowHeight(personRowCardWidth, true), hidesControls = true) {
-        MediaRow(title = title, items = people) { index, person, modifier ->
+    return LiftRow("people", rowHeight(Cards.height2x3, true), hidesControls = true) {
+        MediaRow(title = title, items = people, key = { it.id }) { index, person, modifier ->
             MediaCard(
-                width = personRowCardWidth,
-                height = personRowCardWidth,
+                width = Cards.height2x3 * AspectRatios.TALL,
+                height = Cards.height2x3,
                 onClick = { onClick(person) },
                 onLongClick = { onLongClick(person) },
                 title = person.name,
                 subtitle = person.role,
-                imageShape = CircleShape,
-                centerLabels = true,
                 modifier = modifier.then(memory.element("people:$index")).testTag("card_people_$index"),
             ) {
-                ItemCardImage(
-                    type = ItemCardImageType.PERSON,
-                    imageUrl = person.imageUrl,
-                    name = person.name,
-                    showOverlay = false,
-                    favorite = person.favorite,
-                    watched = false,
-                    unwatchedCount = -1,
-                    numberOfVersions = -1,
-                    watchedPercent = null,
-                    useFallbackText = true,
-                    contentScale = ContentScale.Crop,
-                    fallback = {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.fa_user),
-                                fontFamily = FontAwesome,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 48.sp,
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                PersonImage(person)
             }
+        }
+    }
+}
+
+/** The first letters of the first and last word of a name */
+internal fun initials(name: String?): String? {
+    val words = name.orEmpty().split(' ').filter { word -> word.any { it.isLetterOrDigit() } }
+    return listOfNotNull(words.firstOrNull(), words.drop(1).lastOrNull())
+        .joinToString("") { word -> word.first { it.isLetterOrDigit() }.uppercase() }
+        .takeIf { it.isNotEmpty() }
+}
+
+/** A portrait 2:3, cropped from the bottom so that faces stay. The same in all the new pages */
+@Composable
+private fun PersonImage(person: Person) {
+    var failed by remember(person.imageUrl) { mutableStateOf(false) }
+    if (person.imageUrl != null && !failed) {
+        AsyncImage(
+            model = person.imageUrl,
+            contentDescription = person.name,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter,
+            onError = { failed = true },
+            modifier = Modifier.fillMaxSize(),
+        )
+    } else {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            val initials = remember(person.name) { initials(person.name) }
+            Text(
+                text = initials ?: stringResource(R.string.fa_user),
+                fontFamily = if (initials == null) FontAwesome else null,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 40.sp,
+            )
         }
     }
 }
@@ -127,7 +136,7 @@ fun chaptersRow(
         val density = LocalDensity.current
         val imageUrlService = LocalImageUrlService.current
         val resources = LocalResources.current
-        MediaRow(title = title, items = chapters) { index, chapter, modifier ->
+        MediaRow(title = title, items = chapters, key = { it.index }) { index, chapter, modifier ->
             val imageUrl =
                 remember(chapter, density) {
                     imageUrlService.getItemImageUrl(
@@ -166,7 +175,14 @@ fun chaptersRow(
                         .padding(4.dp),
                 ) {
                     chapter.name?.let {
-                        Text(text = it, color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = it,
+                            color = PlayerTheme.Content,
+                            fontSize = PlayerTheme.BodySize,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     Text(
                         text = remember(chapter.position) { resources.formatDuration(chapter.position.roundSeconds) },
@@ -187,7 +203,7 @@ fun extrasRow(
 ): LiftRow {
     val title = stringResource(R.string.extras_title)
     return LiftRow("extras", rowHeight(Cards.heightEpisode, true), hidesControls = true) {
-        MediaRow(title = title, items = extras) { index, extra, modifier ->
+        MediaRow(title = title, items = extras, key = { "${it.type}_${it.title}" }) { index, extra, modifier ->
             MediaCard(
                 width = Cards.heightEpisode * (extra.aspectRatio ?: AspectRatios.WIDE).coerceAtLeast(AspectRatios.MIN),
                 height = Cards.heightEpisode,
@@ -227,7 +243,7 @@ fun itemsRow(
     onLongClick: (BaseItem) -> Unit,
 ): LiftRow =
     LiftRow(key, rowHeight(imageHeight, true), hidesControls = true) {
-        MediaRow(title = title, items = items) { index, item, modifier ->
+        MediaRow(title = title, items = items, key = { it.id }) { index, item, modifier ->
             val imageUrl = rememberImageUrl(item, imageHeight)
             MediaCard(
                 width = imageHeight * (item.aspectRatio ?: AspectRatios.TALL).coerceAtLeast(AspectRatios.MIN),
@@ -263,7 +279,7 @@ fun discoverRow(
 ): LiftRow {
     val title = stringResource(R.string.discover)
     return LiftRow("discover", rowHeight(Cards.height2x3, true), hidesControls = true) {
-        MediaRow(title = title, items = items) { index, item, modifier ->
+        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }) { index, item, modifier ->
             MediaCard(
                 width = Cards.height2x3 * AspectRatios.TALL,
                 height = Cards.height2x3,

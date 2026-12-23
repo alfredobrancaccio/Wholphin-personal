@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import android.util.LruCache
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -72,17 +74,21 @@ fun StoryTitle(
         val style = LocalTextStyle.current
         BoxWithConstraints(modifier.widthIn(max = TitleMaxWidth)) {
             val width = constraints.maxWidth
+            val density = LocalDensity.current
             val size =
-                remember(title, width, style, measurer) {
-                    RedesignTokens.TitleSteps.firstOrNull { step ->
-                        !measurer
-                            .measure(
-                                text = title,
-                                style = style.merge(titleStyle(step)),
-                                maxLines = 2,
-                                constraints = Constraints(maxWidth = width),
-                            ).hasVisualOverflow
-                    } ?: RedesignTokens.TitleSteps.last()
+                remember(title, width, style, density, measurer) {
+                    val key = TitleKey(title, width, density.density, density.fontScale, style)
+                    titleSizes[key] ?: (
+                        RedesignTokens.TitleSteps.firstOrNull { step ->
+                            !measurer
+                                .measure(
+                                    text = title,
+                                    style = style.merge(titleStyle(step)),
+                                    maxLines = 2,
+                                    constraints = Constraints(maxWidth = width),
+                                ).hasVisualOverflow
+                        } ?: RedesignTokens.TitleSteps.last()
+                    ).also { titleSizes.put(key, it) }
                 }
             TitleText(title, size, 2)
         }
@@ -90,6 +96,17 @@ fun StoryTitle(
 }
 
 private val TitleMaxWidth = 700.dp
+
+private data class TitleKey(
+    val title: String,
+    val width: Int,
+    val density: Float,
+    val fontScale: Float,
+    val style: TextStyle,
+)
+
+/** A title is measured once, not every time it comes back */
+private val titleSizes = LruCache<TitleKey, TextUnit>(64)
 
 private fun titleStyle(size: TextUnit) = TextStyle(fontSize = size, lineHeight = size * 1.1f, fontWeight = FontWeight.Bold)
 
@@ -211,6 +228,8 @@ fun Story(
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = TitleMaxWidth),
             )
         }
         StoryTitle(title = title, compact = compact, logoUrl = logoUrl)

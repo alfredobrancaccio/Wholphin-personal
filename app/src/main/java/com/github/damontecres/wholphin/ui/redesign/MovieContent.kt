@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
@@ -35,6 +36,7 @@ import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.PersonKind
@@ -274,10 +276,18 @@ private fun RowStory(
     val row = focused.substringBefore(':')
     val index = focused.substringAfter(':', "").toIntOrNull() ?: 0
     val resources = LocalResources.current
+    // While scrolling fast only the title follows, the rest comes when the focus rests
+    val rested = rememberRested(focused)
 
     @Composable
     fun text(value: String) {
-        androidx.tv.material3.Text(text = value, color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize, maxLines = 1)
+        androidx.tv.material3.Text(
+            text = value,
+            color = PlayerTheme.Content,
+            fontSize = PlayerTheme.BodySize,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     when (row) {
         "people" -> {
@@ -287,7 +297,7 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     kicker = movie.title,
-                    details = person.role?.let { role -> { text(role) } },
+                    details = person.role?.takeIf { rested }?.let { role -> { text(role) } },
                 )
             }
         }
@@ -300,7 +310,7 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     kicker = movie.title,
-                    details = if (chapter.name != null) ({ text(time) }) else null,
+                    details = if (rested && chapter.name != null) ({ text(time) }) else null,
                 )
             }
         }
@@ -311,7 +321,7 @@ private fun RowStory(
                     title = extra.title,
                     compact = true,
                     level = level,
-                    details = extra.subtitle?.let { subtitle -> { text(subtitle) } },
+                    details = extra.subtitle?.takeIf { rested }?.let { subtitle -> { text(subtitle) } },
                 )
             }
         }
@@ -324,8 +334,8 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     logoUrl = rememberLogoUrl(item).takeIf { showLogos },
-                    plot = item.data.overview,
-                    details = { ItemDetails(item) },
+                    plot = item.data.overview.takeIf { rested },
+                    details = if (rested) ({ ItemDetails(item) }) else null,
                 )
             }
         }
@@ -337,10 +347,25 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     logoUrl = item.logoUrl.takeIf { showLogos },
-                    plot = item.overview,
-                    details = item.releaseDate?.year?.let { year -> { text(year.toString()) } },
+                    plot = item.overview.takeIf { rested },
+                    details =
+                        item.releaseDate
+                            ?.year
+                            ?.takeIf { rested }
+                            ?.let { year -> { text(year.toString()) } },
                 )
             }
         }
     }
+}
+
+/** Whether [key] has not changed for a moment */
+@Composable
+private fun rememberRested(key: String): Boolean {
+    var rested by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(key) {
+        delay(RedesignTokens.STORY_WAIT_MS)
+        rested = key
+    }
+    return rested == key
 }
