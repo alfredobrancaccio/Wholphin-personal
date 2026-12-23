@@ -478,8 +478,18 @@ fun PlaybackPageContent(
         }
     }
 
+    // Nothing to skip over the loading screen: the button waits for the first frame of each item
+    var playbackStarted by remember(player, state.currentPlayback?.item?.id) { mutableStateOf(false) }
+    LaunchedEffect(presentationState.coverSurface, playbackState, state.currentPlayback?.item?.id) {
+        if (presentationState.coverSurface) {
+            playbackStarted = false
+        } else if (playbackState == PlayerState.READY) {
+            playbackStarted = true
+        }
+    }
+    val videoShown = playbackStarted && !presentationState.coverSurface
     val showSegment =
-        state.currentSegment?.interacted == false &&
+        videoShown && state.currentSegment?.interacted == false &&
             state.nextUp == null && !controllerViewState.controlsVisible && skipIndicatorDuration == 0L &&
             !scrubState.isActive && !cleanFrame
     BackHandler(showSegment) {
@@ -814,7 +824,9 @@ fun PlaybackPageContent(
                     chapters = state.currentMediaInfo.chapters,
                     hasQueue = state.playlist.items.count { it !is PlaylistItem.Intro } > 1,
                     openPanel = playbackDialog,
-                    currentSegment = state.currentSegment?.segment,
+                    currentSegment = state.currentSegment?.segment?.takeIf { videoShown },
+                    videoShown = videoShown,
+                    buffering = playbackState == PlayerState.BUFFERING,
                     skipPrompt = showSegment,
                     onSkipPrompt = { viewModel.updateSegment(state.currentSegment?.segment?.id, false) },
                     onSkipPromptTimeout = { viewModel.updateSegment(state.currentSegment?.segment?.id, true) },

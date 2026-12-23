@@ -52,6 +52,7 @@ In basso: riga con **Play/Pausa**, tempo trascorso, barra, tempo rimanente; sott
 - Aspetto dei tasti del player: altezza 46 dp, raggio 12, icona `personal_ic_next` a 22 dp e testo; a riposo `ControlSurface`, con il focus bianco pieno e testo scuro, scala 1,04, con un'ombra ferma per le scene chiare. Niente alone né lampeggio.
 - A controlli nascosti: compare in dissolvenza (250 ms, uscita 150 ms), senza scurire il video, già con il focus, per 10 secondi; OK salta, Back lo chiude senza uscire. Con «ignora» e «salta da solo» niente cambia. Non compare durante i secondi saltati e la barra del D-Pad, quindi non si sovrappongono.
 - A controlli visibili: si raggiunge con ↑ da Play/Pausa; dopo il salto il focus torna lì.
+- **Mai sopra il caricamento** (difetto visto sulla Fire TV con un'intro dal secondo 0): con o senza controlli il pulsante compare solo dopo il primo fotogramma dell'elemento e a riproduzione partita (`presentationState.coverSurface` falso e stato `READY`), anche passando all'episodio successivo. I 10 secondi partono da quando è visibile. Se il video si ferma a caricare a pulsante già comparso, il pulsante resta e il conto si sospende. Se la superficie torna coperta (nuovo elemento o ricarica del flusso) il pulsante sparisce subito e il conto riparte quando ricompare.
 - Il file upstream `overlay/SkipSegmentButton.kt` resta, inutilizzato.
 
 ### Focus

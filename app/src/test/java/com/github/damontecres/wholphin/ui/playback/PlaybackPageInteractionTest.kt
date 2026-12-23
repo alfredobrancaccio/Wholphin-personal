@@ -23,9 +23,13 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Playlist
@@ -83,6 +87,42 @@ class PlaybackPageInteractionTest {
         var playing = true
         var position = START_MS
         var seeks = 0
+        private var itemId = "item"
+        private var tracks = videoTracks(itemId)
+        private var playbackState = Player.STATE_READY
+        private var firstFrame = false
+
+        private fun videoTracks(id: String) =
+            Tracks(
+                listOf(
+                    Tracks.Group(
+                        TrackGroup(id, Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).build()),
+                        false,
+                        intArrayOf(C.FORMAT_HANDLED),
+                        booleanArrayOf(true),
+                    ),
+                ),
+            )
+
+        /** A new item which has not shown anything yet */
+        fun load(id: String = itemId) {
+            itemId = id
+            tracks = Tracks.EMPTY
+            playbackState = Player.STATE_BUFFERING
+            invalidateState()
+        }
+
+        fun renderFirstFrame() {
+            tracks = videoTracks(itemId)
+            playbackState = Player.STATE_READY
+            firstFrame = true
+            invalidateState()
+        }
+
+        fun buffer(buffering: Boolean) {
+            playbackState = if (buffering) Player.STATE_BUFFERING else Player.STATE_READY
+            invalidateState()
+        }
 
         override fun getState(): State =
             State
@@ -95,13 +135,15 @@ class PlaybackPageInteractionTest {
                 ).setPlaylist(
                     listOf(
                         MediaItemData
-                            .Builder("item")
+                            .Builder(itemId)
+                            .setTracks(tracks)
                             .setMediaItem(MediaItem.EMPTY)
                             .setDurationUs(DURATION_MS * 1000)
                             .setIsSeekable(true)
                             .build(),
                     ),
-                ).setPlaybackState(Player.STATE_READY)
+                ).setPlaybackState(playbackState)
+                .setNewlyRenderedFirstFrame(firstFrame.also { firstFrame = false })
                 .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
                 .setContentPositionMs(position)
                 .build()
@@ -154,7 +196,10 @@ class PlaybackPageInteractionTest {
     /** The system Back, which in this test the key does not reach */
     private var backDispatcher: OnBackPressedDispatcher? = null
 
-    private fun setPage(dpadSeek: DpadSeekMode? = null) {
+    private fun setPage(
+        dpadSeek: DpadSeekMode? = null,
+        loading: Boolean = false,
+    ) {
         val preferences =
             UserPreferences(
                 AppPreferences.getDefaultInstance().updatePlaybackPreferences {
@@ -183,6 +228,7 @@ class PlaybackPageInteractionTest {
                 }
             }
         }
+        composeTestRule.runOnIdle { if (loading) player.load() else player.renderFirstFrame() }
         settle()
     }
 
@@ -485,6 +531,62 @@ class PlaybackPageInteractionTest {
             assertEquals("$segmentType", 1, skipButtons().size)
             composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused().assertHeightIsEqualTo(46.dp)
         }
+    }
+
+    private fun onPlayer(block: FakePlayer.() -> Unit) {
+        composeTestRule.runOnIdle { player.block() }
+        composeTestRule.waitForIdle()
+    }
+
+    @Test
+    fun skipButtonWaitsForTheFirstFrameOfEveryItem() {
+        val segmentId = offerSegment()
+        setPage(loading = true)
+        elapse(30_000L)
+        assertEquals(0, skipButtons().size)
+        showControls()
+        assertEquals("not with the controls either", 0, skipButtons().size)
+        verify(exactly = 0) { viewModel.updateSegment(any(), any()) }
+        composeTestRule.runOnIdle { controls.hideControls() }
+        settle()
+
+        onPlayer { renderFirstFrame() }
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+        // The whole time from when it appeared
+        elapse(8_000L)
+        verify(exactly = 0) { viewModel.updateSegment(segmentId, true) }
+        elapse(2_500L)
+        verify(exactly = 1) { viewModel.updateSegment(segmentId, true) }
+
+        // The next episode loads over the previous one
+        onPlayer { load("next") }
+        val nextSegmentId = offerSegment()
+        settle()
+        elapse(30_000L)
+        assertEquals(0, skipButtons().size)
+        onPlayer { renderFirstFrame() }
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+        elapse(8_000L)
+        verify(exactly = 0) { viewModel.updateSegment(nextSegmentId, true) }
+        elapse(2_500L)
+        verify(exactly = 1) { viewModel.updateSegment(nextSegmentId, true) }
+    }
+
+    @Test
+    fun bufferingKeepsTheSkipButtonAndStopsItsTime() {
+        val segmentId = offerSegment()
+        setPage()
+        elapse(4_000L)
+        onPlayer { buffer(true) }
+        elapse(30_000L)
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertExists()
+        verify(exactly = 0) { viewModel.updateSegment(segmentId, true) }
+        onPlayer { buffer(false) }
+        // About five of the ten seconds were left
+        elapse(3_000L)
+        verify(exactly = 0) { viewModel.updateSegment(segmentId, true) }
+        elapse(3_000L)
+        verify(exactly = 1) { viewModel.updateSegment(segmentId, true) }
     }
 
     @Test

@@ -101,6 +101,7 @@ import kotlin.time.Duration.Companion.minutes
 private const val SKIP_IN_MS = 250
 private const val SKIP_OUT_MS = 150
 private const val SKIP_PROMPT_MS = 10_000L
+private const val SKIP_TICK_MS = 100L
 
 /**
  * The overlay during playback: actions & title on top, timeline & options at the bottom
@@ -144,6 +145,10 @@ fun PlaybackOverlay(
     skipPrompt: Boolean = false,
     onSkipPrompt: () -> Unit = {},
     onSkipPromptTimeout: () -> Unit = {},
+    /** The video is on screen. Without it the skip button leaves at once */
+    videoShown: Boolean = true,
+    /** The video stopped to load: the skip button stays, its time does not run */
+    buffering: Boolean = false,
     panel: @Composable (PlaybackDialogType, Modifier) -> Unit = { _, _ -> },
 ) {
     val focus = remember { OverlayFocus() }
@@ -253,7 +258,7 @@ fun PlaybackOverlay(
         AnimatedVisibility(
             visible = !scrubbing && (inControls || (skipPrompt && currentSegment != null)),
             enter = fadeIn(tween(SKIP_IN_MS)),
-            exit = if (scrubbing) ExitTransition.None else fadeOut(tween(SKIP_OUT_MS)),
+            exit = if (scrubbing || !videoShown) ExitTransition.None else fadeOut(tween(SKIP_OUT_MS)),
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
@@ -265,9 +270,16 @@ fun PlaybackOverlay(
         ) {
             shownSegment?.let { segment ->
                 LaunchedEffect(skipPrompt, segment.id) {
-                    if (skipPrompt) {
-                        focus.segment.tryRequestFocus()
-                        delay(SKIP_PROMPT_MS)
+                    if (skipPrompt) focus.segment.tryRequestFocus()
+                }
+                // The time on screen, which starts again each time the button is offered
+                var remainingMs by remember(skipPrompt, segment.id) { mutableLongStateOf(SKIP_PROMPT_MS) }
+                LaunchedEffect(skipPrompt, segment.id, buffering) {
+                    if (skipPrompt && !buffering) {
+                        while (remainingMs > 0) {
+                            delay(SKIP_TICK_MS)
+                            remainingMs -= SKIP_TICK_MS
+                        }
                         onSkipPromptTimeout()
                     }
                 }
