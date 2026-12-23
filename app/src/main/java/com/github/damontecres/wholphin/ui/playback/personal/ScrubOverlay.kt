@@ -233,15 +233,15 @@ private fun ThumbnailFilmstrip(
                 }
             }
             // Read while drawing so that scrolling does not recompose
-            val durationMs = scrubState.durationMs
+            val lastPositionMs = scrubState.maxIndex * stepMs
             val fastStepMs = scrubFastStepMs(stepMs)
             if (scrubState.holding != null) {
-                // Fewer previews, scrolling continuously with the position
-                val current = scrubState.previewPositionMs / fastStepMs.toFloat()
-                val last = ((durationMs - 1) / fastStepMs).toInt()
-                val first = (floor(current).toInt() - VISIBLE_EACH_SIDE).coerceAtLeast(0)
-                for (i in first..(floor(current).toInt() + VISIBLE_EACH_SIDE).coerceAtMost(last)) {
-                    thumbnail(i * fastStepMs, i - current)
+                // Fewer previews, still & centered except for the short movement of every jump
+                val position = scrubState.previewPositionMs
+                val shift = scrubState.shift
+                for (i in -VISIBLE_EACH_SIDE..VISIBLE_EACH_SIDE) {
+                    val other = position + i * fastStepMs
+                    if (other in 0L..lastPositionMs) thumbnail(other, i + shift)
                 }
             } else {
                 // Right after a release, before the effect above has run
@@ -253,7 +253,7 @@ private fun ThumbnailFilmstrip(
                     val position = selected * stepMs
                     for (i in -VISIBLE_EACH_SIDE..VISIBLE_EACH_SIDE) {
                         val other = position + i * fastStepMs
-                        if (i != 0 && other in 0L until durationMs) thumbnail(other, i.toFloat(), 1f - alpha)
+                        if (i != 0 && other in 0L..lastPositionMs) thumbnail(other, i.toFloat(), 1f - alpha)
                     }
                 }
                 val first = (floor(current).toInt() - VISIBLE_EACH_SIDE).coerceAtLeast(0)
