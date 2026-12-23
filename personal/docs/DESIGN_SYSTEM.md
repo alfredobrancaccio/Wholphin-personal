@@ -58,8 +58,8 @@ Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capit
 | Controlli: comparsa / scomparsa | 180 / 220 ms |
 | Pannelli | 200 ms |
 | Schermata di pausa | attesa 2 s, comparsa 600 ms, scomparsa 220 ms |
-| Scorrimento veloce: scatto | 60 ms |
-| Anteprima singola / dissolvenza al rilascio | 120 / 150 ms |
+| Scorrimento veloce: cambio di anteprima | immediato, 18 al secondo |
+| Anteprima singola / vicine al rilascio | scorrimento 120 ms / opacità da 45% a 100% in 150 ms |
 | Up Next | 400 ms; espansione serie 650 ms; dissolvenza film 400 ms |
 
 Compose applica a queste animazioni la scala di sistema; il countdown di Up Next segue invece l'orologio dei fotogrammi.

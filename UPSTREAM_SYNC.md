@@ -5,7 +5,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Interventi dopo l'ultima sincronizzazione
 
 ### 2026-12-23 — Ritocchi del player (nessuna nuova sync upstream)
-- Voce 8 di `PERSONAL_CHANGES.md`: D-pad spostato su Play/Pausa, icone di Impostazioni e Riavvia, schermata di pausa, scorrimento veloce a scatti, tasti squadrati al posto della capsule. Documenti ricreati in `personal/docs/`; rapporto in `personal/docs/player/RITOCCHI_2026-12.md`.
+- Voce 8 di `PERSONAL_CHANGES.md`: D-pad spostato su Play/Pausa, icone di Impostazioni e Riavvia, schermata di pausa, scorrimento veloce a riquadro fisso, tasti squadrati al posto della capsule. Documenti ricreati in `personal/docs/`; rapporto in `personal/docs/player/RITOCCHI_2026-12.md`.
 - Controlli: test unitari di debug, ktlint sui file modificati, `assembleDefaultDebug`. Non eseguiti lint e build release. **Non verificato su TV.**
 
 ### 2026-12-23 — Redesign dell'interfaccia, fase 1: base comune (nessuna nuova sync upstream)

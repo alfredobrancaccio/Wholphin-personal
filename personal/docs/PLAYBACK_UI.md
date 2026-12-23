@@ -44,6 +44,7 @@ In basso: riga con **Play/Pausa**, tempo trascorso, barra, tempo rimanente; sott
 
 - Ogni volta che i controlli compaiono, il focus va su **Play/Pausa**.
 - La barra **non riceve mai il focus**. Con il focus su Play/Pausa diventa più spessa e sinistra/destra muovono il video (breve: salto; lunga: scorrimento veloce).
+- ← dal primo tasto in basso non sposta il focus.
 - Da Play/Pausa: giù va ai tasti dei pannelli (all'ultimo usato), su va a Salta se presente, altrimenti a Esci.
 - Dai tasti in alto si scende a Play/Pausa; dai tasti dei pannelli si sale a Play/Pausa.
 - Chiuso un pannello, il focus torna sul tasto che l'ha aperto.
@@ -68,24 +69,26 @@ A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di
 
 Si avvia con la pressione lunga (a controlli nascosti o su Play/Pausa). Il video va in pausa, i controlli spariscono e restano la pellicola di anteprime e la barra.
 
-**Tenendo premuto**, il movimento è a scatti, come una pellicola:
+**Tenendo premuto**, come su Netflix (indicazione del proprietario, 23 dicembre 2026; sostituisce gli scatti ogni 40 s):
 
-- in media **180 secondi di video al secondo**, qualunque sia la frequenza di ripetizione del telecomando;
-- anteprime distanti circa **40 s** (multiplo dell'intervallo trickplay: 40 s con 10 s, 36 con 12, 45 con 15);
-- uno scatto ogni circa 222 ms (distanza / 180): **60 ms di movimento**, poi ferma e centrata;
-- tempo e barra cambiano insieme allo scatto e indicano sempre l'anteprima al centro;
-- il ritmo segue l'orologio dei fotogrammi: un fotogramma in ritardo recupera la posizione, senza fermarsi tra due anteprime;
+- il riquadro al centro è fisso e al suo interno si susseguono **tutte** le anteprime, una dopo l'altra: con intervallo trickplay di 10 s sono 18 al secondo, cioè **180 s di video al secondo**, qualunque sia la frequenza di ripetizione del telecomando;
+- nessuno scorrimento orizzontale: ogni immagine sostituisce la precedente, senza movimento né dissolvenza;
+- le vicine sono le anteprime adiacenti, cambiano insieme a quella centrale e hanno opacità 45%;
+- tempo e barra indicano sempre l'anteprima al centro;
+- il ritmo segue il tempo reale. Avanza **al massimo di un'anteprima per fotogramma**: dopo un fotogramma in ritardo recupera una alla volta, senza saltarne;
 - si ferma all'inizio e alla fine; si ferma anche se per 500 ms non arrivano ripetizioni del tasto.
 
-Le tre costanti da regolare sono in testa a `personal/ScrubState.kt`: `SCRUB_SPEED`, `SCRUB_FAST_STEP_MS`, `SCRUB_SHIFT_MS`.
+La velocità è `SCRUB_SPEED` in `personal/ScrubState.kt`. L'intervallo tra le anteprime è quello di `scrubStepMs`: il primo multiplo dell'intervallo trickplay di almeno 10 s.
 
-**Al rilascio** si resta sull'anteprima mostrata, senza inerzia; le anteprime vicine tornano ogni 10 s (o l'intervallo trickplay) con una breve dissolvenza, quella centrale non cambia. Poi:
+**Al rilascio** si resta sull'anteprima mostrata e le vicine tornano al 100% in 150 ms. Poi:
 
 - **sinistra/destra, pressione singola**: un'anteprima (10 s);
 - **OK o Play**: va a quel punto e riproduce;
 - **Back**: annulla e torna com'era prima (posizione, riproduzione, controlli).
 
-Se la riproduzione riparte da un altro comando, o cambia titolo, lo scorrimento termina senza saltare. Senza immagini trickplay la velocità è la stessa e si vede solo la barra. In memoria restano al massimo 3 fogli di anteprime, scelti nella direzione di marcia; un foglio non ancora pronto è un riquadro scuro, senza attese.
+Se la riproduzione riparte da un altro comando, o cambia titolo, lo scorrimento termina senza saltare. Senza immagini trickplay la velocità è la stessa e si vede solo la barra.
+
+**Fogli di anteprime** (`rememberTrickplaySheets`): il foglio della posizione attuale e il successivo si caricano appena compaiono i controlli, poi seguono la direzione di marcia; al massimo 3 in memoria. Sono decodificati in RGB_565 fuori dal thread principale e preparati per la GPU (`prepareToDraw`) prima di servire. Se un foglio non è pronto resta l'ultima immagine disponibile, mentre tempo e barra continuano; il riquadro scuro compare solo se non c'è ancora nessuna immagine. A controlli nascosti, senza scorrimento, vengono liberati dopo un secondo. Se lo scorrimento parte a controlli nascosti, il caricamento inizia in quel momento.
 
 ## Pannelli
 
