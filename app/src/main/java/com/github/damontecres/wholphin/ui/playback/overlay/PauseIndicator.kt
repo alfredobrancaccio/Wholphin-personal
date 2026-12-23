@@ -35,14 +35,18 @@ fun PauseIndicator(
     player: Player,
     modifier: Modifier = Modifier,
     duration: Duration = 300.milliseconds,
+    enabled: Boolean = true,
 ) {
     val state = rememberPauseState(player)
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(state.isPaused) {
-        if (state.isPaused) visible = true
+        if (state.isPaused && enabled) visible = true
+    }
+    LaunchedEffect(enabled) {
+        if (!enabled) visible = false
     }
     AnimatedVisibility(
-        visible = visible,
+        visible = visible && enabled,
         enter =
             scaleIn(
                 animationSpec =

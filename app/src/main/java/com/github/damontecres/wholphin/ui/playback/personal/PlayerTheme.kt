@@ -1,0 +1,64 @@
+package com.github.damontecres.wholphin.ui.playback.personal
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Design tokens of the Wholphin-Personal player, see docs/DESIGN_SYSTEM.md
+ *
+ * The accent color is not here: it is `MaterialTheme.colorScheme.border`, so it follows the theme (violet by default).
+ */
+object PlayerTheme {
+    val ScreenPadding = 48.dp
+    val TopPadding = 24.dp
+    val BottomPadding = 28.dp
+
+    /** Space kept free above the panels, so they never cover the top controls & title */
+    val PanelTopPadding = 92.dp
+    val PanelGap = 8.dp
+
+    val CapsuleHeight = 46.dp
+    val IconButtonSize = 38.dp
+    val PlayButtonSize = 46.dp
+
+    val Surface = Color(0xE6141317)
+    val SurfaceSoft = Color(0x99141317)
+    val Hairline = Color(0x1FFFFFFF)
+
+    /** Capsule & unfocused play button. Approved value: #555555 at 66%, do not apply alpha again */
+    val ControlSurface = Color(0xFF555555).copy(alpha = 0.66f)
+
+    /** Corners of the video & of the next item on the Up Next screen */
+    val StageRadius = 12.dp
+    val StageShape = RoundedCornerShape(StageRadius)
+
+    /** Progressive fill of the Up Next countdown. Independent from [ControlSurface] */
+    val CountdownFill = Color.White.copy(alpha = 0.35f)
+
+    /** Background behind the video on the Up Next screen */
+    val Stage = Color(0xFF0E0D10)
+    val Content = Color.White
+    val ContentMuted = Color(0xB3FFFFFF)
+    val FocusContainer = Color.White
+    val FocusContent = Color(0xFF141317)
+
+    val PanelShape = RoundedCornerShape(20.dp)
+    val RowShape = RoundedCornerShape(12.dp)
+    val ImageShape = RoundedCornerShape(8.dp)
+
+    val TitleSize = 18.sp
+    val BodySize = 14.sp
+    val CaptionSize = 12.sp
+
+    /** Animation durations, see docs/DESIGN_SYSTEM.md. Compose applies the system animation scale to them */
+    const val FOCUS_MS = 150
+    const val LABEL_MS = 120
+    const val PANEL_MS = 200
+    const val OVERLAY_IN_MS = 180
+    const val OVERLAY_OUT_MS = 220
+    const val UP_NEXT_MS = 400
+    const val EXPAND_MS = 650
+    const val CROSSFADE_MS = 400
+}

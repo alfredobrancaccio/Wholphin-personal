@@ -7,7 +7,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
-import com.github.damontecres.wholphin.preferences.DpadSeekMode
+import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import kotlin.time.Duration
@@ -17,11 +17,9 @@ import kotlin.time.Duration
  */
 class PlaybackKeyHandler(
     private val player: Player,
-    private val controlsEnabled: Boolean,
     private val skipWithLeftRight: Boolean,
     private val seekBack: Duration,
     private val seekForward: Duration,
-    private val getDurationMs: () -> Long,
     private val controllerViewState: ControllerViewState,
     private val updateSkipIndicator: (Long) -> Unit,
     private val clearSkipIndicator: () -> Unit,
@@ -30,21 +28,21 @@ class PlaybackKeyHandler(
     private val onInteraction: () -> Unit,
     private val onStop: () -> Unit,
     private val onPlaybackDialogTypeClick: (PlaybackDialogType) -> Unit,
-    private val isDpadSeekVisible: () -> Boolean = { false },
-    private val onDpadSeek: (Long) -> Unit = { },
-    private val dpadSeekMode: DpadSeekMode,
     private val onSeekToNext: () -> Unit,
     private val onPSeekToPrevious: () -> Unit,
+    private val onLongPressSkip: (forward: Boolean) -> Unit = {},
+    private val onHideControlsByBack: () -> Unit = {},
 ) {
-    private var leftHandledByRepeat = false
-    private var rightHandledByRepeat = false
+    private val pressDetector =
+        DirectionalPressDetector(
+            onShortPress = { forward -> seekBy(if (forward) seekForward else -seekBack) },
+            onLongPress = { forward -> onLongPressSkip(forward) },
+        )
 
     fun onKeyEvent(it: KeyEvent): Boolean {
         if (it.type == KeyEventType.KeyUp) onInteraction.invoke()
 
-        if (!controlsEnabled) {
-            return false
-        } else if (handleHoldSkip(it)) {
+        if (handleHoldSkip(it)) {
             return true
         } else if (it.type != KeyEventType.KeyUp) {
             return false
@@ -53,14 +51,10 @@ class PlaybackKeyHandler(
         var result = true
         if (isDirectionalDpad(it) || isEnterKey(it) || isControllerMedia(it)) {
             if (!controllerViewState.controlsVisible) {
-                if (skipWithLeftRight && isSkipBack(it)) {
-                    seekBy(-seekBack)
-                } else if (skipWithLeftRight && isSkipForward(it)) {
-                    seekBy(seekForward)
-                } else if (isEnterKey(it) && isDpadSeekVisible()) {
-                    // If d-pad seek bar is visible, hide it
-                    clearSkipIndicator.invoke()
+                if (skipWithLeftRight && (isSkipBack(it) || isSkipForward(it))) {
+                    // Handled by handleHoldSkip
                 } else if (oneClickPause && isEnterKey(it)) {
+                    clearSkipIndicator.invoke()
                     val wasPlaying = player.isPlaying
                     Util.handlePlayPauseButtonAction(player)
                     if (!wasPlaying) {
@@ -119,6 +113,7 @@ class PlaybackKeyHandler(
         } else if (isBackKey(it) && controllerViewState.controlsVisible) {
             // TODO change this to a BackHandler?
             controllerViewState.hideControls()
+            onHideControlsByBack()
         } else {
             controllerViewState.pulseControls()
             result = false
@@ -126,6 +121,9 @@ class PlaybackKeyHandler(
         return result
     }
 
+    /**
+     * Short press seeks by the configured amount, long press starts Thumbnail Scrubbing
+     */
     private fun handleHoldSkip(event: KeyEvent): Boolean {
         if (
             controllerViewState.controlsVisible ||
@@ -134,34 +132,15 @@ class PlaybackKeyHandler(
         ) {
             return false
         }
-
-        val isBack = isSkipBack(event)
+        val forward = isSkipForward(event)
         return when (event.type) {
             KeyEventType.KeyDown -> {
-                val repeatCount = event.nativeKeyEvent.repeatCount
-                if (repeatCount > 0) {
-                    if (repeatCount < HOLD_TO_SEEK_REPEAT_START_COUNT) {
-                        setHandledByRepeat(isBack = isBack, handled = false)
-                        return true
-                    }
-                    val multiplier =
-                        calculateSeekAccelerationMultiplier(
-                            repeatCount = repeatCount - HOLD_TO_SEEK_REPEAT_START_COUNT,
-                            durationMs = normalizedDurationMs(),
-                        )
-                    setHandledByRepeat(isBack = isBack, handled = true)
-                    seekWithMultiplier(isBack = isBack, multiplier = multiplier)
-                } else {
-                    setHandledByRepeat(isBack = isBack, handled = false)
-                }
+                pressDetector.onKeyDown(forward, event.nativeKeyEvent.repeatCount)
                 true
             }
 
             KeyEventType.KeyUp -> {
-                if (!handledByRepeat(isBack = isBack)) {
-                    seekWithMultiplier(isBack = isBack, multiplier = 1)
-                }
-                setHandledByRepeat(isBack = isBack, handled = false)
+                pressDetector.onKeyUp(forward)
                 true
             }
 
@@ -171,50 +150,12 @@ class PlaybackKeyHandler(
         }
     }
 
-    private fun seekWithMultiplier(
-        isBack: Boolean,
-        multiplier: Int,
-    ) {
-        if (isBack) {
-            val skipDuration = seekBack * multiplier
-            seekBy(-skipDuration)
-        } else {
-            val skipDuration = seekForward * multiplier
-            seekBy(skipDuration)
-        }
-    }
-
     private fun seekBy(duration: Duration) {
-        val durationMs = duration.inWholeMilliseconds
-        if (dpadSeekMode == DpadSeekMode.SEEKBAR_TRICKPLAY) {
-            onDpadSeek.invoke(durationMs)
+        if (duration < Duration.ZERO) {
+            player.seekBack(-duration)
         } else {
-            if (duration < Duration.ZERO) {
-                player.seekBack(-duration)
-            } else {
-                player.seekForward(duration)
-            }
-            updateSkipIndicator(durationMs)
+            player.seekForward(duration)
         }
+        updateSkipIndicator(duration.inWholeMilliseconds)
     }
-
-    private fun setHandledByRepeat(
-        isBack: Boolean,
-        handled: Boolean,
-    ) {
-        if (isBack) {
-            leftHandledByRepeat = handled
-        } else {
-            rightHandledByRepeat = handled
-        }
-    }
-
-    private fun handledByRepeat(isBack: Boolean): Boolean =
-        if (isBack) {
-            leftHandledByRepeat
-        } else {
-            rightHandledByRepeat
-        }
-
-    private fun normalizedDurationMs(): Long = getDurationMs().coerceAtLeast(0L)
 }

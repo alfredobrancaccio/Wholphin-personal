@@ -50,7 +50,7 @@ fun SkipIndicator(
         onFinish()
     }
 
-    Box(modifier = modifier.size(55.dp, 55.dp)) {
+    Box(modifier = modifier.size(72.dp, 72.dp)) {
         Image(
             modifier =
                 Modifier
@@ -63,9 +63,9 @@ fun SkipIndicator(
         Text(
             modifier = Modifier.align(Alignment.Center),
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             style = MaterialTheme.typography.bodySmall,
-            text = abs(durationMs / 1000).toString(),
+            text = "${if (backward) "−" else "+"}${abs(durationMs / 1000)}s",
         )
     }
 }

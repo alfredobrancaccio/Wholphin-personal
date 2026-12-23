@@ -92,6 +92,20 @@ class PlaylistCreatorTest {
         }
 
     @Test
+    fun `Queue also gets the previous movies of the collection`() =
+        runTest {
+            val collection = collection()
+            mockCollections(collection)
+            mockCollectionItems(collection, listOf(movie1, movie2, movie3))
+
+            val result =
+                playlistCreator.createFrom(movie2, movieCollectionNextUp = true, includePrevious = true)
+                    as PlaylistCreationResult.Success
+            Assert.assertEquals(listOf(movie1.id), result.previous.map { it.id })
+            Assert.assertEquals(listOf(movie2.id, movie3.id), result.playlist.items.map { it.id })
+        }
+
+    @Test
     fun `Movie followed by next movies in collection`() =
         runTest {
             val collection = collection()

@@ -1,0 +1,319 @@
+package com.github.damontecres.wholphin.ui.playback.personal
+
+/*
+ * The contextual popover panel shared by audio, subtitles, chapters, queue & settings, see docs/DESIGN_SYSTEM.md
+ */
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.ui.playback.isBackKey
+import com.github.damontecres.wholphin.ui.playback.isDown
+import com.github.damontecres.wholphin.ui.playback.isUp
+import com.github.damontecres.wholphin.ui.tryRequestFocus
+import kotlinx.coroutines.launch
+
+/** One entry of a [PlayerPanel] */
+data class PanelRow(
+    val title: String,
+    val secondary: String? = null,
+    /** The option currently in use, independent from the focus */
+    val selected: Boolean = false,
+    /** Current value, shown at the end */
+    val value: String? = null,
+    /** Opens another level */
+    val submenu: Boolean = false,
+    /** Set for on/off options */
+    val checked: Boolean? = null,
+    val enabled: Boolean = true,
+    /** Section header shown above this row */
+    val header: String? = null,
+    /** Watch progress from 0 to 1, shown below the text. Read while drawing, so it can change live */
+    val progress: (() -> Float)? = null,
+    val testTag: String? = null,
+    /** Thumbnail or poster */
+    val image: (@Composable () -> Unit)? = null,
+    val onClick: () -> Unit,
+)
+
+/**
+ * A panel above the controls, anchored to the right by its caller
+ *
+ * The D-pad cannot leave it, and Back calls [onBack]. It sizes to its content up to the available height.
+ *
+ * @param initialIndex the row which gets the focus when the panel opens
+ * @param wrap whether moving past the first or last row jumps to the other end
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun PlayerPanel(
+    title: String,
+    width: Dp,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier =
+            modifier
+                .width(width)
+                .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
+                .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
+                .focusProperties {
+                    onExit = {
+                        // Only the D-pad is kept inside, closing the panel moves the focus out
+                        if (requestedFocusDirection in directions) cancelFocusChange()
+                    }
+                }.focusGroup()
+                .onPreviewKeyEvent {
+                    if (!isBackKey(it)) return@onPreviewKeyEvent false
+                    if (it.type == KeyEventType.KeyUp) onBack()
+                    true
+                }.padding(8.dp)
+                .testTag("player_panel"),
+    ) {
+        Text(
+            text = title,
+            color = PlayerTheme.ContentMuted,
+            fontSize = PlayerTheme.BodySize,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+        content()
+    }
+}
+
+private val directions = setOf(FocusDirection.Up, FocusDirection.Down, FocusDirection.Left, FocusDirection.Right)
+
+/** The scrolling rows of a [PlayerPanel] */
+@Composable
+fun PanelList(
+    rows: List<PanelRow>,
+    modifier: Modifier = Modifier,
+    initialIndex: Int = rows.indexOfFirst { it.selected }.coerceAtLeast(0),
+    wrap: Boolean = false,
+) {
+    val start = initialIndex.coerceIn(0, rows.lastIndex.coerceAtLeast(0))
+    val state = rememberLazyListState((start - 1).coerceAtLeast(0))
+    val requesters = remember(rows.size) { List(rows.size) { FocusRequester() } }
+    var focusRequested by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    fun jumpTo(index: Int) {
+        scope.launch {
+            state.scrollToItem(index)
+            requesters[index].tryRequestFocus()
+        }
+    }
+    LazyColumn(
+        state = state,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(2.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        itemsIndexed(rows) { index, row ->
+            Column {
+                row.header?.let {
+                    Text(
+                        text = it,
+                        color = PlayerTheme.ContentMuted,
+                        fontSize = PlayerTheme.CaptionSize,
+                        modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp),
+                    )
+                }
+                PanelRowItem(
+                    row = row,
+                    modifier =
+                        Modifier
+                            .focusRequester(requesters[index])
+                            .onGloballyPositioned {
+                                if (index == start && !focusRequested) {
+                                    focusRequested = requesters[index].tryRequestFocus()
+                                }
+                            }.onPreviewKeyEvent {
+                                if (!wrap || it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                if (index == 0 && isUp(it)) {
+                                    jumpTo(rows.lastIndex)
+                                    true
+                                } else if (index == rows.lastIndex && isDown(it)) {
+                                    jumpTo(0)
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelRowItem(
+    row: PanelRow,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MaterialTheme.colorScheme.border
+    Surface(
+        onClick = row.onClick,
+        enabled = row.enabled,
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = PlayerTheme.Content,
+                focusedContainerColor = PlayerTheme.FocusContainer,
+                focusedContentColor = PlayerTheme.FocusContent,
+                pressedContainerColor = PlayerTheme.FocusContainer,
+                pressedContentColor = PlayerTheme.FocusContent,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = PlayerTheme.Content.copy(alpha = .35f),
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .semantics { selected = row.selected }
+                .then(if (row.testTag != null) Modifier.testTag(row.testTag) else Modifier),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 24.dp),
+        ) {
+            if (row.image != null) {
+                row.image.invoke()
+            } else if (row.checked == null && !row.submenu) {
+                Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                    if (row.selected) {
+                        Icon(
+                            painter = painterResource(R.drawable.personal_ic_check),
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = row.title,
+                    fontSize = PlayerTheme.BodySize,
+                    fontWeight = if (row.selected) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                row.secondary?.let {
+                    Text(
+                        text = it,
+                        color = LocalContentColor.current.copy(alpha = .65f),
+                        fontSize = PlayerTheme.CaptionSize,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                row.progress?.let { progress ->
+                    val track = LocalContentColor.current.copy(alpha = .25f)
+                    Box(
+                        Modifier
+                            .padding(top = 5.dp)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .drawBehind {
+                                val radius = CornerRadius(size.height / 2)
+                                drawRoundRect(track, cornerRadius = radius)
+                                drawRoundRect(
+                                    accent,
+                                    size = size.copy(width = size.width * progress().coerceIn(0f, 1f)),
+                                    cornerRadius = radius,
+                                )
+                            },
+                    )
+                }
+            }
+            if (row.selected && row.image != null) {
+                Box(Modifier.size(8.dp).background(accent, CircleShape))
+            }
+            row.value?.let {
+                Text(text = it, color = LocalContentColor.current.copy(alpha = .65f), fontSize = PlayerTheme.CaptionSize)
+            }
+            row.checked?.let { SwitchIndicator(it) }
+            if (row.submenu) {
+                Icon(
+                    painter = painterResource(R.drawable.personal_ic_chevron),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Visual state of an on/off row, the whole row is the control */
+@Composable
+private fun SwitchIndicator(checked: Boolean) {
+    val track = if (checked) MaterialTheme.colorScheme.border else LocalContentColor.current.copy(alpha = .25f)
+    Box(
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+        modifier =
+            Modifier
+                .width(32.dp)
+                .height(18.dp)
+                .background(track, CircleShape)
+                .padding(3.dp),
+    ) {
+        Box(Modifier.size(12.dp).background(Color.White, CircleShape))
+    }
+}

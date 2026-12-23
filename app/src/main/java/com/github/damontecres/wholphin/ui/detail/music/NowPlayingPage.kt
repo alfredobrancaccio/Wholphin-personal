@@ -109,7 +109,6 @@ fun NowPlayingPage(
         remember(preferences) {
             PlaybackKeyHandler(
                 player = player,
-                controlsEnabled = true,
                 skipWithLeftRight = false,
                 seekForward = 30.seconds,
                 seekBack = 10.seconds,
@@ -126,8 +125,6 @@ fun NowPlayingPage(
                     viewModel.stop()
                 },
                 onPlaybackDialogTypeClick = { },
-                getDurationMs = { player.duration },
-                dpadSeekMode = preferences.playbackPreferences.dpadSeekMode,
                 onSeekToNext = {
                     if (player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)) player.seekToNext()
                 },

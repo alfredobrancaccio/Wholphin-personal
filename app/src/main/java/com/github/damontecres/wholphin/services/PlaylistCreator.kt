@@ -91,6 +91,45 @@ class PlaylistCreator
         }
 
         /**
+         * Wholphin-Personal: the episodes of the series before [episodeId], so the queue can go back too
+         *
+         * At most [Playlist.MAX_SIZE], the closest ones. Empty on errors: playback does not depend on them.
+         */
+        private suspend fun episodesBefore(
+            seriesId: UUID,
+            episodeId: UUID,
+        ): List<PlaylistItem> =
+            try {
+                // First only the position of the episode, without the heavy fields
+                val all =
+                    GetEpisodesRequestHandler
+                        .execute(api, GetEpisodesRequest(seriesId = seriesId))
+                        .content.items
+                val index = all.indexOfFirstOrNull { it.id == episodeId } ?: 0
+                if (index == 0) {
+                    emptyList()
+                } else {
+                    val from = (index - Playlist.MAX_SIZE).coerceAtLeast(0)
+                    GetEpisodesRequestHandler
+                        .execute(
+                            api,
+                            GetEpisodesRequest(
+                                seriesId = seriesId,
+                                fields = DetailItemFields,
+                                startIndex = from,
+                                limit = index - from,
+                            ),
+                        ).content.items
+                        .convertAndAddParts(false)
+                }
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Error getting the previous episodes of %s", episodeId)
+                emptyList()
+            }
+
+        /**
          * Create from a server playlist ID
          */
         private suspend fun createFromPlaylistId(
@@ -168,7 +207,10 @@ class PlaylistCreator
          *
          * Movies are sorted by the collection's display order, falling back to premiere date like the server does
          */
-        private suspend fun createFromMovieCollection(movie: BaseItemDto): Playlist? {
+        private suspend fun createFromMovieCollection(
+            movie: BaseItemDto,
+            onEarlierMovies: (List<PlaylistItem>) -> Unit,
+        ): Playlist? {
             try {
                 val tmdbCollectionId =
                     movie.providerIds?.get("TmdbCollection")?.takeIf { it.isNotBlank() } ?: return null
@@ -196,6 +238,7 @@ class PlaylistCreator
                         fromMovieCollection = true,
                     ).items
                 val startIndex = movies.indexOfFirstOrNull { it.id == movie.id } ?: return null
+                onEarlierMovies(movies.subList(0, startIndex))
                 return Playlist(movies.subList(startIndex, movies.size))
             } catch (ex: CancellationException) {
                 throw ex
@@ -219,6 +262,7 @@ class PlaylistCreator
             recursive: Boolean = false,
             filter: GetItemsFilter = GetItemsFilter(),
             movieCollectionNextUp: Boolean = false,
+            includePrevious: Boolean = false,
         ): PlaylistCreationResult =
             when (item.type) {
                 BaseItemKind.BOX_SET,
@@ -243,13 +287,17 @@ class PlaylistCreator
                 BaseItemKind.EPISODE -> {
                     val seriesId = item.seriesId
                     if (seriesId != null) {
-                        PlaylistCreationResult.Success(
+                        val playlist =
                             createFromEpisode(
                                 seriesId = seriesId,
                                 seasonId = null,
                                 episodeId = item.id,
                                 shuffled = shuffled,
-                            ),
+                            )
+                        PlaylistCreationResult.Success(
+                            playlist = playlist,
+                            previous =
+                                if (includePrevious && !shuffled) episodesBefore(seriesId, item.id) else emptyList(),
                         )
                     } else {
                         PlaylistCreationResult.Error(null, "Episode has no seriesId")
@@ -351,9 +399,10 @@ class PlaylistCreator
                 BaseItemKind.MUSIC_VIDEO,
                 BaseItemKind.TRAILER,
                 -> {
+                    var previous = emptyList<PlaylistItem>()
                     val collectionPlaylist =
                         if (movieCollectionNextUp && item.type == BaseItemKind.MOVIE) {
-                            createFromMovieCollection(item)
+                            createFromMovieCollection(item) { if (includePrevious) previous = it }
                         } else {
                             null
                         }
@@ -370,7 +419,7 @@ class PlaylistCreator
                                     }.let(::addAll)
                             }
                         }
-                    PlaylistCreationResult.Success(Playlist(list))
+                    PlaylistCreationResult.Success(Playlist(list), previous)
                 }
 
                 // Not support yet
@@ -505,6 +554,8 @@ class PlaylistCreator
 sealed interface PlaylistCreationResult {
     data class Success(
         val playlist: Playlist,
+        /** Items before the first one of [playlist], only when asked for */
+        val previous: List<PlaylistItem> = emptyList(),
     ) : PlaylistCreationResult
 
     data class Error(

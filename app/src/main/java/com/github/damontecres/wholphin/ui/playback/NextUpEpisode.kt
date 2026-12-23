@@ -1,7 +1,9 @@
 package com.github.damontecres.wholphin.ui.playback
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,211 +11,190 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Card
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import androidx.tv.material3.surfaceColorAtElevation
-import coil3.ColorImage
-import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePreviewHandler
-import coil3.compose.LocalAsyncImagePreviewHandler
+import coil3.request.ImageRequest
 import com.github.damontecres.wholphin.R
-import com.github.damontecres.wholphin.ui.AppColors
-import com.github.damontecres.wholphin.ui.AspectRatios
-import com.github.damontecres.wholphin.ui.PreviewTvSpec
-import com.github.damontecres.wholphin.ui.dot
-import com.github.damontecres.wholphin.ui.formatDuration
-import com.github.damontecres.wholphin.ui.formatTime
-import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.tryRequestFocus
-import com.github.damontecres.wholphin.ui.util.Clock
-import com.github.damontecres.wholphin.ui.util.LocalClock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaDuration
+import coil3.size.Size as ImageSize
 
 /**
- * Layout for showing the next up episode during playback
+ * The preview image of the next item: a 16:9 thumbnail for episodes, else the poster with its own shape
+ */
+data class NextUpImage(
+    val url: String?,
+    val aspectRatio: Float,
+)
+
+/** Loaded at its original size: the same bitmap is used when it expands to full screen */
+@Composable
+fun NextUpArtwork(
+    image: NextUpImage,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val request =
+        remember(image.url, context) {
+            image.url?.let {
+                ImageRequest
+                    .Builder(context)
+                    .data(it)
+                    .size(ImageSize.ORIGINAL)
+                    .build()
+            }
+        }
+    AsyncImage(
+        model = request,
+        contentDescription = null,
+        // The container has the shape of the image, so only odd sized thumbnails are cropped
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The next item below the video, selectable as a single element
+ *
+ * Wholphin-Personal, see docs/PLAYBACK_UI.md
+ *
+ * @param overline series or collection name, when known
+ * @param countdownSeconds seconds left before it starts by itself, null when it will not
+ * @param countdownProgress elapsed part of the countdown from 0 to 1, read while drawing
+ * @param onImageBounds where the preview image is, for the transition to full screen
  */
 @Composable
 fun NextUpEpisode(
-    title: String?,
+    overline: String?,
+    title: String,
+    metadata: String,
     description: String?,
-    imageUrl: String?,
+    image: NextUpImage,
+    countdownSeconds: Long?,
+    countdownProgress: () -> Float,
     onClick: () -> Unit,
-    timeLeft: Duration?,
+    onImageBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
-    aspectRatio: Float = AspectRatios.WIDE,
-    runtime: Duration? = null,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    previewFocusRequester: FocusRequester? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val focusRequester = remember { FocusRequester() }
+    val focused by interactionSource.collectIsFocusedAsState()
     LaunchedEffect(Unit) { focusRequester.tryRequestFocus() }
-    Box(
-        modifier = modifier,
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.next_up) + "...",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(32.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(8.dp),
-            ) {
-                NextUpCard(
-                    imageUrl = imageUrl,
-                    onClick = onClick,
-                    timeLeft = timeLeft,
-                    interactionSource = interactionSource,
-                    modifier =
-                        Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(aspectRatio.coerceAtLeast(AspectRatios.MIN))
-//                            .fillMaxSize()
-//                            .weight(1f)
-                            .focusRequester(focusRequester),
-                )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier =
-                        Modifier
-                            .fillMaxHeight()
-                            .weight(1f),
-                ) {
-                    Text(
-                        text = title ?: "",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier,
-                    )
-                    Text(
-                        text = description ?: "",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier,
-                    )
-                    runtime?.let {
-                        val context = LocalContext.current
-                        val resources = LocalResources.current
-                        val now by LocalClock.current.now
-                        val text =
-                            remember(now, runtime) {
-                                buildAnnotatedString {
-                                    append(resources.formatDuration(runtime))
-                                    dot()
-                                    val endsAt = now.plus(runtime.toJavaDuration())
-                                    val endTimeStr = formatTime(context, endsAt)
-                                    append(resources.getString(R.string.ends_at, endTimeStr))
-                                }
-                            }
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier =
-                                Modifier
-                                    .padding(top = 4.dp)
-                                    .align(Alignment.Start),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun NextUpCard(
-    imageUrl: String?,
-    onClick: () -> Unit,
-    timeLeft: Duration?,
-    interactionSource: MutableInteractionSource,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier,
+    Surface(
         onClick = onClick,
         interactionSource = interactionSource,
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.StageShape),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = PlayerTheme.Content,
+                focusedContainerColor = Color.Transparent,
+                focusedContentColor = PlayerTheme.Content,
+                pressedContainerColor = Color.Transparent,
+                pressedContentColor = PlayerTheme.Content,
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        modifier =
+            modifier
+                .focusRequester(focusRequester)
+                .focusProperties {
+                    // Only the preview of the current video, above, is reachable
+                    up = previewFocusRequester ?: FocusRequester.Cancel
+                    down = FocusRequester.Cancel
+                    left = FocusRequester.Cancel
+                    right = FocusRequester.Cancel
+                }.testTag("next_up_card"),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
-
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
             Box(
                 modifier =
                     Modifier
-                        .align(Alignment.Center)
-                        .background(
-                            AppColors.TransparentBlack50,
-                            shape = CircleShape,
-                        ),
+                        .fillMaxHeight()
+                        .aspectRatio(image.aspectRatio, matchHeightConstraintsFirst = true)
+                        .onGloballyPositioned { onImageBounds(it.boundsInRoot()) }
+                        .clip(PlayerTheme.StageShape)
+                        .background(PlayerTheme.Hairline),
             ) {
-                if (timeLeft != null && timeLeft > Duration.ZERO) {
+                NextUpArtwork(image, Modifier.fillMaxSize())
+                CountdownOverlay(countdownSeconds, countdownProgress)
+                // Above the fill, so it is never covered
+                if (focused) {
+                    Box(Modifier.fillMaxSize().border(3.dp, Color.White, PlayerTheme.StageShape))
+                }
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                modifier =
+                    Modifier
+                        .fillMaxHeight()
+                        .weight(1f),
+            ) {
+                overline?.let {
                     Text(
-                        text = timeLeft.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(12.dp),
+                        text = it,
+                        color = PlayerTheme.ContentMuted,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier =
-                            Modifier
-                                .size(60.dp)
-                                .align(Alignment.Center),
+                }
+                Text(
+                    text = title,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = metadata,
+                    color = PlayerTheme.ContentMuted,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                description?.let {
+                    Text(
+                        text = it,
+                        color = PlayerTheme.ContentMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 3.dp),
                     )
                 }
             }
@@ -221,46 +202,42 @@ fun NextUpCard(
     }
 }
 
-@OptIn(ExperimentalCoilApi::class)
-@PreviewTvSpec
+/**
+ * Over the preview image: a white veil filling it from left to right with the seconds left in the middle,
+ * or a play icon when nothing starts by itself
+ */
 @Composable
-private fun NextUpEpisodePreview() {
-    WholphinTheme(true) {
-        val theme = MaterialTheme.colorScheme
-        val previewHandler =
-            AsyncImagePreviewHandler {
-                ColorImage(theme.surfaceVariant.toArgb())
-            }
-        Box(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
-        ) {
-            CompositionLocalProvider(
-                LocalAsyncImagePreviewHandler provides previewHandler,
-                LocalClock provides Clock(),
-            ) {
-                NextUpEpisode(
-                    title = "Episode Title",
-                    description =
-                        "This is the description of the episode. It might be long. " +
-                            "It might be very, very long and overflow the available space. " +
-                            "But it just keeps going and going.",
-                    imageUrl = "",
-                    onClick = {},
-                    aspectRatio = AspectRatios.WIDE,
-                    timeLeft = 30.seconds,
-                    runtime = 32.minutes + 20.seconds,
-                    modifier =
-                        Modifier
-                            .padding(8.dp)
-                            .fillMaxHeight(.4f)
-                            .fillMaxWidth(.66f)
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
-                                shape = RoundedCornerShape(8.dp),
-                            ),
-                )
-            }
+fun CountdownOverlay(
+    seconds: Long?,
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxSize()) {
+        if (seconds != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .testTag("countdown_fill")
+                    .drawBehind {
+                        drawRect(PlayerTheme.CountdownFill, size = size.copy(width = size.width * progress()))
+                    },
+            )
+            Text(
+                text = seconds.toString(),
+                color = Color.White,
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Bold,
+                // Only a shadow, to stay readable on bright images
+                style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = .6f), blurRadius = 12f)),
+                modifier = Modifier.testTag("countdown_seconds"),
+            )
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.baseline_play_arrow_24),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(44.dp).testTag("next_up_play"),
+            )
         }
     }
 }

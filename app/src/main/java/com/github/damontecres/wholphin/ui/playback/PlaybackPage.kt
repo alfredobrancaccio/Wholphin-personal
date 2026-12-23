@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.playback
 
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -7,13 +8,15 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,16 +24,15 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,28 +40,55 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.children
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.media3.common.Player
+import androidx.media3.common.listenTo
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
 import androidx.media3.ui.compose.PlayerSurface
@@ -68,42 +97,64 @@ import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.media3.ui.compose.state.rememberPresentationState
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.surfaceColorAtElevation
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.mpv.MpvPlayer
 import com.github.damontecres.wholphin.preferences.AssPlaybackMode
-import com.github.damontecres.wholphin.preferences.DpadSeekMode
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.skipBackOnResume
 import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.components.BasicDialog
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
+import com.github.damontecres.wholphin.ui.formatDuration
+import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.playback.overlay.DpadSeekOverlay
 import com.github.damontecres.wholphin.ui.playback.overlay.PauseIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackOverlay
 import com.github.damontecres.wholphin.ui.playback.overlay.SkipIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.SkipSegmentButton
-import com.github.damontecres.wholphin.ui.playback.overlay.rememberSeekBarState
+import com.github.damontecres.wholphin.ui.playback.personal.CinematicExpand
+import com.github.damontecres.wholphin.ui.playback.personal.CrossfadeRequest
+import com.github.damontecres.wholphin.ui.playback.personal.ExpandRequest
+import com.github.damontecres.wholphin.ui.playback.personal.FilmCrossfade
+import com.github.damontecres.wholphin.ui.playback.personal.PanelData
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanelContent
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.playback.personal.ScrubKeyHandler
+import com.github.damontecres.wholphin.ui.playback.personal.ScrubOverlay
+import com.github.damontecres.wholphin.ui.playback.personal.ScrubState
+import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
+import com.github.damontecres.wholphin.ui.playback.personal.copyVideoFrame
+import com.github.damontecres.wholphin.ui.playback.personal.scrubStepMs
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyTo
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
 import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.util.LocalClock
+import com.github.damontecres.wholphin.ui.util.StreamFormatting
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.Media3SubtitleOverride
 import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.extensions.ticks
 import timber.log.Timber
+import java.util.UUID
+import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 /**
  * The actual playback page which shows media & playback controls
@@ -207,11 +258,7 @@ fun PlaybackPageContent(
         Modifier.resizeWithContentScale(contentScale, presentationState.videoSizeDp)
     val focusRequester = remember { FocusRequester() }
     val playPauseState = rememberPlayPauseButtonState(player)
-    val seekBarState = rememberSeekBarState(player, scope)
 
-    LaunchedEffect(Unit) {
-        focusRequester.tryRequestFocus()
-    }
     val controllerViewState = remember { viewModel.controllerViewState }
 
     var skipIndicatorDuration by remember { mutableLongStateOf(0L) }
@@ -219,40 +266,73 @@ fun PlaybackPageContent(
         // If controller shows/hides, immediately cancel the skip indicator
         skipIndicatorDuration = 0L
     }
-    var skipPosition by remember { mutableLongStateOf(0L) }
+
+    // Accumulates consecutive short presses in the same direction
     val updateSkipIndicator = { delta: Long ->
         if ((skipIndicatorDuration > 0 && delta < 0) || (skipIndicatorDuration < 0 && delta > 0)) {
-            skipIndicatorDuration = 0
-        }
-        skipIndicatorDuration += delta
-        skipPosition = player.currentPosition
-    }
-    val onDpadSeek: (Long) -> Unit = { deltaMs ->
-        if (skipIndicatorDuration == 0L) {
-            skipPosition = player.currentPosition
-        }
-        if ((skipIndicatorDuration > 0 && deltaMs < 0) ||
-            (skipIndicatorDuration < 0 && deltaMs > 0)
-        ) {
             skipIndicatorDuration = 0L
         }
-        skipIndicatorDuration += deltaMs
-        skipPosition =
-            (skipPosition + deltaMs).coerceIn(
-                minimumValue = 0L,
-                maximumValue = player.duration.coerceAtLeast(0L),
-            )
-        seekBarState.onValueChange(skipPosition)
+        skipIndicatorDuration += delta
     }
+
+    // Wholphin-Personal: interaction modes, see docs/PLAYBACK_UI.md
+    val scrubState = remember(player) { ScrubState() }
+    // Paused frame without anything drawn over it, after pressing Back while paused
+    var cleanFrame by remember { mutableStateOf(false) }
+    var playWhenReady by remember(player) { mutableStateOf(player.playWhenReady) }
+    LaunchedEffect(player) {
+        playWhenReady = player.playWhenReady
+        player.listenTo(Player.EVENT_PLAY_WHEN_READY_CHANGED) {
+            playWhenReady = player.playWhenReady
+        }
+    }
+    val upNext = state.nextUp != null
+    val nextUpFocusRequester = remember { FocusRequester() }
+
+    val startScrub = { forward: Boolean ->
+        val started =
+            state.nextUp == null &&
+                scrubState.start(
+                    positionMs = player.currentPosition,
+                    durationMs = player.duration,
+                    stepMs = scrubStepMs(state.currentMediaInfo.trickPlayInfo),
+                    forward = forward,
+                    wasPlaying = player.playWhenReady,
+                    controlsWereVisible = controllerViewState.controlsVisible,
+                    eventTimeMs = SystemClock.uptimeMillis(),
+                )
+        if (started) {
+            player.pause()
+            skipIndicatorDuration = 0L
+            cleanFrame = false
+            controllerViewState.hideControls()
+            focusRequester.tryRequestFocus()
+        }
+    }
+    val confirmScrub = {
+        val target = scrubState.previewPositionMs
+        scrubState.finish()
+        player.seekTo(target)
+        player.play()
+        focusRequester.tryRequestFocus()
+        Unit
+    }
+    val cancelScrub = {
+        scrubState.finish()
+        if (scrubState.wasPlaying) player.play()
+        if (scrubState.controlsWereVisible) controllerViewState.showControls()
+        focusRequester.tryRequestFocus()
+        Unit
+    }
+    val scrubKeys = remember(scrubState) { ScrubKeyHandler(scrubState, confirmScrub, cancelScrub) }
+
     val keyHandler =
-        remember(preferences) {
+        remember(preferences, player) {
             PlaybackKeyHandler(
                 player = player,
-                controlsEnabled = state.nextUp == null,
                 skipWithLeftRight = true,
                 seekForward = preferences.appPreferences.playbackPreferences.skipForwardMs.milliseconds,
                 seekBack = preferences.appPreferences.playbackPreferences.skipBackMs.milliseconds,
-                getDurationMs = { player.duration.coerceAtLeast(0L) },
                 controllerViewState = controllerViewState,
                 updateSkipIndicator = updateSkipIndicator,
                 clearSkipIndicator = { skipIndicatorDuration = 0 },
@@ -263,14 +343,14 @@ fun PlaybackPageContent(
                     player.stop()
                     viewModel.navigationManager.goBack()
                 },
-                onPlaybackDialogTypeClick = { playbackDialog = it },
-                isDpadSeekVisible = {
-                    prefs.dpadSeekMode == DpadSeekMode.SEEKBAR_TRICKPLAY && skipIndicatorDuration != 0L
+                onPlaybackDialogTypeClick = {
+                    playbackDialog = it
+                    controllerViewState.showControls()
                 },
-                onDpadSeek = onDpadSeek,
-                dpadSeekMode = prefs.dpadSeekMode,
                 onSeekToNext = viewModel::playNextUp,
                 onPSeekToPrevious = viewModel::playPrevious,
+                onLongPressSkip = startScrub,
+                onHideControlsByBack = { if (!player.playWhenReady) cleanFrame = true },
             )
         }
 
@@ -310,7 +390,8 @@ fun PlaybackPageContent(
             }
 
             PlaybackAction.Next -> {
-                // TODO focus is lost
+                // The button may not exist for the next item, so do not keep it focused
+                controllerViewState.hideControls()
                 viewModel.playNextUp()
             }
 
@@ -331,24 +412,225 @@ fun PlaybackPageContent(
 
     val showSegment =
         state.currentSegment?.interacted == false &&
-            state.nextUp == null && !controllerViewState.controlsVisible && skipIndicatorDuration == 0L
+            state.nextUp == null && !controllerViewState.controlsVisible && skipIndicatorDuration == 0L &&
+            !scrubState.isActive && !cleanFrame
     BackHandler(showSegment) {
         viewModel.updateSegment(state.currentSegment?.segment?.id, true)
     }
 
+    // Up Next takes over the input: close everything belonging to the player
+    LaunchedEffect(upNext) {
+        if (upNext) {
+            if (scrubState.isActive) {
+                scrubState.finish()
+                if (scrubState.wasPlaying) player.play()
+            }
+            controllerViewState.hideControls()
+            playbackDialog = null
+            skipIndicatorDuration = 0L
+            cleanFrame = false
+        }
+    }
+    // Panels live inside the controls: show them, keep them & drop the panel together
+    LaunchedEffect(playbackDialog) {
+        controllerViewState.pinned = playbackDialog != null
+        if (playbackDialog != null) {
+            if (!controllerViewState.controlsVisible) controllerViewState.showControls()
+        } else if (controllerViewState.controlsVisible) {
+            controllerViewState.pulseControls()
+        }
+    }
+    LaunchedEffect(controllerViewState.controlsVisible) {
+        if (!controllerViewState.controlsVisible) playbackDialog = null
+    }
+    BackHandler(playbackDialog != null) { playbackDialog = null }
+    LaunchedEffect(playWhenReady) {
+        // Controls stay while paused. Playback resumed elsewhere ends scrubbing without seeking
+        controllerViewState.autoHide = playWhenReady
+        if (playWhenReady) {
+            cleanFrame = false
+            scrubState.finish()
+            if (controllerViewState.controlsVisible) controllerViewState.pulseControls()
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            controllerViewState.autoHide = true
+            controllerViewState.pinned = false
+        }
+    }
+    LaunchedEffect(state.currentPlayback?.item?.id) {
+        scrubState.finish()
+        cleanFrame = false
+    }
+    // Whenever the focused element goes away, the video gets the focus back
+    val searchingSubtitles = subtitleSearchState.status != SubtitleSearchStatus.Inactive
+    LaunchedEffect(upNext, controllerViewState.controlsVisible, showSegment, searchingSubtitles) {
+        if (!upNext && !controllerViewState.controlsVisible && !showSegment && !searchingSubtitles) {
+            focusRequester.tryRequestFocus()
+        }
+    }
+
+    // Wholphin-Personal: transition from the Up Next preview to the next video
+    var expand by remember { mutableStateOf<ExpandRequest?>(null) }
+    var expandCovered by remember { mutableStateOf(false) }
+    var nextUpImageBounds by remember { mutableStateOf(Rect.Zero) }
+    var pageOrigin by remember { mutableStateOf(Offset.Zero) }
+    val finishExpand = {
+        expand = null
+        expandCovered = false
+    }
+    // Kept while the screen animates out, after the state no longer has a next item
+    var shownNextUp by remember { mutableStateOf(state.nextUp) }
+    state.nextUp?.let { shownNextUp = it }
+    var startedNextUp by remember { mutableStateOf<UUID?>(null) }
+    // Movies cross fade from a still of the Up Next screen
+    var crossfade by remember { mutableStateOf<CrossfadeRequest?>(null) }
+    val cardLayer = rememberGraphicsLayer()
+    var cardBounds by remember { mutableStateOf(Rect.Zero) }
+    val view = LocalView.current
+    val latestNextUp by rememberUpdatedState(state.nextUp)
+    LaunchedEffect(state.nextUp == null) { if (state.nextUp == null) startedNextUp = null }
+    // The only way Up Next starts the next item: further clicks or the countdown cannot start it again
+    val startNext: (BaseItem, NextUpImage, Long?, Float) -> Unit = { item, image, seconds, progress ->
+        if (startedNextUp != item.id) {
+            startedNextUp = item.id
+            val previousItemId = state.currentPlayback?.item?.id
+            val play = {
+                viewModel.reportInteraction()
+                controllerViewState.hideControls()
+                viewModel.playNextUp()
+            }
+            if (item.type == BaseItemKind.EPISODE) {
+                expand =
+                    ExpandRequest(
+                        image = image,
+                        from = nextUpImageBounds.translate(-pageOrigin),
+                        previousItemId = previousItemId,
+                        countdownSeconds = seconds,
+                        countdownProgress = progress,
+                    )
+                play()
+            } else {
+                scope.launch {
+                    // Take the still before the player moves on, without ever holding playback back for long
+                    val video = withTimeoutOrNull(STILL_TIMEOUT_MS) { view.copyVideoFrame() }
+                    val card =
+                        if (cardBounds.isEmpty) {
+                            null
+                        } else {
+                            // Fails when the card was never drawn: the movie starts anyway
+                            try {
+                                withTimeoutOrNull(STILL_TIMEOUT_MS) { cardLayer.toImageBitmap() }
+                            } catch (ex: IllegalArgumentException) {
+                                Timber.w(ex, "Could not take a still of the Up Next card")
+                                null
+                            }
+                        }
+                    // Dismissed in the meantime
+                    if (latestNextUp?.id != item.id) return@launch
+                    crossfade =
+                        CrossfadeRequest(
+                            frame = video?.first,
+                            videoBounds = video?.second ?: Rect.Zero,
+                            card = card,
+                            cardBounds = cardBounds.translate(-pageOrigin),
+                            previousItemId = previousItemId,
+                        )
+                    play()
+                }
+            }
+        }
+    }
+    val latestPlayback by rememberUpdatedState(state.currentPlayback)
+    val latestPlayer by rememberUpdatedState(player)
+    // The video stays small while the preview grows over it
+    val stage = upNext || (expand != null && !expandCovered)
+
+    val dismissUpNext: () -> Unit = {
+        scope.launch(ExceptionHandler()) {
+            viewModel.cancelUpNextEpisode()
+            // Nothing is left to play, so offer the controls
+            if (player.playbackState == Player.STATE_ENDED) controllerViewState.showControls()
+        }
+    }
+
     Box(
         modifier
-            .background(if (state.nextUp == null) Color.Black else MaterialTheme.colorScheme.background),
+            .background(if (stage) PlayerTheme.Stage else Color.Black)
+            .onGloballyPositioned { pageOrigin = it.boundsInRoot().topLeft }
+            .onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown && !isBackKey(it)) cleanFrame = false
+                if (crossfade != null || (expand != null && !expandCovered)) {
+                    !isBackKey(it)
+                } else if (state.nextUp != null) {
+                    // The video is only a preview: do not let seek & track keys reach the player
+                    isPlayerControlKey(it)
+                } else {
+                    if (it.type == KeyEventType.KeyUp && scrubState.isActive) viewModel.reportInteraction()
+                    scrubKeys.onKeyEvent(it)
+                }
+            },
     ) {
-        val playerSize by animateFloatAsState(if (state.nextUp == null) 1f else .6f)
+        // Smaller for movies, to leave room for their vertical poster
+        val stageFraction =
+            if (shownNextUp?.type == BaseItemKind.EPISODE) SERIES_VIDEO_FRACTION else MOVIE_VIDEO_FRACTION
+        val videoRadius by animateDpAsState(
+            if (stage) PlayerTheme.StageRadius else 0.dp,
+            if (expand != null || crossfade != null) snap() else tween(PlayerTheme.UP_NEXT_MS),
+        )
+        val playerSize by animateFloatAsState(
+            if (stage) stageFraction else 1f,
+            if (expand != null || crossfade != null) snap() else tween(PlayerTheme.UP_NEXT_MS),
+        )
+        val playerTop by animateDpAsState(
+            if (stage) STAGE_TOP else 0.dp,
+            if (expand != null || crossfade != null) snap() else tween(PlayerTheme.UP_NEXT_MS),
+        )
+        var previewFocused by remember { mutableStateOf(false) }
+        var previewPressed by remember { mutableStateOf(false) }
         Box(
             modifier =
                 Modifier
-                    .fillMaxSize(playerSize)
                     .align(Alignment.TopCenter)
-                    .onKeyEvent(keyHandler::onKeyEvent)
-                    .focusRequester(focusRequester)
-                    .focusable(),
+                    .offset { IntOffset(0, playerTop.roundToPx()) }
+                    .fillMaxSize(playerSize)
+                    .then(
+                        if (upNext) {
+                            // Selectable preview: the only action is going back to full screen
+                            Modifier
+                                .onKeyEvent {
+                                    if (!isEnterKey(it)) return@onKeyEvent false
+                                    if (it.type == KeyEventType.KeyDown) {
+                                        previewPressed = it.nativeKeyEvent.repeatCount == 0 || previewPressed
+                                    } else if (it.type == KeyEventType.KeyUp && previewPressed) {
+                                        previewPressed = false
+                                        viewModel.reportInteraction()
+                                        dismissUpNext()
+                                    }
+                                    true
+                                }.focusRequester(focusRequester)
+                                .focusProperties {
+                                    down = nextUpFocusRequester
+                                    up = FocusRequester.Cancel
+                                    left = FocusRequester.Cancel
+                                    right = FocusRequester.Cancel
+                                }.onFocusChanged { previewFocused = it.isFocused }
+                                .focusable()
+                                .semantics {
+                                    onClick {
+                                        dismissUpNext()
+                                        true
+                                    }
+                                }.testTag("next_up_preview")
+                        } else {
+                            Modifier
+                                .onKeyEvent(keyHandler::onKeyEvent)
+                                .focusRequester(focusRequester)
+                                .focusable()
+                                .testTag("player_surface")
+                        },
+                    ),
         ) {
             var playerSurfaceSize by remember { mutableStateOf(IntSize.Zero) }
             PlayerSurface(
@@ -383,43 +665,18 @@ fun PlaybackPageContent(
                     )
                 }
             }
-
-            AnimatedVisibility(
-                visible =
-                    !controllerViewState.controlsVisible &&
-                        skipIndicatorDuration != 0L &&
-                        prefs.dpadSeekMode == DpadSeekMode.SEEKBAR_TRICKPLAY,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter),
-            ) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    DpadSeekOverlay(
-                        player = player,
-                        seekPositionMs = skipPosition,
-                        trickplayInfo = state.currentMediaInfo.trickPlayInfo,
-                        trickplayUrlFor = viewModel::getTrickplayUrl,
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 16.dp)
-                                .fillMaxWidth(.95f),
-                    )
-                }
-                // Clear the overlay after a delay
-                LaunchedEffect(skipIndicatorDuration) {
-                    delay(1.5.seconds)
-                    skipIndicatorDuration = 0L
-                }
+            if (videoRadius > 0.dp) {
+                // A SurfaceView cannot be clipped: the corners are painted over with the background
+                val background = if (stage) PlayerTheme.Stage else Color.Black
+                Box(scaledModifier.fillMaxSize().roundCorners(videoRadius, background))
+            }
+            if (upNext && previewFocused) {
+                // Around the picture itself: only the focus, no controls over the video
+                Box(scaledModifier.fillMaxSize().border(3.dp, Color.White, RoundedCornerShape(videoRadius)))
             }
 
-            // If D-pad skipping, show the amount skipped in an animation
-            if (!controllerViewState.controlsVisible && skipIndicatorDuration != 0L &&
-                prefs.dpadSeekMode != DpadSeekMode.SEEKBAR_TRICKPLAY
-            ) {
-                // Skip time mode: show seek distance indicator
+            // Short press: only the amount skipped, on the side of the direction
+            if (!controllerViewState.controlsVisible && skipIndicatorDuration != 0L && !cleanFrame) {
                 SkipIndicator(
                     durationMs = skipIndicatorDuration,
                     onFinish = {
@@ -427,30 +684,9 @@ fun PlaybackPageContent(
                     },
                     modifier =
                         Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 70.dp),
+                            .align(if (skipIndicatorDuration < 0) Alignment.CenterStart else Alignment.CenterEnd)
+                            .padding(horizontal = 96.dp),
                 )
-                // Show a small progress bar along the bottom of the screen
-                if (prefs.dpadSeekMode == DpadSeekMode.SEEKBAR_MINIMAL) {
-                    val percent = skipPosition.toFloat() / player.duration.toFloat()
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .align(Alignment.BottomCenter),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.BottomStart)
-                                        .background(MaterialTheme.colorScheme.border)
-                                        .clip(RectangleShape)
-                                        .height(3.dp)
-                                        .fillMaxWidth(percent),
-                            )
-                        }
-                    }
-                }
             }
 
             val controlsVisible =
@@ -459,47 +695,110 @@ fun PlaybackPageContent(
                         playbackDialog != null ||
                         subtitleSearchState.status != SubtitleSearchStatus.Inactive
                 }
-            if (!controlsVisible && skipIndicatorDuration == 0L) {
-                PauseIndicator(
-                    player = player,
+            PauseIndicator(
+                player = player,
+                enabled =
+                    !controlsVisible && skipIndicatorDuration == 0L && !scrubState.isActive && !upNext && !cleanFrame,
+                modifier =
+                    Modifier
+                        .align(Alignment.Center),
+            )
+
+            // The playback controls, which do not exist while Up Next is shown
+            if (!upNext) {
+                PlaybackOverlay(
                     modifier =
                         Modifier
-                            .align(Alignment.Center),
+                            .padding(WindowInsets.systemBars.asPaddingValues())
+                            .fillMaxSize()
+                            .background(Color.Transparent),
+                    item = state.currentPlayback?.item,
+                    nextItemType = state.nextItem()?.item?.type,
+                    player = player,
+                    controllerViewState = controllerViewState,
+                    showPlay = playPauseState.showPlay,
+                    hasNext = state.hasNext,
+                    hasPrevious = state.hasPrevious,
+                    seekForward = preferences.appPreferences.playbackPreferences.skipForwardMs.milliseconds,
+                    seekBack = preferences.appPreferences.playbackPreferences.skipBackMs.milliseconds,
+                    skipBackOnResume = preferences.appPreferences.playbackPreferences.skipBackOnResume,
+                    onExit = { viewModel.navigationManager.goBack() },
+                    onStartScrub = startScrub,
+                    onPlaybackActionClick = onPlaybackActionClick,
+                    onClickPlaybackDialogType = { playbackDialog = it },
+                    showDebugInfo = showDebugInfo,
+                    currentPlayback = state.currentPlayback,
+                    currentMediaInfo = state.currentMediaInfo,
+                    chapters = state.currentMediaInfo.chapters,
+                    hasQueue = state.playlist.items.count { it !is PlaylistItem.Intro } > 1,
+                    openPanel = playbackDialog,
+                    currentSegment = state.currentSegment?.segment,
+                    showClock = preferences.appPreferences.interfacePreferences.showClock,
+                    analyticsState = state.analyticsState,
+                    panel = { type, panelModifier ->
+                        PlayerPanelContent(
+                            type = type,
+                            data =
+                                PanelData(
+                                    settings =
+                                        PlaybackSettings(
+                                            showDebugInfo = showDebugInfo,
+                                            audioIndex = state.currentPlayback?.audioIndex,
+                                            audioStreams = state.currentMediaInfo.audioStreams,
+                                            subtitleIndex = state.currentPlayback?.subtitleIndex,
+                                            subtitleStreams = state.currentMediaInfo.subtitleStreams,
+                                            playbackSpeed = playbackSpeed,
+                                            contentScale = contentScale,
+                                            subtitleDelay = state.currentPlayback?.subtitleDelay ?: Duration.ZERO,
+                                            hasSubtitleDownloadPermission =
+                                                userDto?.policy?.let {
+                                                    it.isAdministrator || it.enableSubtitleManagement
+                                                } == true,
+                                            // TODO Passing through audio prevents changing playback speed
+                                            // See https://github.com/damontecres/Wholphin/issues/164
+                                            playbackSpeedEnabled =
+                                                playerBackend == PlayerBackend.MPV ||
+                                                    state.currentPlayback?.audioDecoder != null,
+                                            maxBitrate = state.maxBitrate,
+                                        ),
+                                    enableSubtitleDelay = player is MpvPlayer,
+                                    enableVideoScale = player !is MpvPlayer,
+                                    chapters = state.currentMediaInfo.chapters,
+                                    queue = state.playlist.items,
+                                    currentIndex = state.playlistIndex,
+                                    player = player,
+                                ),
+                            onOpen = { playbackDialog = it },
+                            onPlaybackActionClick = onPlaybackActionClick,
+                            onChangeSubtitleDelay = { viewModel.updateSubtitleDelay(it) },
+                            onSeekToChapter = {
+                                playbackDialog = null
+                                player.seekTo(it.position.inWholeMilliseconds)
+                                controllerViewState.hideControls()
+                            },
+                            onPlayItem = {
+                                controllerViewState.hideControls()
+                                viewModel.playItemInPlaylist(it)
+                            },
+                            modifier = panelModifier,
+                        )
+                    },
                 )
             }
 
-            // The playback controls
-
-            PlaybackOverlay(
-                modifier =
-                    Modifier
-                        .padding(WindowInsets.systemBars.asPaddingValues())
-                        .fillMaxSize()
-                        .background(Color.Transparent),
-                item = state.currentPlayback?.item,
-                player = player,
-                controllerViewState = controllerViewState,
-                showPlay = playPauseState.showPlay,
-                previousEnabled = true,
-                nextEnabled = state.hasNext,
-                seekEnabled = true,
-                seekForward = preferences.appPreferences.playbackPreferences.skipForwardMs.milliseconds,
-                seekBack = preferences.appPreferences.playbackPreferences.skipBackMs.milliseconds,
-                skipBackOnResume = preferences.appPreferences.playbackPreferences.skipBackOnResume,
-                onPlaybackActionClick = onPlaybackActionClick,
-                onClickPlaybackDialogType = { playbackDialog = it },
-                onSeekBarChange = seekBarState::onValueChange,
-                showDebugInfo = showDebugInfo,
-                currentPlayback = state.currentPlayback,
-                chapters = state.currentMediaInfo.chapters,
-                trickplayInfo = state.currentMediaInfo.trickPlayInfo,
-                trickplayUrlFor = viewModel::getTrickplayUrl,
-                queue = remember(state.playlistIndex, state.playlist) { state.upcomingItems },
-                onClickPlaylist = viewModel::playItemInPlaylist,
-                currentSegment = state.currentSegment?.segment,
-                showClock = preferences.appPreferences.interfacePreferences.showClock,
-                analyticsState = state.analyticsState,
-            )
+            AnimatedVisibility(
+                visible = scrubState.isActive,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.matchParentSize(),
+            ) {
+                ScrubOverlay(
+                    scrubState = scrubState,
+                    trickplayInfo = state.currentMediaInfo.trickPlayInfo,
+                    trickplayUrlFor = viewModel::getTrickplayUrl,
+                )
+            }
+            BackHandler(scrubState.isActive) { cancelScrub() }
 
             var subtitleStyleAppliedForHdr by remember { mutableStateOf(state.currentMediaInfo.videoStream?.hdr == true) }
             val subtitleSettings =
@@ -525,7 +824,7 @@ fun PlaybackPageContent(
             var cueCount by remember(density) { mutableIntStateOf(0) }
 
             val subtitleVisible =
-                skipIndicatorDuration == 0L &&
+                !scrubState.isActive &&
                     state.currentPlayback?.subtitleIndexEnabled == true &&
                     !presentationState.coverSurface
 
@@ -630,97 +929,130 @@ fun PlaybackPageContent(
         // Next up episode
         BackHandler(state.nextUp != null) {
             if (player.isPlaying) {
-                scope.launch(ExceptionHandler()) {
-                    viewModel.cancelUpNextEpisode()
-                }
+                dismissUpNext()
             } else {
                 viewModel.navigationManager.goBack()
             }
         }
         AnimatedVisibility(
-            state.nextUp != null,
+            visible = state.nextUp != null && expand == null && crossfade == null,
+            enter = fadeIn(tween(PlayerTheme.UP_NEXT_MS)) + slideInVertically(tween(PlayerTheme.UP_NEXT_MS)) { it / 3 },
+            // The cross fade covers it with its own still
+            exit = fadeOut(tween(150)),
             modifier =
                 Modifier
-                    .align(Alignment.BottomCenter),
+                    .align(Alignment.BottomCenter)
+                    // What is left below the video, as wide as it
+                    .fillMaxHeight(1f - stageFraction)
+                    .padding(top = STAGE_TOP + STAGE_GAP, bottom = STAGE_BOTTOM)
+                    .fillMaxWidth(stageFraction),
         ) {
-            state.nextUp?.let {
+            shownNextUp?.let { item ->
                 var autoPlayEnabled by remember { mutableStateOf(viewModel.shouldAutoPlayNextUp()) }
-                var timeLeft by remember {
-                    mutableLongStateOf(
-                        preferences.appPreferences.playbackPreferences.autoPlayNextDelaySeconds,
-                    )
+                val totalSeconds = preferences.appPreferences.playbackPreferences.autoPlayNextDelaySeconds
+                val progress = remember { mutableFloatStateOf(0f) }
+                val secondsLeft by remember {
+                    derivedStateOf { ceil(totalSeconds * (1f - progress.floatValue)).toLong() }
                 }
-                BackHandler(timeLeft > 0 && autoPlayEnabled) {
-                    timeLeft = -1
+                BackHandler(state.nextUp != null && secondsLeft > 0 && autoPlayEnabled) {
                     autoPlayEnabled = false
                 }
+                val image = nextUpImage(item)
                 if (autoPlayEnabled) {
                     LaunchedEffect(Unit) {
-                        if (timeLeft == 0L) {
-                            viewModel.playNextUp()
-                        } else {
-                            while (timeLeft > 0) {
-                                delay(1.seconds)
-                                timeLeft--
-                            }
-                            if (timeLeft == 0L && autoPlayEnabled) {
-                                viewModel.playNextUp()
+                        // Frame clock: a continuous fill, not affected by the system animation scale
+                        if (totalSeconds > 0) {
+                            val start = withFrameMillis { it }
+                            while (progress.floatValue < 1f) {
+                                val elapsed = withFrameMillis { it } - start
+                                progress.floatValue = (elapsed / (totalSeconds * 1000f)).coerceAtMost(1f)
                             }
                         }
+                        startNext(item, image, secondsLeft, progress.floatValue)
                     }
                 }
+                val seconds = if (autoPlayEnabled) secondsLeft else null
                 NextUpEpisode(
-                    title =
-                        listOfNotNull(
-                            it.data.seasonEpisode,
-                            it.name,
-                        ).joinToString(" - "),
-                    description = it.data.overview,
-                    imageUrl = LocalImageUrlService.current.rememberImageUrl(it),
-                    aspectRatio = it.aspectRatio ?: AspectRatios.WIDE,
-                    onClick = {
-                        viewModel.reportInteraction()
-                        controllerViewState.hideControls()
-                        viewModel.playNextUp()
-                    },
-                    timeLeft = if (autoPlayEnabled) timeLeft.seconds else null,
-                    runtime = it.data.runTimeTicks?.ticks,
+                    // The name of the movie collection is not part of the playlist
+                    overline = item.data.seriesName,
+                    title = item.name ?: item.title ?: "",
+                    metadata = nextUpMetadata(item),
+                    description = item.data.overview,
+                    image = image,
+                    countdownSeconds = seconds,
+                    countdownProgress = { progress.floatValue },
+                    onClick = { startNext(item, image, seconds, progress.floatValue) },
+                    onImageBounds = { bounds -> nextUpImageBounds = bounds },
+                    focusRequester = nextUpFocusRequester,
+                    previewFocusRequester = focusRequester,
                     modifier =
                         Modifier
-                            .padding(8.dp)
-//                                    .height(128.dp)
-                            .fillMaxHeight(1 - playerSize)
-                            .fillMaxWidth(.66f)
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
-                                shape = RoundedCornerShape(8.dp),
-                            ),
+                            .fillMaxSize()
+                            .onGloballyPositioned { bounds -> cardBounds = bounds.boundsInRoot() }
+                            .drawWithContent {
+                                cardLayer.record { this@drawWithContent.drawContent() }
+                                drawLayer(cardLayer)
+                            },
                 )
             }
         }
-    }
 
-    if (subtitleSearchState.status != SubtitleSearchStatus.Inactive) {
-        val wasPlaying = remember { player.isPlaying }
-        LaunchedEffect(Unit) {
-            player.pause()
+        crossfade?.let { request ->
+            BackHandler { crossfade = null }
+            FilmCrossfade(
+                request = request,
+                ready = {
+                    val playing = latestPlayback?.item?.id
+                    !presentationState.coverSurface &&
+                        playing != null && playing != request.previousItemId &&
+                        latestPlayer.isPlaying && latestPlayer.currentPosition in 1..NEW_VIDEO_POSITION_MS
+                },
+                onFinished = { crossfade = null },
+            )
         }
-        val onDismissRequest = {
-            if (wasPlaying) {
-                player.play()
+
+        expand?.let { request ->
+            BackHandler { finishExpand() }
+            CinematicExpand(
+                request = request,
+                // The new item starts from the beginning, unlike the one being left
+                ready = {
+                    val playing = latestPlayback?.item?.id
+                    playing != null && playing != request.previousItemId &&
+                        latestPlayer.isPlaying && latestPlayer.currentPosition in 1..NEW_VIDEO_POSITION_MS
+                },
+                onCovered = { expandCovered = true },
+                onFinished = finishExpand,
+            )
+        }
+
+        // Above everything else, in the place of the other panels
+        if (subtitleSearchState.status != SubtitleSearchStatus.Inactive) {
+            val wasPlaying = remember { player.isPlaying }
+            LaunchedEffect(Unit) {
+                player.pause()
             }
-            viewModel.cancelSubtitleSearch()
-        }
-        BasicDialog(
-            onDismissRequest = onDismissRequest,
-            properties =
-                DialogProperties(
-                    usePlatformDefaultWidth = false,
-                ),
-        ) {
-            Box(modifier = Modifier.padding(24.dp)) {
-                DownloadSubtitlesContent(
+            val onDismissRequest = {
+                if (wasPlaying) {
+                    player.play()
+                }
+                viewModel.cancelSubtitleSearch()
+                // Back to the panel it was opened from
+                playbackDialog = PlaybackDialogType.CAPTIONS
+            }
+            BackHandler { onDismissRequest() }
+            Box(
+                contentAlignment = Alignment.BottomEnd,
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .padding(
+                            end = PlayerTheme.ScreenPadding,
+                            top = PlayerTheme.PanelTopPadding,
+                            bottom = PlayerTheme.BottomPadding,
+                        ),
+            ) {
+                SubtitleSearchPanel(
                     state = subtitleSearchState.status,
                     language = subtitleSearchState.language,
                     onSearch = { lang ->
@@ -729,63 +1061,108 @@ fun PlaybackPageContent(
                     onClickDownload = {
                         viewModel.downloadAndSwitchSubtitles(it.id, wasPlaying)
                     },
-                    modifier =
-                        Modifier
-                            .widthIn(max = 640.dp)
-                            .heightIn(max = 400.dp),
+                    onBack = onDismissRequest,
                 )
             }
         }
     }
+}
 
-    playbackDialog?.let { type ->
-        PlaybackDialog(
-            type = type,
-            settings =
-                PlaybackSettings(
-                    showDebugInfo = showDebugInfo,
-                    audioIndex = state.currentPlayback?.audioIndex,
-                    audioStreams = state.currentMediaInfo.audioStreams,
-                    subtitleIndex = state.currentPlayback?.subtitleIndex,
-                    subtitleStreams = state.currentMediaInfo.subtitleStreams,
-                    playbackSpeed = playbackSpeed,
-                    contentScale = contentScale,
-                    subtitleDelay = state.currentPlayback?.subtitleDelay ?: Duration.ZERO,
-                    hasSubtitleDownloadPermission =
-                        remember(userDto) { userDto?.policy?.let { it.isAdministrator || it.enableSubtitleManagement } == true },
-                    // TODO Passing through audio prevents changing playback speed
-                    // See https://github.com/damontecres/Wholphin/issues/164
-                    playbackSpeedEnabled = playerBackend == PlayerBackend.MPV || state.currentPlayback?.audioDecoder != null,
-                    maxBitrate = state.maxBitrate,
-                ),
-            onDismissRequest = {
-                playbackDialog =
-                    when (type) {
-                        // Go back to settings dialog
-                        PlaybackDialogType.PLAYBACK_SPEED,
-                        PlaybackDialogType.VIDEO_SCALE,
-                        -> PlaybackDialogType.SETTINGS
+/*
+ * Up Next layout: the video, a gap & the next item, as wide as the video
+ */
+private const val SERIES_VIDEO_FRACTION = .66f
+private const val MOVIE_VIDEO_FRACTION = .60f
+private val STAGE_TOP = 16.dp
+private val STAGE_GAP = 14.dp
+private val STAGE_BOTTOM = 22.dp
+private const val NEW_VIDEO_POSITION_MS = 10_000L
+private const val STILL_TIMEOUT_MS = 300L
 
-                        else -> null
-                    }
-                if (controllerViewState.controlsVisible) {
-                    controllerViewState.pulseControls()
-                }
-            },
-            onControllerInteraction = {
-                controllerViewState.pulseControls(Long.MAX_VALUE)
-            },
-            onClickPlaybackDialogType = {
-                if (it == PlaybackDialogType.SUBTITLE_DELAY) {
-                    // Hide controls so subtitles are fully visible
-                    controllerViewState.hideControls()
-                }
-                playbackDialog = it
-            },
-            onPlaybackActionClick = onPlaybackActionClick,
-            onChangeSubtitleDelay = { viewModel.updateSubtitleDelay(it) },
-            enableSubtitleDelay = player is MpvPlayer,
-            enableVideoScale = player !is MpvPlayer,
+/** Paints [color] outside of a rounded rectangle, over content which cannot be clipped */
+private fun Modifier.roundCorners(
+    radius: Dp,
+    color: Color,
+) = drawWithCache {
+    val path =
+        Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRect(Rect(Offset.Zero, size))
+            addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(radius.toPx())))
+        }
+    onDrawBehind { drawPath(path, color) }
+}
+
+/** The episode's 16:9 thumbnail, or the poster of a movie with its own shape */
+@Composable
+private fun nextUpImage(item: BaseItem): NextUpImage {
+    val imageUrlService = LocalImageUrlService.current
+    return remember(item) {
+        NextUpImage(
+            url = imageUrlService.getItemImageUrl(item, ImageType.PRIMARY),
+            aspectRatio =
+                if (item.type == BaseItemKind.EPISODE) {
+                    AspectRatios.WIDE
+                } else {
+                    item.aspectRatio ?: AspectRatios.TALL
+                },
         )
     }
 }
+
+/** Only what the server reports: series & episode or year, duration, end time & main stream features */
+@Composable
+private fun nextUpMetadata(item: BaseItem): String {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val now by LocalClock.current.now
+    return remember(item, now, resources) {
+        val runtime = item.data.runTimeTicks?.ticks
+        val streams =
+            item.data.mediaSources
+                ?.firstOrNull()
+                ?.mediaStreams
+                .orEmpty()
+        val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
+        val audio = streams.firstOrNull { it.type == MediaStreamType.AUDIO }
+        val episode = item.type == BaseItemKind.EPISODE
+        listOfNotNull(
+            item.data.seasonEpisode.takeIf { episode },
+            item.data.productionYear
+                ?.toString()
+                .takeIf { !episode },
+            runtime?.let { resources.formatDuration(it) },
+            runtime?.let { resources.getString(R.string.ends_at, formatTime(context, now.plus(it.toJavaDuration()))) },
+            video?.let {
+                val width = it.width
+                val height = it.height
+                if (width != null && height != null) {
+                    StreamFormatting.resolutionString(width, height, it.isInterlaced)
+                } else {
+                    null
+                }
+            },
+            video?.let { StreamFormatting.formatVideoRange(resources, it.videoRange, it.videoRangeType, it.videoDoViTitle) },
+            audio?.let { StreamFormatting.formatAudioCodec(resources, it.codec, it.profile) },
+        ).joinToString(" · ")
+    }
+}
+
+/** Keys which control the player and are therefore ignored while the video is only a preview */
+private fun isPlayerControlKey(event: KeyEvent): Boolean =
+    when (event.key) {
+        Key.MediaFastForward,
+        Key.MediaRewind,
+        Key.MediaSkipForward,
+        Key.MediaSkipBackward,
+        Key.MediaPrevious,
+        Key.Captions,
+        Key.MediaAudioTrack,
+        Key.ButtonL1,
+        Key.ButtonL2,
+        Key.ButtonR1,
+        Key.ButtonR2,
+        -> true
+
+        else -> false
+    }

@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Wholphin Personal</string>
     <string name="app_name_long" translatable="false">Wholphin Personal</string>
+    <!-- Playback overlay, see docs/PLAYBACK_UI.md -->
+    <string name="player_exit" tools:ignore="MissingTranslation">Exit</string>
+    <string name="player_restart" tools:ignore="MissingTranslation">Play from the beginning</string>
+    <string name="player_previous" tools:ignore="MissingTranslation">Previous</string>
+    <string name="player_next_episode" tools:ignore="MissingTranslation">Next episode</string>
+    <string name="player_next_movie" tools:ignore="MissingTranslation">Next movie</string>
+    <string name="player_next_item" tools:ignore="MissingTranslation">Next</string>
+    <string name="player_play_pause" tools:ignore="MissingTranslation">Play or pause</string>
+    <string name="player_source_value" tools:ignore="MissingTranslation">Source: %1$s</string>
+    <string name="player_chapter_value" tools:ignore="MissingTranslation">Chapter %1$d</string>
+    <string name="player_now_playing" tools:ignore="MissingTranslation">Now playing</string>
+    <string name="player_watched" tools:ignore="MissingTranslation">Watched</string>
 </resources>

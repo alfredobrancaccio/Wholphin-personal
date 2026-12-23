@@ -423,12 +423,17 @@ class PlaybackViewModel
                     playlistCreator.createFrom(
                         item = queriedItem,
                         movieCollectionNextUp = preferences.appPreferences.playbackPreferences.movieCollectionNextUp,
+                        includePrevious = true,
                     )
                 if (result is PlaylistCreationResult.Success && result.playlist.items.isNotEmpty()) {
-                    _state.update {
-                        it.copy(
-                            playlist = Playlist(it.playlist.items + result.playlist.items),
-                        )
+                    playlistMutex.withLock {
+                        _state.update {
+                            it.copy(
+                                playlist = Playlist(result.previous + it.playlist.items + result.playlist.items),
+                                // Whatever is playing moves after the previous items
+                                playlistIndex = it.playlistIndex + result.previous.size,
+                            )
+                        }
                     }
                 }
             }
@@ -1396,12 +1401,45 @@ class PlaybackViewModel
                     }
             }
 
+        /**
+         * Wholphin-Personal: refresh the watched state & progress of an item the player just left
+         */
+        private fun refreshQueueItem(id: UUID) {
+            viewModelScope.launchIO {
+                // Give the server the time to record the end of the playback
+                delay(2.seconds)
+                try {
+                    val updated = BaseItem(api.libraryApi.getItem(id).content, false)
+                    _state.update { state ->
+                        state.copy(
+                            playlist =
+                                Playlist(
+                                    state.playlist.items.map {
+                                        if (it is PlaylistItem.Media && it.id == id) it.copy(item = updated) else it
+                                    },
+                                ),
+                        )
+                    }
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (ex: Exception) {
+                    Timber.w(ex, "Error refreshing queue item %s", id)
+                }
+            }
+        }
+
+        private fun refreshLeftItem(state: PlaybackState) {
+            (state.playlist.items.getOrNull(state.playlistIndex) as? PlaylistItem.Media)
+                ?.let { refreshQueueItem(it.id) }
+        }
+
         fun playNextUp() {
             viewModelScope.launchDefault {
                 playlistMutex.withLock {
                     val state = state.value
                     if (state.hasNext) {
                         cancelUpNextEpisode()
+                        refreshLeftItem(state)
                         val nextIndex = state.playlistIndex + 1
                         val item = state.playlist.items[nextIndex]
                         _state.update { it.copy(playlistIndex = nextIndex) }
@@ -1427,6 +1465,7 @@ class PlaybackViewModel
                     val state = state.value
                     if (state.hasPrevious) {
                         cancelUpNextEpisode()
+                        refreshLeftItem(state)
                         val previousIndex = state.playlistIndex - 1
                         val item = state.playlist.items[previousIndex]
                         _state.update { it.copy(playlistIndex = previousIndex) }
@@ -1457,6 +1496,7 @@ class PlaybackViewModel
                     val index = state.playlist.items.indexOfFirst { it.id == item.id }
                     if (index in state.playlist.items.indices) {
                         val toPlay = state.playlist.items[index]
+                        refreshLeftItem(state)
                         _state.update { it.copy(playlistIndex = index) }
                         playlistJob?.cancel()
                         playlistJob =

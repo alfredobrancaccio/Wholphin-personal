@@ -24,6 +24,12 @@ class ControllerViewState internal constructor(
     private var _controlsVisible by mutableStateOf(false)
     val controlsVisible get() = _controlsVisible
 
+    /** Controls stay visible when false, such as while paused */
+    var autoHide = true
+
+    /** Controls stay visible while a panel is open */
+    var pinned = false
+
     fun showControls(milliseconds: Long = hideMilliseconds) {
         if (controlsEnabled) {
             _controlsVisible = true
@@ -45,7 +51,7 @@ class ControllerViewState internal constructor(
             .consumeAsFlow()
             .debounce { it }
             .collect {
-                _controlsVisible = false
+                if (autoHide && !pinned) _controlsVisible = false
             }
     }
 }

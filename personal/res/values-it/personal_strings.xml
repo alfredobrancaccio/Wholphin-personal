@@ -1,10 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Italian translations of the strings added by the personal "next up" customizations -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="movie_collection_next_up">Prossimo film nelle collezioni</string>
     <string name="movie_collection_next_up_summary">Mostra il prossimo film della collezione come prossimo da riprodurre, come per gli episodi di una serie</string>
     <string name="auto_play_next_episodes">Solo episodi</string>
     <string name="auto_play_next_episodes_and_movies">Episodi e film</string>
     <string name="auto_play_next_episodes_summary">Riproduce automaticamente il prossimo episodio, per i film delle collezioni chiede prima</string>
     <string name="auto_play_next_episodes_and_movies_summary">Riproduce automaticamente anche il prossimo film di una collezione</string>
+    <!-- Playback overlay, see docs/PLAYBACK_UI.md -->
+    <string name="player_exit" tools:ignore="MissingTranslation">Esci</string>
+    <string name="player_restart" tools:ignore="MissingTranslation">Riproduci dall\'inizio</string>
+    <string name="player_previous" tools:ignore="MissingTranslation">Precedente</string>
+    <string name="player_next_episode" tools:ignore="MissingTranslation">Prossimo episodio</string>
+    <string name="player_next_movie" tools:ignore="MissingTranslation">Prossimo film</string>
+    <string name="player_next_item" tools:ignore="MissingTranslation">Successivo</string>
+    <string name="player_play_pause" tools:ignore="MissingTranslation">Riproduci o metti in pausa</string>
+    <string name="player_source_value" tools:ignore="MissingTranslation">Origine: %1$s</string>
+    <string name="player_chapter_value" tools:ignore="MissingTranslation">Capitolo %1$d</string>
+    <string name="player_now_playing" tools:ignore="MissingTranslation">In riproduzione</string>
+    <string name="player_watched" tools:ignore="MissingTranslation">Visto</string>
 </resources>

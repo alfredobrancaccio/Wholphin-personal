@@ -4,6 +4,32 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-23 — Validazione completa del player
+- `testDefaultDebugUnitTest` 589/0 falliti; ktlint 0; `lintDefaultRelease` 252 errori / 106 avvisi (nessuno nei file modificati); `assembleDefaultDebug` e `assembleDefaultRelease` OK (release non firmata, eliminata). `PERSONAL_REVISION=1` invariato.
+- Corretto un errore trovato dai test: scelta del film successivo con la scheda non ancora disegnata (chiusura dell'app).
+- Resta da provare sulla Fire TV.
+
+### 2026-12-23 — Transizione dei film in Up Next: dissolvenza (nessuna nuova sync upstream)
+- Decisione definitiva del proprietario; `ui/playback/personal/FilmCrossfade.kt`. Controlli: solo compilazione debug e anteprima; validazione completa su richiesta del proprietario.
+
+### 2026-12-23 — Rifinitura del player e iterazione su Up Next (nessuna nuova sync upstream)
+- Capsule `#555555` 66%, pannelli uniformati (ritardo e ricerca sottotitoli, metadati tracce, velocità), coda con elementi precedenti, aggiornamenti dal vivo; Up Next: nuove proporzioni, thumbnail/poster, angoli, Progressive Fill Countdown, Cinematic Expand per le serie. Voce 8 di `PERSONAL_CHANGES.md`.
+- Controlli: solo compilazione debug e schermate. Ultima suite completa passata **prima** del countdown a riempimento e delle modifiche al layout; ktlint, lint e build da rifare alla validazione finale. Non verificato su TV.
+- Attrito in più alla prossima sync: `PlaylistCreator.kt`, `PlaybackViewModel.kt`, `DownloadSubtitlesDialog.kt` (rimosso).
+
+### 2026-12-23 — Redesign completo del player: design system, capsule, pannelli (nessuna nuova sync upstream)
+- Voce 8 di `PERSONAL_CHANGES.md`; `docs/DESIGN_SYSTEM.md` (nuovo) e `docs/PLAYBACK_UI.md` (con corrispondenza delle impostazioni). Generazione della coda, schema proto, preferenze e `PERSONAL_REVISION` invariati; nessun APK distribuito.
+- Verifiche: `testDefaultDebugUnitTest` **586 test, 0 falliti**; ktlint 1.8.0: 0 violazioni; `assembleDefaultDebug` e `assembleDefaultRelease` OK (release non firmato); `lintDefaultRelease`: 252 errori (baseline invariata), 106 avvisi, nessun problema nei file modificati.
+- **Non verificato su TV reale.**
+
+### 2026-12-23 — Overlay di riproduzione, scrubbing e Up Next (nessuna nuova sync upstream)
+- Voce 8 di `PERSONAL_CHANGES.md`, dettagli in `docs/PLAYBACK_UI.md`; barra di avanzamento senza pallino. Branch `feature/playback-ui-redesign`.
+- Aggiunte in `CLAUDE.md`/`AGENTS.md` le regole su identità Git, attribuzione e nomi dei branch.
+- Verifiche: `testDefaultDebugUnitTest` **577 test, 0 falliti**; ktlint 1.8.0 sui `.kt` modificati: 0 violazioni; `lintDefaultRelease`: 252 errori (invariati), **106** avvisi (erano 108), nessun problema nei file modificati; `assembleDefaultDebug` e `assembleDefaultRelease` OK (release non firmato, non distribuito, cancellato). Schema proto invariato; `PERSONAL_REVISION` invariato (1); nessun APK distribuito.
+- **Non verificato su TV reale** (elenco in `docs/PLAYBACK_UI.md`).
+- **Upstream non integrato**: almeno 3 commit nuovi (`993188dd`, `f048c368`, `33b7acc9`), da valutare alla prossima sync.
+- Ambiente cloud: se `repo.maven.apache.org` risponde 404 in modo intermittente, usare come primo repository il mirror `https://gcp.mirrors.maven.org/maven2/` tramite uno script in `~/.gradle/init.d/` (non nel repository).
+
 ### 2026-12-22 — Banner Fire TV: sperimentazione conclusa, workaround r2 rimosso (nessuna nuova sync upstream)
 - Dispositivo di prova: Fire TV Stick 4K **AFTMM (mantis)**, **Fire OS 6.7.1.1**, Android 7.1.2 (SDK 25), launcher Amazon 7246010.1. Risultati verificati dal proprietario (dettagli e elenco dei tentativi falliti in `PERSONAL_CHANGES.md`, voce 5):
   - r2 installata sopra r1 (aggiornamento riuscito, `versionCode` 63002): banner invariato (icona quadrata con bande grigie), anche dopo riavvio. Wholphin ufficiale, Televizo e TizenTube mostrano lo stesso difetto; le app Appstore no.

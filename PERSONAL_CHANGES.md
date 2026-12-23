@@ -12,6 +12,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 3 | Chiusura tastiera dopo la ricerca | `personal/search-keyboard-dismissal` | `e6a00dbc` (merge `cc0bc7fc`) | `fix-search-keyboard-dismissal` @ `7235557c` |
 | 4–6 | Identità, logo, versione, firma, updater | `personal/branding` | `ecb12c6a` (merge `c81e470c`) | — (solo privato) |
 | 7 | Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up | — (direttamente su `main`) | vedi `UPSTREAM_SYNC.md` | — (solo privato) |
+| 8 | Overlay di riproduzione, scrubbing e Up Next in stile Netflix | `feature/playback-ui-redesign` | non ancora committato | — (solo privato) |
 
 ---
 
@@ -114,6 +115,14 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Test**: `ui/playback/TerminalOutroTest` (numeri enum stabili, ordine di visualizzazione, predefinito Automatico), `preferences/AutoPlayNextPreferenceTest` (predefiniti di una nuova installazione).
 - **Verifiche nelle sync upstream**: (a) i numeri di `ShowNextUpWhen` non sono cambiati; (b) nessuna lingua definisce un proprio `show_next_up_when_options` (`grep -l show_next_up_when_options app/src/main/res/values-*/strings.xml` deve restare vuoto: una traduzione Weblate con l'ordine upstream sfaserebbe indici e valori); (c) i `defaultValue` e l'ordine sono ancora quelli sopra; (d) le stringhe italiane upstream non sono state sostituite da traduzioni diverse per le stesse chiavi (se upstream aggiunge `movie_collection_next_up*` o `auto_play_next_*` in `values-it`, confrontare e uniformare).
 - **Rimozione**: non prevista. I predefiniti e l'ordine sono scelte permanenti del proprietario.
+
+## 8. Overlay di riproduzione, pannelli, scrubbing e Up Next
+
+- **Scopo**: interfaccia di riproduzione minimale e immersiva per TV, con seeking e Up Next prevedibili.
+- **Comportamento, file, motivazioni, bug corretti, test e verifiche pendenti**: [`docs/PLAYBACK_UI.md`](docs/PLAYBACK_UI.md) e [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) (fonti uniche, non duplicare qui).
+- **Differenze volute principali**: design proprio con capsule raggruppata e pannelli contestuali al posto dei dialoghi (tutte le impostazioni conservate); coda completa in un pannello, anche con episodi e film precedenti (`PlaylistCreator`, `PlaybackViewModel`); ricerca sottotitoli in un pannello; capsule `#555555` 66%; Up Next con thumbnail (serie) o poster (film), countdown a riempimento, Cinematic Expand per le serie, dissolvenza di 400 ms per i film (definitive); informazioni tecniche dai dati reali; "Successivo" solo se esiste; niente pulsanti di salto; barra **senza pallino/playhead** (da preservare); breve pressione = solo salto, lunga = scrubbing con filmstrip che non riprende da solo; Back in pausa mostra il solo fotogramma; in pausa l'overlay non si nasconde da solo; Up Next senza intestazione e con anteprima non interattiva; preferenza "D-pad seek mode" nascosta.
+- **Impatto sul merge**: a differenza delle altre voci tocca pesantemente file upstream ed elimina sette file di `ui/playback/overlay/` (oltre ai dialoghi di `PlaybackDialog.kt`): aspettarsi conflitti.
+- **Rimozione**: solo su richiesta del proprietario.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
