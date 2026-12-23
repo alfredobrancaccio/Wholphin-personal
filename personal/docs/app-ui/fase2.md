@@ -1,6 +1,6 @@
 # Fase 2: scheda film
 
-Ramo `feature/app-ui-redesign`. **Il codice di questa fase non è ancora pubblicato**: attende l'autorizzazione. La nuova scheda si attiva da **Impostazioni, Avanzate, Interfaccia, Nuova interfaccia**. È spenta di default: senza attivarla si vede la scheda di prima. Vale per film, video e video musicali.
+Ramo `feature/app-ui-redesign`. La nuova scheda si attiva da **Impostazioni, Avanzate, Interfaccia, Nuova interfaccia**. È spenta di default: senza attivarla si vede la scheda di prima. Vale per film, video e video musicali.
 
 **Niente è stato provato su un dispositivo né con un server vero.** Tutto quello che segue è verificato con compilazione e prove in simulazione (Robolectric, 960×540 dp), con dati di esempio e immagini finte.
 
@@ -17,19 +17,21 @@ Ramo `feature/app-ui-redesign`. **Il codice di questa fase non è ancora pubblic
 
 | Riga | Immagine prima | Proporzioni e misura prima | Dopo | Spazio |
 |---|---|---|---|---|
-| Persone | immagine principale della persona, ritaglio a cerchio | 1:1, 108 dp | uguali | 16 → 16 |
+| Persone | immagine principale della persona, ritaglio a cerchio | 1:1, 108 dp | **2:3, alta 172 dp**, ritaglio allineato in alto, angoli delle altre schede (scelta del proprietario). Senza foto, le iniziali | 16 → 16 |
 | Capitoli | immagine del capitolo, intera (`Fit`) | alta 120 dp, larga secondo l'immagine (16:9 finché non arriva) | uguali | 16 → 16 |
 | Extra | immagine dell'extra, intera | alta 128 dp; proporzione dell'immagine, altrimenti 16:9, mai sotto 2:3 | uguali | 16 → 16 |
 | Collezioni | immagine principale, intera | alta 172 dp; proporzione dell'immagine, altrimenti 2:3, mai sotto 2:3 | uguali | 16 → 16 |
 | Simili | immagine principale, intera | 172 dp per i film, 128 dp per video e video musicali; proporzione come sopra | uguali | 16 → 16 |
 | Scopri | locandina di Seerr, stirata sul riquadro (`FillBounds`) | 2:3, alta 172 dp | uguali | 16 → 16 |
 
+Tra la fine di una riga, focus compreso, e il titolo della successiva ci sono almeno 16 dp. I testi che non stanno in una riga finiscono con i puntini (sulle schede scorrono dopo un attimo di focus, come prima).
+
 Ordine, contenuto, titoli delle righe, condizioni di visibilità, segni sulle schede (visto, preferito, da vedere, versioni, avanzamento, disponibilità Seerr) e impostazioni relative: invariati.
 
 **Cambia solo l'aspetto:**
 
 - Focus: cornice bianca, al posto dell'ingrandimento e del bordo colorato.
-- Etichette allineate a sinistra (centrate per le persone), che non scivolano più quando la scheda prende il focus.
+- Etichette allineate a sinistra, anche per le persone, che non scivolano più quando la scheda prende il focus.
 - Titoli delle righe con la dimensione del player, un po' più piccoli.
 - Nome e tempo del capitolo su una fascia larga quanto la scheda, con i caratteri del player.
 
@@ -38,22 +40,22 @@ Ordine, contenuto, titoli delle righe, condizioni di visibilità, segni sulle sc
 | Prima | Dopo | Provato in simulazione |
 |---|---|---|
 | Riprendi o Riproduci | tasto Riprendi, con tempo rimasto e avanzamento | sì |
-| Ricomincia | tasto, solo se c'è una posizione | presenza sì, pressione no |
-| Versione (più sorgenti) | tasto, stessa finestra di scelta | no |
-| Visto, Preferito | tasti, stesse chiamate | focus sì, effetto no |
-| Trailer: uno, elenco, spento | tasto solo se ce n'è almeno uno (**lo stato spento non si mostra più**); uno parte subito, più di uno apre lo stesso elenco | solo assenza |
-| Elimina con conferma | **spostato in Altro**, stessa conferma e stesso permesso | voce presente o assente sì, conferma no |
+| Ricomincia | tasto, solo se c'è una posizione | sì |
+| Versione (più sorgenti) | tasto, stessa finestra di scelta | sì |
+| Visto, Preferito | tasti, stesse chiamate | sì |
+| Trailer: uno, elenco, spento | tasto solo se ce n'è almeno uno (**lo stato spento non si mostra più**); uno parte subito, più di uno apre lo stesso elenco | sì |
+| Elimina con conferma | **spostato in Altro**, stessa conferma e stesso permesso | sì, con Annulla e Conferma |
 | Altro | pannello laterale | sì |
 | Trama con finestra informazioni | ↑ dai comandi, OK | sì (chiamata, non la finestra) |
 | Pressione lunga su persona o scheda | pannello laterale, stesse voci | rilascio di OK sì; dalla riga no |
 | OK su persona, simile, capitolo | come prima | sì |
-| OK su extra, collezione, Scopri | come prima | no |
+| OK su extra, collezione, Scopri | come prima | sì |
 | Frase di lancio, generi, regia | restano | frase e generi sì, regia no |
 | Video, codec, audio, sottotitoli | badge con solo contorno, stessi dati e conteggi | sì |
-| Musica a tema | stesse chiamate di prima | no |
+| Musica a tema | stesse chiamate di prima | sì, la richiesta di avvio |
 | Scelta tracce, azzera scelte, playlist, informazioni, invia al server, Riproduci con | voci di Altro, finestre successive attuali | no (salvo presenza di playlist e Riproduci con) |
 | Orologio, loghi, stile del fondale | rispettati | no |
-| `VIDEO`, `MUSIC_VIDEO` | stessa pagina nuova | no |
+| `VIDEO`, `MUSIC_VIDEO` | stessa pagina nuova | video musicale sì; per `VIDEO` solo la scelta della pagina |
 
 ## Schermate e video
 
@@ -93,35 +95,44 @@ Le schermate non mostrano il menu laterale né l'orologio dell'app, che restano 
 
 `PlayerPanel`, `PanelList` e `ActionKeys` sono riusati senza modifiche.
 
-## APK di prova per la Fire TV
+## Prestazioni (sezione 7.1)
 
-La variante **debug** ha identificativo `io.github.alfredobrancaccio.wholphin.personal.debug`: si installa **accanto** all'app attuale, senza toccarne dati e impostazioni. Richiede un accesso al server a parte e la sua firma è quella di debug.
+| Punto | Cosa c'è | Come è stato verificato |
+|---|---|---|
+| Fondale | richiesto solo dopo 250 ms che è quello voluto | **misurato in test**: 20 cambi ogni 50 ms, una sola richiesta, alla fine |
+| `RedesignBackdrop` | richiesta conservata, decodifica allo schermo e al massimo 1920×1080, un cambio aspetta la fine della dissolvenza | solo nel codice |
+| `MediaRow` e righe | chiavi stabili, rese uniche, e `contentType` | codice; unicità delle chiavi in test |
+| Titolo grande | dimensione conservata per titolo, larghezza, scala e stile | solo nel codice |
+| Racconto | durante lo scorrimento cambia il titolo; trama, dati e badge dopo 120 ms, senza spostare nulla | solo nel codice |
+| Ricomposizioni | lo stato del focus è letto solo dal racconto | **misurato in test** su una pagina fatta con la base comune: 20 spostamenti, pagina 0, righe 0, racconto 20 |
+| Righe fuori schermo | liste pigre | **test**: 30 righe da 100 elementi, al massimo 3 righe e 30 schede composte |
+| Focus | | **test**: 200 pressioni con seme fisso sulla scheda film, sempre un elemento con il focus |
+| Animazioni, immagini, thread principale | spostamenti e dissolvenze in posizionamento o disegno; immagini decodificate alla dimensione della scheda; nessuna lettura nella composizione | solo nel codice |
 
-```bash
-git fetch upstream --tags
-```
+**Non misurato:** fluidità, tempi e memoria su un dispositivo. Il conteggio delle ricomposizioni non è fatto sulla scheda film con dati veri. L'estrazione dei colori dal fondale resta quella di `BackdropService`: la scheda film non la richiede al cambio di focus; nella Home andrà ritardata anche quella. Il Baseline Profile è previsto a fine progetto.
 
-```bash
-./gradlew assembleDefaultDebug
-```
+## Controlli sulla Fire TV
 
-```bash
-adb install -r app/build/outputs/apk/default/debug/<file senza suffisso ABI>.apk
-```
+Circa 10 minuti. L'APK lo prepara un altro agente dal commit indicato in consegna.
 
-Per aggiornare invece l'app di tutti i giorni serve una `defaultRelease` firmata con la chiave di produzione, che custodisce il proprietario, e `PERSONAL_REVISION` almeno 3: non è stato cambiato e va deciso dal proprietario.
+1. Con «Nuova interfaccia» spenta la scheda film è quella di prima; accesa, è quella nuova.
+2. Aprire un film iniziato: compaiono fondale, Riprendi con il tempo rimasto e i badge.
+3. Tenere premuto → su Simili o Persone: niente scatti evidenti, focus mai perso, il titolo segue e la trama arriva appena ci si ferma.
+4. Scendere e risalire tra le righe: i tasti spariscono e tornano, nessun titolo tocca le schede.
+5. Persone: foto verticali con i visi interi; chi non ha foto mostra le iniziali.
+6. Altro, dal tasto e tenendo premuto OK su una scheda: il rilascio di OK non attiva la prima voce.
+7. Avviare il film e tornare con Indietro, poi lo stesso da una persona o da un simile: il focus è dov'era.
+8. Trailer e Versione (dove ci sono): si aprono e partono.
 
 ## Controlli
 
-Eseguiti sul ramo aggiornato a `57e8a788`, cioè insieme ai ritocchi del player:
-
 | Controllo | Esito |
 |---|---|
-| `testDefaultDebugUnitTest` | 632 test, 0 falliti (26 del redesign) |
+| `testDefaultDebugUnitTest` | 648 test, 0 falliti (43 del redesign) |
 | ktlint 1.8.0 sui file modificati o nuovi | 0 violazioni |
-| `lintDefaultRelease` | 252 errori, 103 avvisi; riferimento upstream 252 e 107. Fallisce come su upstream; nessun errore nei file nuovi |
-| `assembleDefaultDebug`, `assembleDefaultRelease` | riusciti; la release non è firmata ed è stata cancellata |
+| `lintDefaultRelease` | 252 errori, 103 avvisi; riferimento upstream 252 e 107. Fallisce come su upstream; nulla nei file di `ui/redesign/` |
+| `assembleDefaultRelease` | riuscito; APK non firmato, cancellato |
 
-## Proposta per `CLAUDE.md` (non applicata)
+## Regola in `CLAUDE.md`
 
-Tra le regole permanenti: «L'interfaccia deve restare usabile da chiunque abbia un proprio server: nessun nome di server, libreria o contenuto nel codice, e ogni elemento senza dati si nasconde.»
+Applicata, tra le regole permanenti: «L'interfaccia deve restare usabile da chiunque abbia un proprio server: nessun nome di server, libreria o contenuto nel codice, e ogni elemento senza dati si nasconde.»
