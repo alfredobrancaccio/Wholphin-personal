@@ -5,6 +5,7 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -283,7 +284,7 @@ class PlaybackPageInteractionTest {
             composeTestRule.runOnIdle { }
             composeTestRule.mainClock.advanceTimeByFrame()
         }
-        composeTestRule.onNodeWithText("+30s").assertExists()
+        composeTestRule.onNodeWithText("+30 s").assertExists()
         composeTestRule.mainClock.autoAdvance = true
         assertPosition(START_MS + 30_000L)
         press(Key.DirectionRight)
@@ -590,6 +591,42 @@ class PlaybackPageInteractionTest {
     }
 
     @Test
+    fun consecutiveSkipsAddUpAndStartAgainWhenTheDirectionChanges() {
+        player.playing = false
+        setPage()
+        skip(Key.DirectionRight)
+        composeTestRule.onNodeWithText("+30 s").assertExists()
+        skip(Key.DirectionRight)
+        composeTestRule.onNodeWithText("+60 s").assertExists()
+        skip(Key.DirectionLeft)
+        composeTestRule.onNodeWithText("−10 s").assertExists()
+        skip(Key.DirectionLeft)
+        composeTestRule.onNodeWithText("−20 s").assertExists()
+    }
+
+    private fun spinners() = composeTestRule.onAllNodesWithTag("player_spinner").fetchSemanticsNodes().size
+
+    @Test
+    fun theLoadingRingWaitsFourHundredMilliseconds() {
+        setPage(loading = true)
+        // The start: the wait has lasted long enough by now
+        assertEquals(1, spinners())
+        onPlayer { renderFirstFrame() }
+        settle()
+        assertEquals(0, spinners())
+
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.runOnIdle { player.buffer(true) }
+        // So that the clock of the test alone decides what happens next
+        composeTestRule.runOnIdle { Snapshot.sendApplyNotifications() }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeBy(300L)
+        assertEquals("during the film", 0, spinners())
+        composeTestRule.mainClock.advanceTimeBy(150L)
+        assertEquals(1, spinners())
+    }
+
+    @Test
     fun skippedSecondsNeverCoverTheSkipButton() {
         withTrickplay()
         offerSegment()
@@ -893,7 +930,7 @@ class PlaybackPageInteractionTest {
         settle()
         composeTestRule.mainClock.advanceTimeBy(10_000L)
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("+30s").assertDoesNotExist()
+        composeTestRule.onNodeWithText("+30 s").assertDoesNotExist()
         assertDpadSeek(line = false, bar = false, preview = false)
     }
 
@@ -918,7 +955,7 @@ class PlaybackPageInteractionTest {
         withTrickplay()
         setPage(DpadSeekMode.SEEKBAR_NONE)
         skip(Key.DirectionRight)
-        composeTestRule.onNodeWithText("+30s").assertExists()
+        composeTestRule.onNodeWithText("+30 s").assertExists()
         assertDpadSeek(line = false, bar = false, preview = false)
     }
 

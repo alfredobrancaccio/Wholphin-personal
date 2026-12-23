@@ -14,6 +14,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +64,6 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
 import com.github.damontecres.wholphin.data.model.PlaylistItem
-import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.playback.AnalyticsState
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
@@ -77,6 +77,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDete
 import com.github.damontecres.wholphin.ui.playback.personal.OverlayHorizontalPadding
 import com.github.damontecres.wholphin.ui.playback.personal.PauseScreen
 import com.github.damontecres.wholphin.ui.playback.personal.PlayButton
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerDebugInfo
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.SkipButton
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
@@ -348,15 +349,16 @@ fun PlaybackOverlay(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopStart),
         ) {
-            PlaybackDebugOverlay(
+            PlayerDebugInfo(
                 analyticsState = analyticsState,
                 currentPlayback = currentPlayback,
                 modifier =
                     Modifier
                         .padding(start = OverlayHorizontalPadding, top = 96.dp)
-                        .heightIn(max = 260.dp)
-                        .background(AppColors.TransparentBlack50)
-                        .padding(8.dp)
+                        .heightIn(max = 300.dp)
+                        .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
+                        .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
+                        .padding(12.dp)
                         .onFocusChanged {
                             if (it.hasFocus) {
                                 // If Debug overlay gains focus, do not hide the controls

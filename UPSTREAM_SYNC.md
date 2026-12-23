@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-23 — Elementi del player nel nostro stile (file upstream)
+- `ui/playback/PlaybackPage.kt` usa `PlayerError`, `PlayerLoading`, `PauseBadge`, `SkipSeconds` e `overlay/PlaybackOverlay.kt` usa `PlayerDebugInfo` (tutti in `ui/playback/personal/`). `LoadingPage`, `ErrorMessage`, `PauseIndicator`, `SkipIndicator`, `PlaybackDebugOverlay` non sono modificati.
+- Alla prossima sync: riportare nei componenti personali le novità di quei cinque file (dati di debug, testi e azioni dell'errore, quando compare la pausa).
+
 ### 2026-12-23 — Fogli trickplay scaricati solo su disco (file upstream)
 - `ui/playback/PlaybackViewModel.kt`: `prefetchTrickplay` non fa più `enqueue` di tutti i fogli (scaricati, decodificati e messi in memoria); calcola gli indirizzi dal foglio della posizione di avvio e chiama `prefetchToDiskCache` (`ui/playback/personal/TrickplayPrefetch.kt`: un foglio alla volta, `BlackholeDecoder`, cache in memoria disattivata, niente senza cache su disco). Il lavoro è in `trickplayPrefetchJob`, annullato al cambio di titolo e alla chiusura.
 - Alla prossima sync: conflitto possibile in `play()`, `disconnectPlayer()` e `prefetchTrickplay`. Se upstream smette di decodificare i fogli, confrontare e tornare al suo codice.

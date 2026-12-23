@@ -1,10 +1,17 @@
 package com.github.damontecres.wholphin.ui.playback.personal
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -18,14 +25,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.abbreviateNumber
-import com.github.damontecres.wholphin.ui.components.EditTextBox
 import com.github.damontecres.wholphin.ui.playback.SubtitleSearchStatus
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.StreamFormatting
@@ -87,6 +96,44 @@ private fun Message(text: String) {
     )
 }
 
+/** Looks like a row of the panel, typing & the keyboard work as in any text field */
+@Composable
+private fun LanguageField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val color = if (focused) PlayerTheme.FocusContent else PlayerTheme.Content
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = TextStyle(color = color, fontSize = PlayerTheme.BodySize),
+        cursorBrush = SolidColor(color),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        interactionSource = interactionSource,
+        decorationBox = { text ->
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier =
+                    Modifier
+                        .background(
+                            if (focused) PlayerTheme.FocusContainer else PlayerTheme.ControlSurface,
+                            PlayerTheme.RowShape,
+                        ).heightIn(min = 40.dp)
+                        .padding(horizontal = 12.dp),
+            ) {
+                text()
+            }
+        },
+        modifier = modifier.width(200.dp).testTag("subtitle_language"),
+    )
+}
+
 @Composable
 private fun Results(
     options: List<RemoteSubtitleInfo>,
@@ -107,11 +154,10 @@ private fun Results(
             color = PlayerTheme.ContentMuted,
             fontSize = PlayerTheme.BodySize,
         )
-        EditTextBox(
+        LanguageField(
             value = lang,
             onValueChange = { lang = it },
-            keyboardActions = KeyboardActions(onSearch = { onSearch(lang) }),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onSearch = { onSearch(lang) },
             modifier = Modifier.focusRequester(textFocus),
         )
     }

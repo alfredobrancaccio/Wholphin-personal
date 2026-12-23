@@ -106,29 +106,31 @@ import com.github.damontecres.wholphin.preferences.DpadSeekMode
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.skipBackOnResume
-import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.components.ErrorMessage
-import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.playback.overlay.PauseIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackOverlay
-import com.github.damontecres.wholphin.ui.playback.overlay.SkipIndicator
 import com.github.damontecres.wholphin.ui.playback.personal.CinematicExpand
 import com.github.damontecres.wholphin.ui.playback.personal.CrossfadeRequest
 import com.github.damontecres.wholphin.ui.playback.personal.DpadSeekPreview
 import com.github.damontecres.wholphin.ui.playback.personal.ExpandRequest
 import com.github.damontecres.wholphin.ui.playback.personal.FilmCrossfade
+import com.github.damontecres.wholphin.ui.playback.personal.LOADING_DELAY_MS
+import com.github.damontecres.wholphin.ui.playback.personal.LoadingWait
 import com.github.damontecres.wholphin.ui.playback.personal.PanelData
+import com.github.damontecres.wholphin.ui.playback.personal.PauseBadge
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerError
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerLoading
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanelContent
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerSpinner
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubKeyHandler
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubOverlay
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubState
+import com.github.damontecres.wholphin.ui.playback.personal.SkipSeconds
 import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
 import com.github.damontecres.wholphin.ui.playback.personal.copyVideoFrame
 import com.github.damontecres.wholphin.ui.playback.personal.rememberTrickplaySheets
@@ -179,15 +181,17 @@ fun PlaybackPage(
         }
     }
     val state by viewModel.state.collectAsState()
+    // Shared by the loading screens of the start, so the ring does not wait twice
+    val loadingWait = remember { LoadingWait() }
     when (val st = state.loading) {
         is LoadingState.Error -> {
-            ErrorMessage(st, modifier)
+            PlayerError(st.message, st.exception, modifier)
         }
 
         LoadingState.Pending,
         LoadingState.Loading,
         -> {
-            LoadingPage(modifier.background(Color.Black))
+            PlayerLoading(modifier.background(Color.Black), wait = loadingWait, focusEnabled = true)
         }
 
         LoadingState.Success -> {
@@ -198,6 +202,7 @@ fun PlaybackPage(
                 destination = destination,
                 viewModel = viewModel,
                 modifier = modifier,
+                loadingWait = loadingWait,
             )
         }
     }
@@ -211,6 +216,7 @@ fun PlaybackPageContent(
     destination: Destination,
     modifier: Modifier = Modifier,
     viewModel: PlaybackViewModel,
+    loadingWait: LoadingWait = remember { LoadingWait() },
 ) {
     val state by viewModel.state.collectAsState()
     val subtitleSearchState by viewModel.subtitleSearchState.collectAsState()
@@ -251,11 +257,15 @@ fun PlaybackPageContent(
         if (playbackState == PlayerState.BUFFERING) {
             // Delay before showing the loading indicator
             // So if buffering is quick, the UI won't flash
-            delay(250)
+            delay(LOADING_DELAY_MS)
             showBuffering = true
         } else {
             showBuffering = false
         }
+    }
+    LaunchedEffect(presentationState.coverSurface) {
+        // The next wait starts from zero
+        if (!presentationState.coverSurface) loadingWait.elapsedMs = 0L
     }
     val scaledModifier =
         Modifier.resizeWithContentScale(contentScale, presentationState.videoSizeDp)
@@ -725,7 +735,7 @@ fun PlaybackPageContent(
                         .matchParentSize()
                         .background(Color.Black),
                 ) {
-                    LoadingPage(focusEnabled = false)
+                    PlayerLoading(wait = loadingWait)
                 }
             } else {
                 AnimatedVisibility(
@@ -734,13 +744,8 @@ fun PlaybackPageContent(
                     exit = fadeOut(tween(easing = LinearEasing)),
                     modifier = Modifier.matchParentSize(),
                 ) {
-                    LoadingPage(
-                        focusEnabled = false,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(AppColors.TransparentBlack25),
-                    )
+                    // Over the film, without dimming it. The wait has already passed
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PlayerSpinner() }
                 }
             }
             if (videoRadius > 0.dp) {
@@ -755,7 +760,7 @@ fun PlaybackPageContent(
 
             // Short press: only the amount skipped, on the side of the direction
             if (!controllerViewState.controlsVisible && skipIndicatorDuration != 0L && !cleanFrame) {
-                SkipIndicator(
+                SkipSeconds(
                     durationMs = skipIndicatorDuration,
                     onFinish = {
                         skipIndicatorDuration = 0L
@@ -787,7 +792,7 @@ fun PlaybackPageContent(
                         playbackDialog != null ||
                         subtitleSearchState.status != SubtitleSearchStatus.Inactive
                 }
-            PauseIndicator(
+            PauseBadge(
                 player = player,
                 enabled =
                     !controlsVisible && skipIndicatorDuration == 0L && !scrubState.isActive && !upNext && !cleanFrame,

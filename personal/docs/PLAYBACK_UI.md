@@ -20,13 +20,14 @@ Percorsi relativi ad `app/src/main/java/com/github/damontecres/wholphin/ui/playb
 | `personal/PauseScreen.kt` | Schermata di pausa |
 | `personal/PlayerPanel.kt`, `PlayerPanels.kt`, `SubtitleSearchPanel.kt` | Pannelli |
 | `personal/PlayerWidgets.kt`, `PlayerTheme.kt`, `TechnicalInfo.kt` | Componenti e valori grafici |
+| `personal/SkipSeconds.kt`, `PauseBadge.kt`, `PlayerLoading.kt`, `PlayerError.kt`, `PlayerDebugInfo.kt` | Secondi saltati, icona di pausa, caricamento, errore, informazioni di debug |
 | `personal/CinematicExpand.kt`, `FilmCrossfade.kt` | Transizioni di Up Next |
 
 I tasti dei pannelli usano `ActionKey` di `../redesign/ActionKeys.kt`, comune a tutta l'app.
 
 ## Telecomando a controlli nascosti
 
-- **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano.
+- **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano. Tre punte al tratto, nella direzione del salto, si accendono in sequenza a ogni pressione, con sotto il totale («+30 s», «−10 s») a 20 sp semi grassetto; ombra leggera, nessun riquadro, 800 ms dall'ultima pressione (`personal/SkipSeconds.kt`).
   Con la preferenza **«Modalità barra di avanzamento con D-Pad»** (Avanzate, Riproduzione, dopo il salto dei segmenti; rimessa dal proprietario il 23 dicembre 2026) alla quantità saltata si aggiunge (`personal/DpadSeekPreview.kt`):
 
   | Scelta | Cosa si aggiunge |
@@ -78,7 +79,7 @@ Dopo **2 secondi** di pausa con i controlli visibili, il video si scurisce (di p
 - La fanno sparire e ripartire: ripresa, salto nel video, controlli nascosti, apertura di un pannello (compreso il ritardo sottotitoli). Chiuso il pannello, l'attesa di 2 secondi ricomincia.
 - Non compare durante lo scorrimento veloce, il caricamento, Up Next, con un pannello aperto o con le informazioni di debug.
 
-A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di pausa al centro (`overlay/PauseIndicator.kt`).
+A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di pausa al centro: quella del tasto Play/Pausa, 40 dp, su un quadrato di 72 dp con raggio 12 e `ControlSurface`, in sola dissolvenza (`personal/PauseBadge.kt`, stessi tempi di upstream).
 
 ## Scorrimento veloce
 
@@ -134,6 +135,16 @@ Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'us
 - La scheda mostra la miniatura (episodi) o il poster (film), nome della serie, titolo, dati e trama. Il countdown riempie l'immagine da sinistra con una patina bianca, con i secondi al centro; senza riproduzione automatica c'è l'icona play.
 - Selezionare il video riporta a schermo intero. **Back**: ferma il countdown; poi, se il video è in riproduzione, chiude Up Next, altrimenti esce. I tasti di salto e traccia non raggiungono il player.
 - Passaggio al successivo: **serie**, l'immagine si espande a schermo intero (Cinematic Expand, 650 ms); **film**, solo dissolvenza incrociata di 400 ms, senza zoom né deformazioni (decisione del proprietario).
+
+Nella ricerca il campo della lingua ha l'aspetto di una voce del pannello (bianco pieno con il focus); tastiera e tasto Cerca sono quelli di un normale campo di testo.
+
+## Caricamento, errore, informazioni di debug
+
+`LoadingPage`, `ErrorMessage`, `PlaybackDebugOverlay`, `PauseIndicator` e `SkipIndicator` di upstream restano intatti: il player usa i componenti di `personal/`.
+
+- **Caricamento**: anello di 40 dp, tratto 3 dp, bianco su traccia bianca al 20%, solo se l'attesa supera **400 ms**. All'avvio su nero (l'attesa non riparte tra una schermata di caricamento e la successiva), durante il film senza scurire lo schermo. Sopra una scena quasi bianca si vede poco.
+- **Errore**: a sinistra con i margini del player su fondo scuro; titolo, tasto squadrato «Invia i log» (con il focus), poi messaggio e tutte le cause.
+- **Informazioni di debug**: stessi dati, con fondo, bordo, raggio e carattere dei pannelli. Se upstream aggiunge righe a `PlaybackDebugOverlay`, vanno riportate in `PlayerDebugInfo`. Le righe delle tracce restano `PlaybackTrackInfo` di upstream.
 
 ## Sottotitoli a schermo
 
