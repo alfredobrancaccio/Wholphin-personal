@@ -131,6 +131,7 @@ class MovieScreenTest {
                         destination = Destination.MediaItem(state.movie!!.id, type),
                         viewModel = viewModel,
                         playlists = {},
+                        collectionRows = NoCollectionRows,
                     )
                 }
             }

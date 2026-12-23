@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.roundSeconds
 import org.jellyfin.sdk.model.api.ImageType
+import java.util.UUID
 
 private val ChapterHeight = 120.dp
 
@@ -260,32 +262,117 @@ fun itemsRow(
                 items.map { imageUrlService.getItemImageUrl(it, ImageType.PRIMARY, fillHeight = height) }
             }
         MediaRow(title = title, items = items, key = { it.id }, logos = logos, posters = posters) { index, item, modifier ->
-            val imageUrl = rememberImageUrl(item, imageHeight)
-            MediaCard(
-                width = imageHeight * (item.aspectRatio ?: AspectRatios.TALL).coerceAtLeast(AspectRatios.MIN),
-                height = imageHeight,
+            ItemCard(
+                item = item,
+                imageHeight = imageHeight,
                 onClick = { onClick(item) },
                 onLongClick = { onLongClick(item) },
-                title = item.title,
-                subtitle = item.subtitle,
                 modifier = modifier.then(memory.element("$key:$index")).testTag("card_${key}_$index"),
-            ) {
-                ItemCardImage(
-                    type = ItemCardImageType.from(item.type),
-                    imageUrl = imageUrl,
-                    name = item.name,
-                    showOverlay = true,
-                    favorite = item.favorite,
-                    watched = item.played,
-                    unwatchedCount = item.data.userData?.unplayedItemCount ?: 0,
-                    watchedPercent = item.data.userData?.playedPercentage ?: 0.0,
-                    numberOfVersions = item.data.mediaSourceCount ?: 0,
-                    useFallbackText = false,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            )
         }
     }
+
+/**
+ * The poster of an item with its marks, title & subtitle. Without an item an empty card of the same
+ * kind: what arrives later fills it, and the focus stays where it is
+ */
+@Composable
+private fun ItemCard(
+    item: BaseItem?,
+    imageHeight: Dp,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = item?.title,
+    subtitle: String? = item?.subtitle,
+) {
+    MediaCard(
+        width = imageHeight * (item?.aspectRatio ?: AspectRatios.TALL).coerceAtLeast(AspectRatios.MIN),
+        height = imageHeight,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        title = title,
+        subtitle = subtitle,
+        modifier = modifier,
+    ) {
+        if (item == null) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+        } else {
+            ItemCardImage(
+                type = ItemCardImageType.from(item.type),
+                imageUrl = rememberImageUrl(item, imageHeight),
+                name = item.name,
+                showOverlay = true,
+                favorite = item.favorite,
+                watched = item.played,
+                unwatchedCount = item.data.userData?.unplayedItemCount ?: 0,
+                watchedPercent = item.data.userData?.playedPercentage ?: 0.0,
+                numberOfVersions = item.data.mediaSourceCount ?: 0,
+                useFallbackText = false,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/**
+ * One row for a collection the open title is in, named after it: its other titles, then a card which
+ * opens it, showing the collection's poster. The row has its height from the start, and its cards are
+ * told apart by their place, so the focus stays when the titles arrive
+ */
+@Composable
+fun collectionRow(
+    collection: BaseItem,
+    contents: CollectionRows,
+    openTitle: UUID,
+    tag: String,
+    imageHeight: Dp,
+    memory: FocusMemory,
+    showLogos: Boolean,
+    onClick: (BaseItem) -> Unit,
+    onLongClick: (BaseItem) -> Unit,
+): LiftRow {
+    val key = collectionRowKey(collection)
+    val openLabel = stringResource(R.string.personal_open_collection)
+    return LiftRow(key, rowHeight(imageHeight, true), hidesControls = true) {
+        LaunchedEffect(collection.id) { contents.request(collection, openTitle) }
+        val items = contents[collection.id]
+        val density = LocalDensity.current
+        val imageUrlService = LocalImageUrlService.current
+        // Null stands for the card which opens the collection, or for what is still loading
+        val cards = remember(items) { items.orEmpty() + null }
+        val logos =
+            remember(cards, showLogos, density) {
+                cards.map { item -> item?.takeIf { showLogos }?.let { sizedLogoUrl(imageUrlService, it, logoSize(density)) } }
+            }
+        val posters =
+            remember(cards, imageHeight, density) {
+                val height = with(density) { imageHeight.roundToPx() }
+                cards.map { item -> item?.let { imageUrlService.getItemImageUrl(it, ImageType.PRIMARY, fillHeight = height) } }
+            }
+        MediaRow(
+            title = collection.name.orEmpty(),
+            items = cards.indices.toList(),
+            key = { it },
+            logos = logos,
+            posters = posters,
+        ) { _, index, modifier ->
+            val item = cards[index]
+            val opens = item == null && items != null
+            // One card whatever it shows: it must not be replaced when the titles arrive
+            val shown = item ?: collection.takeIf { opens }
+            ItemCard(
+                item = shown,
+                imageHeight = imageHeight,
+                onClick = { onClick(item ?: collection) },
+                onLongClick = { onLongClick(item ?: collection) },
+                modifier = modifier.then(memory.element("$key:$index")).testTag("card_${tag}_$index"),
+                title = if (opens) openLabel else shown?.title,
+                subtitle = if (opens) collection.name else shown?.subtitle,
+            )
+        }
+    }
+}
 
 @Composable
 fun discoverRow(

@@ -20,4 +20,5 @@
     <string name="player_now_playing" tools:ignore="MissingTranslation">In riproduzione</string>
     <string name="player_watched" tools:ignore="MissingTranslation">Visto</string>
     <string name="personal_new_interface">Nuova interfaccia</string>
+    <string name="personal_open_collection">Apri collezione</string>
 </resources>

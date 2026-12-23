@@ -47,6 +47,7 @@ fun MovieScreen(
         ),
     // Replaced by the tests, its view model needs the whole app
     playlists: @Composable (AddToPlaylistDialog) -> Unit = { it.Compose() },
+    collectionRows: CollectionRows = hiltViewModel<CollectionRowsViewModel>(),
 ) {
     val context = LocalContext.current
     LifecycleResumeEffect(Unit) {
@@ -171,6 +172,7 @@ fun MovieScreen(
                     showLogos = preferences.appPreferences.interfacePreferences.showLogos,
                     actions = actions,
                     modifier = modifier,
+                    collectionRows = collectionRows,
                 )
             }
         }

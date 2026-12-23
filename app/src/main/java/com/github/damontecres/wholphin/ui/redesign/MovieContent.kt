@@ -76,6 +76,7 @@ fun MovieContent(
     actions: MovieActions,
     modifier: Modifier = Modifier,
     backdrop: @Composable () -> Unit = {},
+    collectionRows: CollectionRows = NoCollectionRows,
 ) {
     val memory = rememberFocusMemory(RESUME)
     val resume = remember { FocusRequester() }
@@ -89,6 +90,9 @@ fun MovieContent(
     val resources = LocalResources.current
     val sources = movie.data.mediaSources.orEmpty()
 
+    // Collections have the same posters as the similar titles
+    val similarHeight = if (movie.type == BaseItemKind.MOVIE) Cards.height2x3 else Cards.heightEpisode
+
     val rows =
         buildList {
             if (state.people.isNotEmpty()) {
@@ -100,17 +104,18 @@ fun MovieContent(
             if (state.extras.isNotEmpty()) {
                 add(extrasRow(state.extras, memory, actions.onClickExtra))
             }
-            if (state.collections.isNotEmpty()) {
+            state.collections.forEachIndexed { number, collection ->
                 add(
-                    itemsRow(
-                        key = "collections",
-                        title = stringResource(R.string.collections),
-                        items = state.collections,
-                        imageHeight = Cards.height2x3,
+                    collectionRow(
+                        collection = collection,
+                        contents = collectionRows,
+                        openTitle = movie.id,
+                        tag = "collection$number",
+                        imageHeight = similarHeight,
                         memory = memory,
+                        showLogos = showLogos,
                         onClick = actions.onClickItem,
                         onLongClick = actions.onLongClickItem,
-                        showLogos = showLogos,
                     ),
                 )
             }
@@ -120,7 +125,7 @@ fun MovieContent(
                         key = "similar",
                         title = stringResource(R.string.more_like_this),
                         items = state.similar,
-                        imageHeight = if (movie.type == BaseItemKind.MOVIE) Cards.height2x3 else Cards.heightEpisode,
+                        imageHeight = similarHeight,
                         memory = memory,
                         onClick = actions.onClickItem,
                         onLongClick = actions.onLongClickItem,
@@ -141,7 +146,7 @@ fun MovieContent(
         backdrop = { backdrop() },
         story = { lifted, level ->
             if (lifted) {
-                RowStory(movie, state, memory.focused, showLogos, level)
+                RowStory(movie, state, collectionRows, memory.focused, showLogos, level)
             } else {
                 val directors =
                     remember(movie) {
@@ -270,6 +275,7 @@ private fun ItemDetails(item: BaseItem) {
 private fun RowStory(
     movie: BaseItem,
     state: MovieState,
+    collectionRows: CollectionRows,
     focused: String,
     showLogos: Boolean,
     level: StoryLevel,
@@ -289,6 +295,12 @@ private fun RowStory(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+    val collection = state.collections.firstOrNull { collectionRowKey(it) == row }
+    if (collection != null) {
+        // The card after the titles, or one still loading, is the collection itself
+        ItemStory(collectionRows[collection.id]?.getOrNull(index) ?: collection, showLogos, rested, level)
+        return
     }
     when (row) {
         "people" -> {
@@ -327,18 +339,8 @@ private fun RowStory(
             }
         }
 
-        "collections", "similar" -> {
-            val items = if (row == "similar") state.similar else state.collections
-            items.getOrNull(index)?.let { item ->
-                Story(
-                    title = item.title.orEmpty(),
-                    compact = true,
-                    level = level,
-                    logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
-                    plot = item.data.overview.takeIf { rested },
-                    details = if (rested) ({ ItemDetails(item) }) else null,
-                )
-            }
+        "similar" -> {
+            state.similar.getOrNull(index)?.let { ItemStory(it, showLogos, rested, level) }
         }
 
         "discover" -> {
@@ -358,6 +360,24 @@ private fun RowStory(
             }
         }
     }
+}
+
+/** The story of another title: what it is called, what it is about */
+@Composable
+private fun ItemStory(
+    item: BaseItem,
+    showLogos: Boolean,
+    rested: Boolean,
+    level: StoryLevel,
+) {
+    Story(
+        title = item.title.orEmpty(),
+        compact = true,
+        level = level,
+        logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
+        plot = item.data.overview.takeIf { rested },
+        details = if (rested) ({ ItemDetails(item) }) else null,
+    )
 }
 
 /** Whether [key] has not changed for a moment */

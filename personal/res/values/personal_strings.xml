@@ -15,4 +15,5 @@
     <string name="player_now_playing" tools:ignore="MissingTranslation">Now playing</string>
     <string name="player_watched" tools:ignore="MissingTranslation">Watched</string>
     <string name="personal_new_interface">New interface</string>
+    <string name="personal_open_collection">Open collection</string>
 </resources>
