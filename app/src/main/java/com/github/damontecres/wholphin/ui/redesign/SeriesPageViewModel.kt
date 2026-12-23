@@ -101,6 +101,7 @@ class SeriesPageViewModel
         val state: StateFlow<SeriesPageState> = _state
 
         private var entries = 0
+        private var seen = false
         private var seasonJob: Job? = null
         private var seasonDataJob: Job? = null
         private val peopleCache = LinkedHashMap<UUID, List<Person>>()
@@ -450,6 +451,11 @@ class SeriesPageViewModel
             val series = state.value.series ?: return
             viewModelScope.launchDefault { backdropService.submit(series) }
             viewModelScope.launchDefault { themeSongPlayer.playThemeFor(seriesId) }
+            // The first time the data has just been loaded
+            if (!seen) {
+                seen = true
+                return
+            }
             viewModelScope.launchIO {
                 val previous = state.value.nextUp
                 safely("refresh") {
@@ -509,8 +515,11 @@ class SeriesPageViewModel
         /** Something of the page changed: the episode itself, then what counts it */
         private suspend fun changed(itemId: UUID) {
             val episodes = state.value.episodes
+            // Looked for only if it can be an episode: the search goes through all their pages
+            val container =
+                itemId == seriesId || state.value.seasons.let { list -> (0 until list.size).any { list[it]?.id == itemId } }
             val index =
-                (episodes as? ApiRequestPager<*>)?.let { pager ->
+                (episodes as? ApiRequestPager<*>)?.takeIf { !container }?.let { pager ->
                     @Suppress("UNCHECKED_CAST")
                     (pager as ApiRequestPager<GetEpisodesRequest>).indexOfBlocking { it?.id == itemId }
                 } ?: -1
