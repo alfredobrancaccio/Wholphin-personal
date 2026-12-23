@@ -100,9 +100,11 @@ internal fun initials(name: String?): String? {
 @Composable
 private fun PersonImage(person: Person) {
     var failed by remember(person.imageUrl) { mutableStateOf(false) }
-    if (person.imageUrl != null && !failed) {
+    val height = with(LocalDensity.current) { Cards.height2x3.roundToPx() }
+    val imageUrl = remember(person.imageUrl, height) { sizedImageUrl(person.imageUrl, height) }
+    if (imageUrl != null && !failed) {
         AsyncImage(
-            model = person.imageUrl,
+            model = imageUrl,
             contentDescription = person.name,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
@@ -203,6 +205,7 @@ fun extrasRow(
 ): LiftRow {
     val title = stringResource(R.string.extras_title)
     return LiftRow("extras", rowHeight(Cards.heightEpisode, true), hidesControls = true) {
+        val height = with(LocalDensity.current) { Cards.heightEpisode.roundToPx() }
         MediaRow(title = title, items = extras, key = { "${it.type}_${it.title}" }) { index, extra, modifier ->
             MediaCard(
                 width = Cards.heightEpisode * (extra.aspectRatio ?: AspectRatios.WIDE).coerceAtLeast(AspectRatios.MIN),
@@ -215,7 +218,7 @@ fun extrasRow(
             ) {
                 ItemCardImage(
                     type = ItemCardImageType.UNKNOWN,
-                    imageUrl = extra.imageUrl,
+                    imageUrl = remember(extra.imageUrl, height) { sizedImageUrl(extra.imageUrl, height) },
                     name = null,
                     showOverlay = true,
                     favorite = false,
@@ -241,9 +244,22 @@ fun itemsRow(
     memory: FocusMemory,
     onClick: (BaseItem) -> Unit,
     onLongClick: (BaseItem) -> Unit,
+    showLogos: Boolean,
 ): LiftRow =
     LiftRow(key, rowHeight(imageHeight, true), hidesControls = true) {
-        MediaRow(title = title, items = items, key = { it.id }) { index, item, modifier ->
+        val density = LocalDensity.current
+        val imageUrlService = LocalImageUrlService.current
+        val logos =
+            remember(items, showLogos, density) {
+                items.map { if (showLogos) sizedLogoUrl(imageUrlService, it, logoSize(density)) else null }
+            }
+        // The same addresses as the cards ask for
+        val posters =
+            remember(items, imageHeight, density) {
+                val height = with(density) { imageHeight.roundToPx() }
+                items.map { imageUrlService.getItemImageUrl(it, ImageType.PRIMARY, fillHeight = height) }
+            }
+        MediaRow(title = title, items = items, key = { it.id }, logos = logos, posters = posters) { index, item, modifier ->
             val imageUrl = rememberImageUrl(item, imageHeight)
             MediaCard(
                 width = imageHeight * (item.aspectRatio ?: AspectRatios.TALL).coerceAtLeast(AspectRatios.MIN),
@@ -275,11 +291,14 @@ fun itemsRow(
 fun discoverRow(
     items: List<DiscoverItem>,
     memory: FocusMemory,
+    showLogos: Boolean,
     onClick: (DiscoverItem) -> Unit,
 ): LiftRow {
     val title = stringResource(R.string.discover)
     return LiftRow("discover", rowHeight(Cards.height2x3, true), hidesControls = true) {
-        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }) { index, item, modifier ->
+        val logos = remember(items, showLogos) { items.map { it.logoUrl.takeIf { _ -> showLogos } } }
+        val posters = remember(items) { items.map { it.posterUrl } }
+        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }, logos = logos, posters = posters) { index, item, modifier ->
             MediaCard(
                 width = Cards.height2x3 * AspectRatios.TALL,
                 height = Cards.height2x3,

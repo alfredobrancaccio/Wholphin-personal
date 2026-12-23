@@ -1,0 +1,32 @@
+# Hand written: code compiled ahead at installation, so that the first openings & scrolls do not
+# wait for the JIT. H = hot, S = at startup, P = after startup. R8 rewrites the names in release.
+
+# Startup of the app
+HSPLcom/github/damontecres/wholphin/*;->**(**)**
+Lcom/github/damontecres/wholphin/*;
+SPLcom/github/damontecres/wholphin/preferences/**;->**(**)**
+Lcom/github/damontecres/wholphin/preferences/**;
+SPLcom/github/damontecres/wholphin/services/**;->**(**)**
+Lcom/github/damontecres/wholphin/services/**;
+SPLcom/github/damontecres/wholphin/data/**;->**(**)**
+Lcom/github/damontecres/wholphin/data/**;
+SPLcom/github/damontecres/wholphin/ui/*;->**(**)**
+Lcom/github/damontecres/wholphin/ui/*;
+SPLcom/github/damontecres/wholphin/ui/theme/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/theme/**;
+
+# The redesigned pages, the player & what they are made of
+HSPLcom/github/damontecres/wholphin/ui/redesign/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/redesign/**;
+HSPLcom/github/damontecres/wholphin/ui/playback/personal/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/playback/personal/**;
+HSPLcom/github/damontecres/wholphin/ui/cards/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/cards/**;
+HSPLcom/github/damontecres/wholphin/ui/nav/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/nav/**;
+HSPLcom/github/damontecres/wholphin/ui/components/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/components/**;
+HSPLcom/github/damontecres/wholphin/ui/detail/movie/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/detail/movie/**;
+HSPLcom/github/damontecres/wholphin/ui/data/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/data/**;

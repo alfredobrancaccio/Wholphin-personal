@@ -28,7 +28,6 @@ import com.github.damontecres.wholphin.ui.components.DialogPopup
 import com.github.damontecres.wholphin.ui.components.QuickDetails
 import com.github.damontecres.wholphin.ui.components.TrailerDialog
 import com.github.damontecres.wholphin.ui.components.chooseVersionParams
-import com.github.damontecres.wholphin.ui.components.rememberLogoUrl
 import com.github.damontecres.wholphin.ui.detail.movie.MovieState
 import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
@@ -111,6 +110,7 @@ fun MovieContent(
                         memory = memory,
                         onClick = actions.onClickItem,
                         onLongClick = actions.onLongClickItem,
+                        showLogos = showLogos,
                     ),
                 )
             }
@@ -124,15 +124,16 @@ fun MovieContent(
                         memory = memory,
                         onClick = actions.onClickItem,
                         onLongClick = actions.onLongClickItem,
+                        showLogos = showLogos,
                     ),
                 )
             }
             if (state.discovered.isNotEmpty()) {
-                add(discoverRow(state.discovered, memory, actions.onClickDiscover))
+                add(discoverRow(state.discovered, memory, showLogos, actions.onClickDiscover))
             }
         }
 
-    val logoUrl = rememberLogoUrl(movie).takeIf { showLogos }
+    val logoUrl = rememberSizedLogoUrl(movie).takeIf { showLogos }
 
     LiftLayout(
         rows = rows,
@@ -333,8 +334,7 @@ private fun RowStory(
                     title = item.title.orEmpty(),
                     compact = true,
                     level = level,
-                    logoUrl = rememberLogoUrl(item).takeIf { showLogos },
-                    loadLogo = rested,
+                    logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
                     plot = item.data.overview.takeIf { rested },
                     details = if (rested) ({ ItemDetails(item) }) else null,
                 )
@@ -348,7 +348,6 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     logoUrl = item.logoUrl.takeIf { showLogos },
-                    loadLogo = rested,
                     plot = item.overview.takeIf { rested },
                     details =
                         item.releaseDate

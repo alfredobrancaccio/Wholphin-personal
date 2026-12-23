@@ -29,17 +29,21 @@ class FocusMemory(
 
     private var restored = false
 
+    // The same modifier every time, or a card could not be skipped when composed again
+    private val elements = mutableMapOf<String, Modifier>()
+
     @Suppress("ModifierFactoryExtensionFunction")
-    fun element(key: String): Modifier {
-        val track =
-            Modifier.onFocusChanged {
-                if (it.isFocused) {
-                    state.value = key
-                    if (key == restore) restored = true
+    fun element(key: String): Modifier =
+        elements.getOrPut(key) {
+            val track =
+                Modifier.onFocusChanged {
+                    if (it.isFocused) {
+                        state.value = key
+                        if (key == restore) restored = true
+                    }
                 }
-            }
-        return if (key == restore) Modifier.focusRequester(requester).then(track) else track
-    }
+            if (key == restore) Modifier.focusRequester(requester).then(track) else track
+        }
 
     /**
      * Gives the focus back to the last element, false if it is not there anymore.

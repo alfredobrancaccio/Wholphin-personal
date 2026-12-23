@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +45,10 @@ import com.github.damontecres.wholphin.ui.enableMarquee
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
 private val LabelsHeight = 40.dp
+
+// Of the row's width: about three posters ahead, two of the wider cards
+private const val AHEAD_FRACTION = .45f
+private const val BEHIND_FRACTION = .3f
 
 /** The side margin of story, commands and rows: smaller where the app's menu is already at the side */
 val LocalStartMargin = compositionLocalOf { PlayerTheme.ScreenPadding }
@@ -71,7 +81,8 @@ fun MediaCard(
 ) {
     val shape = RoundedCornerShape(PlayerTheme.ImageShape.topStart)
     val interactionSource = remember { MutableInteractionSource() }
-    val scrolling by rememberFocusedAfterDelay(interactionSource)
+    // Read by the labels only: the card itself is not composed again when it changes
+    val scrolling = rememberFocusedAfterDelay(interactionSource)
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -113,11 +124,12 @@ fun MediaCard(
 @Composable
 private fun CardLabel(
     text: String,
-    scrolling: Boolean,
+    scrollingState: State<Boolean>,
     fontSize: TextUnit,
     fontWeight: FontWeight = FontWeight.Normal,
     color: Color = Color.Unspecified,
 ) {
+    val scrolling = scrollingState.value
     Text(
         text = text,
         color = color,
@@ -134,7 +146,9 @@ private fun CardLabel(
  *
  * @param key what identifies an item, repeated values are told apart
  * @param spacing the space between images, the user's setting
+ * @param logos the logo of each item, loaded ahead for the story. [posters] are waited for first
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun <T> MediaRow(
     title: String,
@@ -142,10 +156,19 @@ fun <T> MediaRow(
     key: (T) -> Any,
     modifier: Modifier = Modifier,
     spacing: Dp = 16.dp,
+    logos: List<String?>? = null,
+    posters: List<String?> = emptyList(),
     card: @Composable (index: Int, item: T, modifier: Modifier) -> Unit,
 ) {
     val first = remember { FocusRequester() }
     val keys = remember(items) { uniqueKeys(items.map(key)) }
+    // Cards past the edges are ready before the focus gets there
+    val listState = rememberLazyListState(cacheWindow = remember { LazyLayoutCacheWindow(AHEAD_FRACTION, BEHIND_FRACTION) })
+    if (logos != null && logos.any { it != null }) {
+        val context = LocalContext.current
+        val size = logoSize(LocalDensity.current)
+        LaunchedEffect(logos, posters, size) { Logos.prefetch(context, listState, logos, posters, size) }
+    }
     Column(modifier) {
         Text(
             text = title,
@@ -160,6 +183,7 @@ fun <T> MediaRow(
                     .padding(horizontal = LocalStartMargin.current),
         )
         LazyRow(
+            state = listState,
             horizontalArrangement = Arrangement.spacedBy((spacing - RedesignTokens.CardInset * 2).coerceAtLeast(0.dp)),
             contentPadding = PaddingValues(horizontal = LocalStartMargin.current - RedesignTokens.CardInset),
             modifier = Modifier.focusRestorer(first),

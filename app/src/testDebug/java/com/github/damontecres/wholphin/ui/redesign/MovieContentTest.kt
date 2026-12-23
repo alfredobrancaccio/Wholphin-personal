@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.LocalContentColor
@@ -51,6 +53,7 @@ import coil3.annotation.DelicateCoilApi
 import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
+import coil3.request.ErrorResult
 import coil3.request.SuccessResult
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ChosenStreams
@@ -72,6 +75,8 @@ import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
@@ -89,6 +94,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -125,6 +131,9 @@ class MovieContentTest {
                                 logoRequests.add(url)
                                 logos.await()
                             }
+                            if (url.startsWith("Broken/")) {
+                                return@Interceptor ErrorResult(null, chain.request, IllegalStateException())
+                            }
                             SuccessResult(artwork(chain.request.data.toString()).asImage(), chain.request, DataSource.MEMORY)
                         },
                     )
@@ -133,7 +142,10 @@ class MovieContentTest {
     }
 
     @After
-    fun reset() = SingletonImageLoader.reset()
+    fun reset() {
+        Logos.clear()
+        SingletonImageLoader.reset()
+    }
 
     /** A gradient in the shape of the kind of image asked for */
     private fun artwork(url: String): Bitmap {
@@ -387,6 +399,12 @@ class MovieContentTest {
             .fetchSemanticsNode()
             .boundsInRoot
             .top / 2
+
+    private fun left(tag: String) =
+        composeTestRule
+            .onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .positionInRoot.x / 2
 
     private fun size(tag: String) =
         composeTestRule
@@ -677,54 +695,109 @@ class MovieContentTest {
         }
     }
 
+    private fun withLogo(name: String) = item(name).let { BaseItem(it.data.copy(imageTags = mapOf(ImageType.LOGO to "logo"))) }
+
+    private fun title(
+        compact: Boolean = false,
+        url: String = "Logo/faro",
+    ) {
+        composeTestRule.setContent { WholphinTheme { StoryTitle(title = "Il faro", compact = compact, logoUrl = url) } }
+    }
+
+    private fun textShown() = composeTestRule.onAllNodesWithText("Il faro").fetchSemanticsNodes().isNotEmpty()
+
     @Test
-    fun scrollingFastRequestsOneLogo() {
-        fun withLogo(name: String) = item(name).let { BaseItem(it.data.copy(imageTags = mapOf(ImageType.LOGO to "logo"))) }
-        val similar = List(25) { withLogo("Simile $it") }
-        logos = CompletableDeferred()
-        show(state.copy(people = emptyList(), chapters = emptyList(), similar = similar))
-        press(Key.DirectionDown)
-        focused("card_similar_0")
-        logoRequests.clear()
-
-        composeTestRule.mainClock.autoAdvance = false
-        repeat(20) { move ->
-            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
-            composeTestRule.mainClock.advanceTimeBy(50)
-            composeTestRule.waitForIdle()
-            composeTestRule.onNodeWithTag("story_title").assertTextEquals("Simile ${move + 1}")
+    fun aLoadedLogoIsThereAtTheFirstFrame() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        // This is the main thread: its queue has to be run for the load to end
+        MainScope().launch { Logos.load(context, "Logo/faro", IntSize(840, 180)) }
+        repeat(100) {
+            if (Logos["Logo/faro"] == null) shadowOf(Looper.getMainLooper()).idle()
         }
-        composeTestRule.mainClock.autoAdvance = true
-        settle()
-
-        // Only where it stopped, and the title stays while the logo is on its way
-        assertEquals(listOf("Logo/${similar[20].id}"), logoRequests)
-        composeTestRule.onNodeWithTag("story_title").assertTextEquals("Simile 20")
-        logos.complete(Unit)
-        settle()
-        assert(exists("story_title_hidden"))
+        composeTestRule.mainClock.autoAdvance = false
+        title()
+        assert(exists("story_logo"))
+        assert(!textShown())
+        assertEquals(1, logoRequests.size)
     }
 
     @Test
-    fun theLargeTitleWaitsForItsLogo() {
+    fun aSlowLogoNeverShowsTheTextFirst() {
         logos = CompletableDeferred()
         composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.setContent {
-            WholphinTheme { StoryTitle(title = "Il faro", compact = false, logoUrl = "Logo/faro") }
+        title()
+        // Slow, but within the time it has
+        repeat(12) {
+            composeTestRule.mainClock.advanceTimeBy(100)
+            assert(!textShown()) { "text after ${(it + 1) * 100}ms" }
+            assert(!exists("story_logo")) { "logo after ${(it + 1) * 100}ms" }
         }
-        composeTestRule.mainClock.advanceTimeBy(200)
-        assert(exists("story_title_hidden"))
-        val before = top("story_title_hidden")
-        composeTestRule.mainClock.advanceTimeBy(200)
-        assert(exists("story_title"))
-        assertEquals(before, top("story_title"), 0f)
         logos.complete(Unit)
         composeTestRule.mainClock.advanceTimeBy(100)
         composeTestRule.waitForIdle()
-        composeTestRule.mainClock.advanceTimeBy(400)
+        composeTestRule.mainClock.advanceTimeBy(100)
+        assert(exists("story_logo"))
+        composeTestRule.mainClock.advanceTimeBy(3000)
+        assert(!textShown())
+    }
+
+    @Test
+    fun aLateOrFailedLogoLeavesTheText() {
+        logos = CompletableDeferred()
+        composeTestRule.mainClock.autoAdvance = false
+        title()
+        composeTestRule.mainClock.advanceTimeBy(1700)
+        assert(textShown())
+        // It arrives too late: no swap under the eyes
+        logos.complete(Unit)
+        repeat(3) {
+            composeTestRule.mainClock.advanceTimeBy(200)
+            composeTestRule.waitForIdle()
+        }
+        assert(textShown() && !exists("story_logo"))
+    }
+
+    @Test
+    fun aMissingLogoIsTextAtOnce() {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent { WholphinTheme { StoryTitle(title = "Il faro", compact = false, logoUrl = null) } }
+        assert(textShown())
+    }
+
+    @Test
+    fun aFailedLogoIsText() {
+        title(url = "Broken/faro")
+        composeTestRule.mainClock.advanceTimeBy(200)
         composeTestRule.waitForIdle()
-        assert(exists("story_title_hidden"))
-        assertEquals(before, top("story_title_hidden"), 0f)
+        assert(textShown() && !exists("story_logo"))
+    }
+
+    /** The logos of the visible cards and of the next six, two at a time */
+    @Test
+    fun logosAreLoadedAhead() {
+        val similar = List(25) { withLogo("Simile $it") }
+        logos = CompletableDeferred()
+        show(state.copy(people = emptyList(), chapters = emptyList(), similar = similar))
+        repeat(3) { settle() }
+        assertEquals(2, logoRequests.size)
+        logos.complete(Unit)
+        repeat(6) { settle() }
+        val visible =
+            (0 until similar.size).count { exists("card_similar_$it") && left("card_similar_$it") < 960 }
+        assert(logoRequests.size in visible..visible + 6) { "${logoRequests.size} of $visible" }
+        assert(logoRequests.size < similar.size)
+
+        // Down on the row, then along: each logo is already there
+        press(Key.DirectionDown)
+        repeat(5) {
+            composeTestRule.mainClock.autoAdvance = false
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.mainClock.advanceTimeByFrame()
+            assert(exists("story_logo")) { "move $it" }
+            composeTestRule.mainClock.autoAdvance = true
+            settle()
+        }
     }
 
     @Test

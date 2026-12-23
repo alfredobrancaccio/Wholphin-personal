@@ -50,8 +50,8 @@ object RedesignTokens {
     /** How long the focus must rest on a card before the story tells more than its title */
     const val STORY_WAIT_MS = 120L
 
-    /** How long the large title waits for its logo before showing as text */
-    const val LOGO_WAIT_MS = 300L
+    /** How long a logo can be late before its title is shown as text */
+    const val LOGO_TIMEOUT_MS = 1500L
 
     /** How long a missing backdrop must last before the previous one is removed */
     const val BACKDROP_HOLD_MS = 1000L

@@ -2,8 +2,7 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import android.util.LruCache
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,8 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,19 +47,18 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
+import coil3.compose.asPainter
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import kotlinx.coroutines.delay
 
-private val LogoHeight = 90.dp
 private val LogoCompactHeight = 44.dp
 
 /**
- * The title, replaced by the logo once that is ready, without anything moving: both share a place at
- * least as high as the logo. If there is no logo, or it fails, the title stays
- *
- * @param loadLogo false to not request the logo yet, e.g. while scrolling fast
+ * The logo, or the title when there is no logo. One is never swapped for the other while looking:
+ * a logo already loaded is drawn at once, else its place stays empty until it arrives. If it fails,
+ * or is late by [RedesignTokens.LOGO_TIMEOUT_MS], the title is shown and stays as long as the focus
+ * does
  */
 @Composable
 fun StoryTitle(
@@ -68,55 +66,44 @@ fun StoryTitle(
     compact: Boolean,
     modifier: Modifier = Modifier,
     logoUrl: String? = null,
-    logoHeight: Dp = LogoHeight,
-    loadLogo: Boolean = true,
 ) {
     if (logoUrl == null) {
         TitleOnly(title, compact, modifier)
         return
     }
     key(title, logoUrl) {
-        var ready by remember { mutableStateOf(false) }
-        var failed by remember { mutableStateOf(false) }
-        // Compact the title is shown at once, the large one leaves the logo a moment to arrive
-        var waited by remember { mutableStateOf(compact) }
-        LaunchedEffect(Unit) {
-            if (!waited) {
-                delay(RedesignTokens.LOGO_WAIT_MS)
-                waited = true
+        val context = LocalContext.current
+        val density = LocalDensity.current
+        val logo = Logos[logoUrl]
+        var gaveUp by remember { mutableStateOf(logo == Logo.Failed) }
+        LaunchedEffect(Unit) { Logos.load(context, logoUrl, logoSize(density)) }
+        if (logo == Logo.Failed) {
+            SideEffect { gaveUp = true }
+        }
+        if (logo == null && !gaveUp) {
+            LaunchedEffect(Unit) {
+                delay(RedesignTokens.LOGO_TIMEOUT_MS)
+                gaveUp = true
             }
         }
-        val logoAlpha = remember { Animatable(0f) }
-        LaunchedEffect(ready) {
-            if (ready) logoAlpha.animateTo(1f, tween(RedesignTokens.FADE_MS))
-        }
-        val titleHidden by remember {
-            derivedStateOf { !(waited || failed) || logoAlpha.value == 1f }
-        }
-        val height = if (compact) LogoCompactHeight else logoHeight
+        val height = if (compact) LogoCompactHeight else LogoHeight
         Box(
             contentAlignment = if (compact) Alignment.TopStart else Alignment.BottomStart,
             modifier = modifier.heightIn(min = height),
         ) {
-            TitleOnly(
-                title = title,
-                compact = compact,
-                modifier = Modifier.graphicsLayer { alpha = if (waited || failed) 1f - logoAlpha.value else 0f },
-                tag = if (titleHidden) "story_title_hidden" else "story_title",
-            )
-            if (loadLogo && !failed) {
-                AsyncImage(
-                    model = logoUrl,
+            if (gaveUp || logo == Logo.Failed) {
+                TitleOnly(title, compact)
+            } else if (logo is Logo.Ready) {
+                Image(
+                    painter = remember(logo) { logo.image.asPainter(context) },
                     contentDescription = title,
                     contentScale = ContentScale.Fit,
                     alignment = Alignment.BottomStart,
-                    onSuccess = { ready = true },
-                    onError = { failed = true },
                     modifier =
                         Modifier
                             .height(height)
-                            .widthIn(max = 420.dp)
-                            .graphicsLayer { alpha = logoAlpha.value },
+                            .widthIn(max = LogoMaxWidth)
+                            .testTag("story_logo"),
                 )
             }
         }
@@ -129,10 +116,9 @@ private fun TitleOnly(
     title: String,
     compact: Boolean,
     modifier: Modifier = Modifier,
-    tag: String = "story_title",
 ) {
     if (compact) {
-        TitleText(title, RedesignTokens.TitleCompactSize, 1, tag, modifier.widthIn(max = TitleMaxWidth))
+        TitleText(title, RedesignTokens.TitleCompactSize, 1, modifier.widthIn(max = TitleMaxWidth))
     } else {
         // Smaller before being cut: the first step at which the whole title fits in two lines
         val measurer = rememberTextMeasurer()
@@ -155,7 +141,7 @@ private fun TitleOnly(
                         } ?: RedesignTokens.TitleSteps.last()
                     ).also { titleSizes.put(key, it) }
                 }
-            TitleText(title, size, 2, tag)
+            TitleText(title, size, 2)
         }
     }
 }
@@ -180,7 +166,6 @@ private fun TitleText(
     title: String,
     size: TextUnit,
     maxLines: Int,
-    tag: String,
     modifier: Modifier = Modifier,
 ) {
     Text(
@@ -189,7 +174,7 @@ private fun TitleText(
         style = LocalTextStyle.current.merge(titleStyle(size)),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.testTag(tag),
+        modifier = modifier.testTag("story_title"),
     )
 }
 
@@ -278,7 +263,6 @@ fun Story(
     tagline: String? = null,
     credits: String? = null,
     plotModifier: Modifier = Modifier,
-    loadLogo: Boolean = true,
     details: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -299,7 +283,7 @@ fun Story(
                 modifier = Modifier.widthIn(max = TitleMaxWidth),
             )
         }
-        StoryTitle(title = title, compact = compact, logoUrl = logoUrl, loadLogo = loadLogo)
+        StoryTitle(title = title, compact = compact, logoUrl = logoUrl)
         if (level == StoryLevel.FULL) {
             if (!compact && !tagline.isNullOrBlank()) {
                 StoryLine(tagline, fontStyle = FontStyle.Italic)
