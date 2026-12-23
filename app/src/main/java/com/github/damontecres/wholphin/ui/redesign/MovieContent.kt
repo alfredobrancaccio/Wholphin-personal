@@ -259,7 +259,7 @@ fun MovieContent(
 
 /** The line with year, duration & ratings */
 @Composable
-private fun ItemDetails(item: BaseItem) {
+internal fun ItemDetails(item: BaseItem) {
     QuickDetails(
         details = item.ui.quickDetails,
         timeRemaining = item.timeRemainingOrRuntime,
@@ -286,16 +286,6 @@ private fun RowStory(
     // While scrolling fast only the title follows, the rest comes when the focus rests
     val rested = rememberRested(focused)
 
-    @Composable
-    fun text(value: String) {
-        androidx.tv.material3.Text(
-            text = value,
-            color = PlayerTheme.Content,
-            fontSize = PlayerTheme.BodySize,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
     val collection = state.collections.firstOrNull { collectionRowKey(it) == row }
     if (collection != null) {
         // The card after the titles, or one still loading, is the collection itself
@@ -328,20 +318,13 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     kicker = movie.title,
-                    details = if (rested && chapter.name != null) ({ text(time) }) else null,
+                    details = if (rested && chapter.name != null) ({ StoryText(time) }) else null,
                 )
             }
         }
 
         "extras" -> {
-            state.extras.getOrNull(index)?.let { extra ->
-                Story(
-                    title = extra.title,
-                    compact = true,
-                    level = level,
-                    details = extra.subtitle?.takeIf { rested }?.let { subtitle -> { text(subtitle) } },
-                )
-            }
+            state.extras.getOrNull(index)?.let { ExtraStory(it, rested, level) }
         }
 
         "similar" -> {
@@ -349,27 +332,60 @@ private fun RowStory(
         }
 
         "discover" -> {
-            state.discovered.getOrNull(index)?.let { item ->
-                Story(
-                    title = item.title.orEmpty(),
-                    compact = true,
-                    level = level,
-                    logoUrl = item.logoUrl.takeIf { showLogos },
-                    plot = item.overview.takeIf { rested },
-                    details =
-                        item.releaseDate
-                            ?.year
-                            ?.takeIf { rested }
-                            ?.let { year -> { text(year.toString()) } },
-                )
-            }
+            state.discovered.getOrNull(index)?.let { DiscoverStory(it, showLogos, rested, level) }
         }
     }
 }
 
+@Composable
+internal fun ExtraStory(
+    extra: ExtrasItem,
+    rested: Boolean,
+    level: StoryLevel,
+) {
+    Story(
+        title = extra.title,
+        compact = true,
+        level = level,
+        details = extra.subtitle?.takeIf { rested }?.let { subtitle -> { StoryText(subtitle) } },
+    )
+}
+
+@Composable
+internal fun DiscoverStory(
+    item: DiscoverItem,
+    showLogos: Boolean,
+    rested: Boolean,
+    level: StoryLevel,
+) {
+    Story(
+        title = item.title.orEmpty(),
+        compact = true,
+        level = level,
+        logoUrl = item.logoUrl.takeIf { showLogos },
+        plot = item.overview.takeIf { rested },
+        details =
+            item.releaseDate
+                ?.year
+                ?.takeIf { rested }
+                ?.let { year -> { StoryText(year.toString()) } },
+    )
+}
+
+@Composable
+private fun StoryText(value: String) {
+    androidx.tv.material3.Text(
+        text = value,
+        color = PlayerTheme.Content,
+        fontSize = PlayerTheme.BodySize,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
 /** The story of another title: what it is called, what it is about */
 @Composable
-private fun ItemStory(
+internal fun ItemStory(
     item: BaseItem,
     showLogos: Boolean,
     rested: Boolean,
@@ -406,7 +422,7 @@ internal fun TitleStory(
 
 /** Whether [key] has not changed for a moment */
 @Composable
-private fun rememberRested(key: String): Boolean {
+internal fun rememberRested(key: String): Boolean {
     var rested by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(key) {
         delay(RedesignTokens.STORY_WAIT_MS)

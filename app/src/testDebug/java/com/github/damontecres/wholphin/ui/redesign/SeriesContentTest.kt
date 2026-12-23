@@ -1,0 +1,559 @@
+package com.github.damontecres.wholphin.ui.redesign
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.MaterialTheme
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.SuccessResult
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.Person
+import com.github.damontecres.wholphin.preferences.BackdropStyle
+import com.github.damontecres.wholphin.services.BackdropResult
+import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.util.DataLoadingState
+import io.mockk.every
+import io.mockk.mockk
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.PersonKind
+import org.jellyfin.sdk.model.api.UserItemDataDto
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.UUID
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.minutes
+
+private fun uuid(name: String) = UUID.nameUUIDFromBytes(name.toByteArray())
+
+/** The new series page: entries, seasons, story, commands and focus */
+@OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
+@Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@RunWith(RobolectricTestRunner::class)
+class SeriesContentTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private var shots = false
+
+    @Before
+    fun images() {
+        SingletonImageLoader.setUnsafe(
+            ImageLoader
+                .Builder(ApplicationProvider.getApplicationContext())
+                .components {
+                    add(
+                        Interceptor { chain ->
+                            SuccessResult(artwork(chain.request.data.toString()).asImage(), chain.request, DataSource.MEMORY)
+                        },
+                    )
+                }.build(),
+        )
+    }
+
+    @After
+    fun reset() {
+        Logos.clear()
+        SingletonImageLoader.reset()
+    }
+
+    private fun artwork(url: String): Bitmap {
+        val (width, height) =
+            when {
+                "backdrop" in url -> 960 to 540
+                "item" in url -> 320 to 180
+                else -> 200 to 300
+            }
+        val colors = listOf(0xFF2B5876, 0xFF4E4376, 0xFF134E5E, 0xFF71B280, 0xFF603813, 0xFFB29F94)
+        val start = url.hashCode().mod(3) * 2
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawPaint(
+                Paint().apply {
+                    shader =
+                        LinearGradient(
+                            0f,
+                            0f,
+                            width.toFloat(),
+                            height.toFloat(),
+                            colors[start].toInt(),
+                            colors[start + 1].toInt(),
+                            Shader.TileMode.CLAMP,
+                        )
+                },
+            )
+        }
+    }
+
+    private fun shot(name: String) {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+        composeTestRule.waitForIdle()
+        // The backdrop's fade starts when it is first drawn and follows the real clock, not the test's one
+        composeTestRule.onRoot().captureToImage()
+        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        composeTestRule.mainClock.advanceTimeBy(100)
+        composeTestRule.waitForIdle()
+        val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun item(
+        name: String,
+        type: BaseItemKind,
+        season: Int? = null,
+        number: Int? = null,
+        positionMinutes: Int = 0,
+        unwatched: Int? = null,
+    ) = BaseItem(
+        BaseItemDto(
+            id = uuid(name),
+            type = type,
+            name = name,
+            overview = "Trama di $name",
+            seriesName = "Le maree",
+            parentIndexNumber = season,
+            indexNumber = number,
+            runTimeTicks = 50.minutes.inWholeMilliseconds * 10_000,
+            userData =
+                UserItemDataDto(
+                    playbackPositionTicks = positionMinutes.minutes.inWholeMilliseconds * 10_000,
+                    unplayedItemCount = unwatched,
+                    playCount = 0,
+                    isFavorite = false,
+                    played = false,
+                    key = name,
+                    itemId = uuid(name),
+                ),
+        ),
+    )
+
+    private fun episodes(
+        season: Int,
+        count: Int = 6,
+    ) = (1..count).map { item("Episodio $season-$it", BaseItemKind.EPISODE, season, it) }
+
+    private val series = item("Le maree", BaseItemKind.SERIES)
+    private val seasons =
+        listOf(
+            item("Stagione 1", BaseItemKind.SEASON, number = 1, unwatched = 3),
+            item("Stagione 2", BaseItemKind.SEASON, number = 2),
+        )
+    private val first = episodes(1)
+
+    private fun person(
+        name: String,
+        type: PersonKind = PersonKind.ACTOR,
+        role: String? = "Parte di $name",
+    ) = Person(uuid(name), name, role, type, null, false)
+
+    private var state by mutableStateOf(
+        SeriesPageState(
+            loading = DataLoadingState.Success(series),
+            seasons = seasons,
+            episodes = first,
+            episodesSeason = seasons[0].id,
+            entry = SeriesEntry(1, 1, focus = false),
+            nextUp = first[1],
+            seriesPeople = listOf(person("Ada Riva"), person("Bruno Sala")),
+        ),
+    )
+
+    private val calls = mutableListOf<String>()
+    private val rested = mutableListOf<String>()
+
+    private val actions =
+        SeriesActions(
+            onPlayNext = { calls += "next" },
+            onShuffle = { calls += "shuffle" },
+            onShowOverview = { calls += "overview" },
+            onWatched = { calls += "watched" },
+            onFavorite = { calls += "favorite" },
+            onMore = { calls += "more" },
+            onTrailer = {},
+            onSeason = { calls += "season $it" },
+            onSeasonMenu = { calls += "menu ${it.name}" },
+            onEpisode = { calls += "play ${it.name}" },
+            onEpisodeMenu = { calls += "menu ${it.name}" },
+            onEpisodeRested = { rested += it.name!! },
+            onClickPerson = { calls += "person ${it.name}" },
+            onLongClickPerson = {},
+            onClickItem = {},
+            onLongClickItem = {},
+            onClickExtra = {},
+            onClickDiscover = {},
+        )
+
+    private val imageUrlService =
+        mockk<ImageUrlService>(relaxed = true) {
+            every { getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } answers { "item/${firstArg<BaseItem>().id}" }
+        }
+
+    private val page: @androidx.compose.runtime.Composable () -> Unit = {
+        CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+            WholphinTheme {
+                val colors = MaterialTheme.colorScheme
+                CompositionLocalProvider(LocalContentColor provides colors.onSurface, LocalStartMargin provides 48.dp) {
+                    Box(Modifier.fillMaxSize().background(colors.background)) {
+                        SeriesContent(
+                            series,
+                            state,
+                            showLogos = false,
+                            actions,
+                            backdrop = {
+                                if (shots) {
+                                    RedesignBackdrop(
+                                        BackdropResult("backdrop", "backdrop/series"),
+                                        BackdropStyle.BACKDROP_DYNAMIC_COLOR,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun show() {
+        composeTestRule.setContent(page)
+        settle()
+    }
+
+    private fun settle() {
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(800)
+        composeTestRule.waitForIdle()
+    }
+
+    private fun press(keys: List<Key>) =
+        keys.forEach { key ->
+            composeTestRule.onRoot().performKeyInput { pressKey(key) }
+            settle()
+        }
+
+    private fun press(key: Key) = press(listOf(key))
+
+    private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    private fun exists(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun shown(text: String) = composeTestRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun storyTitle() =
+        composeTestRule
+            .onAllNodesWithTag("story_title")
+            .fetchSemanticsNodes()
+            .single()
+            .config[SemanticsProperties.Text]
+            .joinToString { it.text }
+
+    private fun left(tag: String) =
+        composeTestRule
+            .onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .positionInRoot.x
+
+    @Test
+    fun fromTheLibraryTheFocusIsOnResume() {
+        show()
+        focused("resume_button")
+        assert(shown("Riproduci S1 E2"))
+        // The row is already on that episode, which is visible without moving
+        assert(exists("episode_1"))
+        assertEquals("Le maree", storyTitle())
+    }
+
+    @Test
+    fun fromAnEpisodeTheFocusIsOnIt() {
+        state = state.copy(entry = SeriesEntry(1, 3, focus = true))
+        show()
+        focused("episode_3")
+        assertEquals("Episodio 1-4", storyTitle())
+        assert(shown("Le maree"))
+        // The commands stay, and are the series'
+        assert(exists("controls"))
+        press(Key.DirectionCenter)
+        assertEquals(listOf("play Episodio 1-4"), calls)
+    }
+
+    @Test
+    fun goingDownAndUp() {
+        show()
+        press(Key.DirectionDown)
+        focused("season_0")
+        assertEquals("Le maree", storyTitle())
+        press(Key.DirectionDown)
+        focused("episode_1")
+        assertEquals("Episodio 1-2", storyTitle())
+        press(Key.DirectionRight)
+        focused("episode_2")
+        assert(shown("Trama di Episodio 1-3"))
+        press(Key.DirectionUp)
+        focused("season_0")
+        press(Key.DirectionDown)
+        focused("episode_2")
+        press(listOf(Key.DirectionUp, Key.DirectionUp))
+        focused("resume_button")
+        press(listOf(Key.DirectionUp, Key.DirectionCenter))
+        assertEquals(listOf("overview"), calls)
+    }
+
+    @Test
+    fun theLabelOfResumeNeverMovesTheKeys() {
+        show()
+        val at = left("control_shuffle")
+        state = state.copy(nextUp = item("Iniziato", BaseItemKind.EPISODE, 2, 6, positionMinutes = 20))
+        settle()
+        assert(shown("Riprendi S2 E6"))
+        assert(shown("30"))
+        assertEquals(at, left("control_shuffle"))
+        state = state.copy(nextUp = null)
+        settle()
+        assert(shown("Riproduci"))
+        assert(!shown("S2 E6"))
+        assertEquals(at, left("control_shuffle"))
+        press(Key.DirectionCenter)
+        assertEquals(listOf("next"), calls)
+    }
+
+    @Test
+    fun aNewSeasonTakesTheFocusOnItsFirstEpisode() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionRight))
+        focused("season_1")
+        press(Key.DirectionCenter)
+        assertEquals(listOf("season 1"), calls)
+        // While loading: the old episodes stay, the focus too
+        state = state.copy(season = 1)
+        settle()
+        focused("season_1")
+        assert(exists("episode_1"))
+        state = state.copy(episodes = episodes(2), episodesSeason = seasons[1].id, entry = SeriesEntry(2, 0, focus = true))
+        settle()
+        focused("episode_0")
+        assertEquals("Episodio 2-1", storyTitle())
+    }
+
+    @Test
+    fun aSeasonWhichArrivesLateDoesNotStealTheFocus() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter, Key.DirectionUp))
+        focused("resume_button")
+        state = state.copy(season = 1, episodes = episodes(2), episodesSeason = seasons[1].id, entry = SeriesEntry(2, 0, focus = true))
+        settle()
+        focused("resume_button")
+    }
+
+    @Test
+    fun aSeasonWhichFailsShowsAMessage() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+        state = state.copy(season = 1, episodes = emptyList(), episodesSeason = seasons[1].id, episodesFailed = true)
+        settle()
+        focused("season_1")
+        assert(exists("episodes_failed"))
+        // The rest of the page works
+        press(Key.DirectionDown)
+        focused("card_people_0")
+        press(Key.DirectionUp)
+        focused("season_1")
+    }
+
+    @Test
+    fun peopleKeepTheStoryOfTheSeries() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        focused("card_people_0")
+        assertEquals("Le maree", storyTitle())
+        assert(exists("controls_hidden"))
+        press(Key.DirectionRight)
+        assertEquals("Le maree", storyTitle())
+        press(Key.DirectionUp)
+        focused("episode_1")
+    }
+
+    @Test
+    fun peopleOfTheEpisodeFollowTheMainCast() {
+        state =
+            state.copy(
+                episodePeople =
+                    EpisodePeople(first[1].id, listOf(person("Carla Neri", PersonKind.GUEST_STAR), person("Ada Riva"))),
+            )
+        show()
+        assert(shown("Carla Neri"))
+        assert(shown("Ospite · S1 E2"))
+        assertEquals(1, composeTestRule.onAllNodesWithText("Ada Riva").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun onlyTheEpisodeWhereTheFocusRestsIsAskedFor() {
+        state = state.copy(episodes = episodes(1, 30), entry = SeriesEntry(1, 0, focus = true))
+        show()
+        rested.clear()
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(20) {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            composeTestRule.mainClock.advanceTimeBy(100)
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        assertEquals(listOf("Episodio 1-21"), rested)
+    }
+
+    @Test
+    fun longPressOnSeasonsAndEpisodes() {
+        show()
+        press(Key.DirectionDown)
+        composeTestRule.onNodeWithTag("season_0").performSemanticsAction(SemanticsActions.OnLongClick)
+        composeTestRule.onNodeWithTag("episode_1").performSemanticsAction(SemanticsActions.OnLongClick)
+        assertEquals(listOf("menu Stagione 1", "menu Episodio 1-2"), calls)
+    }
+
+    @Test
+    fun comingBackFindsTheSameEpisode() {
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent(page)
+        settle()
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
+        focused("episode_3")
+        restoration.emulateSavedInstanceStateRestore()
+        settle()
+        focused("episode_3")
+        // Meanwhile the next episode became another one
+        state = state.copy(entry = SeriesEntry(2, 4, focus = true))
+        settle()
+        focused("episode_4")
+    }
+
+    @Test
+    fun aSingleSeasonAndNoEpisodesStillWorks() {
+        state = state.copy(seasons = seasons.take(1), episodes = emptyList(), nextUp = null, entry = SeriesEntry(1, 0, focus = false))
+        show()
+        focused("resume_button")
+        press(Key.DirectionDown)
+        focused("season_0")
+    }
+
+    @Test
+    fun randomPressesNeverLoseTheFocus() {
+        show()
+        val keys = listOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+        val random = Random(7)
+        repeat(200) { step ->
+            val key = keys[random.nextInt(keys.size)]
+            composeTestRule.onRoot().performKeyInput { pressKey(key) }
+            composeTestRule.mainClock.advanceTimeBy(100)
+            composeTestRule.waitForIdle()
+            val count = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().size
+            assert(count >= 1) { "No focus after press $step, $key" }
+        }
+    }
+
+    /** Only for the report: nothing is checked */
+    @Test
+    fun screenshots() {
+        if (System.getenv("REDESIGN_SHOTS") == null) return
+        shots = true
+        state = state.copy(nextUp = item("Episodio 1-2", BaseItemKind.EPISODE, 1, 2, positionMinutes = 18))
+        show()
+        shot("serie_01_apertura")
+        press(Key.DirectionDown)
+        shot("serie_02_stagioni")
+        press(Key.DirectionDown)
+        shot("serie_03_episodio")
+        state =
+            state.copy(
+                episodePeople =
+                    EpisodePeople(
+                        first[1].id,
+                        listOf(person("Carla Neri", PersonKind.GUEST_STAR), person("Dino Serra", PersonKind.DIRECTOR)),
+                    ),
+            )
+        press(Key.DirectionDown)
+        shot("serie_04_persone")
+    }
+
+    @Test
+    fun theCastHasTheMainActorsThenTheEpisode() {
+        val season = (1..6).map { person("Attore $it") }
+        val episode =
+            listOf(
+                person("Regista", PersonKind.DIRECTOR, "Director"),
+                person("Attore 2"),
+                person("Attore 2", PersonKind.DIRECTOR),
+                person("Attore 5"),
+                person("Ospite", PersonKind.GUEST_STAR),
+                person("Regista", PersonKind.WRITER, "Writer"),
+            )
+        val cast =
+            seriesCast(season, listOf(person("Della serie")), episode, "S2 E6") {
+                when (it.type) {
+                    PersonKind.DIRECTOR -> "Regia"
+                    PersonKind.WRITER -> "Sceneggiatura"
+                    else -> "Ospite"
+                }
+            }
+        assertEquals(
+            listOf(
+                "Attore 1: Parte di Attore 1",
+                "Attore 2: Parte di Attore 2 · Regia · S2 E6",
+                "Attore 3: Parte di Attore 3",
+                "Attore 4: Parte di Attore 4",
+                "Attore 5: Parte di Attore 5",
+                "Ospite: Ospite · S2 E6",
+                "Regista: Regia, Sceneggiatura · S2 E6",
+            ),
+            cast.map { "${it.name}: ${it.role}" },
+        )
+        // Without a cast of its own the season takes the series'
+        assertEquals(
+            listOf("Della serie"),
+            seriesCast(emptyList(), listOf(person("Della serie")), emptyList(), null) { null }.map { it.name },
+        )
+    }
+}

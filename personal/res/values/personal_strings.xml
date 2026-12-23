@@ -16,4 +16,10 @@
     <string name="player_watched" tools:ignore="MissingTranslation">Watched</string>
     <string name="personal_new_interface">New interface</string>
     <string name="personal_open_collection">Open collection</string>
+    <string name="personal_episodes_failed">Episodes could not be loaded</string>
+    <string name="personal_go_to_discover">Go to Discover</string>
+    <string name="personal_plot_and_info">Plot and information</string>
+    <string name="personal_role_guest">Guest</string>
+    <string name="personal_role_director">Director</string>
+    <string name="personal_role_writer">Writer</string>
 </resources>

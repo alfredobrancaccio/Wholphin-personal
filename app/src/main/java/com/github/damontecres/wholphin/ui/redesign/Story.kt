@@ -76,7 +76,11 @@ fun StoryTitle(
         val density = LocalDensity.current
         val logo = Logos[logoUrl]
         var gaveUp by remember { mutableStateOf(logo == Logo.Failed) }
-        LaunchedEffect(Unit) { Logos.load(context, logoUrl, logoSize(density)) }
+        LaunchedEffect(Unit) {
+            // Not for a title only passed by: cancelling would not stop the request
+            if (Logos[logoUrl] == null) delay(RedesignTokens.STORY_WAIT_MS)
+            Logos.load(context, logoUrl, logoSize(density))
+        }
         if (logo == Logo.Failed) {
             SideEffect { gaveUp = true }
         }

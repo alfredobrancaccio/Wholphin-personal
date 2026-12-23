@@ -293,6 +293,11 @@ class MovieScreenTest {
             assertFalse(hasOwnBackdrop(off, page))
             assertTrue(hasOwnBackdrop(on, page))
         }
-        assertFalse(hasOwnBackdrop(on, Destination.MediaItem(movie.id, BaseItemKind.SERIES)))
+        listOf(Destination.MediaItem(movie.id, BaseItemKind.SERIES), Destination.SeriesOverview(movie.id, BaseItemKind.SERIES))
+            .forEach {
+                assertFalse(hasOwnBackdrop(off, it))
+                assertTrue(hasOwnBackdrop(on, it))
+            }
+        assertFalse(hasOwnBackdrop(on, Destination.MediaItem(movie.id, BaseItemKind.PERSON)))
     }
 }

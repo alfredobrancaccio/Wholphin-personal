@@ -16,6 +16,8 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.updateInterfacePreferences
 import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.ui.detail.movie.MovieDetails
+import com.github.damontecres.wholphin.ui.detail.series.SeriesDetails
+import com.github.damontecres.wholphin.ui.detail.series.SeriesOverview
 import com.github.damontecres.wholphin.ui.nav.Destination
 import org.jellyfin.sdk.model.api.BaseItemKind
 
@@ -48,14 +50,44 @@ fun MoviePage(
     }
 }
 
+/** The page of a series, one in place of the series' and the episodes' ones */
+@Composable
+fun SeriesPage(
+    preferences: UserPreferences,
+    destination: Destination.MediaItem,
+    modifier: Modifier = Modifier,
+) {
+    if (preferences.appPreferences.interfacePreferences.newInterface) {
+        SeriesScreen(preferences, destination.itemId, null, modifier)
+    } else {
+        SeriesDetails(preferences, destination, modifier)
+    }
+}
+
+/** The page opened on a season or episode */
+@Composable
+fun SeriesEpisodesPage(
+    preferences: UserPreferences,
+    destination: Destination.SeriesOverview,
+    modifier: Modifier = Modifier,
+) {
+    if (preferences.appPreferences.interfacePreferences.newInterface) {
+        SeriesScreen(preferences, destination.itemId, destination.seasonEpisode, modifier)
+    } else {
+        SeriesOverview(preferences, destination, destination.seasonEpisode, modifier)
+    }
+}
+
 /** Whether the page draws its full screen backdrop in place of the app's one */
 fun hasOwnBackdrop(
     preferences: UserPreferences,
     destination: Destination?,
 ): Boolean =
     preferences.appPreferences.interfacePreferences.newInterface &&
-        destination is Destination.MediaItem &&
-        destination.type in movieTypes
+        (
+            destination is Destination.SeriesOverview ||
+                (destination is Destination.MediaItem && (destination.type in movieTypes || destination.type == BaseItemKind.SERIES))
+        )
 
 @Composable
 fun ScreenBackdrop(

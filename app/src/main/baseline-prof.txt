@@ -28,5 +28,7 @@ HSPLcom/github/damontecres/wholphin/ui/components/**;->**(**)**
 Lcom/github/damontecres/wholphin/ui/components/**;
 HSPLcom/github/damontecres/wholphin/ui/detail/movie/**;->**(**)**
 Lcom/github/damontecres/wholphin/ui/detail/movie/**;
+HSPLcom/github/damontecres/wholphin/ui/detail/series/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/detail/series/**;
 HSPLcom/github/damontecres/wholphin/ui/data/**;->**(**)**
 Lcom/github/damontecres/wholphin/ui/data/**;

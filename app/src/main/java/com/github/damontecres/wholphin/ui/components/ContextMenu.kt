@@ -51,6 +51,8 @@ sealed interface ContextMenu {
         val canRemoveNextUp: Boolean,
         val actions: ContextMenuActions,
         val showRemoveFromPlaylist: Boolean = false,
+        /** Entries of the page which shows the menu, after the others */
+        val extraItems: List<DialogItem> = emptyList(),
     ) : ContextMenu
 
     data class ForPerson(
@@ -218,6 +220,7 @@ fun ContextMenu(
                     },
                 contextMenu = contextMenu,
                 actions = actions,
+                onDismiss = onDismissRequest,
                 onChooseVersion = {
                     chooseVersion =
                         chooseVersionParams(
@@ -344,6 +347,7 @@ private fun buildContextMenuItems(
     onClearChosenStreams: () -> Unit,
     onClickDelete: () -> Unit,
     onClickPlayWith: () -> Unit,
+    onDismiss: () -> Unit,
 ): List<DialogItem> =
     buildList {
         // Songs should not show Go to
@@ -650,6 +654,16 @@ private fun buildContextMenuItems(
                 ) {
                     actions.onSendMediaInfo.invoke(item.id)
                 },
+            )
+        }
+        contextMenu.extraItems.forEach { extra ->
+            add(
+                extra.copy(
+                    onClick = {
+                        onDismiss()
+                        extra.onClick()
+                    },
+                ),
             )
         }
     }

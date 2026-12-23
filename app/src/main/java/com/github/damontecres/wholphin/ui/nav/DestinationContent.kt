@@ -36,8 +36,6 @@ import com.github.damontecres.wholphin.ui.detail.music.AlbumDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.ArtistDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.NowPlayingPage
 import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
-import com.github.damontecres.wholphin.ui.detail.series.SeriesDetails
-import com.github.damontecres.wholphin.ui.detail.series.SeriesOverview
 import com.github.damontecres.wholphin.ui.discover.DiscoverPage
 import com.github.damontecres.wholphin.ui.discover.DiscoverRequestGrid
 import com.github.damontecres.wholphin.ui.main.HomePage
@@ -49,6 +47,8 @@ import com.github.damontecres.wholphin.ui.preferences.card.CardInterfacePreferen
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleStylePage
 import com.github.damontecres.wholphin.ui.preferences.user.UserProfilePreferencesPage
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
+import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
+import com.github.damontecres.wholphin.ui.redesign.SeriesPage
 import com.github.damontecres.wholphin.ui.search.SearchPage
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
@@ -143,18 +143,17 @@ fun DestinationContent(
         }
 
         is Destination.SeriesOverview -> {
-            SeriesOverview(
-                preferences = preferences,
-                destination = destination,
-                initialSeasonEpisode = destination.seasonEpisode,
-                modifier = modifier,
+            SeriesEpisodesPage(
+                preferences,
+                destination,
+                modifier,
             )
         }
 
         is Destination.MediaItem -> {
             when (destination.type) {
                 BaseItemKind.SERIES -> {
-                    SeriesDetails(
+                    SeriesPage(
                         preferences,
                         destination,
                         modifier,
