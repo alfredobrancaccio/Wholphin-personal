@@ -286,6 +286,11 @@ fun PlaybackPageContent(
             playWhenReady = player.playWhenReady
         }
     }
+    // Any jump in the video restarts the wait of the pause screen
+    var seekCount by remember(player) { mutableIntStateOf(0) }
+    LaunchedEffect(player) {
+        player.listenTo(Player.EVENT_POSITION_DISCONTINUITY) { seekCount++ }
+    }
     val upNext = state.nextUp != null
     val nextUpFocusRequester = remember { FocusRequester() }
 
@@ -733,6 +738,9 @@ fun PlaybackPageContent(
                     hasQueue = state.playlist.items.count { it !is PlaylistItem.Intro } > 1,
                     openPanel = playbackDialog,
                     currentSegment = state.currentSegment?.segment,
+                    paused = !playWhenReady && playbackState != PlayerState.BUFFERING && !scrubState.isActive,
+                    seekCount = seekCount,
+                    showLogos = preferences.appPreferences.interfacePreferences.showLogos,
                     showClock = preferences.appPreferences.interfacePreferences.showClock,
                     analyticsState = state.analyticsState,
                     panel = { type, panelModifier ->

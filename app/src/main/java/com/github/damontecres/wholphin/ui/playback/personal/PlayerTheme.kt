@@ -61,4 +61,8 @@ object PlayerTheme {
     const val UP_NEXT_MS = 400
     const val EXPAND_MS = 650
     const val CROSSFADE_MS = 400
+
+    /** How long a pause must last, with the controls visible, before the pause screen fades in */
+    const val PAUSE_DELAY_MS = 2_000L
+    const val PAUSE_IN_MS = 600
 }

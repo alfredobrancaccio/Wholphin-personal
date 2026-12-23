@@ -44,6 +44,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.jellyfin.sdk.model.api.PlayMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -379,6 +380,96 @@ class PlaybackPageInteractionTest {
 
         showControls()
         composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+    }
+
+    private fun pause() {
+        showControls()
+        press(Key.DirectionCenter)
+        composeTestRule.waitForIdle()
+        assertFalse(player.playing)
+    }
+
+    private fun elapse(millis: Long) {
+        composeTestRule.mainClock.advanceTimeBy(millis)
+        composeTestRule.waitForIdle()
+    }
+
+    @Test
+    fun pauseScreenAppearsAfterAWait() {
+        state.value =
+            state.value.copy(
+                currentPlayback =
+                    CurrentPlayback(
+                        item = current,
+                        tracks = listOf(),
+                        backend = PlayerBackend.EXO_PLAYER,
+                        playMethod = PlayMethod.DIRECT_PLAY,
+                        playSessionId = null,
+                        liveStreamId = null,
+                        mediaSourceInfo = mockk(relaxed = true),
+                    ),
+            )
+        setPage()
+        pause()
+        assertFalse(exists("pause_screen"))
+        elapse(1_500L)
+        assertFalse(exists("pause_screen"))
+        // Moving between the buttons does not restart the wait
+        press(Key.DirectionDown)
+        elapse(1_000L)
+        assertTrue(exists("pause_screen"))
+        // No logo from the server: the title
+        composeTestRule.onNodeWithTag("pause_title").assertIsDisplayed()
+    }
+
+    @Test
+    fun pauseScreenGoesAwayWithBackAndComesBackAfterAWait() {
+        setPage()
+        pause()
+        elapse(2_500L)
+        press(Key.Back)
+        settle()
+        assertFalse(exists("pause_screen"))
+        assertFalse(controls.controlsVisible)
+        assertFalse(player.playing)
+
+        showControls()
+        assertFalse(exists("pause_screen"))
+        elapse(1_500L)
+        assertTrue(exists("pause_screen"))
+    }
+
+    @Test
+    fun pauseScreenGoesAwayOnResume() {
+        setPage()
+        pause()
+        elapse(2_500L)
+        press(Key.DirectionCenter)
+        settle()
+        assertTrue(player.playing)
+        assertFalse(exists("pause_screen"))
+    }
+
+    @Test
+    fun seekingRestartsTheWaitOfThePauseScreen() {
+        setPage()
+        pause()
+        elapse(2_500L)
+        press(Key.DirectionRight)
+        settle()
+        assertFalse(exists("pause_screen"))
+        elapse(1_500L)
+        assertTrue(exists("pause_screen"))
+    }
+
+    @Test
+    fun noPauseScreenWhileScrubbing() {
+        setPage()
+        pause()
+        hold(Key.DirectionRight)
+        elapse(5_000L)
+        assertTrue(exists("scrub_overlay"))
+        assertFalse(exists("pause_screen"))
     }
 
     @Test

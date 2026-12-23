@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,15 +58,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
 import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.ui.AppColors
-import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.formatTime
-import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.AnalyticsState
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
 import com.github.damontecres.wholphin.ui.playback.CurrentMediaInfo
@@ -82,6 +78,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.ControlsCapsule
 import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
 import com.github.damontecres.wholphin.ui.playback.personal.OptionPill
 import com.github.damontecres.wholphin.ui.playback.personal.OverlayHorizontalPadding
+import com.github.damontecres.wholphin.ui.playback.personal.PauseScreen
 import com.github.damontecres.wholphin.ui.playback.personal.PlayButton
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
@@ -95,7 +92,6 @@ import com.github.damontecres.wholphin.ui.util.LocalClock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.extensions.ticks
 import java.time.LocalTime
@@ -133,6 +129,11 @@ fun PlaybackOverlay(
     hasQueue: Boolean,
     openPanel: PlaybackDialogType?,
     modifier: Modifier = Modifier,
+    /** Paused, not buffering nor scrubbing: the pause screen may appear */
+    paused: Boolean = false,
+    /** The pause screen waits again when it changes */
+    seekCount: Int = 0,
+    showLogos: Boolean = true,
     panel: @Composable (PlaybackDialogType, Modifier) -> Unit = { _, _ -> },
 ) {
     val focus = remember { OverlayFocus() }
@@ -177,6 +178,14 @@ fun PlaybackOverlay(
                     .testTag("overlay_scrim"),
             )
         }
+
+        PauseScreen(
+            eligible = paused && controllerViewState.controlsVisible && !showDebugInfo && showChrome,
+            resetKey = seekCount,
+            item = item,
+            showLogos = showLogos,
+            modifier = Modifier.matchParentSize(),
+        )
 
         AnimatedVisibility(
             visible = controllerViewState.controlsVisible,
@@ -403,24 +412,12 @@ private fun ControllerContent(
         ) {
             Row(
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = OverlayHorizontalPadding),
             ) {
-                // Netflix shows the logo of the content while paused
-                val logoImageUrl = LocalImageUrlService.current.rememberImageUrl(item, ImageType.LOGO)
-                if (showPlay && logoImageUrl.isNotNullOrBlank()) {
-                    AsyncImage(
-                        model = logoImageUrl,
-                        contentDescription = item?.title,
-                        alignment = Alignment.BottomStart,
-                        modifier = Modifier.size(width = 260.dp, height = 90.dp),
-                    )
-                } else {
-                    Box(Modifier.size(0.dp))
-                }
                 if (currentSegment != null && openPanel == null) {
                     OptionPill(
                         text = stringResource(currentSegment.type.skipStringRes),
