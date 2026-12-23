@@ -80,20 +80,99 @@ class SeekInputTest {
         assertEquals(0L, scrub(0L, forward = false).previewPositionMs)
         val end = scrub(600_000L, forward = true)
         assertEquals(590_000L, end.previewPositionMs)
-        end.move(forward = true, repeatCount = 0, eventTimeMs = 1_000L)
+        end.step(forward = true)
         assertEquals(590_000L, end.previewPositionMs)
     }
 
     @Test
-    fun heldKeyIsThrottledButNewPressesAreNot() {
+    fun singlePressMovesOnePreview() {
         val state = scrub(0L, forward = true)
-        state.move(forward = true, repeatCount = 0, eventTimeMs = 10L)
-        state.move(forward = true, repeatCount = 0, eventTimeMs = 11L)
-        assertEquals(3, state.index)
-        state.move(forward = true, repeatCount = 1, eventTimeMs = 60L)
-        assertEquals(3, state.index)
-        state.move(forward = true, repeatCount = 2, eventTimeMs = 11L + SCRUB_REPEAT_THROTTLE_MS)
-        assertEquals(4, state.index)
+        state.release()
+        state.step(forward = true)
+        state.step(forward = true)
+        assertEquals(30_000L, state.previewPositionMs)
+        state.step(forward = false)
+        assertEquals(20_000L, state.previewPositionMs)
+    }
+
+    /** Frames every 16 ms for [millis], with the key repeating every [repeatMs] */
+    private fun ScrubState.holdFor(
+        millis: Long,
+        repeatMs: Long?,
+        forward: Boolean = true,
+        fromMs: Long = 0L,
+    ) {
+        var time = fromMs
+        var nextRepeat = fromMs
+        while (time <= fromMs + millis) {
+            if (repeatMs != null && time >= nextRepeat) {
+                hold(forward)
+                nextRepeat += repeatMs
+            }
+            onFrame(time * 1_000_000L)
+            time += 16L
+        }
+    }
+
+    @Test
+    fun heldDirectionMovesAt180SecondsPerSecondWhateverTheRepeatRate() {
+        listOf(30L, 50L, 100L).forEach { repeatMs ->
+            val state = scrub(0L, forward = true, durationMs = 3_600_000L)
+            // 62 frames of 16 ms after the first one: 992 ms
+            state.holdFor(1_000L, repeatMs)
+            assertEquals("every $repeatMs ms", 10_000L + 992L * 180L, state.previewPositionMs)
+        }
+    }
+
+    @Test
+    fun releaseStopsOnTheClosestPreview() {
+        val state = scrub(0L, forward = true, durationMs = 3_600_000L)
+        state.holdFor(1_000L, 50L)
+        state.release(forward = false)
+        assertEquals(true, state.holding)
+        state.release(forward = true)
+        assertEquals(null, state.holding)
+        // 188.56 s
+        assertEquals(190_000L, state.previewPositionMs)
+        state.onFrame(5_000_000_000L)
+        assertEquals(190_000L, state.previewPositionMs)
+    }
+
+    @Test
+    fun missingKeyUpStopsAfterTheTimeout() {
+        val state = scrub(0L, forward = true, durationMs = 3_600_000L)
+        state.holdFor(2_000L, repeatMs = null)
+        assertEquals(null, state.holding)
+        assertTrue(state.previewPositionMs <= 10_000L + SCRUB_RELEASE_TIMEOUT_MS * 180L)
+        assertEquals(0L, state.previewPositionMs % 10_000L)
+    }
+
+    @Test
+    fun heldDirectionStopsAtTheStartAndTheEnd() {
+        val end = scrub(500_000L, forward = true)
+        end.holdFor(3_000L, 50L)
+        assertEquals(590_000L, end.previewPositionMs)
+        val start = scrub(100_000L, forward = false)
+        start.holdFor(3_000L, 50L, forward = false)
+        assertEquals(0L, start.previewPositionMs)
+    }
+
+    @Test
+    fun fastPreviewsAreAMultipleOfTheStepCloseTo30Seconds() {
+        assertEquals(30_000L, scrubFastStepMs(10_000L))
+        assertEquals(36_000L, scrubFastStepMs(12_000L))
+        assertEquals(30_000L, scrubFastStepMs(15_000L))
+        assertEquals(40_000L, scrubFastStepMs(40_000L))
+    }
+
+    @Test
+    fun atMostThreeSheetsAreKeptIncludingTheNextOne() {
+        // Every sheet covers 1000 s
+        val info = info(10_000)
+        assertEquals(listOf(0), trickplaySheets(500_000L, 10_000L, null, info))
+        assertEquals(listOf(1, 2), trickplaySheets(1_500_000L, 10_000L, true, info))
+        assertEquals(listOf(1, 0), trickplaySheets(1_500_000L, 10_000L, false, info))
+        assertEquals(listOf(1, 2, 0), trickplaySheets(1_010_000L, 10_000L, true, info))
     }
 
     @Test

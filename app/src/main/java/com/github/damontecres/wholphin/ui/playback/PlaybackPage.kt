@@ -1,6 +1,5 @@
 package com.github.damontecres.wholphin.ui.playback
 
-import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -304,7 +303,6 @@ fun PlaybackPageContent(
                     forward = forward,
                     wasPlaying = player.playWhenReady,
                     controlsWereVisible = controllerViewState.controlsVisible,
-                    eventTimeMs = SystemClock.uptimeMillis(),
                 )
         if (started) {
             player.pause()
@@ -315,6 +313,8 @@ fun PlaybackPageContent(
         }
     }
     val confirmScrub = {
+        // Confirmed while a direction is still held: the closest preview
+        scrubState.release()
         val target = scrubState.previewPositionMs
         scrubState.finish()
         player.seekTo(target)

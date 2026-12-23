@@ -473,6 +473,25 @@ class PlaybackPageInteractionTest {
     }
 
     @Test
+    fun heldDirectionScrubsContinuouslyUntilReleased() {
+        setPage()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+        // About 1.5 s: 0.5 s before the long press starts, then 1 s of scrolling
+        repeat(94) {
+            composeTestRule.onRoot().performKeyInput { advanceEventTime(16L) }
+            composeTestRule.mainClock.advanceTimeByFrame()
+        }
+        composeTestRule.onRoot().performKeyInput { keyUp(Key.DirectionRight) }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        press(Key.DirectionCenter)
+        settle()
+        assertTrue("position ${player.position}", player.position - START_MS in 150_000L..250_000L)
+        assertEquals(0L, player.position % 10_000L)
+    }
+
+    @Test
     fun upNextPreviewOnlyReturnsToFullScreen() {
         setPage()
         showControls()

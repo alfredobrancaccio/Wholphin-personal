@@ -39,12 +39,13 @@ class ScrubKeyHandler(
         val down = event.type == KeyEventType.KeyDown
         return when {
             isScrubBack(event) || isScrubForward(event) -> {
-                if (down) {
-                    scrubState.move(
-                        forward = isScrubForward(event),
-                        repeatCount = event.nativeKeyEvent.repeatCount,
-                        eventTimeMs = event.nativeKeyEvent.eventTime,
-                    )
+                val forward = isScrubForward(event)
+                if (!down) {
+                    scrubState.release(forward)
+                } else if (event.nativeKeyEvent.repeatCount == 0) {
+                    scrubState.step(forward)
+                } else {
+                    scrubState.hold(forward)
                 }
                 true
             }
