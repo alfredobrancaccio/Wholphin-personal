@@ -128,10 +128,20 @@ Circa 10 minuti. L'APK lo prepara un altro agente dal commit indicato in consegn
 
 | Controllo | Esito |
 |---|---|
-| `testDefaultDebugUnitTest` | 648 test, 0 falliti (43 del redesign) |
+| `testDefaultDebugUnitTest` | 654 test, 0 falliti (43 del redesign), con i commit del player fino a `b617a460`; lint e release eseguiti prima di unirli |
 | ktlint 1.8.0 sui file modificati o nuovi | 0 violazioni |
 | `lintDefaultRelease` | 252 errori, 103 avvisi; riferimento upstream 252 e 107. Fallisce come su upstream; nulla nei file di `ui/redesign/` |
 | `assembleDefaultRelease` | riuscito; APK non firmato, cancellato |
+
+## Tempi
+
+| Cosa | Prima | Dopo |
+|---|---|---|
+| Ciclo dopo una modifica | circa 7–9 minuti (formattazione, test del redesign, `assembleDefaultDebug`) | 56 secondi (`compileDefaultDebugKotlin` e test del redesign) |
+| Lo stesso, primo giro | non misurato | 157 secondi |
+| Controlli finali (suite, release, lint) | circa 30 minuti | invariati: non rimisurati con la nuova configurazione |
+
+I tempi «prima» sono stimati dall'andamento dei comandi, quelli «dopo» cronometrati. La configurazione di Gradle è nell'ambiente di lavoro, non nel repository.
 
 ## Regola in `CLAUDE.md`
 
