@@ -105,6 +105,7 @@ Le schermate non mostrano il menu laterale né l'orologio dell'app, che restano 
 | Titolo grande | dimensione conservata per titolo, larghezza, scala e stile | solo nel codice |
 | Racconto | durante lo scorrimento cambia il titolo; trama, dati e badge dopo 120 ms, senza spostare nulla | solo nel codice |
 | Ricomposizioni | lo stato del focus è letto solo dal racconto | **misurato in test** su una pagina fatta con la base comune: 20 spostamenti, pagina 0, righe 0, racconto 20 |
+| Logo al posto del titolo | nelle righe il titolo è subito in testo e il logo si richiede a focus fermo; il titolo principale mostra il testo se il logo non è pronto in 300 ms. Il logo entra in 150 ms, nello stesso spazio; se manca o fallisce resta il testo | **test**: 20 spostamenti rapidi, una sola richiesta di logo e titolo sempre visibile; titolo principale fermo prima e dopo il logo |
 | Righe fuori schermo | liste pigre | **test**: 30 righe da 100 elementi, al massimo 3 righe e 30 schede composte |
 | Focus | | **test**: 200 pressioni con seme fisso sulla scheda film, sempre un elemento con il focus |
 | Animazioni, immagini, thread principale | spostamenti e dissolvenze in posizionamento o disegno; immagini decodificate alla dimensione della scheda; nessuna lettura nella composizione | solo nel codice |
@@ -128,10 +129,10 @@ Circa 10 minuti. L'APK lo prepara un altro agente dal commit indicato in consegn
 
 | Controllo | Esito |
 |---|---|
-| `testDefaultDebugUnitTest` | 654 test, 0 falliti (43 del redesign), con i commit del player fino a `b617a460`; lint e release eseguiti prima di unirli |
+| `testDefaultDebugUnitTest` | 654 test, 0 falliti (43 del redesign), con i commit del player fino a `b617a460`; lint eseguito prima di unirli. Dopo la correzione del logo: ripetuti i test del redesign, 45 con 0 falliti |
 | ktlint 1.8.0 sui file modificati o nuovi | 0 violazioni |
 | `lintDefaultRelease` | 252 errori, 103 avvisi; riferimento upstream 252 e 107. Fallisce come su upstream; nulla nei file di `ui/redesign/` |
-| `assembleDefaultRelease` | riuscito; APK non firmato, cancellato |
+| `assembleDefaultRelease` | ripetuto dopo la correzione del logo, con i commit del player: riuscito; APK non firmato, cancellato |
 
 ## Tempi
 

@@ -10,7 +10,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ### 2026-12-23 — Redesign dell'interfaccia, fase 2: scheda film (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`. Attriti alla prossima sync: `DestinationContent.kt`, `ApplicationContent.kt`, `ContextMenu.kt`, `Dialogs.kt`, `AppPreference.kt`, `WholphinDataStore.proto` (campo 100); ricontrollare `MovieDetails.kt` e le schede upstream, che `MovieScreen` e `MovieRows` ricalcano.
-- Controlli dopo le correzioni (persone 2:3, spazio tra righe, puntini, prestazioni, test): `testDefaultDebugUnitTest` 648/0 falliti; ktlint 0; `lintDefaultRelease` 252 errori / 103 avvisi (nulla nei file nuovi); `assembleDefaultRelease` OK (non firmata, eliminata). `PERSONAL_REVISION=1` invariato. **Non verificato su TV né con un server.**
+- Controlli dopo le correzioni (persone 2:3, spazio tra righe, puntini, prestazioni, test): `testDefaultDebugUnitTest` 648/0 falliti; ktlint 0; `lintDefaultRelease` 252 errori / 103 avvisi (nulla nei file nuovi); `assembleDefaultRelease` OK (non firmata, eliminata). Poi correzione del logo al posto del titolo: 45 test del redesign, ktlint e `assembleDefaultRelease` ripetuti e superati. `PERSONAL_REVISION=1` invariato. **Non verificato su TV né con un server.**
 
 ### 2026-12-23 — Ritocchi del player (nessuna nuova sync upstream)
 - Voce 8 di `PERSONAL_CHANGES.md`: D-pad spostato su Play/Pausa, icone di Impostazioni e Riavvia, schermata di pausa, scorrimento veloce a riquadro fisso, tasti squadrati al posto della capsule. Documenti ricreati in `personal/docs/`; rapporto in `personal/docs/player/RITOCCHI_2026-12.md`.

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -70,6 +71,7 @@ import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
@@ -105,6 +107,11 @@ class MovieContentTest {
 
     private val calls = mutableListOf<String>()
 
+    private val logoRequests = mutableListOf<String>()
+
+    /** The logos arrive when this is completed */
+    private var logos = CompletableDeferred(Unit)
+
     @Before
     fun images() {
         SingletonImageLoader.setUnsafe(
@@ -113,6 +120,11 @@ class MovieContentTest {
                 .components {
                     add(
                         Interceptor { chain ->
+                            val url = chain.request.data.toString()
+                            if (url.startsWith("Logo/")) {
+                                logoRequests.add(url)
+                                logos.await()
+                            }
                             SuccessResult(artwork(chain.request.data.toString()).asImage(), chain.request, DataSource.MEMORY)
                         },
                     )
@@ -155,7 +167,8 @@ class MovieContentTest {
     private val imageUrlService =
         mockk<ImageUrlService> {
             every { getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } answers {
-                "item/${firstArg<BaseItem>().id}"
+                val kind = if (secondArg<ImageType>() == ImageType.LOGO) "Logo" else "item"
+                "$kind/${firstArg<BaseItem>().id}"
             }
             every {
                 getItemImageUrl(
@@ -662,6 +675,56 @@ class MovieContentTest {
             composeTestRule.waitForIdle()
             assertEquals("press $step", 1, composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
         }
+    }
+
+    @Test
+    fun scrollingFastRequestsOneLogo() {
+        fun withLogo(name: String) = item(name).let { BaseItem(it.data.copy(imageTags = mapOf(ImageType.LOGO to "logo"))) }
+        val similar = List(25) { withLogo("Simile $it") }
+        logos = CompletableDeferred()
+        show(state.copy(people = emptyList(), chapters = emptyList(), similar = similar))
+        press(Key.DirectionDown)
+        focused("card_similar_0")
+        logoRequests.clear()
+
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(20) { move ->
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            composeTestRule.mainClock.advanceTimeBy(50)
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("story_title").assertTextEquals("Simile ${move + 1}")
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+
+        // Only where it stopped, and the title stays while the logo is on its way
+        assertEquals(listOf("Logo/${similar[20].id}"), logoRequests)
+        composeTestRule.onNodeWithTag("story_title").assertTextEquals("Simile 20")
+        logos.complete(Unit)
+        settle()
+        assert(exists("story_title_hidden"))
+    }
+
+    @Test
+    fun theLargeTitleWaitsForItsLogo() {
+        logos = CompletableDeferred()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            WholphinTheme { StoryTitle(title = "Il faro", compact = false, logoUrl = "Logo/faro") }
+        }
+        composeTestRule.mainClock.advanceTimeBy(200)
+        assert(exists("story_title_hidden"))
+        val before = top("story_title_hidden")
+        composeTestRule.mainClock.advanceTimeBy(200)
+        assert(exists("story_title"))
+        assertEquals(before, top("story_title"), 0f)
+        logos.complete(Unit)
+        composeTestRule.mainClock.advanceTimeBy(100)
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(400)
+        composeTestRule.waitForIdle()
+        assert(exists("story_title_hidden"))
+        assertEquals(before, top("story_title_hidden"), 0f)
     }
 
     @Test

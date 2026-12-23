@@ -2,19 +2,26 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import android.util.LruCache
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -43,11 +51,17 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import kotlinx.coroutines.delay
 
 private val LogoHeight = 90.dp
 private val LogoCompactHeight = 44.dp
 
-/** The logo if it is wanted and available, else the title in large letters */
+/**
+ * The title, replaced by the logo once that is ready, without anything moving: both share a place at
+ * least as high as the logo. If there is no logo, or it fails, the title stays
+ *
+ * @param loadLogo false to not request the logo yet, e.g. while scrolling fast
+ */
 @Composable
 fun StoryTitle(
     title: String,
@@ -55,19 +69,70 @@ fun StoryTitle(
     modifier: Modifier = Modifier,
     logoUrl: String? = null,
     logoHeight: Dp = LogoHeight,
+    loadLogo: Boolean = true,
 ) {
-    var logoFailed by remember(logoUrl) { mutableStateOf(false) }
-    if (logoUrl != null && !logoFailed) {
-        AsyncImage(
-            model = logoUrl,
-            contentDescription = title,
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.BottomStart,
-            onError = { logoFailed = true },
-            modifier = modifier.height(if (compact) LogoCompactHeight else logoHeight).widthIn(max = 420.dp),
-        )
-    } else if (compact) {
-        TitleText(title, RedesignTokens.TitleCompactSize, 1, modifier.widthIn(max = TitleMaxWidth))
+    if (logoUrl == null) {
+        TitleOnly(title, compact, modifier)
+        return
+    }
+    key(title, logoUrl) {
+        var ready by remember { mutableStateOf(false) }
+        var failed by remember { mutableStateOf(false) }
+        // Compact the title is shown at once, the large one leaves the logo a moment to arrive
+        var waited by remember { mutableStateOf(compact) }
+        LaunchedEffect(Unit) {
+            if (!waited) {
+                delay(RedesignTokens.LOGO_WAIT_MS)
+                waited = true
+            }
+        }
+        val logoAlpha = remember { Animatable(0f) }
+        LaunchedEffect(ready) {
+            if (ready) logoAlpha.animateTo(1f, tween(RedesignTokens.FADE_MS))
+        }
+        val titleHidden by remember {
+            derivedStateOf { !(waited || failed) || logoAlpha.value == 1f }
+        }
+        val height = if (compact) LogoCompactHeight else logoHeight
+        Box(
+            contentAlignment = if (compact) Alignment.TopStart else Alignment.BottomStart,
+            modifier = modifier.heightIn(min = height),
+        ) {
+            TitleOnly(
+                title = title,
+                compact = compact,
+                modifier = Modifier.graphicsLayer { alpha = if (waited || failed) 1f - logoAlpha.value else 0f },
+                tag = if (titleHidden) "story_title_hidden" else "story_title",
+            )
+            if (loadLogo && !failed) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.BottomStart,
+                    onSuccess = { ready = true },
+                    onError = { failed = true },
+                    modifier =
+                        Modifier
+                            .height(height)
+                            .widthIn(max = 420.dp)
+                            .graphicsLayer { alpha = logoAlpha.value },
+                )
+            }
+        }
+    }
+}
+
+/** The title in large letters */
+@Composable
+private fun TitleOnly(
+    title: String,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    tag: String = "story_title",
+) {
+    if (compact) {
+        TitleText(title, RedesignTokens.TitleCompactSize, 1, tag, modifier.widthIn(max = TitleMaxWidth))
     } else {
         // Smaller before being cut: the first step at which the whole title fits in two lines
         val measurer = rememberTextMeasurer()
@@ -90,7 +155,7 @@ fun StoryTitle(
                         } ?: RedesignTokens.TitleSteps.last()
                     ).also { titleSizes.put(key, it) }
                 }
-            TitleText(title, size, 2)
+            TitleText(title, size, 2, tag)
         }
     }
 }
@@ -115,6 +180,7 @@ private fun TitleText(
     title: String,
     size: TextUnit,
     maxLines: Int,
+    tag: String,
     modifier: Modifier = Modifier,
 ) {
     Text(
@@ -123,7 +189,7 @@ private fun TitleText(
         style = LocalTextStyle.current.merge(titleStyle(size)),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.testTag("story_title"),
+        modifier = modifier.testTag(tag),
     )
 }
 
@@ -212,6 +278,7 @@ fun Story(
     tagline: String? = null,
     credits: String? = null,
     plotModifier: Modifier = Modifier,
+    loadLogo: Boolean = true,
     details: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -232,7 +299,7 @@ fun Story(
                 modifier = Modifier.widthIn(max = TitleMaxWidth),
             )
         }
-        StoryTitle(title = title, compact = compact, logoUrl = logoUrl)
+        StoryTitle(title = title, compact = compact, logoUrl = logoUrl, loadLogo = loadLogo)
         if (level == StoryLevel.FULL) {
             if (!compact && !tagline.isNullOrBlank()) {
                 StoryLine(tagline, fontStyle = FontStyle.Italic)

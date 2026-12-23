@@ -334,6 +334,7 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     logoUrl = rememberLogoUrl(item).takeIf { showLogos },
+                    loadLogo = rested,
                     plot = item.data.overview.takeIf { rested },
                     details = if (rested) ({ ItemDetails(item) }) else null,
                 )
@@ -347,6 +348,7 @@ private fun RowStory(
                     compact = true,
                     level = level,
                     logoUrl = item.logoUrl.takeIf { showLogos },
+                    loadLogo = rested,
                     plot = item.overview.takeIf { rested },
                     details =
                         item.releaseDate
