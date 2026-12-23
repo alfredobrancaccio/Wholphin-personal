@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +56,9 @@ import com.github.damontecres.wholphin.R
 
 internal val OverlayHorizontalPadding = PlayerTheme.ScreenPadding
 
+/** Largest growth of a focused key */
+private const val FOCUS_SCALE = 1.04f
+
 @Composable
 internal fun playerButtonColors(containerColor: Color = Color.Transparent) =
     ClickableSurfaceDefaults.colors(
@@ -69,14 +71,13 @@ internal fun playerButtonColors(containerColor: Color = Color.Transparent) =
     )
 
 /**
- * A round button: [containerColor] until focused, then a white circle with a dark icon, with a soft transition
+ * A square key with round corners: [containerColor] until focused, then white with a dark icon, with a soft transition
  */
 @Composable
-private fun RoundButton(
+private fun KeyButton(
     onClick: () -> Unit,
     modifier: Modifier,
     containerColor: Color,
-    focusedScale: Float,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -94,7 +95,7 @@ private fun RoundButton(
     Surface(
         onClick = onClick,
         interactionSource = interactionSource,
-        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
                 containerColor = container,
@@ -104,16 +105,16 @@ private fun RoundButton(
                 pressedContainerColor = container,
                 pressedContentColor = foreground,
             ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUS_SCALE),
         modifier = modifier,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
     }
 }
 
-/** A round icon button, without a background until focused */
+/** An icon button, without a background until focused */
 @Composable
-fun CircleButton(
+fun SquareButton(
     @DrawableRes iconRes: Int,
     contentDescription: String,
     onClick: () -> Unit,
@@ -121,7 +122,7 @@ fun CircleButton(
     size: Dp = PlayerTheme.IconButtonSize,
     containerColor: Color = Color.Transparent,
 ) {
-    RoundButton(onClick, modifier.size(size), containerColor, focusedScale = 1.08f) {
+    KeyButton(onClick, modifier.size(size), containerColor) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
@@ -131,7 +132,7 @@ fun CircleButton(
 }
 
 /**
- * Play/pause: the translucent surface of the capsule, a full white circle only while focused
+ * Play/pause: the translucent surface of the keys, full white only while focused
  */
 @Composable
 fun PlayButton(
@@ -139,7 +140,7 @@ fun PlayButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    RoundButton(onClick, modifier.size(PlayerTheme.PlayButtonSize), PlayerTheme.ControlSurface, focusedScale = 1.1f) {
+    KeyButton(onClick, modifier.size(PlayerTheme.PlayButtonSize), PlayerTheme.ControlSurface) {
         Icon(
             painter = painterResource(if (showPlay) R.drawable.baseline_play_arrow_24 else R.drawable.baseline_pause_24),
             contentDescription = stringResource(R.string.player_play_pause),
@@ -160,7 +161,7 @@ fun TopActionButton(
 ) {
     var focused by remember { mutableStateOf(false) }
     Box {
-        CircleButton(
+        SquareButton(
             iconRes = iconRes,
             contentDescription = label,
             onClick = onClick,
@@ -202,9 +203,9 @@ fun OptionPill(
 ) {
     Surface(
         onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(CircleShape),
-        colors = playerButtonColors(PlayerTheme.SurfaceSoft),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
+        colors = playerButtonColors(PlayerTheme.ControlSurface),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUS_SCALE),
         modifier = modifier,
     ) {
         Text(

@@ -72,9 +72,6 @@ import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.isDpadLeft
 import com.github.damontecres.wholphin.ui.playback.isDpadRight
-import com.github.damontecres.wholphin.ui.playback.personal.CapsuleControl
-import com.github.damontecres.wholphin.ui.playback.personal.CircleButton
-import com.github.damontecres.wholphin.ui.playback.personal.ControlsCapsule
 import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
 import com.github.damontecres.wholphin.ui.playback.personal.OptionPill
 import com.github.damontecres.wholphin.ui.playback.personal.OverlayHorizontalPadding
@@ -84,6 +81,8 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
 import com.github.damontecres.wholphin.ui.playback.personal.TimelineRow
 import com.github.damontecres.wholphin.ui.playback.personal.TopActionButton
+import com.github.damontecres.wholphin.ui.redesign.ActionKey
+import com.github.damontecres.wholphin.ui.redesign.ActionKeys
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.skipStringRes
@@ -292,14 +291,14 @@ private class OverlayFocus {
     val exit = FocusRequester()
     val play = FocusRequester()
     val segment = FocusRequester()
-    val capsule = FocusRequester()
+    val keys = FocusRequester()
     val audio = FocusRequester()
     val subtitles = FocusRequester()
     val chapters = FocusRequester()
     val queue = FocusRequester()
     val settings = FocusRequester()
 
-    /** The capsule control which opens [type] or its parent */
+    /** The key which opens [type] or its parent */
     fun forPanel(type: PlaybackDialogType) =
         when (type) {
             PlaybackDialogType.AUDIO -> audio
@@ -489,7 +488,7 @@ private fun ControllerContent(
                                     .focusRequester(focus.play)
                                     .focusProperties {
                                         up = if (currentSegment != null) focus.segment else focus.exit
-                                        down = focus.capsule
+                                        down = focus.keys
                                         left = FocusRequester.Cancel
                                         right = FocusRequester.Cancel
                                     }.onFocusChanged {
@@ -524,9 +523,9 @@ private fun ControllerContent(
                     Box(Modifier.weight(1f)) {
                         TechnicalInfoRow(currentPlayback)
                     }
-                    ControlsCapsule(
-                        controls =
-                            capsuleControls(
+                    ActionKeys(
+                        keys =
+                            panelKeys(
                                 chapters = chapters,
                                 hasQueue = hasQueue,
                                 currentPlayback = currentPlayback,
@@ -537,7 +536,7 @@ private fun ControllerContent(
                             ),
                         modifier =
                             Modifier
-                                .focusRequester(focus.capsule)
+                                .focusRequester(focus.keys)
                                 .focusRestorer()
                                 .focusGroup(),
                     )
@@ -685,9 +684,9 @@ private fun TitleInfo(
     }
 }
 
-/** The controls of the capsule, only those with something to offer */
+/** The keys of the panels, only those with something to offer */
 @Composable
-private fun capsuleControls(
+private fun panelKeys(
     chapters: List<Chapter>,
     hasQueue: Boolean,
     currentPlayback: CurrentPlayback?,
@@ -695,7 +694,7 @@ private fun capsuleControls(
     openPanel: PlaybackDialogType?,
     focus: OverlayFocus,
     openDialog: (PlaybackDialogType) -> Unit,
-): List<CapsuleControl> {
+): List<ActionKey> {
     val up = Modifier.focusProperties { this.up = focus.play }
 
     @Composable
@@ -705,7 +704,7 @@ private fun capsuleControls(
         label: Int,
         testTag: String,
         active: Boolean = false,
-    ) = CapsuleControl(
+    ) = ActionKey(
         icon = icon,
         label = stringResource(label),
         testTag = testTag,

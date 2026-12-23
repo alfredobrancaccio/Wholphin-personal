@@ -27,8 +27,8 @@ object PlayerTheme {
     val SurfaceSoft = Color(0x99141317)
     val Hairline = Color(0x1FFFFFFF)
 
-    /** Capsule & unfocused play button. Approved value: #555555 at 66%, do not apply alpha again */
-    val ControlSurface = Color(0xFF555555).copy(alpha = 0.66f)
+    /** Keys without focus, in the whole app. Approved value: #555555 at 42%, do not apply alpha again */
+    val ControlSurface = Color(0xFF555555).copy(alpha = 0.42f)
 
     /** Corners of the video & of the next item on the Up Next screen */
     val StageRadius = 12.dp

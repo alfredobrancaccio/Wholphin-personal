@@ -274,7 +274,7 @@ class PlayerPanelsTest {
         setPage()
     }
 
-    /** Open a panel from the capsule with the D-pad */
+    /** Open a panel from its key with the D-pad */
     private fun open(tag: String) {
         showControls()
         press(Key.DirectionDown)
