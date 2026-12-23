@@ -44,6 +44,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.jellyfin.sdk.model.api.MediaSegmentDto
+import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.jellyfin.sdk.model.api.PlayMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -356,6 +358,29 @@ class PlaybackPageInteractionTest {
         // Back to where scrubbing started from
         assertTrue(controls.controlsVisible)
         assertTrue(player.playing)
+    }
+
+    @Test
+    fun focusReturnsToPlayPauseAfterSkipping() {
+        val segment =
+            mockk<MediaSegmentDto>(relaxed = true) {
+                every { type } returns MediaSegmentType.INTRO
+                every { endTicks } returns 900_000L * 10_000L
+            }
+        // Already offered: only the button of the controls is shown
+        state.value = state.value.copy(currentSegment = MediaSegmentState(segment, interacted = true))
+        setPage()
+        showControls()
+        press(Key.DirectionUp)
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+        press(Key.DirectionDown)
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        settle()
+        assertPosition(900_000L)
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
     }
 
     @Test
