@@ -24,9 +24,23 @@ val ControlsToRow = RedesignTokens.FirstRowTop - RedesignTokens.ControlsTop
 val StoryGap = 16.dp
 
 private val BottomGap = 6.dp
-private val CompactFullHeight = 124.dp
+private val CompactFullHeight = 148.dp
 private val CompactNoPlotHeight = 80.dp
 private val MinStoryHeight = 48.dp
+
+/**
+ * The room kept for the compact story. It does not depend on what is shown: the story starts at its
+ * top, so the title stays at the same height whatever the length of the plot
+ */
+fun compactStoryHeight(
+    level: StoryLevel,
+    fontScale: Float = 1f,
+): Dp =
+    when (level) {
+        StoryLevel.FULL -> CompactFullHeight
+        StoryLevel.NO_PLOT -> CompactNoPlotHeight
+        StoryLevel.TITLE_ONLY -> MinStoryHeight
+    } * fontScale
 
 /**
  * Where the focused row goes and what is left of the story

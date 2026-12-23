@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -18,17 +19,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.util.ScrollToTopBringIntoViewSpec
 
@@ -59,12 +65,22 @@ fun LiftLayout(
         val screenHeight = maxHeight
         val tallest = rows.maxOfOrNull { it.height } ?: RedesignTokens.RowTitleHeight
         val metrics = liftMetrics(screenHeight, tallest, fontScale)
-        val rowTop by animateDpAsState(
-            if (lifted) metrics.rowTop else RedesignTokens.FirstRowTop,
-            tween(RedesignTokens.MOVE_MS),
-            label = "row_top",
-        )
-        val controlsTop = rowTop - ControlsToRow
+        // Read only while placing: the animation does not recompose nor measure anything
+        val animatedTop =
+            animateDpAsState(
+                if (lifted) metrics.rowTop else RedesignTokens.FirstRowTop,
+                tween(RedesignTokens.MOVE_MS),
+                label = "row_top",
+            )
+        // Controls and rows are always laid out lifted, then moved down
+        val moveWithRows = Modifier.offset { IntOffset(0, (animatedTop.value - metrics.rowTop).roundToPx()) }
+        val controlsTop = metrics.rowTop - ControlsToRow
+        // The story changes place at once, so it fades in while the rest slides
+        var moved by remember { mutableStateOf(false) }
+        val storyAlpha = remember(lifted) { Animatable(if (moved) 0f else 1f) }
+        LaunchedEffect(storyAlpha) {
+            storyAlpha.animateTo(1f, tween(RedesignTokens.MOVE_MS))
+        }
         val extents =
             rowExtents(
                 rows.map { it.height },
@@ -74,14 +90,23 @@ fun LiftLayout(
 
         backdrop()
 
+        // At rest it grows up from the controls, compact it starts at a fixed height
+        val storyBottom = if (lifted) controlsTop - StoryGap else RedesignTokens.ControlsTop - StoryGap
+        val storyTop =
+            if (lifted) storyBottom - compactStoryHeight(metrics.story, fontScale) else PlayerTheme.TopPadding
         Box(
-            contentAlignment = Alignment.BottomStart,
+            contentAlignment = if (lifted) Alignment.TopStart else Alignment.BottomStart,
             modifier =
                 Modifier
-                    .padding(top = PlayerTheme.TopPadding)
-                    .height(controlsTop - StoryGap - PlayerTheme.TopPadding)
+                    .padding(top = storyTop)
+                    .height(storyBottom - storyTop)
                     .fillMaxWidth()
-                    .padding(horizontal = PlayerTheme.ScreenPadding)
+                    .drawWithContent {
+                        // Never under the controls while they are still on their way down
+                        val limit = animatedTop.value - ControlsToRow - StoryGap - storyTop
+                        clipRect(top = -storyTop.toPx(), bottom = limit.toPx()) { this@drawWithContent.drawContent() }
+                    }.padding(horizontal = PlayerTheme.ScreenPadding)
+                    .graphicsLayer { alpha = storyAlpha.value }
                     .testTag("story"),
         ) {
             story(lifted, if (lifted) metrics.story else StoryLevel.FULL)
@@ -89,7 +114,8 @@ fun LiftLayout(
 
         Box(
             Modifier
-                .offset(y = controlsTop)
+                .padding(top = controlsTop)
+                .then(moveWithRows)
                 .padding(horizontal = PlayerTheme.ScreenPadding)
                 // Coming back from the plot or a row finds the last used command
                 .focusRestorer()
@@ -109,11 +135,14 @@ fun LiftLayout(
                 contentPadding = PaddingValues(bottom = screenHeight),
                 modifier =
                     Modifier
-                        .padding(top = rowTop.coerceAtLeast(PlayerTheme.TopPadding))
+                        .padding(top = metrics.rowTop)
+                        .then(moveWithRows)
                         .fillMaxSize()
                         .focusRestorer()
-                        .onFocusChanged { lifted = it.hasFocus }
-                        .testTag("rows"),
+                        .onFocusChanged {
+                            if (it.hasFocus) moved = true
+                            lifted = it.hasFocus
+                        }.testTag("rows"),
             ) {
                 itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
                     Box(Modifier.height(extents[index])) {

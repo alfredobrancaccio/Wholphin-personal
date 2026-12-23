@@ -90,6 +90,7 @@ class RedesignTest {
         press(listOf(Key.DirectionDown))
         assertEquals(RedesignTokens.LiftedRowTop.value, top("rows"), 1f)
         assertStoryTitle("La marea lunga")
+        val titleTop = top("story_title")
         assertRowTitlesWholeOrHidden()
         shot("04_riga_sollevata")
         press(listOf(Key.DirectionRight, Key.DirectionRight))
@@ -99,6 +100,8 @@ class RedesignTest {
         press(listOf(Key.DirectionDown))
         composeTestRule.onNode(hasText("Nebbia sul molo") and hasClickAction()).assertIsFocused()
         assertStoryTitle("Nebbia sul molo")
+        // No plot here, a long one before: the title did not move
+        assertEquals(titleTop, top("story_title"), .5f)
         press(listOf(Key.DirectionDown))
         assertEquals(RedesignTokens.LiftedRowTop.value, top("rows"), 1f)
         assertRowTitlesWholeOrHidden()
@@ -124,6 +127,33 @@ class RedesignTest {
             assertEquals(it, 0, composeTestRule.onAllNodesWithTag(it).fetchSemanticsNodes().size)
         }
         shot("07_dati_mancanti")
+    }
+
+    @Test
+    fun liftingOnlyMovesWhatIsAlreadyLaidOut() {
+        show()
+        composeTestRule.mainClock.autoAdvance = false
+
+        // Read at once: a node follows the layout, its values must be copied while moving
+        fun rows() = composeTestRule.onNodeWithTag("rows").fetchSemanticsNode().let { it.positionInRoot.y to it.size }
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeTestRule.mainClock.advanceTimeBy(64)
+        val (movingY, movingSize) = rows()
+        composeTestRule.mainClock.advanceTimeBy(600)
+        val (arrivedY, arrivedSize) = rows()
+        assertTrue("$movingY then $arrivedY", movingY > arrivedY)
+        assertEquals(arrivedSize, movingSize)
+    }
+
+    @Test
+    fun activeKeys() {
+        show(PreviewContent(), AppThemeColors.ORANGE)
+        press(listOf(Key.DirectionRight, Key.DirectionRight))
+        press(listOf(Key.DirectionLeft, Key.DirectionLeft))
+        shot("15_attivo_arancio")
+        press(listOf(Key.DirectionRight, Key.DirectionRight))
+        composeTestRule.onNodeWithTag("control_favorite").assertIsFocused()
+        shot("16_attivo_con_focus")
     }
 
     @Config(qualifiers = "iw-ldrtl-w960dp-h540dp-land-xhdpi")

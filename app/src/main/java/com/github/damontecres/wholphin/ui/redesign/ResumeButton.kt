@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -70,7 +69,7 @@ fun ResumeButton(
     Surface(
         onClick = onClick,
         interactionSource = interactionSource,
-        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
                 containerColor = PlayerTheme.ControlSurface,
@@ -80,7 +79,7 @@ fun ResumeButton(
                 pressedContainerColor = PlayerTheme.FocusContainer,
                 pressedContentColor = PlayerTheme.FocusContent,
             ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = RedesignTokens.FOCUS_SCALE),
         modifier =
             modifier
                 .height(PlayerTheme.CapsuleHeight)

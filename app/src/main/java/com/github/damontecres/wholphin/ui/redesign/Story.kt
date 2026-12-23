@@ -183,8 +183,16 @@ fun Story(
         verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
         modifier = modifier,
     ) {
-        if (kicker != null && level == StoryLevel.FULL) {
-            Text(text = kicker, color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize, fontWeight = FontWeight.SemiBold)
+        // While compact its line is kept even if empty, the title must not move
+        if ((kicker != null || compact) && level == StoryLevel.FULL) {
+            Text(
+                text = kicker.orEmpty(),
+                color = PlayerTheme.Content,
+                fontSize = PlayerTheme.BodySize,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
         }
         StoryTitle(title = title, compact = compact, logoUrl = logoUrl)
         if (level == StoryLevel.FULL && !plot.isNullOrBlank()) {

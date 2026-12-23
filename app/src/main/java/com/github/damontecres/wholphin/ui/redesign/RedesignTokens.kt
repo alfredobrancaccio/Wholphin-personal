@@ -9,6 +9,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object RedesignTokens {
+    /** Separate square keys, as high as the player's capsule and with [PlayerTheme.RowShape][com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme] */
+    val KeyWidth = 52.dp
+    val KeyGap = 6.dp
+    val KeyIconSize = 22.dp
+    const val FOCUS_SCALE = 1.04f
+
     val ResumeProgressHeight = 4.dp
     val ResumeMinWidth = 130.dp
 

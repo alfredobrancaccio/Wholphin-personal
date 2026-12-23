@@ -44,6 +44,18 @@ class LiftMetricsTest {
     }
 
     @Test
+    fun activeKeysFollowTheAccent() {
+        val icons =
+            AppThemeColors.entries
+                .filter { it != AppThemeColors.UNRECOGNIZED }
+                .associateWith { activeKeyColors(getThemeColors(it).darkScheme.border) }
+        // OLED's accent is almost white: a light veil instead of a fill
+        assertEquals(.28f, icons.getValue(AppThemeColors.OLED_BLACK).first.alpha, .01f)
+        val dark = icons.filterValues { it.second == PlayerTheme.FocusContent }.keys.toList()
+        assertEquals(listOf(AppThemeColors.GREEN, AppThemeColors.ORANGE), dark)
+    }
+
+    @Test
     fun theTitleAlwaysHasRoom() {
         val metrics = liftMetrics(540.dp, 600.dp)
         assertEquals(156.dp, metrics.rowTop)

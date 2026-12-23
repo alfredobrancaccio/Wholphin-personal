@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.preferences.AppThemeColors
-import com.github.damontecres.wholphin.ui.playback.personal.ControlsCapsule
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 
@@ -70,7 +69,13 @@ private val previewItems =
     ).mapIndexed { index, title ->
         PreviewItem(
             title = title,
-            plot = "Trama di esempio di «$title»: il racconto in alto segue la scheda con il focus.",
+            // Short, long and missing plots: the title must stay where it is
+            plot =
+                when (index % 3) {
+                    0 -> "Trama di esempio di «$title»: il racconto in alto segue la scheda con il focus."
+                    1 -> "Trama breve."
+                    else -> ""
+                },
             details = "${2016 + index}  ·  1 h ${40 + index} min",
             badges = if (index % 2 == 0) listOf("HD", "5.1") else listOf("4K"),
         )
@@ -163,7 +168,7 @@ fun RedesignPreview(
                         onClick = {},
                         modifier = Modifier.focusRequester(resume),
                     )
-                    ControlsCapsule(
+                    ActionKeys(
                         detailControls(
                             resumable = content.resumable,
                             favorite = favorite,
