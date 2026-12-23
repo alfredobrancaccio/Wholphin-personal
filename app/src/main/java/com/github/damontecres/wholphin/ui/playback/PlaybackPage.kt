@@ -129,7 +129,9 @@ import com.github.damontecres.wholphin.ui.playback.personal.ScrubOverlay
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubState
 import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
 import com.github.damontecres.wholphin.ui.playback.personal.copyVideoFrame
+import com.github.damontecres.wholphin.ui.playback.personal.rememberTrickplaySheets
 import com.github.damontecres.wholphin.ui.playback.personal.scrubStepMs
+import com.github.damontecres.wholphin.ui.playback.personal.trickplaySheets
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyTo
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
 import com.github.damontecres.wholphin.ui.seasonEpisode
@@ -290,6 +292,40 @@ fun PlaybackPageContent(
     LaunchedEffect(player) {
         player.listenTo(Player.EVENT_POSITION_DISCONTINUITY) { seekCount++ }
     }
+    // Wholphin-Personal: the trickplay sheets are loaded as soon as the controls appear, before any scrubbing
+    val trickplayInfo = state.currentMediaInfo.trickPlayInfo
+    var controlsPositionMs by remember(player) { mutableLongStateOf(player.currentPosition) }
+    LaunchedEffect(player, controllerViewState.controlsVisible) {
+        while (controllerViewState.controlsVisible) {
+            controlsPositionMs = player.currentPosition
+            delay(500)
+        }
+    }
+    val trickplayBitmaps =
+        rememberTrickplaySheets(
+            key = state.currentPlayback?.item?.id to trickplayInfo,
+            sheets = {
+                val step = scrubStepMs(trickplayInfo)
+                when {
+                    trickplayInfo == null -> {
+                        emptyList()
+                    }
+
+                    scrubState.isActive -> {
+                        trickplaySheets(scrubState.previewPositionMs, step, scrubState.forward, trickplayInfo)
+                    }
+
+                    controllerViewState.controlsVisible -> {
+                        trickplaySheets(controlsPositionMs, step, forward = true, trickplayInfo)
+                    }
+
+                    else -> {
+                        emptyList()
+                    }
+                }
+            },
+            urlFor = viewModel::getTrickplayUrl,
+        )
     val upNext = state.nextUp != null
     val nextUpFocusRequester = remember { FocusRequester() }
 
@@ -803,7 +839,7 @@ fun PlaybackPageContent(
                 ScrubOverlay(
                     scrubState = scrubState,
                     trickplayInfo = state.currentMediaInfo.trickPlayInfo,
-                    trickplayUrlFor = viewModel::getTrickplayUrl,
+                    sheets = trickplayBitmaps,
                 )
             }
             BackHandler(scrubState.isActive) { cancelScrub() }

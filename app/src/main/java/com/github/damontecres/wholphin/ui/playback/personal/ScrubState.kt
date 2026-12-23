@@ -3,7 +3,6 @@ package com.github.damontecres.wholphin.ui.playback.personal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,19 +12,11 @@ import org.jellyfin.sdk.model.api.TrickplayInfoDto
 /** Minimum time between two adjacent previews */
 internal const val SCRUB_MIN_STEP_MS = 10_000L
 
-/*
- * The fast scrolling moves like an old film camera: a preview arrives at the center, stays still, then the next one
- * snaps in. These three values are the ones to adjust
+/**
+ * Seconds of video covered by every second a direction is held: with a preview every 10 s, 18 of them are shown
+ * each second, one after the other, always at the center of the screen
  */
-
-/** Seconds of video covered by every second a direction is held */
 internal const val SCRUB_SPEED = 180f
-
-/** Time between two adjacent previews of the fast scrolling */
-internal const val SCRUB_FAST_STEP_MS = 40_000L
-
-/** How long the movement from a preview to the next one lasts, it stays still for the rest of the time */
-internal const val SCRUB_SHIFT_MS = 60L
 
 /** A held direction without key repeats for this long is considered released, in case the key up is lost */
 internal const val SCRUB_RELEASE_TIMEOUT_MS = 500L
@@ -41,18 +32,15 @@ internal fun scrubStepMs(trickplayInfo: TrickplayInfoDto?): Long {
     return interval * ((SCRUB_MIN_STEP_MS + interval - 1) / interval)
 }
 
-/** The time between two previews of the fast scrolling: the multiple of [stepMs] closest to [SCRUB_FAST_STEP_MS] */
-internal fun scrubFastStepMs(stepMs: Long): Long = stepMs * ((SCRUB_FAST_STEP_MS + stepMs / 2) / stepMs).coerceAtLeast(1L)
-
 /**
  * State of Thumbnail Scrubbing
  *
  * Holds the preview position, which is independent from the playback position: the player is only seeked
  * when the selection is confirmed by the caller. Scrubbing never ends by itself.
  *
- * A single press moves to the next preview. While a direction is held the position jumps [scrubFastStepMs] at a time,
- * averaging [SCRUB_SPEED]. It follows the time of the frames passed to [onFrame], whatever the key repeat rate of the
- * remote is, and is always on a preview, even after a late frame.
+ * A single press moves to the next preview. While a direction is held every preview is selected in turn, at
+ * [SCRUB_SPEED]. It follows the time of the frames passed to [onFrame], whatever the key repeat rate of the remote is,
+ * moving at most one preview per frame, so none is ever skipped: after a late frame it catches up one at a time.
  */
 @Stable
 class ScrubState {
@@ -71,11 +59,8 @@ class ScrubState {
     var releases by mutableIntStateOf(0)
         private set
 
-    /**
-     * How far the previews still are from their place during a jump, from 1 (moving forward) or -1 (backwards)
-     * down to 0, when they are still & centered
-     */
-    var shift by mutableFloatStateOf(0f)
+    /** The last direction of travel, true is forward */
+    var forward by mutableStateOf(true)
         private set
 
     var stepMs = SCRUB_MIN_STEP_MS
@@ -100,8 +85,7 @@ class ScrubState {
     private var seenKeyEvents = 0
     private var lastKeyNanos = 0L
     private var holdStartNanos: Long? = null
-    private var jumpNanos = 0L
-    private var jumps = 0L
+    private var previews = 0L
 
     /**
      * Enter scrubbing with a direction held, moving to the next preview from [positionMs] towards [forward]
@@ -140,6 +124,7 @@ class ScrubState {
     fun step(forward: Boolean) {
         if (!isActive) return
         release()
+        this.forward = forward
         select(index + if (forward) 1 else -1)
     }
 
@@ -148,8 +133,8 @@ class ScrubState {
         if (!isActive) return
         if (holding != forward) {
             holding = forward
+            this.forward = forward
             holdStartNanos = null
-            shift = 0f
         }
         keyEvents++
     }
@@ -158,7 +143,6 @@ class ScrubState {
     fun release() {
         if (holding == null) return
         holding = null
-        shift = 0f
         releases++
     }
 
@@ -167,7 +151,7 @@ class ScrubState {
         if (holding == forward) release()
     }
 
-    /** Jump to the preview due at [frameNanos] while a direction is held */
+    /** Move to the next preview when it is due at [frameNanos], while a direction is held */
     fun onFrame(frameNanos: Long) {
         val forward = holding ?: return
         val start = holdStartNanos
@@ -175,7 +159,7 @@ class ScrubState {
             holdStartNanos = frameNanos
             lastKeyNanos = frameNanos
             seenKeyEvents = keyEvents
-            jumps = 0L
+            previews = 0L
             return
         }
         if (keyEvents != seenKeyEvents) {
@@ -185,29 +169,16 @@ class ScrubState {
             release()
             return
         }
-        val jumpMs = scrubFastStepMs(stepMs)
-        // Counted from the start of the hold: a late frame catches up, without any drift
-        val due = ((frameNanos - start).toDouble() / NANOS_PER_MS * SCRUB_SPEED / jumpMs).toLong()
-        if (due > jumps) {
-            val distance = (due - jumps) * jumpMs
-            jumps = due
-            val target = (previewPositionMs + if (forward) distance else -distance).coerceIn(0L, maxIndex * stepMs)
-            // Nothing moves at the start & at the end
-            if (target != previewPositionMs) {
-                previewPositionMs = target
-                jumpNanos = frameNanos
-                shift = if (forward) 1f else -1f
-            }
-        } else if (shift != 0f) {
-            val moved = (frameNanos - jumpNanos).toFloat() / (SCRUB_SHIFT_MS * NANOS_PER_MS)
-            val remaining = (1f - moved).coerceAtLeast(0f)
-            shift = if (forward) remaining else -remaining
+        // Counted from the start of the hold, so there is no drift
+        val due = ((frameNanos - start).toDouble() / NANOS_PER_MS * SCRUB_SPEED / stepMs).toLong()
+        if (previews < due) {
+            previews++
+            select(index + if (forward) 1 else -1)
         }
     }
 
     fun finish() {
         holding = null
-        shift = 0f
         isActive = false
     }
 

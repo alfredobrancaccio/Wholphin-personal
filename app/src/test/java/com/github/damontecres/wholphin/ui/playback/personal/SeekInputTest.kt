@@ -115,52 +115,43 @@ class SeekInputTest {
     }
 
     @Test
-    fun heldDirectionMovesAbout180SecondsPerSecondWhateverTheRepeatRate() {
+    fun everyPreviewIsShownInTurnAtTheCenter() {
         listOf(30L, 50L, 100L).forEach { repeatMs ->
             val state = scrub(0L, forward = true, durationMs = 3_600_000L)
-            state.holdFor(1_000L, repeatMs)
-            // The first preview, then 4 jumps of 40 s
-            assertEquals("every $repeatMs ms", 170_000L, state.previewPositionMs)
-            val long = scrub(0L, forward = true, durationMs = 3_600_000L)
-            long.holdFor(10_000L, repeatMs)
-            // 45 jumps of 40 s in 10 s: exactly 180 s per second
-            assertEquals("every $repeatMs ms", 10_000L + 45 * 40_000L, long.previewPositionMs)
-        }
-    }
+            val shown = mutableListOf(state.index)
+            var nextRepeat = 0L
+            for (time in 0L..3_000L step 16L) {
+                if (time >= nextRepeat) {
+                    state.hold(true)
+                    nextRepeat += repeatMs
+                }
+                state.onFrame(time * 1_000_000L)
+                if (state.index != shown.last()) shown.add(state.index)
 
-    @Test
-    fun previewsJumpThenStayStillAndCentered() {
-        val state = scrub(0L, forward = true, durationMs = 3_600_000L)
-        val jumps = mutableListOf<Long>()
-        var moving = 0L
-        var position = state.previewPositionMs
-        for (time in 0L..2_000L step 10L) {
-            state.hold(true)
-            state.onFrame(time * 1_000_000L)
-            if (state.previewPositionMs != position) {
-                assertEquals(40_000L, state.previewPositionMs - position)
-                assertEquals(1f, state.shift)
-                position = state.previewPositionMs
-                jumps.add(time)
-                moving = 0L
-            } else if (state.shift != 0f) {
-                moving += 10L
-                assertTrue("still moving ${time - jumps.last()} ms after a jump", time - jumps.last() < SCRUB_SHIFT_MS)
+                val center = filmstripCenter(state.holding != null, false, state.index, scrolled = 0f)
+                val offsets = mutableMapOf<Int, Float>()
+                forEachThumbnail(center, state.maxIndex) { i, offset -> offsets[i] = offset }
+                assertEquals(0f, offsets[state.index])
+                offsets.forEach { (i, offset) -> assertEquals((i - state.index).toFloat(), offset) }
             }
+            // The one of the long press, then 18 a second: none is skipped
+            assertEquals("every $repeatMs ms", (1..54).toList(), shown)
         }
-        // Every 222 ms, seen on a 10 ms frame
-        assertEquals(listOf(230L, 450L, 670L, 890L, 1_120L, 1_340L, 1_560L, 1_780L, 2_000L), jumps)
     }
 
     @Test
-    fun lateFrameCatchesUpOnAPreview() {
+    fun lateFramesCatchUpOnePreviewPerFrame() {
         val state = scrub(0L, forward = true, durationMs = 3_600_000L)
         state.onFrame(0L)
         state.hold(true)
-        state.onFrame(700_000_000L)
-        // 3 jumps were due
-        assertEquals(10_000L + 3 * 40_000L, state.previewPositionMs)
-        assertEquals(1f, state.shift)
+        // 9 previews are due after half a second without frames
+        state.onFrame(500_000_000L)
+        assertEquals(20_000L, state.previewPositionMs)
+        state.hold(true)
+        for (frame in 1..8) state.onFrame(500_000_000L + frame * 1_000_000L)
+        assertEquals(100_000L, state.previewPositionMs)
+        state.onFrame(509_000_000L)
+        assertEquals(100_000L, state.previewPositionMs)
     }
 
     @Test
@@ -173,10 +164,11 @@ class SeekInputTest {
         state.release(forward = true)
         assertEquals(null, state.holding)
         assertEquals(shown, state.previewPositionMs)
-        assertEquals(0f, state.shift)
+        // Before the animation of the filmstrip has run
+        assertEquals(state.index.toFloat(), filmstripCenter(false, true, state.index, scrolled = 0f))
         state.onFrame(5_000_000_000L)
         assertEquals(shown, state.previewPositionMs)
-        // A single press is 10 s
+        // A single press is one preview
         state.step(forward = true)
         assertEquals(shown + 10_000L, state.previewPositionMs)
     }
@@ -201,21 +193,15 @@ class SeekInputTest {
     }
 
     @Test
-    fun fastPreviewsAreAMultipleOfTheStepCloseTo40Seconds() {
-        assertEquals(40_000L, scrubFastStepMs(10_000L))
-        assertEquals(36_000L, scrubFastStepMs(12_000L))
-        assertEquals(45_000L, scrubFastStepMs(15_000L))
-        assertEquals(50_000L, scrubFastStepMs(50_000L))
-    }
-
-    @Test
     fun atMostThreeSheetsAreKeptIncludingTheNextOne() {
         // Every sheet covers 1000 s
         val info = info(10_000)
-        assertEquals(listOf(0), trickplaySheets(500_000L, 10_000L, null, info))
+        assertEquals(listOf(0, 1), trickplaySheets(500_000L, 10_000L, true, info))
         assertEquals(listOf(1, 2), trickplaySheets(1_500_000L, 10_000L, true, info))
         assertEquals(listOf(1, 0), trickplaySheets(1_500_000L, 10_000L, false, info))
         assertEquals(listOf(1, 2, 0), trickplaySheets(1_010_000L, 10_000L, true, info))
+        assertEquals(listOf(1, 0, 2), trickplaySheets(1_990_000L, 10_000L, false, info))
+        assertEquals(listOf(9), trickplaySheets(9_900_000L, 10_000L, true, info))
     }
 
     @Test

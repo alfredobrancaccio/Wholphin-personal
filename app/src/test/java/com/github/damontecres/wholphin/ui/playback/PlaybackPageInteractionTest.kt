@@ -541,6 +541,18 @@ class PlaybackPageInteractionTest {
     }
 
     @Test
+    fun leftFromTheFirstKeyKeepsTheFocus() {
+        setPage()
+        showControls()
+        press(Key.DirectionDown)
+        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
+        press(Key.DirectionLeft)
+        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
+        press(Key.DirectionLeft)
+        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
+    }
+
+    @Test
     fun upNextPreviewOnlyReturnsToFullScreen() {
         setPage()
         showControls()

@@ -734,5 +734,8 @@ private fun panelKeys(
             add(control(PlaybackDialogType.QUEUE, R.drawable.personal_ic_queue, R.string.queue, "overlay_queue"))
         }
         add(control(PlaybackDialogType.SETTINGS, R.drawable.personal_ic_settings, R.string.settings, "overlay_settings"))
+    }.mapIndexed { index, key ->
+        // Nothing is on the left of the first key: the focus would jump elsewhere
+        if (index == 0) key.copy(modifier = key.modifier.focusProperties { left = FocusRequester.Cancel }) else key
     }
 }
