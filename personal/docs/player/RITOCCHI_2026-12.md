@@ -6,11 +6,11 @@ Rapporto aggiornato il 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partend
 
 ## Controlli eseguiti
 
-Controlli di consegna sull'impostazione D-Pad:
+Controlli finali della consegna (impostazione D-Pad e pulsante Salta):
 
-- `testDefaultDebugUnitTest`: 643 test, 0 falliti (141 di `ui.playback`).
+- `testDefaultDebugUnitTest`: 668 test, 0 falliti (147 di `ui.playback`).
 - `assembleDefaultDebug` e `assembleDefaultRelease`: riusciti (release non firmata, eliminata).
-- `lintDefaultRelease`: 252 errori (baseline upstream), 104 avvisi; nessun errore o avviso nei file toccati. Segnalava 3 suggerimenti in `DpadSeekPreview.kt`, corretti dopo: rieseguiti compilazione, test di `ui.playback` e ktlint, non il lint.
+- `lintDefaultRelease`: 252 errori (baseline upstream), 104 avvisi; nessuna segnalazione nei file di questa consegna.
 - ktlint 1.8.0 sui file `.kt` modificati: 0 violazioni.
 - Nessun APK distribuito, `PERSONAL_REVISION` invariato.
 
@@ -30,7 +30,8 @@ Controlli di consegna sull'impostazione D-Pad:
 | `2ba12d5e` | Scorrimento a riquadro fisso, ← dal primo tasto |
 | `7ad2ba90` | Controlli nascosti subito, foglio caricato alla prima pressione |
 | `b617a460` | Fogli in anticipo solo su disco, pellicola via subito con Back |
-| ultimo commit del ramo | Impostazione «barra di avanzamento con D-Pad» |
+| `b7f5e7e8` | Impostazione «barra di avanzamento con D-Pad» |
+| `48c5a160` | Pulsante Salta unico |
 
 `ui/redesign/` non è stato modificato da questo lavoro.
 
@@ -93,8 +94,8 @@ Stessa macchina (4 core, 15 GB), build incrementale dopo una modifica a `Playbac
 |---|---|---|
 | Durante il lavoro | `assembleDefaultDebug` + suite completa: 2 min 15 s | `compileDefaultDebugKotlin` + test `ui.playback`: 55 s; sola compilazione: 30 s |
 | `assembleDefaultDebug` + suite completa | 2 min 15 s | 1 min 40 s – 2 min 10 s |
-| `assembleDefaultRelease` | non misurato | 6 min 25 s |
-| `lintDefaultRelease` | non misurato | 5 min 30 s |
+| `assembleDefaultRelease` | non misurato | circa 6 min |
+| `lintDefaultRelease` | non misurato | 5 min 30 s – 7 min |
 
 In `~/.gradle/gradle.properties` (fuori dal repository): daemon, parallel, configuration cache, 6 GB per Gradle e 3 GB per Kotlin. **La build cache è spenta**: con `org.gradle.caching=true` KSP faceva fallire a intermittenza i test («Number of loaded files in snapshots differs»).
 
