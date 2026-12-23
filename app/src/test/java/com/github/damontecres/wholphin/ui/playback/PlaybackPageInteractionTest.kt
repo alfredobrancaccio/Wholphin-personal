@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.jellyfin.sdk.model.api.PlayMethod
+import org.jellyfin.sdk.model.api.TrickplayInfoDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -550,6 +551,59 @@ class PlaybackPageInteractionTest {
         composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
         press(Key.DirectionLeft)
         composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
+    }
+
+    @Test
+    fun controlsDisappearAtOnceWhenScrubbingStarts() {
+        setPage()
+        pause()
+        elapse(2_500L)
+        assertTrue(exists("pause_screen"))
+        composeTestRule.mainClock.autoAdvance = false
+        // Long enough for the first repeat of the key
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.DirectionRight)
+            advanceEventTime(600L)
+        }
+        repeat(2) { composeTestRule.mainClock.advanceTimeByFrame() }
+        assertTrue(exists("scrub_overlay"))
+        assertFalse(exists("overlay_seek_bar"))
+        assertFalse(exists("overlay_play_pause"))
+        assertFalse(exists("overlay_scrim"))
+        assertFalse(exists("pause_screen"))
+        composeTestRule.onRoot().performKeyInput { keyUp(Key.DirectionRight) }
+    }
+
+    @Test
+    fun theSheetStartsLoadingAtTheFirstPressWithTheControlsHidden() {
+        state.value =
+            state.value.copy(
+                currentMediaInfo =
+                    CurrentMediaInfo.EMPTY.copy(
+                        trickPlayInfo =
+                            TrickplayInfoDto(
+                                width = 320,
+                                height = 180,
+                                tileWidth = 10,
+                                tileHeight = 10,
+                                thumbnailCount = 360,
+                                interval = 10_000,
+                                bandwidth = 0,
+                            ),
+                    ),
+            )
+        every { viewModel.getTrickplayUrl(any(), any(), any()) } returns null
+        setPage()
+        settle()
+        verify(exactly = 0) { viewModel.getTrickplayUrl(any(), any(), any()) }
+
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+        repeat(2) { composeTestRule.mainClock.advanceTimeByFrame() }
+        // Not a long press yet
+        assertFalse(exists("scrub_overlay"))
+        verify(atLeast = 1) { viewModel.getTrickplayUrl(0, any(), any()) }
+        composeTestRule.onRoot().performKeyInput { keyUp(Key.DirectionRight) }
     }
 
     @Test

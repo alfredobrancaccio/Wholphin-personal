@@ -301,6 +301,8 @@ fun PlaybackPageContent(
             delay(500)
         }
     }
+    // Left or right just pressed with the controls hidden: where it started & the direction
+    var skipKey by remember(player) { mutableStateOf<Pair<Long, Boolean>?>(null) }
     val trickplayBitmaps =
         rememberTrickplaySheets(
             key = state.currentPlayback?.item?.id to trickplayInfo,
@@ -320,7 +322,9 @@ fun PlaybackPageContent(
                     }
 
                     else -> {
-                        emptyList()
+                        skipKey
+                            ?.let { (position, forward) -> trickplaySheets(position, step, forward, trickplayInfo) }
+                            .orEmpty()
                     }
                 }
             },
@@ -341,6 +345,8 @@ fun PlaybackPageContent(
                     controlsWereVisible = controllerViewState.controlsVisible,
                 )
         if (started) {
+            // Its release goes to the scrubbing keys
+            skipKey = null
             player.pause()
             skipIndicatorDuration = 0L
             cleanFrame = false
@@ -392,6 +398,7 @@ fun PlaybackPageContent(
                 onPSeekToPrevious = viewModel::playPrevious,
                 onLongPressSkip = startScrub,
                 onHideControlsByBack = { if (!player.playWhenReady) cleanFrame = true },
+                onSkipKey = { forward -> skipKey = forward?.let { player.currentPosition to it } },
             )
         }
 
@@ -777,6 +784,7 @@ fun PlaybackPageContent(
                     paused = !playWhenReady && playbackState != PlayerState.BUFFERING && !scrubState.isActive,
                     seekCount = seekCount,
                     showLogos = preferences.appPreferences.interfacePreferences.showLogos,
+                    scrubbing = scrubState.isActive,
                     showClock = preferences.appPreferences.interfacePreferences.showClock,
                     analyticsState = state.analyticsState,
                     panel = { type, panelModifier ->

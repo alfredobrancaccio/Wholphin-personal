@@ -6,6 +6,7 @@ package com.github.damontecres.wholphin.ui.playback.overlay
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -133,6 +134,8 @@ fun PlaybackOverlay(
     /** The pause screen waits again when it changes */
     seekCount: Int = 0,
     showLogos: Boolean = true,
+    /** Thumbnail Scrubbing took over: the controls disappear at once, or two timelines would overlap */
+    scrubbing: Boolean = false,
     panel: @Composable (PlaybackDialogType, Modifier) -> Unit = { _, _ -> },
 ) {
     val focus = remember { OverlayFocus() }
@@ -158,7 +161,7 @@ fun PlaybackOverlay(
         AnimatedVisibility(
             visible = controllerViewState.controlsVisible && !showDebugInfo && showChrome,
             enter = fadeIn(),
-            exit = fadeOut(),
+            exit = if (scrubbing) ExitTransition.None else fadeOut(),
             modifier = Modifier.matchParentSize(),
         ) {
             val scrimBrush =
@@ -178,14 +181,16 @@ fun PlaybackOverlay(
             )
         }
 
-        PauseScreen(
-            // An open panel, the subtitle delay included, hides it & restarts the wait
-            eligible = paused && controllerViewState.controlsVisible && !showDebugInfo && openPanel == null,
-            resetKey = seekCount,
-            item = item,
-            showLogos = showLogos,
-            modifier = Modifier.matchParentSize(),
-        )
+        if (!scrubbing) {
+            PauseScreen(
+                // An open panel, the subtitle delay included, hides it & restarts the wait
+                eligible = paused && controllerViewState.controlsVisible && !showDebugInfo && openPanel == null,
+                resetKey = seekCount,
+                item = item,
+                showLogos = showLogos,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
 
         AnimatedVisibility(
             visible = controllerViewState.controlsVisible,
@@ -193,8 +198,12 @@ fun PlaybackOverlay(
                 fadeIn(tween(PlayerTheme.OVERLAY_IN_MS)) +
                     slideInVertically(tween(PlayerTheme.OVERLAY_IN_MS)) { it / 12 },
             exit =
-                fadeOut(tween(PlayerTheme.OVERLAY_OUT_MS)) +
-                    slideOutVertically(tween(PlayerTheme.OVERLAY_OUT_MS)) { it / 12 },
+                if (scrubbing) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(tween(PlayerTheme.OVERLAY_OUT_MS)) +
+                        slideOutVertically(tween(PlayerTheme.OVERLAY_OUT_MS)) { it / 12 }
+                },
             modifier = Modifier.matchParentSize(),
         ) {
             ControllerContent(

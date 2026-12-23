@@ -32,6 +32,8 @@ class PlaybackKeyHandler(
     private val onPSeekToPrevious: () -> Unit,
     private val onLongPressSkip: (forward: Boolean) -> Unit = {},
     private val onHideControlsByBack: () -> Unit = {},
+    /** Left or right went down with the controls hidden (true is forward), or was released (null) */
+    private val onSkipKey: (forward: Boolean?) -> Unit = {},
 ) {
     private val pressDetector =
         DirectionalPressDetector(
@@ -135,11 +137,14 @@ class PlaybackKeyHandler(
         val forward = isSkipForward(event)
         return when (event.type) {
             KeyEventType.KeyDown -> {
+                // Before knowing whether it is a long press, so scrubbing can get ready
+                if (event.nativeKeyEvent.repeatCount == 0) onSkipKey(forward)
                 pressDetector.onKeyDown(forward, event.nativeKeyEvent.repeatCount)
                 true
             }
 
             KeyEventType.KeyUp -> {
+                onSkipKey(null)
                 pressDetector.onKeyUp(forward)
                 true
             }

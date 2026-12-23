@@ -67,7 +67,7 @@ A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di
 
 ## Scorrimento veloce
 
-Si avvia con la pressione lunga (a controlli nascosti o su Play/Pausa). Il video va in pausa, i controlli spariscono e restano la pellicola di anteprime e la barra.
+Si avvia con la pressione lunga (a controlli nascosti o su Play/Pausa). Il video va in pausa, i controlli spariscono **subito, senza dissolvenza** (con sfumatura e schermata di pausa, altrimenti si vedrebbero due barre sovrapposte) e restano la pellicola di anteprime e la barra.
 
 **Tenendo premuto**, come su Netflix (indicazione del proprietario, 23 dicembre 2026; sostituisce gli scatti ogni 40 s):
 
@@ -88,7 +88,9 @@ La velocità è `SCRUB_SPEED` in `personal/ScrubState.kt`. L'intervallo tra le a
 
 Se la riproduzione riparte da un altro comando, o cambia titolo, lo scorrimento termina senza saltare. Senza immagini trickplay la velocità è la stessa e si vede solo la barra.
 
-**Fogli di anteprime** (`rememberTrickplaySheets`): il foglio della posizione attuale e il successivo si caricano appena compaiono i controlli, poi seguono la direzione di marcia; al massimo 3 in memoria. Sono decodificati in RGB_565 fuori dal thread principale e preparati per la GPU (`prepareToDraw`) prima di servire. Se un foglio non è pronto resta l'ultima immagine disponibile, mentre tempo e barra continuano; il riquadro scuro compare solo se non c'è ancora nessuna immagine. A controlli nascosti, senza scorrimento, vengono liberati dopo un secondo. Se lo scorrimento parte a controlli nascosti, il caricamento inizia in quel momento.
+**Fogli di anteprime** (`rememberTrickplaySheets`): il foglio della posizione attuale e il successivo si caricano appena compaiono i controlli, poi seguono la direzione di marcia; al massimo 3 in memoria. Sono decodificati in RGB_565 fuori dal thread principale e preparati per la GPU (`prepareToDraw`) prima di servire. Se un foglio non è pronto resta l'ultima immagine disponibile, mentre tempo e barra continuano; il riquadro scuro compare solo se non c'è ancora nessuna immagine. A controlli nascosti il caricamento parte **alla prima pressione di ← o →**, prima di sapere se sarà lunga; anche una pressione breve quindi decodifica un foglio. Senza scorrimento né controlli i fogli vengono liberati dopo un secondo.
+
+Questo limite di 3 riguarda i fogli tenuti dal player per disegnare. A inizio riproduzione upstream scarica già tutti i fogli (`PlaybackViewModel.prefetchTrickplay`), e la cache di immagini dell'app può tenerne altri in memoria: comportamento non modificato.
 
 ## Pannelli
 

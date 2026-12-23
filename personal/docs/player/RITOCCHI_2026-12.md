@@ -6,7 +6,7 @@ Rapporto finale, 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partendo da `
 
 ## Controlli eseguiti
 
-- `testDefaultDebugUnitTest`: 621 test, 0 falliti (129 di `ui.playback`), dopo il rifacimento dello scorrimento.
+- `testDefaultDebugUnitTest`: 633 test, 0 falliti (131 di `ui.playback`), dopo gli ultimi due ritocchi.
 - `assembleDefaultDebug`: riuscito.
 - ktlint 1.8.0 sui file `.kt` modificati: 0 violazioni.
 - Non eseguiti: `lintDefaultRelease`, `assembleDefaultRelease` (manca la chiave di firma). Nessun APK distribuito, `PERSONAL_REVISION` invariato.
