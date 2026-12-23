@@ -2,7 +2,7 @@ package com.github.damontecres.wholphin.ui.playback.personal
 
 /*
  * Content of each panel. The options, values & effects are those of the previous dialogs,
- * see the mapping table in docs/PLAYBACK_UI.md
+ * see the mapping table in personal/docs/PLAYBACK_UI.md
  */
 
 import androidx.compose.foundation.background

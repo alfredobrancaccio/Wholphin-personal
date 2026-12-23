@@ -61,7 +61,7 @@ private const val DURATION_MS = 3_600_000L
 private const val START_MS = 600_000L
 
 /**
- * Drives the real playback page with remote control keys, see docs/PLAYBACK_UI.md
+ * Drives the real playback page with remote control keys, see personal/docs/PLAYBACK_UI.md
  */
 @OptIn(ExperimentalTestApi::class, UnstableApi::class)
 @Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")

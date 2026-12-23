@@ -86,7 +86,7 @@ fun NextUpArtwork(
 /**
  * The next item below the video, selectable as a single element
  *
- * Wholphin-Personal, see docs/PLAYBACK_UI.md
+ * Wholphin-Personal, see personal/docs/PLAYBACK_UI.md
  *
  * @param overline series or collection name, when known
  * @param countdownSeconds seconds left before it starts by itself, null when it will not

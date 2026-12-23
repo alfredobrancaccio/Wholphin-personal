@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Design tokens of the Wholphin-Personal player, see docs/DESIGN_SYSTEM.md
+ * Design tokens of the Wholphin-Personal player, see personal/docs/DESIGN_SYSTEM.md
  *
  * The accent color is not here: it is `MaterialTheme.colorScheme.border`, so it follows the theme (violet by default).
  */
@@ -52,7 +52,7 @@ object PlayerTheme {
     val BodySize = 14.sp
     val CaptionSize = 12.sp
 
-    /** Animation durations, see docs/DESIGN_SYSTEM.md. Compose applies the system animation scale to them */
+    /** Animation durations, see personal/docs/DESIGN_SYSTEM.md. Compose applies the system animation scale to them */
     const val FOCUS_MS = 150
     const val LABEL_MS = 120
     const val PANEL_MS = 200

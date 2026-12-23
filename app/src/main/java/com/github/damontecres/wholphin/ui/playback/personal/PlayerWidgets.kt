@@ -1,7 +1,7 @@
 package com.github.damontecres.wholphin.ui.playback.personal
 
 /*
- * Wholphin-Personal: the building blocks of the playback overlay & Thumbnail Scrubbing. See docs/PLAYBACK_UI.md
+ * Wholphin-Personal: the building blocks of the playback overlay & Thumbnail Scrubbing. See personal/docs/PLAYBACK_UI.md
  */
 
 import android.text.format.DateUtils
@@ -244,7 +244,7 @@ fun TimelineBar(
         bar(1f, Color.White.copy(alpha = .35f))
         bar(bufferedProgress, Color.White.copy(alpha = .6f))
         // No thumb/playhead, on purpose: the end of the colored part is the position.
-        // Keep it this way, see docs/PLAYBACK_UI.md
+        // Keep it this way, see personal/docs/PLAYBACK_UI.md
         bar(progress, color)
     }
 }

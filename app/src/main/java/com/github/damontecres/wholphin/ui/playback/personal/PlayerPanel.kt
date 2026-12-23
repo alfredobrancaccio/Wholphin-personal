@@ -1,7 +1,7 @@
 package com.github.damontecres.wholphin.ui.playback.personal
 
 /*
- * The contextual popover panel shared by audio, subtitles, chapters, queue & settings, see docs/DESIGN_SYSTEM.md
+ * The contextual popover panel shared by audio, subtitles, chapters, queue & settings, see personal/docs/DESIGN_SYSTEM.md
  */
 
 import androidx.compose.foundation.background

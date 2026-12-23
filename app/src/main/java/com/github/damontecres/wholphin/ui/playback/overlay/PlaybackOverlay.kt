@@ -1,7 +1,7 @@
 package com.github.damontecres.wholphin.ui.playback.overlay
 
 /*
- * Wholphin-Personal: redesigned playback overlay, see docs/PLAYBACK_UI.md
+ * Wholphin-Personal: redesigned playback overlay, see personal/docs/PLAYBACK_UI.md
  */
 
 import androidx.compose.animation.AnimatedContent

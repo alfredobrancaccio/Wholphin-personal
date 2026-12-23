@@ -69,7 +69,7 @@ private const val PANEL_DURATION_MS = 3_600_000L
 private const val PANEL_START_MS = 600_000L
 
 /**
- * The contextual panels, driven with remote control keys, see docs/PLAYBACK_UI.md
+ * The contextual panels, driven with remote control keys, see personal/docs/PLAYBACK_UI.md
  */
 @OptIn(ExperimentalTestApi::class, UnstableApi::class)
 @Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")

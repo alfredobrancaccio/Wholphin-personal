@@ -1,7 +1,7 @@
 package com.github.damontecres.wholphin.ui.playback.personal
 
 /*
- * Wholphin-Personal: the Thumbnail Filmstrip shown while scrubbing. See docs/PLAYBACK_UI.md
+ * Wholphin-Personal: the Thumbnail Filmstrip shown while scrubbing. See personal/docs/PLAYBACK_UI.md
  */
 
 import androidx.compose.animation.core.Animatable

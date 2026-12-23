@@ -274,7 +274,7 @@ fun PlaybackPageContent(
         skipIndicatorDuration += delta
     }
 
-    // Wholphin-Personal: interaction modes, see docs/PLAYBACK_UI.md
+    // Wholphin-Personal: interaction modes, see personal/docs/PLAYBACK_UI.md
     val scrubState = remember(player) { ScrubState() }
     // Paused frame without anything drawn over it, after pressing Back while paused
     var cleanFrame by remember { mutableStateOf(false) }

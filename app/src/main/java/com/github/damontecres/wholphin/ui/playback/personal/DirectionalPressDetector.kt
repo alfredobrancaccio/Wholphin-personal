@@ -1,7 +1,7 @@
 package com.github.damontecres.wholphin.ui.playback.personal
 
 /*
- * Wholphin-Personal: remote control input for seeking. Pure logic, no UI. See docs/PLAYBACK_UI.md
+ * Wholphin-Personal: remote control input for seeking. Pure logic, no UI. See personal/docs/PLAYBACK_UI.md
  */
 
 /**
