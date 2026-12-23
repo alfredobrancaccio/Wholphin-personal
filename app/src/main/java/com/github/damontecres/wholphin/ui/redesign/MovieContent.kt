@@ -303,16 +303,21 @@ private fun RowStory(
         return
     }
     when (row) {
+        // People do not change what is above: it stays the open title
         "people" -> {
-            state.people.getOrNull(index)?.let { person ->
-                Story(
-                    title = person.name.orEmpty(),
-                    compact = true,
-                    level = level,
-                    kicker = movie.title,
-                    details = person.role?.takeIf { rested }?.let { role -> { text(role) } },
-                )
-            }
+            TitleStory(
+                item = movie,
+                showLogos = showLogos,
+                badges =
+                    remember(state.chosenStreams, movie) {
+                        streamBadges(
+                            resources,
+                            state.chosenStreams,
+                            movie.data.mediaSourceCount ?: 0,
+                        )
+                    },
+                level = level,
+            )
         }
 
         "chapters" -> {
@@ -377,6 +382,25 @@ private fun ItemStory(
         logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
         plot = item.data.overview.takeIf { rested },
         details = if (rested) ({ ItemDetails(item) }) else null,
+    )
+}
+
+/** The title of the page, compact, above a row which does not change it */
+@Composable
+internal fun TitleStory(
+    item: BaseItem,
+    showLogos: Boolean,
+    badges: List<Badge>,
+    level: StoryLevel,
+) {
+    Story(
+        title = item.title.orEmpty(),
+        compact = true,
+        level = level,
+        logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
+        plot = item.data.overview,
+        badges = badges,
+        details = { ItemDetails(item) },
     )
 }
 

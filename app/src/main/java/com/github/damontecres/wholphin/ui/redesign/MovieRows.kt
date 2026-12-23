@@ -82,6 +82,7 @@ fun peopleRow(
                 onLongClick = { onLongClick(person) },
                 title = person.name,
                 subtitle = person.role,
+                base = true,
                 modifier = modifier.then(memory.element("people:$index")).testTag("card_people_$index"),
             ) {
                 PersonImage(person)

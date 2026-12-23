@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
@@ -804,8 +805,8 @@ class MovieContentTest {
     @Test
     fun focusIsAnOutlineAroundTheImage() {
         show()
-        press(Key.DirectionDown)
-        focused("card_people_0")
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        focused("card_similar_0")
 
         fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
@@ -819,10 +820,10 @@ class MovieContentTest {
             .getPixel(x.toInt(), y.toInt())
 
         // In pixels, two for each dp
-        val first = bounds("card_people_0")
+        val first = bounds("card_similar_0")
         val middle = first.top + 172
         val white = android.graphics.Color.WHITE
-        val label = composeTestRule.onAllNodesWithText("Ada Riva", useUnmergedTree = true).fetchSemanticsNodes().last()
+        val label = composeTestRule.onAllNodesWithText("La marea lunga", useUnmergedTree = true).fetchSemanticsNodes().last()
         val labelAt = label.positionInRoot
         // 3dp outside on the four sides of the image, also before the first card
         assertEquals(white, pixel(first.left - 3, middle))
@@ -834,16 +835,38 @@ class MovieContentTest {
         assert(pixel(first.left + 2, first.top + 344 + 30) != white)
 
         press(Key.DirectionRight)
-        assertEquals(first.size, bounds("card_people_0").size)
-        assert(pixel(bounds("card_people_0").left - 3, middle) != white)
+        assertEquals(first.size, bounds("card_similar_0").size)
+        assert(pixel(bounds("card_similar_0").left - 3, middle) != white)
         assertEquals(
             labelAt,
             composeTestRule
-                .onAllNodesWithText("Ada Riva", useUnmergedTree = true)
+                .onAllNodesWithText("La marea lunga", useUnmergedTree = true)
                 .fetchSemanticsNodes()
                 .last()
                 .positionInRoot,
         )
+    }
+
+    /** A person has a white base instead, under the name too, and the story stays the movie's */
+    @Test
+    fun aFocusedPersonHasAWhiteBase() {
+        show()
+        press(Key.DirectionDown)
+        focused("card_people_0")
+        val card = composeTestRule.onNodeWithTag("card_people_0").fetchSemanticsNode().boundsInRoot
+        val image = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+        val white = android.graphics.Color.WHITE
+        // 3dp around the photo, and beside the two lines of text
+        assertEquals(white, image.getPixel(card.left.toInt() - 3, card.center.y.toInt()))
+        assertEquals(white, image.getPixel(card.right.toInt() + 3, card.bottom.toInt() - 30))
+        assertEquals(white, image.getPixel(card.center.x.toInt(), card.bottom.toInt() + 3))
+        assert(composeTestRule.onAllNodesWithText("Ada Riva").fetchSemanticsNodes().size == 1)
+        val story = composeTestRule.onAllNodesWithTag("story_title").fetchSemanticsNodes().single()
+        assertEquals(
+            "Il faro sulla scogliera",
+            story.config[SemanticsProperties.Text].joinToString { it.text },
+        )
+        assertEquals(1, composeTestRule.onAllNodesWithTag("controls_hidden").fetchSemanticsNodes().size)
     }
 
     @Test

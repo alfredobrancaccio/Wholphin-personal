@@ -38,3 +38,21 @@ fun Modifier.focusOutline(
             )
         }
     }
+
+/**
+ * The focus of a person: a white base under the whole card, [RedesignTokens.FocusOutline] around the
+ * photo and as tall as the name & role below it. Drawn like [focusOutline], nothing moves
+ */
+fun Modifier.focusBase(focused: State<Boolean>): Modifier =
+    drawWithContent {
+        if (focused.value) {
+            val width = RedesignTokens.FocusOutline.toPx()
+            drawRoundRect(
+                color = PlayerTheme.FocusContainer,
+                topLeft = Offset(-width, -width),
+                size = Size(size.width + width * 2, size.height + width * 2),
+                cornerRadius = CornerRadius(RedesignTokens.ImageRadius.toPx() + width),
+            )
+        }
+        drawContent()
+    }

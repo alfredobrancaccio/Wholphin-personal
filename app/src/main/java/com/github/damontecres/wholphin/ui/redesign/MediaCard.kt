@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.cards.rememberFocusedAfterDelay
@@ -64,8 +65,8 @@ fun mediaRowHeight(
         (if (showLabels) LabelsHeight * fontScale else 0.dp)
 
 /**
- * A card: an outline around the image when focused, the labels under it never change. The size is the
- * image's, so the user's card settings apply as they are.
+ * A card: an outline around the image when focused, the labels under it never change. With [base],
+ * for people, the focus is a white base which holds the labels too. The size is the image's, so the user's card settings apply as they are.
  *
  * It does not decide what OK does, [onClick] does: the shape of a card is a user setting
  */
@@ -79,6 +80,7 @@ fun MediaCard(
     title: String? = null,
     subtitle: String? = null,
     showLabels: Boolean = true,
+    base: Boolean = false,
     image: @Composable BoxScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -95,13 +97,16 @@ fun MediaCard(
                 containerColor = Color.Transparent,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = Color.Transparent,
-                focusedContentColor = PlayerTheme.Content,
+                focusedContentColor = if (base) PlayerTheme.FocusContent else PlayerTheme.Content,
                 pressedContainerColor = Color.Transparent,
-                pressedContentColor = PlayerTheme.Content,
+                pressedContentColor = if (base) PlayerTheme.FocusContent else PlayerTheme.Content,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         // Around the surface, which clips what is inside it
-        modifier = modifier.width(width).focusOutline(focused, height),
+        modifier =
+            modifier
+                .width(width)
+                .then(if (base) Modifier.focusBase(focused) else Modifier.focusOutline(focused, height)),
     ) {
         Column {
             Box(Modifier.size(width, height).clip(RoundedCornerShape(RedesignTokens.ImageRadius)), content = image)
@@ -116,7 +121,7 @@ fun MediaCard(
                         subtitle.orEmpty(),
                         scrolling,
                         PlayerTheme.CaptionSize,
-                        color = PlayerTheme.Content.copy(alpha = .7f),
+                        color = LocalContentColor.current.copy(alpha = .7f),
                     )
                 }
             }
