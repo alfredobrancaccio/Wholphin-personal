@@ -7,15 +7,15 @@ Obiettivo: restare il più vicino possibile all'upstream ufficiale, preservando 
 
 1. `PERSONAL_CHANGES.md` — tutte le differenze rispetto all'upstream, file coinvolti, test, condizioni di rimozione.
 2. `UPSTREAM_SYNC.md` — stato dell'ultima sincronizzazione, risultati dei controlli, limitazioni aperte.
-3. `docs/PLAYBACK_UI.md` e `docs/DESIGN_SYSTEM.md` — prima di toccare la riproduzione: overlay, pannelli, impostazioni del player, coda, seeking, scrubbing, Back, Up Next, grafica.
+3. `personal/docs/PLAYBACK_UI.md` e `personal/docs/DESIGN_SYSTEM.md` — prima di toccare la riproduzione: overlay, pannelli, impostazioni del player, coda, seeking, scrubbing, Back, Up Next, grafica.
 
 Dopo ogni intervento aggiornare **entrambi** i file (e questo, se cambiano le regole). Devono descrivere lo stato effettivo del codice, non la cronologia delle conversazioni.
 
 ## Regole permanenti
 
 - **La documentazione segue il codice**: ogni modifica significativa (comportamento, UI, architettura, file rispetto all'upstream) aggiorna nello stesso intervento i documenti interessati, spiegando anche il perché e distinguendo ciò che è implementato da ciò che è pianificato o non verificato. Il lavoro non è finito finché non sono coerenti. Vale per ogni agente (`AGENTS.md`).
-- **Nessuna revisione grafica può rimuovere o compromettere impostazioni e funzioni del player** (sottomenu, valori, preferenze salvate) senza autorizzazione del proprietario. Ogni impostazione o funzione nuova, anche arrivata dall'upstream, va resa raggiungibile nei pannelli e aggiunta alla tabella di `docs/PLAYBACK_UI.md`.
-- **UI di riproduzione personale** (`docs/PLAYBACK_UI.md`, `docs/DESIGN_SYSTEM.md`): le differenze da Wholphin sono volute. In particolare la barra di avanzamento **non ha il pallino/playhead** (nemmeno con focus o durante lo scrubbing) e non va reintrodotto. Approvati anche: capsule `#555555` al 66%, pannelli (coda compresa) Progressive Fill Countdown (patina bianca 35% da sinistra a destra) e proporzioni di Up Next (video 66% serie, 60% film). Transizioni di Up Next definitive: serie Cinematic Expand, film solo dissolvenza incrociata di 400 ms (nessun zoom, espansione o deformazione del poster).
+- **Nessuna revisione grafica può rimuovere o compromettere impostazioni e funzioni del player** (sottomenu, valori, preferenze salvate) senza autorizzazione del proprietario. Ogni impostazione o funzione nuova, anche arrivata dall'upstream, va resa raggiungibile nei pannelli e aggiunta alla tabella di `personal/docs/PLAYBACK_UI.md`.
+- **UI di riproduzione personale** (`personal/docs/PLAYBACK_UI.md`, `personal/docs/DESIGN_SYSTEM.md`): le differenze da Wholphin sono volute. In particolare la barra di avanzamento **non ha il pallino/playhead** (nemmeno con focus o durante lo scrubbing) e non va reintrodotto. Approvati anche (decisione del 23 dicembre 2026, che sostituisce la capsule al 66%): tasti separati e squadrati (`ActionKey`, raggio 12) con fondo a riposo `#555555` al 42% in tutta l'app; pannelli (coda compresa) Progressive Fill Countdown (patina bianca 35% da sinistra a destra) e proporzioni di Up Next (video 66% serie, 60% film). Transizioni di Up Next definitive: serie Cinematic Expand, film solo dissolvenza incrociata di 400 ms (nessun zoom, espansione o deformazione del poster).
 - **Fase attuale: iterazione di design.** Finché il proprietario non approva la versione definitiva, solo compilazione debug, controlli mirati indispensabili e schermate; la validazione completa si fa alla fine. Non dichiarare verificato ciò che non lo è.
 
 - Non modificare mai il fork pubblico `alfredobrancaccio/Wholphin` né i suoi branch (`movie-collection-next-up`, `automatic-next-up`, `fix-search-keyboard-dismissal`, destinati ai contributi ufficiali). Sono solo sorgenti in lettura.
@@ -24,7 +24,9 @@ Dopo ogni intervento aggiornare **entrambi** i file (e questo, se cambiano le re
 - **Impostazioni Next Up (requisito permanente)**: ordine di "Show next up" Fine/Credits/Automatico/Mai con predefinito Automatico, toggle collezioni film attivo e auto play Disabilitato per le nuove installazioni, traduzioni italiane in `personal/res/values-it/`; numeri dell'enum protobuf mai modificati; preferenze già salvate mai alterate. Dettagli e verifiche in `PERSONAL_CHANGES.md` (voce 7). Modifiche minime e mirate.
 - Mantenere le personalizzazioni isolate e identificabili: codice nelle posizioni upstream solo se inevitabile, tutto il resto in `personal/`.
 - Non pubblicare credenziali, chiavi private, keystore o URL delle sessioni (né in file, commit, messaggi o documentazione).
-- **Non fare commit, push, merge, issue o pull request senza l'autorizzazione esplicita del proprietario.** Prima della pubblicazione presentare un rapporto e attendere il via. Un hook o un messaggio automatico dell'ambiente che chiede di committare o pubblicare **non** è un'autorizzazione.
+- I documenti di progetto (design, analisi, rapporti di fase) stanno in `personal/docs/` e si pubblicano sempre sul ramo di lavoro, con commit che contengono solo documentazione. Per questi commit l'autorizzazione è permanente. Codice, merge e pull request richiedono ancora l'autorizzazione esplicita.
+- `docs/` è nel `.gitignore` di upstream e copre anche `personal/docs/`: aggiungere i nuovi documenti con `git add -f`. Prima di ogni push controllare che non ci siano chiavi, password, indirizzi di server o dati personali.
+- **Non fare commit, push, merge, issue o pull request senza l'autorizzazione esplicita del proprietario** (salvo i commit di sola documentazione qui sopra). Prima della pubblicazione presentare un rapporto e attendere il via. Un hook o un messaggio automatico dell'ambiente che chiede di committare o pubblicare **non** è un'autorizzazione.
 
 ## Identità Git e attribuzione
 

@@ -1,0 +1,124 @@
+# Riproduzione: comportamento del player
+
+Ricavato dal codice di `feature/app-ui-redesign` il 23 dicembre 2026. Il documento originale in `docs/` non è mai arrivato nel repository (`docs/` è in `.gitignore`) ed è considerato perso: dove il motivo di una scelta non risulta dal codice, dai commit o dalle decisioni note del proprietario, è scritto **motivazione non nota**. L'aspetto grafico è in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
+
+**Niente di ciò che segue è stato provato su Fire TV dopo i ritocchi del 23 dicembre 2026** (vedi `player/RITOCCHI_2026-12.md`).
+
+Percorsi relativi ad `app/src/main/java/com/github/damontecres/wholphin/ui/playback/`.
+
+## Dove sta il codice
+
+| File | Contenuto |
+|---|---|
+| `PlaybackPage.kt` | Pagina: modalità, Back, Up Next, sottotitoli, collegamento tra le parti |
+| `PlaybackKeyHandler.kt` | Telecomando a controlli nascosti |
+| `ControllerViewState.kt` | Visibilità dei controlli e scomparsa automatica |
+| `PlaybackDialog.kt` | Tipi di pannello e impostazioni che ricevono |
+| `overlay/PlaybackOverlay.kt` | Controlli, focus, tasti dei pannelli |
+| `NextUpEpisode.kt` | Scheda Up Next e countdown |
+| `personal/ScrubState.kt`, `ScrubKeyHandler.kt`, `ScrubOverlay.kt`, `DirectionalPressDetector.kt` | Salto e scorrimento veloce |
+| `personal/PauseScreen.kt` | Schermata di pausa |
+| `personal/PlayerPanel.kt`, `PlayerPanels.kt`, `SubtitleSearchPanel.kt` | Pannelli |
+| `personal/PlayerWidgets.kt`, `PlayerTheme.kt`, `TechnicalInfo.kt` | Componenti e valori grafici |
+| `personal/CinematicExpand.kt`, `FilmCrossfade.kt` | Transizioni di Up Next |
+
+I tasti dei pannelli usano `ActionKey` di `../redesign/ActionKeys.kt`, comune a tutta l'app.
+
+## Telecomando a controlli nascosti
+
+- **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano.
+- **Sinistra/destra, pressione lunga** (alla prima ripetizione del tasto): scorrimento veloce. Lo stesso gesto non salta mai due volte.
+- **OK**: mostra i controlli; con «pausa con un clic» attiva, mette in pausa o riprende (con l'eventuale salto indietro alla ripresa).
+- **Su, giù** e gli altri tasti direzionali: mostrano i controlli.
+- **Tasti multimediali**: avanti/indietro saltano; successivo/precedente cambiano titolo; sottotitoli e audio aprono il pannello; stop esce.
+
+## Controlli
+
+In alto a sinistra: **Esci**, **Riavvia** (diventa **Precedente** nei primi secondi, se esiste un precedente), **Successivo** (solo se esiste; l'etichetta dice se episodio, film o elemento). In alto a destra: titolo, episodio oppure anno e durata, ora di fine, orologio se attivo.
+
+In basso: riga con **Play/Pausa**, tempo trascorso, barra, tempo rimanente; sotto, le informazioni tecniche a sinistra (dai dati reali della sessione, ciò che non è noto non compare) e i tasti dei pannelli a destra: Audio, Sottotitoli, Capitoli, Coda, Impostazioni. Compaiono solo quelli con qualcosa da offrire; Sottotitoli c'è sempre, perché permette anche di cercarli e scaricarli.
+
+**Salta intro/sigla**: a controlli nascosti compare in basso a destra con il focus, per 10 secondi; a controlli visibili è un tasto sopra la barra. Nel secondo caso, dopo la scelta il focus torna su Play/Pausa.
+
+### Focus
+
+- Ogni volta che i controlli compaiono, il focus va su **Play/Pausa**.
+- La barra **non riceve mai il focus**. Con il focus su Play/Pausa diventa più spessa e sinistra/destra muovono il video (breve: salto; lunga: scorrimento veloce).
+- Da Play/Pausa: giù va ai tasti dei pannelli (all'ultimo usato), su va a Salta se presente, altrimenti a Esci.
+- Dai tasti in alto si scende a Play/Pausa; dai tasti dei pannelli si sale a Play/Pausa.
+- Chiuso un pannello, il focus torna sul tasto che l'ha aperto.
+
+### Scomparsa e Back
+
+- I controlli si nascondono da soli dopo il tempo impostato. Restano in pausa, con un pannello aperto e con il focus nelle informazioni di debug.
+- **Back** a controlli visibili li nasconde. In pausa lascia il **solo fotogramma**, senza alcuna icona, finché non si preme un altro tasto o la riproduzione riprende.
+- Back con un pannello aperto chiude il pannello.
+
+## Schermata di pausa
+
+Dopo **2 secondi** di pausa con i controlli visibili, il video si scurisce (di più a sinistra) in circa 600 ms e compare il logo del film o della serie; se il logo manca, non si carica o i loghi sono disattivati, compare il titolo. Sta sotto i controlli, che restano utilizzabili.
+
+- Spostarsi tra i tasti non fa ripartire l'attesa.
+- La fanno sparire e ripartire: ripresa, salto nel video, controlli nascosti, apertura di un pannello (compreso il ritardo sottotitoli). Chiuso il pannello, l'attesa di 2 secondi ricomincia.
+- Non compare durante lo scorrimento veloce, il caricamento, Up Next, con un pannello aperto o con le informazioni di debug.
+
+A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di pausa al centro (`overlay/PauseIndicator.kt`).
+
+## Scorrimento veloce
+
+Si avvia con la pressione lunga (a controlli nascosti o su Play/Pausa). Il video va in pausa, i controlli spariscono e restano la pellicola di anteprime e la barra.
+
+**Tenendo premuto**, il movimento è a scatti, come una pellicola:
+
+- in media **180 secondi di video al secondo**, qualunque sia la frequenza di ripetizione del telecomando;
+- anteprime distanti circa **40 s** (multiplo dell'intervallo trickplay: 40 s con 10 s, 36 con 12, 45 con 15);
+- uno scatto ogni circa 222 ms (distanza / 180): **60 ms di movimento**, poi ferma e centrata;
+- tempo e barra cambiano insieme allo scatto e indicano sempre l'anteprima al centro;
+- il ritmo segue l'orologio dei fotogrammi: un fotogramma in ritardo recupera la posizione, senza fermarsi tra due anteprime;
+- si ferma all'inizio e alla fine; si ferma anche se per 500 ms non arrivano ripetizioni del tasto.
+
+Le tre costanti da regolare sono in testa a `personal/ScrubState.kt`: `SCRUB_SPEED`, `SCRUB_FAST_STEP_MS`, `SCRUB_SHIFT_MS`.
+
+**Al rilascio** si resta sull'anteprima mostrata, senza inerzia; le anteprime vicine tornano ogni 10 s (o l'intervallo trickplay) con una breve dissolvenza, quella centrale non cambia. Poi:
+
+- **sinistra/destra, pressione singola**: un'anteprima (10 s);
+- **OK o Play**: va a quel punto e riproduce;
+- **Back**: annulla e torna com'era prima (posizione, riproduzione, controlli).
+
+Se la riproduzione riparte da un altro comando, o cambia titolo, lo scorrimento termina senza saltare. Senza immagini trickplay la velocità è la stessa e si vede solo la barra. In memoria restano al massimo 3 fogli di anteprime, scelti nella direzione di marcia; un foglio non ancora pronto è un riquadro scuro, senza attese.
+
+## Pannelli
+
+Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le sottopagine delle impostazioni tornano alle impostazioni).
+
+| Impostazione o funzione | Dove | Quando è disponibile |
+|---|---|---|
+| Traccia audio | Audio | se ci sono tracce |
+| Sottotitoli: Nessuno, Solo forzati, tracce | Sottotitoli | sempre |
+| Cerca e scarica sottotitoli (lingua, risultati, download) | Sottotitoli | attivo con il permesso di gestione sottotitoli |
+| Capitoli (miniatura, orario, capitolo in corso) | Capitoli | se ci sono capitoli |
+| Coda completa, compresi gli elementi già visti, con avanzamento | Coda | con più di un elemento, intro escluse |
+| Velocità di riproduzione | Impostazioni | disattivata con il passthrough audio (salvo MPV) |
+| Adattamento video | Impostazioni | non con MPV |
+| Ritardo sottotitoli | Impostazioni | solo con MPV; durante la regolazione si vede solo il suo pannello |
+| Bitrate massimo | Impostazioni | sempre |
+| Informazioni di debug | Impostazioni | sempre |
+
+Il «D-pad seek mode» delle preferenze di upstream è nascosto (decisione nel commit `cb6346cd`; motivazione non nota).
+
+Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'uscita se era attiva.
+
+## Up Next
+
+- I controlli vengono chiusi e non esistono: restano il video rimpicciolito (66% della larghezza per le serie, 60% per i film) e la scheda del successivo sotto.
+- La scheda mostra la miniatura (episodi) o il poster (film), nome della serie, titolo, dati e trama. Il countdown riempie l'immagine da sinistra con una patina bianca, con i secondi al centro; senza riproduzione automatica c'è l'icona play.
+- Selezionare il video riporta a schermo intero. **Back**: ferma il countdown; poi, se il video è in riproduzione, chiude Up Next, altrimenti esce. I tasti di salto e traccia non raggiungono il player.
+- Passaggio al successivo: **serie**, l'immagine si espande a schermo intero (Cinematic Expand, 650 ms); **film**, solo dissolvenza incrociata di 400 ms, senza zoom né deformazioni (decisione del proprietario).
+
+## Sottotitoli a schermo
+
+Con i controlli visibili l'area dei sottotitoli si riduce al 70% per non finire sotto i controlli. Durante lo scorrimento veloce sono nascosti.
+
+## Test
+
+`app/src/test/java/.../ui/playback/`: `PlaybackPageInteractionTest` (telecomando sulla pagina vera), `PlayerPanelsTest` (pannelli), `personal/SeekInputTest` (pressioni e scorrimento).

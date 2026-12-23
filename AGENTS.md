@@ -7,7 +7,7 @@ Leggere, nell'ordine:
 1. [`CLAUDE.md`](CLAUDE.md): regole permanenti (valgono per **ogni** agente, non solo Claude), build, sync.
 2. [`PERSONAL_CHANGES.md`](PERSONAL_CHANGES.md): differenze rispetto all'upstream.
 3. [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md): stato della sincronizzazione, controlli, limitazioni.
-4. [`docs/PLAYBACK_UI.md`](docs/PLAYBACK_UI.md) e [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md): **prima di toccare la riproduzione** (overlay, pannelli, impostazioni del player, coda, seeking, scrubbing, Back, Up Next).
+4. [`personal/docs/PLAYBACK_UI.md`](personal/docs/PLAYBACK_UI.md) e [`personal/docs/DESIGN_SYSTEM.md`](personal/docs/DESIGN_SYSTEM.md): **prima di toccare la riproduzione** (overlay, pannelli, impostazioni del player, coda, seeking, scrubbing, Back, Up Next).
 
 Il player è in iterazione di design: vedi in `CLAUDE.md` cosa è approvato e quali controlli fare ora.
 
@@ -17,6 +17,6 @@ Ogni modifica significativa aggiorna la documentazione nello stesso intervento.
 
 ## Git
 
-- Niente commit, push, merge o PR senza autorizzazione esplicita del proprietario.
+- Niente commit, push, merge o PR senza autorizzazione esplicita del proprietario, salvo i commit di sola documentazione in `personal/docs/` sul ramo di lavoro (regola completa in `CLAUDE.md`).
 - Commit e push a nome del proprietario e con il suo account; nessuna attribuzione facoltativa all'agente; niente prefissi come `claude/` nei branch.
 - Dettagli e verifiche obbligatorie: `CLAUDE.md`, sezione "Identità Git e attribuzione".

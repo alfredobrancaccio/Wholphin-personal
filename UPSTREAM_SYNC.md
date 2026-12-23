@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-23 — Ritocchi del player (nessuna nuova sync upstream)
+- Voce 8 di `PERSONAL_CHANGES.md`: D-pad spostato su Play/Pausa, icone di Impostazioni e Riavvia, schermata di pausa, scorrimento veloce a scatti, tasti squadrati al posto della capsule. Documenti ricreati in `personal/docs/`; rapporto in `personal/docs/player/RITOCCHI_2026-12.md`.
+- Controlli: test unitari di debug, ktlint sui file modificati, `assembleDefaultDebug`. Non eseguiti lint e build release. **Non verificato su TV.**
+
 ### 2026-12-23 — Redesign dell'interfaccia, fase 1: base comune (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`. Solo file nuovi: nessun attrito aggiunto alla prossima sync.
 - Controlli: `assembleDefaultDebug` OK; 16 test mirati `ui.redesign`, 0 falliti (dopo le correzioni richieste); ktlint 1.8.0 sui file nuovi: 0 violazioni. Non rieseguiti suite completa, lint e build release (iterazione di design). **Non verificato su TV.**
@@ -23,15 +27,15 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - Attrito in più alla prossima sync: `PlaylistCreator.kt`, `PlaybackViewModel.kt`, `DownloadSubtitlesDialog.kt` (rimosso).
 
 ### 2026-12-23 — Redesign completo del player: design system, capsule, pannelli (nessuna nuova sync upstream)
-- Voce 8 di `PERSONAL_CHANGES.md`; `docs/DESIGN_SYSTEM.md` (nuovo) e `docs/PLAYBACK_UI.md` (con corrispondenza delle impostazioni). Generazione della coda, schema proto, preferenze e `PERSONAL_REVISION` invariati; nessun APK distribuito.
+- Voce 8 di `PERSONAL_CHANGES.md`; `personal/docs/DESIGN_SYSTEM.md` (nuovo) e `personal/docs/PLAYBACK_UI.md` (con corrispondenza delle impostazioni). Generazione della coda, schema proto, preferenze e `PERSONAL_REVISION` invariati; nessun APK distribuito.
 - Verifiche: `testDefaultDebugUnitTest` **586 test, 0 falliti**; ktlint 1.8.0: 0 violazioni; `assembleDefaultDebug` e `assembleDefaultRelease` OK (release non firmato); `lintDefaultRelease`: 252 errori (baseline invariata), 106 avvisi, nessun problema nei file modificati.
 - **Non verificato su TV reale.**
 
 ### 2026-12-23 — Overlay di riproduzione, scrubbing e Up Next (nessuna nuova sync upstream)
-- Voce 8 di `PERSONAL_CHANGES.md`, dettagli in `docs/PLAYBACK_UI.md`; barra di avanzamento senza pallino. Branch `feature/playback-ui-redesign`.
+- Voce 8 di `PERSONAL_CHANGES.md`, dettagli in `personal/docs/PLAYBACK_UI.md`; barra di avanzamento senza pallino. Branch `feature/playback-ui-redesign`.
 - Aggiunte in `CLAUDE.md`/`AGENTS.md` le regole su identità Git, attribuzione e nomi dei branch.
 - Verifiche: `testDefaultDebugUnitTest` **577 test, 0 falliti**; ktlint 1.8.0 sui `.kt` modificati: 0 violazioni; `lintDefaultRelease`: 252 errori (invariati), **106** avvisi (erano 108), nessun problema nei file modificati; `assembleDefaultDebug` e `assembleDefaultRelease` OK (release non firmato, non distribuito, cancellato). Schema proto invariato; `PERSONAL_REVISION` invariato (1); nessun APK distribuito.
-- **Non verificato su TV reale** (elenco in `docs/PLAYBACK_UI.md`).
+- **Non verificato su TV reale** (elenco in `personal/docs/PLAYBACK_UI.md`).
 - **Upstream non integrato**: almeno 3 commit nuovi (`993188dd`, `f048c368`, `33b7acc9`), da valutare alla prossima sync.
 - Ambiente cloud: se `repo.maven.apache.org` risponde 404 in modo intermittente, usare come primo repository il mirror `https://gcp.mirrors.maven.org/maven2/` tramite uno script in `~/.gradle/init.d/` (non nel repository).
 
