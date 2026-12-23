@@ -27,6 +27,15 @@ I tasti dei pannelli usano `ActionKey` di `../redesign/ActionKeys.kt`, comune a 
 ## Telecomando a controlli nascosti
 
 - **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano.
+  Con la preferenza **«Modalità barra di avanzamento con D-Pad»** (Avanzate, Riproduzione, dopo il salto dei segmenti; rimessa dal proprietario il 23 dicembre 2026) alla quantità saltata si aggiunge (`personal/DpadSeekPreview.kt`):
+
+  | Scelta | Cosa si aggiunge |
+  |---|---|
+  | Minimale (predefinita) | linea di 3 dp sul bordo inferiore, a tutta larghezza, nel colore d'accento, fino alla posizione di arrivo |
+  | Trickplay | barra e tempi (trascorso e rimanente) nello stesso posto dello scorrimento, con **una** anteprima sopra il punto di arrivo, senza vicine, che non esce dallo schermo; senza trickplay, solo la barra |
+  | Nessuno | niente |
+
+  La posizione e l'anteprima si aggiornano a ogni pressione e spariscono insieme ai secondi saltati. Niente dissolvenze: quando parte lo scorrimento veloce o compaiono i controlli, spariscono subito. Non compaiono con i controlli visibili, durante Up Next, sul fotogramma pulito, né con i tasti multimediali. Sempre da sinistra a destra, anche nelle lingue da destra a sinistra. Il salto in sé è identico nelle tre scelte.
 - **Sinistra/destra, pressione lunga** (alla prima ripetizione del tasto): scorrimento veloce. Lo stesso gesto non salta mai due volte.
 - **OK**: mostra i controlli; con «pausa con un clic» attiva, mette in pausa o riprende (con l'eventuale salto indietro alla ripresa).
 - **Su, giù** e gli altri tasti direzionali: mostrano i controlli.
@@ -88,7 +97,7 @@ La velocità è `SCRUB_SPEED` in `personal/ScrubState.kt`. L'intervallo tra le a
 
 Se la riproduzione riparte da un altro comando, o cambia titolo, lo scorrimento termina senza saltare. Senza immagini trickplay la velocità è la stessa e si vede solo la barra.
 
-**Fogli di anteprime** (`rememberTrickplaySheets`): il foglio della posizione attuale e il successivo si caricano appena compaiono i controlli, poi seguono la direzione di marcia; al massimo 3 in memoria. Sono decodificati in RGB_565 fuori dal thread principale e preparati per la GPU (`prepareToDraw`) prima di servire. Se un foglio non è pronto resta l'ultima immagine disponibile, mentre tempo e barra continuano; il riquadro scuro compare solo se non c'è ancora nessuna immagine. A controlli nascosti il caricamento parte **alla prima pressione di ← o →**, prima di sapere se sarà lunga; anche una pressione breve quindi decodifica un foglio. Senza scorrimento né controlli i fogli vengono liberati dopo un secondo.
+**Fogli di anteprime** (`rememberTrickplaySheets`): il foglio della posizione attuale e il successivo si caricano appena compaiono i controlli, poi seguono la direzione di marcia; al massimo 3 in memoria. Sono decodificati in RGB_565 fuori dal thread principale e preparati per la GPU (`prepareToDraw`) prima di servire. Se un foglio non è pronto resta l'ultima immagine disponibile, mentre tempo e barra continuano; il riquadro scuro compare solo se non c'è ancora nessuna immagine. A controlli nascosti il caricamento parte **alla prima pressione di ← o →**, prima di sapere se sarà lunga; anche una pressione breve quindi decodifica un foglio. Con la modalità D-Pad «Trickplay» il foglio del punto di arrivo resta finché l'anteprima è a schermo. Senza scorrimento né controlli i fogli vengono liberati dopo un secondo.
 
 **Scaricamento in anticipo** (`PlaybackViewModel.prefetchTrickplay`, `personal/TrickplayPrefetch.kt`): a inizio riproduzione tutti i fogli finiscono **solo nella cache su disco**, senza essere decodificati né tenuti in memoria, **uno alla volta** perché il video abbia la precedenza sulla rete, partendo da quello della posizione di avvio e poi in avanti fino alla fine e dal principio. Con la cache su disco disattivata non si scarica niente in anticipo. Cambiando titolo o uscendo lo scaricamento si interrompe. In memoria restano quindi solo i fogli del player (al massimo 3).
 
@@ -109,7 +118,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 | Bitrate massimo | Impostazioni | sempre |
 | Informazioni di debug | Impostazioni | sempre |
 
-Il «D-pad seek mode» delle preferenze di upstream è nascosto (decisione nel commit `cb6346cd`; motivazione non nota).
+«Modalità barra di avanzamento con D-Pad» non sta nei pannelli: è nelle impostazioni dell'app (Avanzate, Riproduzione), come in upstream. Era stata nascosta nel commit `cb6346cd` (motivazione non nota) e rimessa il 23 dicembre 2026. I valori salvati non sono mai cambiati.
 
 Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'uscita se era attiva.
 

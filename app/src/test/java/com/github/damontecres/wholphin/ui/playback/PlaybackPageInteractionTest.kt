@@ -26,7 +26,9 @@ import androidx.media3.common.util.UnstableApi
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistItem
+import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
+import com.github.damontecres.wholphin.preferences.DpadSeekMode
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
@@ -144,13 +146,14 @@ class PlaybackPageInteractionTest {
             coEvery { vm.cancelUpNextEpisode() } coAnswers { state.value = state.value.copy(nextUp = null) }
         }
 
-    private fun setPage() {
+    private fun setPage(dpadSeek: DpadSeekMode? = null) {
         val preferences =
             UserPreferences(
                 AppPreferences.getDefaultInstance().updatePlaybackPreferences {
                     skipForwardMs = 30_000L
                     skipBackMs = 10_000L
                     controllerTimeoutMs = 60_000L
+                    dpadSeek?.let { dpadSeekMode = it }
                 },
                 null,
             )
@@ -623,6 +626,126 @@ class PlaybackPageInteractionTest {
         // The controls are back, with their timeline, and only that one
         assertTrue(exists("overlay_seek_bar"))
         assertFalse(exists("scrub_overlay"))
+    }
+
+    private fun withTrickplay() {
+        state.value =
+            state.value.copy(
+                currentMediaInfo =
+                    CurrentMediaInfo.EMPTY.copy(
+                        trickPlayInfo =
+                            TrickplayInfoDto(
+                                width = 320,
+                                height = 180,
+                                tileWidth = 10,
+                                tileHeight = 10,
+                                thumbnailCount = 360,
+                                interval = 10_000,
+                                bandwidth = 0,
+                            ),
+                    ),
+            )
+    }
+
+    /** A short press, without running the skip indicator to its end */
+    private fun skip(key: Key) {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { pressKey(key) }
+        repeat(3) {
+            composeTestRule.runOnIdle { }
+            composeTestRule.mainClock.advanceTimeByFrame()
+        }
+    }
+
+    private fun assertDpadSeek(
+        line: Boolean,
+        bar: Boolean,
+        preview: Boolean,
+    ) {
+        assertEquals("line", line, exists("dpad_seek_line"))
+        assertEquals("bar", bar, exists("dpad_seek_bar"))
+        assertEquals("preview", preview, exists("dpad_seek_preview"))
+    }
+
+    @Test
+    fun minimalIsTheDefaultDpadSeekModeAndShowsOnlyALine() {
+        assertEquals(DpadSeekMode.SEEKBAR_MINIMAL, AppPreference.DpadSeekModePref.defaultValue)
+        withTrickplay()
+        setPage()
+        skip(Key.DirectionRight)
+        assertDpadSeek(line = true, bar = false, preview = false)
+        // Gone together with the skipped seconds
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        composeTestRule.mainClock.advanceTimeBy(10_000L)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("+30s").assertDoesNotExist()
+        assertDpadSeek(line = false, bar = false, preview = false)
+    }
+
+    @Test
+    fun trickplayDpadSeekShowsTheArrivalPositionAndItsPreview() {
+        withTrickplay()
+        // Paused, so the position does not move on its own
+        player.playing = false
+        setPage(DpadSeekMode.SEEKBAR_TRICKPLAY)
+        skip(Key.DirectionRight)
+        assertDpadSeek(line = false, bar = true, preview = true)
+        composeTestRule.onNodeWithText("10:30").assertExists()
+        skip(Key.DirectionRight)
+        composeTestRule.onNodeWithText("11:00").assertExists()
+        skip(Key.DirectionLeft)
+        composeTestRule.onNodeWithText("10:50").assertExists()
+        composeTestRule.onNodeWithText("49:10").assertExists()
+    }
+
+    @Test
+    fun noDpadSeekModeAddsNothing() {
+        withTrickplay()
+        setPage(DpadSeekMode.SEEKBAR_NONE)
+        skip(Key.DirectionRight)
+        composeTestRule.onNodeWithText("+30s").assertExists()
+        assertDpadSeek(line = false, bar = false, preview = false)
+    }
+
+    @Test
+    fun withoutTrickplayOnlyTheBarIsShown() {
+        setPage(DpadSeekMode.SEEKBAR_TRICKPLAY)
+        skip(Key.DirectionRight)
+        assertDpadSeek(line = false, bar = true, preview = false)
+    }
+
+    @Test
+    fun longPressLeavesNothingOfTheDpadSeekOnScreen() {
+        withTrickplay()
+        setPage(DpadSeekMode.SEEKBAR_TRICKPLAY)
+        skip(Key.DirectionRight)
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.DirectionRight)
+            advanceEventTime(700L)
+            keyUp(Key.DirectionRight)
+        }
+        repeat(2) { composeTestRule.mainClock.advanceTimeByFrame() }
+        assertTrue(exists("scrub_overlay"))
+        assertDpadSeek(line = false, bar = false, preview = false)
+    }
+
+    @Test
+    fun visibleControlsNeverShowTheDpadSeek() {
+        withTrickplay()
+        setPage(DpadSeekMode.SEEKBAR_TRICKPLAY)
+        showControls()
+        press(Key.DirectionRight)
+        assertDpadSeek(line = false, bar = false, preview = false)
+
+        // Nor after a short press followed by opening the controls
+        press(Key.Back)
+        settle()
+        skip(Key.DirectionRight)
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.runOnIdle { controls.showControls() }
+        composeTestRule.waitForIdle()
+        assertDpadSeek(line = false, bar = false, preview = false)
     }
 
     @Test

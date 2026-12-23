@@ -102,6 +102,7 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.mpv.MpvPlayer
 import com.github.damontecres.wholphin.preferences.AssPlaybackMode
+import com.github.damontecres.wholphin.preferences.DpadSeekMode
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.skipBackOnResume
@@ -120,6 +121,7 @@ import com.github.damontecres.wholphin.ui.playback.overlay.SkipIndicator
 import com.github.damontecres.wholphin.ui.playback.overlay.SkipSegmentButton
 import com.github.damontecres.wholphin.ui.playback.personal.CinematicExpand
 import com.github.damontecres.wholphin.ui.playback.personal.CrossfadeRequest
+import com.github.damontecres.wholphin.ui.playback.personal.DpadSeekPreview
 import com.github.damontecres.wholphin.ui.playback.personal.ExpandRequest
 import com.github.damontecres.wholphin.ui.playback.personal.FilmCrossfade
 import com.github.damontecres.wholphin.ui.playback.personal.PanelData
@@ -304,6 +306,12 @@ fun PlaybackPageContent(
     }
     // Left or right just pressed with the controls hidden: where it started & the direction
     var skipKey by remember(player) { mutableStateOf<Pair<Long, Boolean>?>(null) }
+    // Where the short presses of left & right are arriving, shown according to the D-Pad seek mode
+    val dpadSeekMode = preferences.appPreferences.playbackPreferences.dpadSeekMode
+    var dpadTargetMs by remember(player, state.currentPlayback?.item?.id) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(controllerViewState.controlsVisible, skipIndicatorDuration == 0L) {
+        if (controllerViewState.controlsVisible || skipIndicatorDuration == 0L) dpadTargetMs = null
+    }
     val trickplayBitmaps =
         rememberTrickplaySheets(
             key = state.currentPlayback?.item?.id to trickplayInfo,
@@ -320,6 +328,10 @@ fun PlaybackPageContent(
 
                     controllerViewState.controlsVisible -> {
                         trickplaySheets(controlsPositionMs, step, forward = true, trickplayInfo)
+                    }
+
+                    dpadSeekMode == DpadSeekMode.SEEKBAR_TRICKPLAY && dpadTargetMs != null -> {
+                        trickplaySheets(dpadTargetMs ?: 0L, step, skipIndicatorDuration >= 0, trickplayInfo)
                     }
 
                     else -> {
@@ -403,6 +415,11 @@ fun PlaybackPageContent(
                 onLongPressSkip = startScrub,
                 onHideControlsByBack = { if (!player.playWhenReady) cleanFrame = true },
                 onSkipKey = { forward -> skipKey = forward?.let { player.currentPosition to it } },
+                onDpadSkip = { deltaMs ->
+                    // Consecutive presses add up, the player may not have finished the previous seek
+                    val from = dpadTargetMs?.takeIf { skipIndicatorDuration != 0L } ?: player.currentPosition
+                    dpadTargetMs = deltaMs?.let { (from + it).coerceIn(0L, player.duration.coerceAtLeast(0L)) }
+                },
             )
         }
 
@@ -738,6 +755,20 @@ fun PlaybackPageContent(
                         Modifier
                             .align(if (skipIndicatorDuration < 0) Alignment.CenterStart else Alignment.CenterEnd)
                             .padding(horizontal = 96.dp),
+                )
+            }
+
+            // Not animated: it must be gone at once when scrubbing or the controls take over
+            val dpadTarget = dpadTargetMs
+            if (dpadTarget != null && skipIndicatorDuration != 0L && !controllerViewState.controlsVisible &&
+                !upNext && !cleanFrame && !scrubState.isActive
+            ) {
+                DpadSeekPreview(
+                    mode = dpadSeekMode,
+                    positionMs = dpadTarget,
+                    durationMs = player.duration,
+                    trickplayInfo = state.currentMediaInfo.trickPlayInfo,
+                    sheets = trickplayBitmaps,
                 )
             }
 

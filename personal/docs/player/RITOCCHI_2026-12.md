@@ -6,10 +6,13 @@ Rapporto aggiornato il 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partend
 
 ## Controlli eseguiti
 
-- `testDefaultDebugUnitTest`: 637 test, 0 falliti (135 di `ui.playback`).
-- `assembleDefaultDebug`: riuscito.
+Controlli di consegna sull'impostazione D-Pad:
+
+- `testDefaultDebugUnitTest`: 643 test, 0 falliti (141 di `ui.playback`).
+- `assembleDefaultDebug` e `assembleDefaultRelease`: riusciti (release non firmata, eliminata).
+- `lintDefaultRelease`: 252 errori (baseline upstream), 104 avvisi; nessun errore o avviso nei file toccati. Segnalava 3 suggerimenti in `DpadSeekPreview.kt`, corretti dopo: rieseguiti compilazione, test di `ui.playback` e ktlint, non il lint.
 - ktlint 1.8.0 sui file `.kt` modificati: 0 violazioni.
-- Non eseguiti: `lintDefaultRelease`, `assembleDefaultRelease` (manca la chiave di firma). Nessun APK distribuito, `PERSONAL_REVISION` invariato.
+- Nessun APK distribuito, `PERSONAL_REVISION` invariato.
 
 ## Commit
 
@@ -26,7 +29,8 @@ Rapporto aggiornato il 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partend
 | `e64fdaf2`, `17a09420` | Riferimenti, documenti e regole |
 | `2ba12d5e` | Scorrimento a riquadro fisso, ← dal primo tasto |
 | `7ad2ba90` | Controlli nascosti subito, foglio caricato alla prima pressione |
-| ultimo commit del ramo | Fogli in anticipo solo su disco, pellicola via subito con Back |
+| `b617a460` | Fogli in anticipo solo su disco, pellicola via subito con Back |
+| ultimo commit del ramo | Impostazione «barra di avanzamento con D-Pad» |
 
 `ui/redesign/` non è stato modificato da questo lavoro.
 
@@ -67,6 +71,32 @@ I due ritocchi sono approvati dal proprietario.
 | Back durante lo scorrimento | la pellicola sparisce senza dissolvenza | test sulla pagina; fallisce senza la correzione | resa sul dispositivo |
 
 Per la conferma con OK la dissolvenza resta, perché i controlli non ricompaiono.
+
+## Barra di avanzamento con D-Pad (impostazione rimessa)
+
+Richiesta del proprietario, dopo l'approvazione delle modifiche sopra. «Modalità barra di avanzamento con D-Pad» è di nuovo in Avanzate, Riproduzione, dopo il salto dei segmenti: stesse scelte e testi, «Minimale» predefinita, valori salvati invariati. Comportamento in `../PLAYBACK_UI.md`.
+
+| Richiesta | Prova (test sulla pagina) | Senza prova |
+|---|---|---|
+| Minimale predefinita: sola linea, sparisce con i secondi saltati | sì | colore e spessore sul televisore |
+| Trickplay: barra, tempi, una anteprima, aggiornati a ogni pressione | sì; schermata | anteprima ai bordi dello schermo (limite nel codice, nessun test) |
+| Nessuno; video senza trickplay | sì | — |
+| Pressione lunga e controlli visibili: niente a schermo | sì | — |
+| Up Next, fotogramma pulito, lingue da destra a sinistra | solo codice | nessun test dedicato |
+| Voce presente nelle impostazioni | solo codice | non aperta la schermata delle impostazioni |
+
+### Tempi di compilazione e test
+
+Stessa macchina (4 core, 15 GB), build incrementale dopo una modifica a `PlaybackPage.kt`.
+
+| Cosa | Prima | Dopo |
+|---|---|---|
+| Durante il lavoro | `assembleDefaultDebug` + suite completa: 2 min 15 s | `compileDefaultDebugKotlin` + test `ui.playback`: 55 s; sola compilazione: 30 s |
+| `assembleDefaultDebug` + suite completa | 2 min 15 s | 1 min 40 s – 2 min 10 s |
+| `assembleDefaultRelease` | non misurato | 6 min 25 s |
+| `lintDefaultRelease` | non misurato | 5 min 30 s |
+
+In `~/.gradle/gradle.properties` (fuori dal repository): daemon, parallel, configuration cache, 6 GB per Gradle e 3 GB per Kotlin. **La build cache è spenta**: con `org.gradle.caching=true` KSP faceva fallire a intermittenza i test («Number of loaded files in snapshots differs»).
 
 ## Altri punti
 

@@ -34,10 +34,16 @@ class PlaybackKeyHandler(
     private val onHideControlsByBack: () -> Unit = {},
     /** Left or right went down with the controls hidden (true is forward), or was released (null) */
     private val onSkipKey: (forward: Boolean?) -> Unit = {},
+    /** Called before a short press of left or right seeks by the given amount, null when another key seeks */
+    private val onDpadSkip: (deltaMs: Long?) -> Unit = {},
 ) {
     private val pressDetector =
         DirectionalPressDetector(
-            onShortPress = { forward -> seekBy(if (forward) seekForward else -seekBack) },
+            onShortPress = { forward ->
+                val duration = if (forward) seekForward else -seekBack
+                onDpadSkip(duration.inWholeMilliseconds)
+                seekBy(duration)
+            },
             onLongPress = { forward -> onLongPressSkip(forward) },
         )
 
@@ -77,11 +83,13 @@ class PlaybackKeyHandler(
                 }
 
                 Key.MediaFastForward, Key.MediaSkipForward -> {
+                    onDpadSkip(null)
                     player.seekForward(seekForward)
                     updateSkipIndicator(seekForward.inWholeMilliseconds)
                 }
 
                 Key.MediaRewind, Key.MediaSkipBackward -> {
+                    onDpadSkip(null)
                     player.seekBack(seekBack)
                     updateSkipIndicator(-seekBack.inWholeMilliseconds)
                 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
@@ -73,7 +74,7 @@ import kotlin.math.sign
 import coil3.size.Size as CoilSize
 
 /** Width of a thumbnail relative to the screen */
-private const val THUMBNAIL_WIDTH_FRACTION = .25f
+internal const val THUMBNAIL_WIDTH_FRACTION = .25f
 
 /** Thumbnails considered on each side of the selected one */
 internal const val VISIBLE_EACH_SIDE = 3
@@ -107,6 +108,26 @@ internal fun trickplayTile(
     val perSheet = (info.tileWidth * info.tileHeight).coerceAtLeast(1)
     val tile = thumbnail % perSheet
     return TrickplayTile(thumbnail / perSheet, tile % info.tileWidth, tile / info.tileWidth)
+}
+
+/** Draws one thumbnail of the sheet [bitmap], stretched to [dstSize] */
+internal fun DrawScope.drawTrickplayTile(
+    bitmap: ImageBitmap,
+    tile: TrickplayTile,
+    info: TrickplayInfoDto,
+    dstSize: IntSize,
+    alpha: Float = 1f,
+) {
+    val scale = bitmap.width / (info.width * info.tileWidth).toFloat()
+    val tileWidth = info.width * scale
+    val tileHeight = info.height * scale
+    drawImage(
+        image = bitmap,
+        srcOffset = IntOffset((tile.column * tileWidth).roundToInt(), (tile.row * tileHeight).roundToInt()),
+        srcSize = IntSize(tileWidth.roundToInt(), tileHeight.roundToInt()),
+        dstSize = dstSize,
+        alpha = alpha,
+    )
 }
 
 /**
@@ -289,20 +310,7 @@ private fun ThumbnailFilmstrip(
                                         if (bitmap == null) {
                                             drawRect(Color(0xFF202020), size = thumbnailSize, alpha = alpha)
                                         } else {
-                                            val scale = bitmap.width / (info.width * info.tileWidth).toFloat()
-                                            val tileWidth = info.width * scale
-                                            val tileHeight = info.height * scale
-                                            drawImage(
-                                                image = bitmap,
-                                                srcOffset =
-                                                    IntOffset(
-                                                        (tile.column * tileWidth).roundToInt(),
-                                                        (tile.row * tileHeight).roundToInt(),
-                                                    ),
-                                                srcSize = IntSize(tileWidth.roundToInt(), tileHeight.roundToInt()),
-                                                dstSize = drawnSize,
-                                                alpha = alpha,
-                                            )
+                                            drawTrickplayTile(bitmap, tile, info, drawnSize, alpha)
                                         }
                                     }
                                 }
