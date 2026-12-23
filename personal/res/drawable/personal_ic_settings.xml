@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Wholphin-Personal player icon set: 24dp grid, 1.7 stroke, round caps, see docs/DESIGN_SYSTEM.md -->
+<!-- Wholphin-Personal player icon set: 24dp grid, 1.7 stroke, round caps -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M10.4,3.2h3.2l0.5,2.4 1.7,1 2.3,-0.8 1.6,2.8 -1.8,1.6v2l1.8,1.6 -1.6,2.8 -2.3,-0.8 -1.7,1 -0.5,2.4h-3.2l-0.5,-2.4 -1.7,-1 -2.3,0.8 -1.6,-2.8 1.8,-1.6v-2L4.3,8.6l1.6,-2.8 2.3,0.8 1.7,-1z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M12,9.2a2.8,2.8 0,1 1,0 5.6a2.8,2.8 0,1 1,0 -5.6z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M9.63,5.95L9.85,3.26L14.15,3.26L14.37,5.95A6.5,6.5 0 0,1 16.06,6.92L18.50,5.77L20.64,9.49L18.43,11.03A6.5,6.5 0 0,1 18.43,12.97L20.64,14.51L18.50,18.23L16.06,17.08A6.5,6.5 0 0,1 14.37,18.05L14.15,20.74L9.85,20.74L9.63,18.05A6.5,6.5 0 0,1 7.94,17.08L5.50,18.23L3.36,14.51L5.57,12.97A6.5,6.5 0 0,1 5.57,11.03L3.36,9.49L5.50,5.77L7.94,6.92A6.5,6.5 0 0,1 9.63,5.95z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M12,9.4a2.6,2.6 0,1 1,0 5.2a2.6,2.6 0,1 1,0 -5.2z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>
