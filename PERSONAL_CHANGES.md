@@ -13,6 +13,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 4–6 | Identità, logo, versione, firma, updater | `personal/branding` | `ecb12c6a` (merge `c81e470c`) | — (solo privato) |
 | 7 | Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up | — (direttamente su `main`) | vedi `UPSTREAM_SYNC.md` | — (solo privato) |
 | 8 | Overlay di riproduzione, scrubbing e Up Next in stile Netflix | `feature/playback-ui-redesign` | non ancora committato | — (solo privato) |
+| 9 | Redesign dell'interfaccia: base comune (fase 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 
 ---
 
@@ -123,6 +124,19 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Differenze volute principali**: design proprio con capsule raggruppata e pannelli contestuali al posto dei dialoghi (tutte le impostazioni conservate); coda completa in un pannello, anche con episodi e film precedenti (`PlaylistCreator`, `PlaybackViewModel`); ricerca sottotitoli in un pannello; capsule `#555555` 66%; Up Next con thumbnail (serie) o poster (film), countdown a riempimento, Cinematic Expand per le serie, dissolvenza di 400 ms per i film (definitive); informazioni tecniche dai dati reali; "Successivo" solo se esiste; niente pulsanti di salto; barra **senza pallino/playhead** (da preservare); breve pressione = solo salto, lunga = scrubbing con filmstrip che non riprende da solo; Back in pausa mostra il solo fotogramma; in pausa l'overlay non si nasconde da solo; Up Next senza intestazione e con anteprima non interattiva; preferenza "D-pad seek mode" nascosta.
 - **Impatto sul merge**: a differenza delle altre voci tocca pesantemente file upstream ed elimina sette file di `ui/playback/overlay/` (oltre ai dialoghi di `PlaybackDialog.kt`): aspettarsi conflitti.
 - **Rimozione**: solo su richiesta del proprietario.
+
+## 9. Redesign dell'interfaccia: base comune (fase 1)
+
+- **Scopo**: una sola struttura e un solo stile per Home, schede film e serie e Scopri, coerenti con il player. Lavoro per fasi su `feature/app-ui-redesign` (da `feature/playback-ui-redesign` @ `cb6346cd`).
+- **Stato**: solo componenti e anteprime. **Nessuna schermata dell'app è sostituita o usa ancora questi componenti**; nessun file upstream o del player modificato.
+- **File nuovi**:
+  - `app/src/main/java/.../ui/redesign/`: `RedesignTokens` (solo i valori che il player non ha, il resto viene da `PlayerTheme`), `LiftLayout` e `LiftMetrics` (racconto, comandi, righe che si sollevano), `Story` (logo o titolo, trama, dati, badge), `ResumeButton`, `DetailControls` (comandi film per `ControlsCapsule`), `MediaCard`/`MediaRow`, `RedesignBackdrop` (fondale a tutto schermo, tre stili).
+  - `app/src/debug/.../ui/redesign/RedesignPreview.kt`: anteprime con dati di esempio, escluse dalle build release.
+  - `app/src/testDebug/.../ui/redesign/`: navigazione col telecomando e calcolo del sollevamento. Schermate con `REDESIGN_SHOTS=<cartella>`, fotogrammi per il video con `REDESIGN_FRAMES=<cartella>`.
+  - `personal/res/drawable/personal_ic_{favorite,watched,trailer,versions,more}.xml`.
+- **Scelte**: la capsule mostra solo i comandi disponibili; la forma della scheda non decide cosa fa OK; le misure delle schede sono quelle dell'app e le preferenze salvate non vengono toccate; se la riga non entra sotto il racconto compatto si tolgono prima la trama e poi i dati, mai la scheda; il fondale precedente resta finché arriva il nuovo (`BackdropService` azzera l'URL a ogni cambio); sul focus bianco un accento molto chiaro (tema OLED) viene sostituito dal colore scuro nell'avanzamento di Riprendi.
+- **Non ancora fatto o verificato**: pannello Altro, dati reali, logo e fondale da server, scorrimento tenendo premuta una freccia, prestazioni, qualunque dispositivo reale.
+- **Rimozione**: eliminare le cartelle e le icone elencate.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

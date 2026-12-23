@@ -1,0 +1,166 @@
+package com.github.damontecres.wholphin.ui.redesign
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+
+private val LogoHeight = 110.dp
+private val LogoCompactHeight = 44.dp
+
+/** The logo if it is wanted and available, else the title in large letters */
+@Composable
+fun StoryTitle(
+    title: String,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    logoUrl: String? = null,
+) {
+    var logoFailed by remember(logoUrl) { mutableStateOf(false) }
+    if (logoUrl != null && !logoFailed) {
+        AsyncImage(
+            model = logoUrl,
+            contentDescription = title,
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.BottomStart,
+            onError = { logoFailed = true },
+            modifier = modifier.height(if (compact) LogoCompactHeight else LogoHeight).widthIn(max = 420.dp),
+        )
+    } else {
+        val size = if (compact) RedesignTokens.TitleCompactSize else RedesignTokens.TitleSize
+        Text(
+            text = title,
+            color = PlayerTheme.Content,
+            fontSize = size,
+            lineHeight = size * 1.1f,
+            fontWeight = FontWeight.Bold,
+            maxLines = if (compact) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier.widthIn(max = 700.dp).testTag("story_title"),
+        )
+    }
+}
+
+/**
+ * The plot. With [onClick] it can be focused, to open the full text & information
+ */
+@Composable
+fun StoryPlot(
+    text: String,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val content: @Composable () -> Unit = {
+        Text(
+            text = text,
+            fontSize = PlayerTheme.BodySize,
+            lineHeight = 20.sp,
+            maxLines = if (compact) RedesignTokens.PLOT_LINES_COMPACT else RedesignTokens.PLOT_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+    // The text stays aligned with the title, the focus surface extends around it
+    val placed = modifier.offset(x = (-8).dp).width(RedesignTokens.PlotWidth + 16.dp).testTag("story_plot")
+    Surface(
+        onClick = onClick ?: {},
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.ImageShape),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = PlayerTheme.Content,
+                focusedContainerColor = PlayerTheme.FocusContainer,
+                focusedContentColor = PlayerTheme.FocusContent,
+                pressedContainerColor = PlayerTheme.FocusContainer,
+                pressedContentColor = PlayerTheme.FocusContent,
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        modifier = placed.focusProperties { canFocus = onClick != null },
+    ) {
+        content()
+    }
+}
+
+/** An outlined technical badge, like the player's */
+@Composable
+fun TechBadge(text: String) {
+    Text(
+        text = text,
+        color = PlayerTheme.ContentMuted,
+        fontSize = 11.sp,
+        maxLines = 1,
+        modifier =
+            Modifier
+                .border(1.dp, PlayerTheme.ContentMuted.copy(alpha = .4f), RoundedCornerShape(5.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+/**
+ * Title, plot and data of the focused content. Missing data is simply not shown
+ *
+ * @param level what fits, the plot goes first and then the data
+ * @param details the line of data, such as [com.github.damontecres.wholphin.ui.components.QuickDetails]
+ */
+@Composable
+fun Story(
+    title: String,
+    compact: Boolean,
+    level: StoryLevel,
+    modifier: Modifier = Modifier,
+    kicker: String? = null,
+    logoUrl: String? = null,
+    plot: String? = null,
+    onClickPlot: (() -> Unit)? = null,
+    badges: List<String> = emptyList(),
+    details: (@Composable () -> Unit)? = null,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
+        modifier = modifier,
+    ) {
+        if (kicker != null && level == StoryLevel.FULL) {
+            Text(text = kicker, color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize, fontWeight = FontWeight.SemiBold)
+        }
+        StoryTitle(title = title, compact = compact, logoUrl = logoUrl)
+        if (level == StoryLevel.FULL && !plot.isNullOrBlank()) {
+            StoryPlot(text = plot, compact = compact, onClick = onClickPlot)
+        }
+        if (level != StoryLevel.TITLE_ONLY && (details != null || badges.isNotEmpty())) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                details?.invoke()
+                badges.forEach { TechBadge(it) }
+            }
+        }
+    }
+}
