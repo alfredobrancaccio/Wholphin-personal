@@ -607,6 +607,25 @@ class PlaybackPageInteractionTest {
     }
 
     @Test
+    fun backRemovesTheFilmstripAtOnce() {
+        setPage()
+        showControls()
+        hold(Key.DirectionRight)
+        settle()
+        assertTrue(exists("scrub_overlay"))
+        composeTestRule.mainClock.autoAdvance = false
+        press(Key.Back)
+        // Much less than a fade out
+        repeat(4) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.waitForIdle()
+        }
+        // The controls are back, with their timeline, and only that one
+        assertTrue(exists("overlay_seek_bar"))
+        assertFalse(exists("scrub_overlay"))
+    }
+
+    @Test
     fun upNextPreviewOnlyReturnsToFullScreen() {
         setPage()
         showControls()

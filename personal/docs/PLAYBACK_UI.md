@@ -84,13 +84,13 @@ La velocità è `SCRUB_SPEED` in `personal/ScrubState.kt`. L'intervallo tra le a
 
 - **sinistra/destra, pressione singola**: un'anteprima (10 s);
 - **OK o Play**: va a quel punto e riproduce;
-- **Back**: annulla e torna com'era prima (posizione, riproduzione, controlli).
+- **Back**: annulla e torna com'era prima (posizione, riproduzione, controlli). La pellicola sparisce **subito, senza dissolvenza**, per non sovrapporsi ai controlli che ricompaiono.
 
 Se la riproduzione riparte da un altro comando, o cambia titolo, lo scorrimento termina senza saltare. Senza immagini trickplay la velocità è la stessa e si vede solo la barra.
 
 **Fogli di anteprime** (`rememberTrickplaySheets`): il foglio della posizione attuale e il successivo si caricano appena compaiono i controlli, poi seguono la direzione di marcia; al massimo 3 in memoria. Sono decodificati in RGB_565 fuori dal thread principale e preparati per la GPU (`prepareToDraw`) prima di servire. Se un foglio non è pronto resta l'ultima immagine disponibile, mentre tempo e barra continuano; il riquadro scuro compare solo se non c'è ancora nessuna immagine. A controlli nascosti il caricamento parte **alla prima pressione di ← o →**, prima di sapere se sarà lunga; anche una pressione breve quindi decodifica un foglio. Senza scorrimento né controlli i fogli vengono liberati dopo un secondo.
 
-Questo limite di 3 riguarda i fogli tenuti dal player per disegnare. A inizio riproduzione upstream scarica già tutti i fogli (`PlaybackViewModel.prefetchTrickplay`), e la cache di immagini dell'app può tenerne altri in memoria: comportamento non modificato.
+**Scaricamento in anticipo** (`PlaybackViewModel.prefetchTrickplay`, `personal/TrickplayPrefetch.kt`): a inizio riproduzione tutti i fogli finiscono **solo nella cache su disco**, senza essere decodificati né tenuti in memoria, **uno alla volta** perché il video abbia la precedenza sulla rete, partendo da quello della posizione di avvio e poi in avanti fino alla fine e dal principio. Con la cache su disco disattivata non si scarica niente in anticipo. Cambiando titolo o uscendo lo scaricamento si interrompe. In memoria restano quindi solo i fogli del player (al massimo 3).
 
 ## Pannelli
 

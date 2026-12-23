@@ -6,7 +6,7 @@ Rapporto aggiornato il 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partend
 
 ## Controlli eseguiti
 
-- `testDefaultDebugUnitTest`: 633 test, 0 falliti (131 di `ui.playback`), dopo gli ultimi due ritocchi.
+- `testDefaultDebugUnitTest`: 637 test, 0 falliti (135 di `ui.playback`).
 - `assembleDefaultDebug`: riuscito.
 - ktlint 1.8.0 sui file `.kt` modificati: 0 violazioni.
 - Non eseguiti: `lintDefaultRelease`, `assembleDefaultRelease` (manca la chiave di firma). Nessun APK distribuito, `PERSONAL_REVISION` invariato.
@@ -26,6 +26,7 @@ Rapporto aggiornato il 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partend
 | `e64fdaf2`, `17a09420` | Riferimenti, documenti e regole |
 | `2ba12d5e` | Scorrimento a riquadro fisso, ← dal primo tasto |
 | `7ad2ba90` | Controlli nascosti subito, foglio caricato alla prima pressione |
+| ultimo commit del ramo | Fogli in anticipo solo su disco, pellicola via subito con Back |
 
 `ui/redesign/` non è stato modificato da questo lavoro.
 
@@ -54,8 +55,18 @@ Fotogrammi in ritardo: si avanza al massimo di un'anteprima per fotogramma, quin
 | Due barre sovrapposte all'avvio della pressione lunga | controlli, sfumatura e schermata di pausa spariscono senza dissolvenza | test: dopo due fotogrammi non esistono più; fallisce senza la correzione |
 | Caricamento a controlli nascosti | il foglio si carica alla prima pressione di ← o → | test: richiesto prima che la pressione sia riconosciuta come lunga; fallisce senza la correzione |
 
-- Anche una pressione breve ora decodifica un foglio (circa 11 MB), liberato dopo un secondo.
-- Con Back (annulla) la pellicola sfuma mentre i controlli ricompaiono, come prima: non modificato.
+- Anche una pressione breve ora decodifica un foglio (circa 11 MB), liberato dopo un secondo: **approvato**.
+
+I due ritocchi sono approvati dal proprietario.
+
+## Ultime due modifiche (chiusura del lavoro sul player)
+
+| Modifica | Cosa fa | Prova | Senza prova |
+|---|---|---|---|
+| Fogli scaricati in anticipo | solo cache su disco, senza decodifica, uno alla volta dalla posizione di avvio; niente senza cache su disco | test con un vero `ImageLoader` e una rete finta: nessuna decodifica, memoria vuota, file su disco, ordine; nessuna richiesta senza disco | rete e server veri; la chiamata da `PlaybackViewModel` non ha un test proprio |
+| Back durante lo scorrimento | la pellicola sparisce senza dissolvenza | test sulla pagina; fallisce senza la correzione | resa sul dispositivo |
+
+Per la conferma con OK la dissolvenza resta, perché i controlli non ricompaiono.
 
 ## Altri punti
 
@@ -71,7 +82,7 @@ Fotogrammi in ritardo: si avanza al massimo di un'anteprima per fotogramma, quin
 ## Dubbi e limiti
 
 1. **Anteprime sulla Fire TV**: ogni foglio occupa circa 11 MB in RGB_565 e con 10 s di intervallo basta per circa 5,5 s di pressione. Se il caricamento non tiene il passo, al centro resta ferma l'ultima immagine mentre tempo e barra avanzano.
-2. **Memoria**: il limite di 3 fogli vale per quelli tenuti dal player. Upstream scarica già tutti i fogli a inizio riproduzione (`prefetchTrickplay`) e la cache di immagini può tenerne altri in memoria; non modificato. Finché un foglio è in ritardo, l'ultima immagine può tenere il precedente come quarto.
+2. **Memoria**: in memoria restano solo i fogli tenuti dal player, al massimo 3. Finché un foglio è in ritardo, l'ultima immagine può tenere il precedente come quarto.
 3. RGB_565 può mostrare bande di colore nelle sfumature delle anteprime.
 4. `PlayerTheme.CapsuleHeight` conserva il vecchio nome perché lo usa `ui/redesign/`.
 5. Gli APK installabili sopra quello attuale richiedono `PERSONAL_REVISION` ≥ 3.

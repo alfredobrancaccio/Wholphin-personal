@@ -26,8 +26,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaSession
 import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.size.Size
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
 import com.github.damontecres.wholphin.data.ItemPlaybackRepository
 import com.github.damontecres.wholphin.data.ServerRepository
@@ -64,6 +62,8 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
+import com.github.damontecres.wholphin.ui.playback.personal.trickplayPrefetchOrder
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyToMpv
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
@@ -194,6 +194,7 @@ class PlaybackViewModel
         private var trackChangeListener: TracksChangedListener? = null
         private val jobs = mutableListOf<Job>()
         private var subscribeJob: Job? = null
+        private var trickplayPrefetchJob: Job? = null
 
         private val isPlaylist = destination is Destination.PlaybackList
 
@@ -231,6 +232,7 @@ class PlaybackViewModel
                 mediaSession?.release()
             }
             jobs.forEach { it.cancel() }
+            trickplayPrefetchJob?.cancel()
         }
 
         private suspend fun createPlayer(
@@ -588,15 +590,19 @@ class PlaybackViewModel
                             ?.firstOrNull()
                     }
 
+                // One sheet at a time now, so the previous item must stop
+                trickplayPrefetchJob?.cancel()
                 trickPlayInfo?.let { trickplayInfo ->
                     mediaSource.runTimeTicks?.ticks?.let { duration ->
-                        viewModelScope.launchIO {
-                            prefetchTrickplay(
-                                duration,
-                                trickplayInfo,
-                                mediaSource.id?.toUUIDOrNull(),
-                            )
-                        }
+                        trickplayPrefetchJob =
+                            viewModelScope.launchIO {
+                                prefetchTrickplay(
+                                    duration,
+                                    trickplayInfo,
+                                    mediaSource.id?.toUUIDOrNull(),
+                                    positionMs,
+                                )
+                            }
                     }
                 }
 
@@ -1084,20 +1090,17 @@ class PlaybackViewModel
             duration: Duration,
             trickplayInfo: TrickplayInfoDto,
             mediaSourceId: UUID?,
+            positionMs: Long,
         ) {
             val tilesPerImage = trickplayInfo.tileWidth * trickplayInfo.tileHeight
             val totalCount =
                 (duration.inWholeMilliseconds / trickplayInfo.interval).toInt() / tilesPerImage + 1
-            (0..<totalCount).forEach {
-                val url = getTrickplayUrl(it, trickplayInfo, mediaSourceId)
-                context.imageLoader.enqueue(
-                    ImageRequest
-                        .Builder(context)
-                        .data(url)
-                        .size(Size.ORIGINAL)
-                        .build(),
-                )
-            }
+            val firstSheet = (positionMs / trickplayInfo.interval).toInt() / tilesPerImage
+            // All the URLs at once: the current item may change while they are downloaded
+            val urls =
+                trickplayPrefetchOrder(totalCount, firstSheet)
+                    .mapNotNull { getTrickplayUrl(it, trickplayInfo, mediaSourceId) }
+            prefetchToDiskCache(context, context.imageLoader, urls)
         }
 
         fun getTrickplayUrl(

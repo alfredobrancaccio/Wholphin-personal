@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-23 — Fogli trickplay scaricati solo su disco (file upstream)
+- `ui/playback/PlaybackViewModel.kt`: `prefetchTrickplay` non fa più `enqueue` di tutti i fogli (scaricati, decodificati e messi in memoria); calcola gli indirizzi dal foglio della posizione di avvio e chiama `prefetchToDiskCache` (`ui/playback/personal/TrickplayPrefetch.kt`: un foglio alla volta, `BlackholeDecoder`, cache in memoria disattivata, niente senza cache su disco). Il lavoro è in `trickplayPrefetchJob`, annullato al cambio di titolo e alla chiusura.
+- Alla prossima sync: conflitto possibile in `play()`, `disconnectPlayer()` e `prefetchTrickplay`. Se upstream smette di decodificare i fogli, confrontare e tornare al suo codice.
+
 ### 2026-12-23 — Redesign dell'interfaccia, fase 2: scheda film (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`. Attriti alla prossima sync: `DestinationContent.kt`, `ApplicationContent.kt`, `ContextMenu.kt`, `Dialogs.kt`, `AppPreference.kt`, `WholphinDataStore.proto` (campo 100); ricontrollare `MovieDetails.kt` e le schede upstream, che `MovieScreen` e `MovieRows` ricalcano.
 - Controlli: `testDefaultDebugUnitTest` 632/0 falliti; ktlint 0; `lintDefaultRelease` 252 errori / 103 avvisi (nessun errore nei file nuovi); `assembleDefaultDebug` e `assembleDefaultRelease` OK (release non firmata, eliminata). `PERSONAL_REVISION=1` invariato. **Non verificato su TV né con un server.**

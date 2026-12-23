@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -333,6 +334,8 @@ fun PlaybackPageContent(
     val upNext = state.nextUp != null
     val nextUpFocusRequester = remember { FocusRequester() }
 
+    // Back must not leave the filmstrip fading out over the controls coming back
+    var scrubCancels by remember { mutableIntStateOf(0) }
     val startScrub = { forward: Boolean ->
         val started =
             state.nextUp == null &&
@@ -365,6 +368,7 @@ fun PlaybackPageContent(
         Unit
     }
     val cancelScrub = {
+        scrubCancels++
         scrubState.finish()
         if (scrubState.wasPlaying) player.play()
         if (scrubState.controlsWereVisible) controllerViewState.showControls()
@@ -838,17 +842,20 @@ fun PlaybackPageContent(
                 )
             }
 
-            AnimatedVisibility(
-                visible = scrubState.isActive,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.matchParentSize(),
-            ) {
-                ScrubOverlay(
-                    scrubState = scrubState,
-                    trickplayInfo = state.currentMediaInfo.trickPlayInfo,
-                    sheets = trickplayBitmaps,
-                )
+            // A new container after every cancel, so nothing is left fading out
+            key(scrubCancels) {
+                AnimatedVisibility(
+                    visible = scrubState.isActive,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.matchParentSize(),
+                ) {
+                    ScrubOverlay(
+                        scrubState = scrubState,
+                        trickplayInfo = state.currentMediaInfo.trickPlayInfo,
+                        sheets = trickplayBitmaps,
+                    )
+                }
             }
             BackHandler(scrubState.isActive) { cancelScrub() }
 
