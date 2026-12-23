@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -280,7 +283,7 @@ class PlaybackPageInteractionTest {
         setPage()
         showControls()
         composeTestRule.onNodeWithTag("overlay_next").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("overlay_seek_bar").assertIsFocused()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
 
         state.value = state.value.copy(playlist = Playlist(listOf(PlaylistItem.Media(current))))
         settle()
@@ -299,7 +302,7 @@ class PlaybackPageInteractionTest {
         press(Key.DirectionRight)
         composeTestRule.onNodeWithTag("overlay_next").assertIsFocused()
         press(Key.DirectionDown)
-        composeTestRule.onNodeWithTag("overlay_seek_bar").assertIsFocused()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
         press(Key.DirectionDown)
         composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
         press(Key.DirectionRight)
@@ -307,16 +310,41 @@ class PlaybackPageInteractionTest {
         press(Key.DirectionRight)
         composeTestRule.onNodeWithTag("overlay_settings").assertIsFocused()
         press(Key.DirectionUp)
-        composeTestRule.onNodeWithTag("overlay_seek_bar").assertIsFocused()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+    }
+
+    private fun assertBarNotFocusable() =
+        composeTestRule
+            .onNodeWithTag("overlay_seek_bar")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused))
+
+    @Test
+    fun timelineNeverReceivesTheFocus() {
+        setPage()
+        showControls()
+        listOf(
+            Key.DirectionLeft,
+            Key.DirectionRight,
+            Key.DirectionUp,
+            Key.DirectionRight,
+            Key.DirectionDown,
+            Key.DirectionDown,
+            Key.DirectionRight,
+            Key.DirectionUp,
+        ).forEach {
+            press(it)
+            assertBarNotFocusable()
+        }
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
     }
 
     @Test
-    fun timelineShortPressSeeksAndLongPressScrubs() {
+    fun playPauseShortPressSeeksAndLongPressScrubs() {
         setPage()
         showControls()
         press(Key.DirectionRight)
         assertPosition(START_MS + 30_000L)
-        composeTestRule.onNodeWithTag("overlay_seek_bar").assertIsFocused()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
 
         hold(Key.DirectionRight)
         settle()
@@ -350,7 +378,7 @@ class PlaybackPageInteractionTest {
         verify(exactly = 0) { viewModel.navigationManager.goBack() }
 
         showControls()
-        composeTestRule.onNodeWithTag("overlay_seek_bar").assertIsFocused()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
     }
 
     @Test

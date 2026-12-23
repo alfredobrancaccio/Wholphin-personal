@@ -14,7 +14,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,7 +76,6 @@ import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.isDpadLeft
 import com.github.damontecres.wholphin.ui.playback.isDpadRight
-import com.github.damontecres.wholphin.ui.playback.isEnterKey
 import com.github.damontecres.wholphin.ui.playback.personal.CapsuleControl
 import com.github.damontecres.wholphin.ui.playback.personal.CircleButton
 import com.github.damontecres.wholphin.ui.playback.personal.ControlsCapsule
@@ -282,7 +280,6 @@ fun PlaybackOverlay(
 /** Focus targets of the controller */
 private class OverlayFocus {
     val exit = FocusRequester()
-    val timeline = FocusRequester()
     val play = FocusRequester()
     val segment = FocusRequester()
     val capsule = FocusRequester()
@@ -345,8 +342,10 @@ private fun ControllerContent(
             delay(250L)
         }
     }
+    // Every time the controls appear, also before their exit animation has ended, such as after scrubbing
     // A panel opened from the remote takes the focus itself
-    LaunchedEffect(Unit) { if (openPanel == null) focus.timeline.tryRequestFocus() }
+    val visible = controllerViewState.controlsVisible
+    LaunchedEffect(visible) { if (visible && openPanel == null) focus.play.tryRequestFocus() }
 
     val interact = { controllerViewState.pulseControls() }
     val openDialog = { type: PlaybackDialogType ->
@@ -428,7 +427,7 @@ private fun ControllerContent(
                         onClick = {
                             interact()
                             player.seekTo(currentSegment.endTicks.ticks.inWholeMilliseconds)
-                            focus.timeline.tryRequestFocus()
+                            focus.play.tryRequestFocus()
                         },
                         modifier =
                             Modifier
@@ -436,7 +435,7 @@ private fun ControllerContent(
                                 .focusRequester(focus.segment)
                                 .focusProperties {
                                     up = focus.exit
-                                    down = focus.timeline
+                                    down = focus.play
                                 },
                     )
                 }
@@ -469,7 +468,7 @@ private fun ControllerContent(
                         onLongPress = { currentStartScrub(it) },
                     )
                 }
-            var timelineFocused by remember { mutableStateOf(false) }
+            var playFocused by remember { mutableStateOf(false) }
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.onSizeChanged { onBottomHeight(it.height) },
@@ -478,37 +477,10 @@ private fun ControllerContent(
                     positionMs = positionMs,
                     durationMs = durationMs,
                     bufferedMs = bufferedMs,
-                    focused = timelineFocused,
+                    // Thicker while Play/Pause has the focus: left & right move it
+                    focused = playFocused,
                     modifier = Modifier.padding(horizontal = OverlayHorizontalPadding - 6.dp),
-                    barModifier =
-                        Modifier
-                            .testTag("overlay_seek_bar")
-                            .focusRequester(focus.timeline)
-                            .focusProperties {
-                                up = if (currentSegment != null) focus.segment else focus.exit
-                                down = focus.capsule
-                                left = FocusRequester.Cancel
-                                right = FocusRequester.Cancel
-                            }.onFocusChanged {
-                                timelineFocused = it.isFocused
-                                interact()
-                            }.onPreviewKeyEvent {
-                                val forward = isDpadRight(it)
-                                if (isDpadLeft(it) || forward) {
-                                    interact()
-                                    if (it.type == KeyEventType.KeyDown) {
-                                        pressDetector.onKeyDown(forward, it.nativeKeyEvent.repeatCount)
-                                    } else if (it.type == KeyEventType.KeyUp) {
-                                        pressDetector.onKeyUp(forward)
-                                    }
-                                    true
-                                } else if (isEnterKey(it)) {
-                                    if (it.type == KeyEventType.KeyUp) play()
-                                    true
-                                } else {
-                                    false
-                                }
-                            }.focusable(),
+                    barModifier = Modifier.testTag("overlay_seek_bar"),
                     leading = {
                         PlayButton(
                             showPlay = showPlay,
@@ -520,8 +492,24 @@ private fun ControllerContent(
                                     .focusProperties {
                                         up = if (currentSegment != null) focus.segment else focus.exit
                                         down = focus.capsule
-                                        right = focus.timeline
                                         left = FocusRequester.Cancel
+                                        right = FocusRequester.Cancel
+                                    }.onFocusChanged {
+                                        playFocused = it.isFocused
+                                        interact()
+                                    }.onPreviewKeyEvent {
+                                        val forward = isDpadRight(it)
+                                        if (isDpadLeft(it) || forward) {
+                                            interact()
+                                            if (it.type == KeyEventType.KeyDown) {
+                                                pressDetector.onKeyDown(forward, it.nativeKeyEvent.repeatCount)
+                                            } else if (it.type == KeyEventType.KeyUp) {
+                                                pressDetector.onKeyUp(forward)
+                                            }
+                                            true
+                                        } else {
+                                            false
+                                        }
                                     },
                         )
                     },
@@ -575,7 +563,7 @@ private fun TopActions(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val down = Modifier.focusProperties { this.down = focus.timeline }
+    val down = Modifier.focusProperties { this.down = focus.play }
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier =
@@ -710,7 +698,7 @@ private fun capsuleControls(
     focus: OverlayFocus,
     openDialog: (PlaybackDialogType) -> Unit,
 ): List<CapsuleControl> {
-    val up = Modifier.focusProperties { this.up = focus.timeline }
+    val up = Modifier.focusProperties { this.up = focus.play }
 
     @Composable
     fun control(
