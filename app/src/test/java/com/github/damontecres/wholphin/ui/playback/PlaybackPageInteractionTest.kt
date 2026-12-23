@@ -473,6 +473,30 @@ class PlaybackPageInteractionTest {
     }
 
     @Test
+    fun panelHidesThePauseScreenAndRestartsTheWait() {
+        setPage()
+        pause()
+        elapse(2_500L)
+        assertTrue(exists("pause_screen"))
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("overlay_settings").assertIsFocused()
+        press(Key.DirectionCenter)
+        settle()
+        assertFalse(exists("pause_screen"))
+        elapse(5_000L)
+        assertFalse(exists("pause_screen"))
+
+        press(Key.Back)
+        settle()
+        assertTrue(controls.controlsVisible)
+        assertFalse(exists("pause_screen"))
+        elapse(1_500L)
+        assertTrue(exists("pause_screen"))
+    }
+
+    @Test
     fun heldDirectionScrubsContinuouslyUntilReleased() {
         setPage()
         composeTestRule.mainClock.autoAdvance = false

@@ -180,7 +180,8 @@ fun PlaybackOverlay(
         }
 
         PauseScreen(
-            eligible = paused && controllerViewState.controlsVisible && !showDebugInfo && showChrome,
+            // An open panel, the subtitle delay included, hides it & restarts the wait
+            eligible = paused && controllerViewState.controlsVisible && !showDebugInfo && openPanel == null,
             resetKey = seekCount,
             item = item,
             showLogos = showLogos,
