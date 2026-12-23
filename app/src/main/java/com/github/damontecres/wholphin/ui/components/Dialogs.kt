@@ -106,6 +106,8 @@ data class DialogItem(
     val enabled: Boolean = true,
     val selected: Boolean = false,
     val dismissOnClick: Boolean = false,
+    /** The text of the entry, as a [String] or a string resource, for other presentations of the list */
+    val label: Any? = null,
 ) : DialogItemEntry {
     constructor(
         @StringRes text: Int,
@@ -128,6 +130,7 @@ data class DialogItem(
         },
         onClick = onClick,
         dismissOnClick = dismissOnClick,
+        label = text,
     )
 
     constructor(
@@ -151,6 +154,7 @@ data class DialogItem(
         },
         onClick = onClick,
         dismissOnClick = dismissOnClick,
+        label = text,
     )
 
     constructor(
@@ -175,6 +179,7 @@ data class DialogItem(
         },
         onClick = onClick,
         dismissOnClick = dismissOnClick,
+        label = text,
     )
 
     constructor(
@@ -190,6 +195,7 @@ data class DialogItem(
         },
         onClick = onClick,
         dismissOnClick = dismissOnClick,
+        label = text,
     )
 
     companion object {

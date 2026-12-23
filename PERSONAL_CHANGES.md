@@ -13,7 +13,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 4–6 | Identità, logo, versione, firma, updater | `personal/branding` | `ecb12c6a` (merge `c81e470c`) | — (solo privato) |
 | 7 | Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up | — (direttamente su `main`) | vedi `UPSTREAM_SYNC.md` | — (solo privato) |
 | 8 | Overlay di riproduzione, scrubbing e Up Next in stile Netflix | `feature/playback-ui-redesign` | non ancora committato | — (solo privato) |
-| 9 | Redesign dell'interfaccia: base comune (fase 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
+| 9 | Redesign dell'interfaccia: base comune e scheda film (fasi 1 e 2) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 
 ---
 
@@ -125,10 +125,13 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Impatto sul merge**: a differenza delle altre voci tocca pesantemente file upstream ed elimina sette file di `ui/playback/overlay/` (oltre ai dialoghi di `PlaybackDialog.kt`): aspettarsi conflitti.
 - **Rimozione**: solo su richiesta del proprietario.
 
-## 9. Redesign dell'interfaccia: base comune (fase 1)
+## 9. Redesign dell'interfaccia: base comune e scheda film (fasi 1 e 2)
 
 - **Scopo**: una sola struttura e un solo stile per Home, schede film e serie e Scopri, coerenti con il player. Lavoro per fasi su `feature/app-ui-redesign` (da `feature/playback-ui-redesign` @ `cb6346cd`).
-- **Stato**: solo componenti e anteprime. **Nessuna schermata dell'app è sostituita**; la base comune non modifica file upstream. Il player usa però `ActionKey` per i tasti dei pannelli (voce 8).
+- **Stato**: la scheda film nuova si attiva con **Avanzate, Interfaccia, Nuova interfaccia**, spenta di default; spenta, l'app è quella di prima. Le altre pagine non usano ancora questi componenti.
+- **Scheda film** (anche `VIDEO` e `MUSIC_VIDEO`): in `ui/redesign/` `NewInterface` (impostazione e scelta della pagina), `MovieScreen` (dati e finestre, riusa `MovieViewModel`; ricalca `MovieDetails()`: **ricontrollarlo quando upstream cambia quella funzione**), `MovieContent`, `MovieRows` (stesse immagini, proporzioni e misure delle schede upstream: **tenerle allineate**), `ContextMenuPanel`, `FocusMemory`, `StreamBadges`. I tasti si vedono solo per il titolo aperto (regola del proprietario).
+- **File upstream toccati**: `ui/nav/DestinationContent.kt` (scelta della pagina), `ui/nav/ApplicationContent.kt` (fondale della pagina nuova), `ui/components/ContextMenu.kt` (le due liste principali passano da `ContextMenuPopup`), `ui/components/Dialogs.kt` (`DialogItem.label`), `preferences/AppPreference.kt` (voce), `proto/WholphinDataStore.proto` (`InterfacePreferences.new_interface = 100`: non rinumerare), stringhe in `personal/res/values*/`. `MovieDetails.kt` è intatto.
+- **Differenza di funzioni nella pagina nuova**: Elimina è nel pannello Altro (stessa conferma e permesso); senza trailer il tasto non compare.
 - **File nuovi**:
   - `app/src/main/java/.../ui/redesign/`: `RedesignTokens` (solo i valori che il player non ha, il resto viene da `PlayerTheme`), `LiftLayout` e `LiftMetrics` (racconto, comandi, righe che si sollevano), `Story` (logo o titolo, trama, dati, badge), `ResumeButton`, `ActionKeys` (tasti squadrati generici, da usare in tutta l'app al posto della capsule), `DetailControls` (comandi film per `ActionKeys`), `MediaCard`/`MediaRow`, `RedesignBackdrop` (fondale a tutto schermo, tre stili).
   - `app/src/debug/.../ui/redesign/RedesignPreview.kt`: anteprime con dati di esempio, escluse dalle build release.
@@ -136,8 +139,8 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
   - `personal/res/drawable/personal_ic_{favorite,favorite_filled,watched,trailer,versions,more}.xml`.
 - **Scelte**: tasti separati e squadrati al posto della capsule (decisione del proprietario), con i soli comandi disponibili e l'attivo riempito con l'accento; il sollevamento sposta soltanto ciò che è già disposto; il titolo compatto ha altezza fissa; la forma della scheda non decide cosa fa OK; le misure delle schede sono quelle dell'app e le preferenze salvate non vengono toccate; se la riga non entra sotto il racconto compatto si tolgono prima la trama e poi i dati, mai la scheda; il fondale precedente resta finché arriva il nuovo (`BackdropService` azzera l'URL a ogni cambio); sul focus bianco l'avanzamento di Riprendi usa l'accento solo se ha contrasto di almeno 3:1, altrimenti il colore scuro; il titolo grande scende da 66 a 44 sp prima di troncarsi; il titolo di una riga è intero o fuori schermo.
 - **Rapporti di fase**: `personal/docs/app-ui/` (aggiunti con `git add -f`, perché `docs/` nel `.gitignore` di upstream copre anche quel percorso).
-- **Non ancora fatto o verificato**: pannello Altro, dati reali, logo e fondale da server, scorrimento tenendo premuta una freccia, prestazioni, qualunque dispositivo reale.
-- **Rimozione**: eliminare le cartelle e le icone elencate.
+- **Non verificato**: dati, immagini e logo da un server vero, tasto tenuto premuto su un telecomando, prestazioni, qualunque dispositivo reale. Dettaglio in `personal/docs/app-ui/fase2.md`.
+- **Rimozione**: eliminare le cartelle e le icone elencate e annullare le modifiche ai file upstream; il campo proto 100 va lasciato riservato.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

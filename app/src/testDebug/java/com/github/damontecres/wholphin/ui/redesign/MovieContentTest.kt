@@ -1,0 +1,646 @@
+package com.github.damontecres.wholphin.ui.redesign
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.SuccessResult
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.ChosenStreams
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.Chapter
+import com.github.damontecres.wholphin.data.model.Person
+import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.preferences.BackdropStyle
+import com.github.damontecres.wholphin.services.BackdropResult
+import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.services.StreamChoiceResult
+import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.components.ContextMenu
+import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
+import com.github.damontecres.wholphin.ui.components.DialogItem
+import com.github.damontecres.wholphin.ui.detail.movie.MovieState
+import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.util.DataLoadingState
+import io.mockk.every
+import io.mockk.mockk
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.MediaStream
+import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.api.PersonKind
+import org.jellyfin.sdk.model.api.UserItemDataDto
+import org.jellyfin.sdk.model.api.VideoRange
+import org.jellyfin.sdk.model.api.VideoRangeType
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.UUID
+import kotlin.time.Duration.Companion.minutes
+
+/** Remote control navigation of the new movie page. Set REDESIGN_SHOTS to a folder to save screenshots */
+@OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
+@Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@RunWith(RobolectricTestRunner::class)
+class MovieContentTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val calls = mutableListOf<String>()
+
+    @Before
+    fun images() {
+        SingletonImageLoader.setUnsafe(
+            ImageLoader
+                .Builder(ApplicationProvider.getApplicationContext())
+                .components {
+                    add(
+                        Interceptor { chain ->
+                            SuccessResult(artwork(chain.request.data.toString()).asImage(), chain.request, DataSource.MEMORY)
+                        },
+                    )
+                }.build(),
+        )
+    }
+
+    @After
+    fun reset() = SingletonImageLoader.reset()
+
+    /** A gradient in the shape of the kind of image asked for */
+    private fun artwork(url: String): Bitmap {
+        val (width, height) =
+            when {
+                "backdrop" in url -> 960 to 540
+                "Chapter" in url -> 320 to 180
+                "person" in url -> 200 to 200
+                else -> 200 to 300
+            }
+        val colors = listOf(0xFF2B5876, 0xFF4E4376, 0xFF134E5E, 0xFF71B280, 0xFF603813, 0xFFB29F94)
+        val start = (url.hashCode().mod(3)) * 2
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawPaint(
+                Paint().apply {
+                    shader =
+                        LinearGradient(
+                            0f,
+                            0f,
+                            width.toFloat(),
+                            height.toFloat(),
+                            colors[start].toInt(),
+                            colors[start + 1].toInt(),
+                            Shader.TileMode.CLAMP,
+                        )
+                },
+            )
+        }
+    }
+
+    private val imageUrlService =
+        mockk<ImageUrlService> {
+            every { getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } answers {
+                "item/${firstArg<BaseItem>().id}"
+            }
+            every {
+                getItemImageUrl(
+                    itemId = any<UUID>(),
+                    imageType = any(),
+                    maxWidth = anyNullable(),
+                    maxHeight = anyNullable(),
+                    width = anyNullable(),
+                    height = anyNullable(),
+                    quality = anyNullable(),
+                    fillWidth = anyNullable(),
+                    fillHeight = anyNullable(),
+                    tag = anyNullable(),
+                    format = anyNullable(),
+                    percentPlayed = anyNullable(),
+                    unplayedCount = anyNullable(),
+                    blur = anyNullable(),
+                    backgroundColor = anyNullable(),
+                    foregroundLayer = anyNullable(),
+                    imageIndex = anyNullable(),
+                )
+            } answers { "${secondArg<ImageType>().serialName}/${firstArg<UUID>()}" }
+        }
+
+    private fun item(
+        name: String,
+        type: BaseItemKind = BaseItemKind.MOVIE,
+        overview: String? = "Trama di esempio di «$name»: il racconto in alto segue la scheda con il focus.",
+        positionMinutes: Int = 0,
+    ) = BaseItem(
+        BaseItemDto(
+            id = UUID.nameUUIDFromBytes(name.toByteArray()),
+            type = type,
+            name = name,
+            overview = overview,
+            productionYear = 2024,
+            runTimeTicks = 134.minutes.inWholeMilliseconds * 10_000,
+            officialRating = "16+",
+            genres = listOf("Drammatico", "Avventura"),
+            taglines = listOf("La costa non aspetta"),
+            primaryImageAspectRatio = 2.0 / 3,
+            userData =
+                UserItemDataDto(
+                    playbackPositionTicks = positionMinutes.minutes.inWholeMilliseconds * 10_000,
+                    playCount = 0,
+                    isFavorite = false,
+                    played = false,
+                    key = name,
+                    itemId = UUID.nameUUIDFromBytes(name.toByteArray()),
+                    playedPercentage = positionMinutes / 134.0 * 100,
+                ),
+        ),
+    )
+
+    private val movie = item("Il faro sulla scogliera", positionMinutes = 68)
+
+    private fun videoStream() =
+        mockk<MediaStream>(relaxed = true) {
+            every { width } returns 3840
+            every { height } returns 2160
+            every { isInterlaced } returns false
+            every { codec } returns "hevc"
+            every { videoRange } returns VideoRange.HDR
+            every { videoRangeType } returns VideoRangeType.HDR10
+            every { videoDoViTitle } returns null
+        }
+
+    private fun track(
+        kind: MediaStreamType,
+        trackCodec: String,
+    ) = mockk<MediaStream>(relaxed = true) {
+        every { type } returns kind
+        every { codec } returns trackCodec
+        every { profile } returns null
+        every { channelLayout } returns "5.1".takeIf { kind == MediaStreamType.AUDIO }
+        every { language } returns "ita"
+        every { isHearingImpaired } returns false
+        every { isExternal } returns false
+    }
+
+    /** A chosen source with two audio tracks and one subtitle */
+    private fun chosenStreams(): ChosenStreams {
+        val audio = track(MediaStreamType.AUDIO, "eac3")
+        val subtitle = track(MediaStreamType.SUBTITLE, "subrip")
+        val source =
+            mockk<MediaSourceInfo>(relaxed = true) {
+                every { mediaStreams } returns listOf(audio, track(MediaStreamType.AUDIO, "ac3"), subtitle)
+            }
+        return ChosenStreams(
+            itemPlayback = null,
+            audioStc = emptyList(),
+            subtitleStc = emptyList(),
+            itemId = movie.id,
+            source = source,
+            videoStream = videoStream(),
+            audioStream = StreamChoiceResult(audio, mockk(relaxed = true)),
+            subtitleStream = StreamChoiceResult(subtitle, mockk(relaxed = true)),
+            subtitlesDisabled = false,
+        )
+    }
+
+    private val state =
+        MovieState(
+            loading = DataLoadingState.Success(movie),
+            people =
+                listOf("Ada Riva", "Bruno Sala", "Carla Neri").map {
+                    Person(UUID.nameUUIDFromBytes(it.toByteArray()), it, "Cartografa", PersonKind.ACTOR, "person/$it", false)
+                },
+            chapters =
+                List(6) {
+                    Chapter(movie.id, "Capitolo ${it + 1}", (it * 12).minutes, null, it)
+                },
+            chosenStreams = chosenStreams(),
+            similar =
+                listOf("La marea lunga", "Le saline", "Nebbia sul molo", "L'ultimo traghetto", "Vento di terra", "Scirocco")
+                    .map { item(it) },
+        )
+
+    private fun actions() =
+        MovieActions(
+            onPlay = { calls += "play ${it.inWholeMinutes}" },
+            onShowOverview = { calls += "overview" },
+            onWatched = { calls += "watched" },
+            onFavorite = { calls += "favorite" },
+            onMore = { calls += "more" },
+            onTrailer = {},
+            onChooseVersion = {},
+            onClickPerson = { calls += "person ${it.name}" },
+            onLongClickPerson = {},
+            onClickItem = { calls += "item ${it.name}" },
+            onLongClickItem = { calls += "long ${it.name}" },
+            onClickExtra = {},
+            onClickDiscover = {},
+        )
+
+    private var visible by mutableStateOf(true)
+    private var withBackdrop = true
+
+    /** The background and text color the app's root gives to every page */
+    @Composable
+    private fun Page(content: @Composable () -> Unit) {
+        val colors = MaterialTheme.colorScheme
+        CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
+            Box(Modifier.fillMaxSize().background(colors.background)) { content() }
+        }
+    }
+
+    private fun show(
+        movieState: MovieState = state,
+        shownMovie: BaseItem = movie,
+        theme: AppThemeColors = AppThemeColors.PURPLE,
+    ) {
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+                WholphinTheme(appThemeColors = theme) {
+                    Page {
+                        // As the app's navigation does: the page is removed and its state kept
+                        val holder = rememberSaveableStateHolder()
+                        if (visible) {
+                            holder.SaveableStateProvider("movie") {
+                                CompositionLocalProvider(LocalStartMargin provides 48.dp) {
+                                    MovieContent(
+                                        movie = shownMovie,
+                                        state = movieState,
+                                        showLogos = true,
+                                        actions = actions(),
+                                        backdrop = {
+                                            RedesignBackdrop(
+                                                BackdropResult("backdrop", "backdrop/${shownMovie.id}".takeIf { withBackdrop }),
+                                                BackdropStyle.BACKDROP_DYNAMIC_COLOR,
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        settle()
+    }
+
+    private fun settle() {
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(800)
+        composeTestRule.waitForIdle()
+    }
+
+    private fun press(keys: List<Key>) {
+        keys.forEach { key ->
+            composeTestRule.onRoot().performKeyInput { pressKey(key) }
+            settle()
+        }
+    }
+
+    private fun press(key: Key) = press(listOf(key))
+
+    private fun shot(name: String) {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+        composeTestRule.waitForIdle()
+        val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun exists(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun top(tag: String) =
+        composeTestRule
+            .onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .top / 2
+
+    private fun size(tag: String) =
+        composeTestRule
+            .onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .size
+            .let { it.width / 2 to it.height / 2 }
+
+    private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    @Test
+    fun commandsOnlyForTheOpenTitle() {
+        show()
+        focused("resume_button")
+        shot("film_01_riposo")
+
+        // People: not this title, the commands go and the story comes down
+        press(Key.DirectionDown)
+        focused("card_people_0")
+        assert(exists("controls_hidden"))
+        val loweredTitle = top("story_title")
+        shot("film_02_persone")
+
+        // Chapters are part of the movie: the commands stay, its title above the chapter
+        press(Key.DirectionDown)
+        focused("card_chapters_0")
+        assert(exists("controls"))
+        assert(composeTestRule.onAllNodesWithText("Il faro sulla scogliera").fetchSemanticsNodes().isNotEmpty())
+        assert(top("story_title") < loweredTitle)
+        shot("film_03_capitoli")
+
+        press(Key.DirectionDown)
+        focused("card_similar_0")
+        assert(exists("controls_hidden"))
+        assertEquals(loweredTitle, top("story_title"), 12f)
+        shot("film_04_simili")
+
+        // Up brings the commands back, with the focus
+        press(listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionUp))
+        focused("resume_button")
+        assert(exists("controls"))
+        press(listOf(Key.DirectionRight, Key.DirectionRight))
+        focused("control_favorite")
+        press(listOf(Key.DirectionDown, Key.DirectionUp))
+        focused("control_favorite")
+    }
+
+    @Test
+    fun cardsKeepTheAppsSizes() {
+        show()
+        press(Key.DirectionDown)
+        // Card sizes include the 3dp focus frame and the two label lines
+        assertEquals(108 + 6, size("card_people_0").first)
+        press(Key.DirectionDown)
+        assertEquals(120 + 6, size("card_chapters_0").second)
+        assertEquals(213 + 6, size("card_chapters_0").first)
+        press(Key.DirectionDown)
+        assertEquals(172 * 2 / 3 + 6, size("card_similar_0").first)
+        assertEquals(172 + 6 + 40, size("card_similar_0").second)
+    }
+
+    @Test
+    fun okDependsOnTheContent() {
+        show()
+        press(Key.DirectionCenter)
+        press(listOf(Key.DirectionUp, Key.DirectionCenter))
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+        press(listOf(Key.DirectionDown, Key.DirectionCenter))
+        assertEquals(
+            listOf("play 68", "overview", "person Ada Riva", "play 12", "item La marea lunga"),
+            calls,
+        )
+    }
+
+    @Test
+    fun comingBackFindsTheSameElement() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
+        focused("card_similar_2")
+        visible = false
+        settle()
+        visible = true
+        settle()
+        focused("card_similar_2")
+        assert(exists("controls_hidden"))
+
+        press(listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionUp, Key.DirectionRight))
+        focused("control_restart")
+        visible = false
+        settle()
+        visible = true
+        settle()
+        focused("control_restart")
+    }
+
+    @Test
+    fun fastScrollingKeepsTheFocusAndTheStory() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(5) {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            composeTestRule.mainClock.advanceTimeBy(50)
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        focused("card_similar_5")
+        assert(composeTestRule.onAllNodesWithText("Scirocco").fetchSemanticsNodes().size >= 2)
+    }
+
+    @Test
+    fun missingDataAndLongTitle() {
+        val long =
+            item(
+                "Cronache dettagliate di una lunghissima traversata invernale tra le isole dimenticate del nord",
+                overview = null,
+            )
+        withBackdrop = false
+        show(
+            MovieState(loading = DataLoadingState.Success(long)),
+            shownMovie = long,
+            theme = AppThemeColors.OLED_BLACK,
+        )
+        focused("resume_button")
+        listOf("story_plot", "control_restart", "control_trailer", "control_version", "rows_card").forEach {
+            assert(!exists(it)) { it }
+        }
+        shot("film_05_dati_mancanti")
+        press(Key.DirectionDown)
+        focused("resume_button")
+    }
+
+    @Test
+    fun secondTheme() {
+        show(theme = AppThemeColors.BOLD_BLUE)
+        shot("film_06_tema_blu")
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        shot("film_07_tema_blu_simili")
+    }
+
+    @Test
+    fun otherPanel() {
+        var closed = false
+        var open by mutableStateOf(false)
+        val clicked = mutableListOf<String>()
+        composeTestRule.setContent {
+            WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
+                if (open) {
+                    Page {
+                        Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.CenterEnd) {
+                            ContextMenuPanel(
+                                title = movie.name!!,
+                                dialogItems =
+                                    listOf("Riprendi", "Ricomincia", "Aggiungi a playlist").map { label ->
+                                        DialogItem(label, Icons.Default.PlayArrow) { clicked += label }
+                                    },
+                                onDismissRequest = { closed = true },
+                                dismissOnClick = false,
+                                fromLongClick = true,
+                            )
+                        }
+                    }
+                } else {
+                    val requester = remember { FocusRequester() }
+                    Surface(onClick = {}, onLongClick = { open = true }, modifier = Modifier.focusRequester(requester)) {
+                        Text("scheda")
+                    }
+                    LaunchedEffect(Unit) { requester.requestFocus() }
+                }
+            }
+        }
+        settle()
+        // OK is still held when the panel opens: its release does nothing
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1500)
+        }
+        settle()
+        composeTestRule.onRoot().performKeyInput { keyUp(Key.DirectionCenter) }
+        settle()
+        assert(open)
+        assertEquals(emptyList<String>(), clicked)
+        shot("film_08_altro")
+        press(listOf(Key.DirectionDown, Key.DirectionCenter))
+        assertEquals(listOf("Ricomincia"), clicked)
+        press(Key.Back)
+        assert(closed)
+    }
+
+    /** The panel is fed by the app's context menu: same entries, same conditions */
+    @Test
+    fun otherPanelHasTheContextMenuEntries() {
+        var canDelete by mutableStateOf(true)
+        composeTestRule.setContent {
+            WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
+                CompositionLocalProvider(LocalContextMenuAsPanel provides true) {
+                    key(canDelete) {
+                        ContextMenuDialog(
+                            onDismissRequest = {},
+                            getMediaSource = null,
+                            preferredSubtitleLanguage = null,
+                            contextMenu =
+                                ContextMenu.ForBaseItem(
+                                    fromLongClick = false,
+                                    item = movie,
+                                    chosenStreams = null,
+                                    showGoTo = false,
+                                    showStreamChoices = true,
+                                    canDelete = canDelete,
+                                    canRemoveContinueWatching = false,
+                                    canRemoveNextUp = false,
+                                    actions = mockk(relaxed = true),
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+        settle()
+
+        fun shown(label: Int) =
+            composeTestRule
+                .onAllNodesWithText(ApplicationProvider.getApplicationContext<Context>().getString(label))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        assert(composeTestRule.onAllNodesWithTag("player_panel").fetchSemanticsNodes().size == 1)
+        listOf(
+            R.string.resume,
+            R.string.restart,
+            R.string.add_to_playlist,
+            R.string.delete,
+            R.string.mark_watched,
+            R.string.add_favorite,
+            R.string.play_with,
+        ).forEach { assert(shown(it)) { it } }
+        canDelete = false
+        settle()
+        assert(!shown(R.string.delete))
+    }
+
+    @Test
+    fun video() {
+        val dir = System.getenv("REDESIGN_FRAMES")?.let { File(it, "film").apply { mkdirs() } } ?: return
+        show()
+        composeTestRule.mainClock.autoAdvance = false
+        var frame = 0
+
+        fun record(count: Int) =
+            repeat(count) {
+                composeTestRule.mainClock.advanceTimeBy(33)
+                val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+                File(dir, "%04d.png".format(frame++)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            }
+        record(30)
+        with(Key) {
+            listOf(
+                DirectionDown,
+                DirectionRight,
+                DirectionDown,
+                DirectionRight,
+                DirectionDown,
+                DirectionRight,
+                DirectionRight,
+                DirectionUp,
+                DirectionUp,
+                DirectionUp,
+                DirectionRight,
+                DirectionRight,
+            )
+        }.forEach { key ->
+            composeTestRule.onRoot().performKeyInput { pressKey(key) }
+            record(20)
+        }
+    }
+}

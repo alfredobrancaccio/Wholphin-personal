@@ -19,4 +19,5 @@
     <string name="player_chapter_value" tools:ignore="MissingTranslation">Capitolo %1$d</string>
     <string name="player_now_playing" tools:ignore="MissingTranslation">In riproduzione</string>
     <string name="player_watched" tools:ignore="MissingTranslation">Visto</string>
+    <string name="personal_new_interface">Nuova interfaccia</string>
 </resources>

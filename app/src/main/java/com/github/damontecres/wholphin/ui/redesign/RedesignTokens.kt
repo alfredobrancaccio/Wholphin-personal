@@ -38,6 +38,7 @@ object RedesignTokens {
     val CardInset = 3.dp
 
     const val MOVE_MS = 270
+    const val FADE_MS = 150
     const val BACKDROP_MS = 400
 
     /** How long a missing backdrop must last before the previous one is removed */

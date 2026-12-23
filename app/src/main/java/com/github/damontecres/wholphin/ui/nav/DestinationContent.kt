@@ -32,7 +32,6 @@ import com.github.damontecres.wholphin.ui.detail.discover.DiscoverMovieDetails
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverPersonPage
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverSeriesDetails
 import com.github.damontecres.wholphin.ui.detail.episode.EpisodeDetails
-import com.github.damontecres.wholphin.ui.detail.movie.MovieDetails
 import com.github.damontecres.wholphin.ui.detail.music.AlbumDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.ArtistDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.NowPlayingPage
@@ -49,6 +48,7 @@ import com.github.damontecres.wholphin.ui.preferences.PreferencesPage
 import com.github.damontecres.wholphin.ui.preferences.card.CardInterfacePreferencesPage
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleStylePage
 import com.github.damontecres.wholphin.ui.preferences.user.UserProfilePreferencesPage
+import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.search.SearchPage
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
@@ -162,7 +162,7 @@ fun DestinationContent(
                 }
 
                 BaseItemKind.MOVIE -> {
-                    MovieDetails(
+                    MoviePage(
                         preferences,
                         destination,
                         modifier,
@@ -173,7 +173,7 @@ fun DestinationContent(
                 BaseItemKind.MUSIC_VIDEO,
                 -> {
                     // TODO Use VideoDetails
-                    MovieDetails(
+                    MoviePage(
                         preferences,
                         destination,
                         modifier,

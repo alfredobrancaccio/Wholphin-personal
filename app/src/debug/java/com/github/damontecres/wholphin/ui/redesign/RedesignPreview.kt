@@ -37,7 +37,7 @@ data class PreviewContent(
             "lasciata a metà da suo padre, e scopre che la costa non è più quella che ricordava. " +
             "Con l'aiuto del guardiano del faro ripercorre ogni cala prima dell'inverno.",
     val kicker: String? = null,
-    val badges: List<String> = listOf("4K", "HDR", "5.1"),
+    val badges: List<Badge> = listOf(Badge("4K"), Badge("HDR"), Badge("5.1")),
     val hasBackdrop: Boolean = true,
     val resumable: Boolean = true,
     val trailerCount: Int = 1,
@@ -54,7 +54,7 @@ private data class PreviewItem(
     val title: String,
     val plot: String,
     val details: String,
-    val badges: List<String>,
+    val badges: List<Badge>,
 )
 
 private val previewItems =
@@ -77,7 +77,7 @@ private val previewItems =
                     else -> ""
                 },
             details = "${2016 + index}  ·  1 h ${40 + index} min",
-            badges = if (index % 2 == 0) listOf("HD", "5.1") else listOf("4K"),
+            badges = if (index % 2 == 0) listOf(Badge("HD"), Badge("5.1")) else listOf(Badge("4K")),
         )
     }
 

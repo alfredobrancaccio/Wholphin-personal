@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,11 +23,14 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,9 +39,10 @@ import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
-private val LogoHeight = 110.dp
+private val LogoHeight = 90.dp
 private val LogoCompactHeight = 44.dp
 
 /** The logo if it is wanted and available, else the title in large letters */
@@ -47,6 +52,7 @@ fun StoryTitle(
     compact: Boolean,
     modifier: Modifier = Modifier,
     logoUrl: String? = null,
+    logoHeight: Dp = LogoHeight,
 ) {
     var logoFailed by remember(logoUrl) { mutableStateOf(false) }
     if (logoUrl != null && !logoFailed) {
@@ -56,7 +62,7 @@ fun StoryTitle(
             contentScale = ContentScale.Fit,
             alignment = Alignment.BottomStart,
             onError = { logoFailed = true },
-            modifier = modifier.height(if (compact) LogoCompactHeight else LogoHeight).widthIn(max = 420.dp),
+            modifier = modifier.height(if (compact) LogoCompactHeight else logoHeight).widthIn(max = 420.dp),
         )
     } else if (compact) {
         TitleText(title, RedesignTokens.TitleCompactSize, 1, modifier.widthIn(max = TitleMaxWidth))
@@ -145,19 +151,28 @@ fun StoryPlot(
     }
 }
 
+/** A technical datum, [icon] is a FontAwesome string when the text alone does not say what it is */
+data class Badge(
+    val text: String,
+    @param:StringRes val icon: Int? = null,
+)
+
 /** An outlined technical badge, like the player's */
 @Composable
-fun TechBadge(text: String) {
-    Text(
-        text = text,
-        color = PlayerTheme.ContentMuted,
-        fontSize = 11.sp,
-        maxLines = 1,
+fun TechBadge(badge: Badge) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier
                 .border(1.dp, PlayerTheme.ContentMuted.copy(alpha = .4f), RoundedCornerShape(5.dp))
                 .padding(horizontal = 6.dp, vertical = 2.dp),
-    )
+    ) {
+        badge.icon?.let {
+            Text(text = stringResource(it), fontFamily = FontAwesome, color = PlayerTheme.ContentMuted, fontSize = 10.sp)
+        }
+        Text(text = badge.text, color = PlayerTheme.ContentMuted, fontSize = 11.sp, maxLines = 1)
+    }
 }
 
 /**
@@ -176,15 +191,19 @@ fun Story(
     logoUrl: String? = null,
     plot: String? = null,
     onClickPlot: (() -> Unit)? = null,
-    badges: List<String> = emptyList(),
+    badges: List<Badge> = emptyList(),
+    tagline: String? = null,
+    credits: String? = null,
+    plotModifier: Modifier = Modifier,
     details: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
         modifier = modifier,
     ) {
         // While compact its line is kept even if empty, the title must not move
-        if ((kicker != null || compact) && level == StoryLevel.FULL) {
+        // The title of the page stays above a chapter or a person also when there is less room
+        if ((kicker != null && level != StoryLevel.TITLE_ONLY) || (compact && level == StoryLevel.FULL)) {
             Text(
                 text = kicker.orEmpty(),
                 color = PlayerTheme.Content,
@@ -195,17 +214,57 @@ fun Story(
             )
         }
         StoryTitle(title = title, compact = compact, logoUrl = logoUrl)
-        if (level == StoryLevel.FULL && !plot.isNullOrBlank()) {
-            StoryPlot(text = plot, compact = compact, onClick = onClickPlot)
+        if (level == StoryLevel.FULL) {
+            if (!compact && !tagline.isNullOrBlank()) {
+                StoryLine(tagline, fontStyle = FontStyle.Italic)
+            }
+            if (!plot.isNullOrBlank()) {
+                StoryPlot(
+                    text = plot,
+                    compact = compact,
+                    onClick = onClickPlot,
+                    // At rest the plot takes what the other lines leave
+                    modifier = if (compact) plotModifier else plotModifier.weight(1f, fill = false),
+                )
+            }
         }
-        if (level != StoryLevel.TITLE_ONLY && (details != null || badges.isNotEmpty())) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+        if (level != StoryLevel.TITLE_ONLY) {
+            // Compact there is room for one line only
+            if (compact) {
+                if (details != null || badges.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        details?.invoke()
+                        badges.forEach { TechBadge(it) }
+                    }
+                }
+            } else {
                 details?.invoke()
-                badges.forEach { TechBadge(it) }
+                if (!credits.isNullOrBlank()) StoryLine(credits)
+                if (badges.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        badges.forEach { TechBadge(it) }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun StoryLine(
+    text: String,
+    fontStyle: FontStyle = FontStyle.Normal,
+) {
+    Text(
+        text = text,
+        color = PlayerTheme.ContentMuted,
+        fontSize = PlayerTheme.CaptionSize,
+        fontStyle = fontStyle,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = TitleMaxWidth),
+    )
 }

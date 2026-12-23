@@ -220,6 +220,9 @@ message InterfacePreferences {
 
   CardInterfacePreferences card_interface_preferences = 16;
   string trailer_app = 17;
+
+  // Wholphin-Personal: the redesigned pages, off by default. Number far from upstream's
+  bool new_interface = 100;
 }
 
 message CardInterfacePreferences {

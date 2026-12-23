@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
@@ -42,6 +43,11 @@ import com.github.damontecres.wholphin.ui.util.ScrollToTopBringIntoViewSpec
 data class LiftRow(
     val key: String,
     val height: Dp,
+    /**
+     * The row shows other titles: with the focus on it the commands disappear and the story comes
+     * down next to it. The commands stay reachable with up, which also brings them back
+     */
+    val hidesControls: Boolean = false,
     val content: @Composable () -> Unit,
 )
 
@@ -60,6 +66,14 @@ fun LiftLayout(
     backdrop: @Composable BoxScope.() -> Unit = {},
 ) {
     var lifted by remember { mutableStateOf(false) }
+    var focusedRow by remember { mutableStateOf<String?>(null) }
+    val controlsHidden = lifted && rows.firstOrNull { it.key == focusedRow }?.hidesControls == true
+    val controlsAlpha =
+        animateFloatAsState(
+            if (controlsHidden) 0f else 1f,
+            tween(RedesignTokens.FADE_MS),
+            label = "controls_alpha",
+        )
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screenHeight = maxHeight
@@ -77,7 +91,7 @@ fun LiftLayout(
         val controlsTop = metrics.rowTop - ControlsToRow
         // The story changes place at once, so it fades in while the rest slides
         var moved by remember { mutableStateOf(false) }
-        val storyAlpha = remember(lifted) { Animatable(if (moved) 0f else 1f) }
+        val storyAlpha = remember(lifted, controlsHidden) { Animatable(if (moved) 0f else 1f) }
         LaunchedEffect(storyAlpha) {
             storyAlpha.animateTo(1f, tween(RedesignTokens.MOVE_MS))
         }
@@ -91,7 +105,12 @@ fun LiftLayout(
         backdrop()
 
         // At rest it grows up from the controls, compact it starts at a fixed height
-        val storyBottom = if (lifted) controlsTop - StoryGap else RedesignTokens.ControlsTop - StoryGap
+        val storyBottom =
+            when {
+                controlsHidden -> metrics.rowTop - StoryGap
+                lifted -> controlsTop - StoryGap
+                else -> RedesignTokens.ControlsTop - StoryGap
+            }
         val storyTop =
             if (lifted) storyBottom - compactStoryHeight(metrics.story, fontScale) else PlayerTheme.TopPadding
         Box(
@@ -103,9 +122,10 @@ fun LiftLayout(
                     .fillMaxWidth()
                     .drawWithContent {
                         // Never under the controls while they are still on their way down
-                        val limit = animatedTop.value - ControlsToRow - StoryGap - storyTop
+                        val below = if (controlsHidden) StoryGap else ControlsToRow + StoryGap
+                        val limit = animatedTop.value - below - storyTop
                         clipRect(top = -storyTop.toPx(), bottom = limit.toPx()) { this@drawWithContent.drawContent() }
-                    }.padding(horizontal = PlayerTheme.ScreenPadding)
+                    }.padding(horizontal = LocalStartMargin.current)
                     .graphicsLayer { alpha = storyAlpha.value }
                     .testTag("story"),
         ) {
@@ -116,11 +136,12 @@ fun LiftLayout(
             Modifier
                 .padding(top = controlsTop)
                 .then(moveWithRows)
-                .padding(horizontal = PlayerTheme.ScreenPadding)
+                .padding(horizontal = LocalStartMargin.current)
                 // Coming back from the plot or a row finds the last used command
                 .focusRestorer()
                 .focusGroup()
-                .testTag("controls"),
+                .graphicsLayer { alpha = controlsAlpha.value }
+                .testTag(if (controlsHidden) "controls_hidden" else "controls"),
         ) {
             controls()
         }
@@ -148,7 +169,9 @@ fun LiftLayout(
                     Box(Modifier.height(extents[index])) {
                         // Rows scroll horizontally in the default way
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
-                            row.content()
+                            Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = row.key }) {
+                                row.content()
+                            }
                         }
                     }
                 }

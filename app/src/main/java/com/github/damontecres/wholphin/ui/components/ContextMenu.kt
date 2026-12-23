@@ -27,6 +27,7 @@ import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.ui.letNotEmpty
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.ContextMenuPopup
 import com.github.damontecres.wholphin.util.supportedPlayableTypes
 import com.github.damontecres.wholphin.util.supportedShufflableTypes
 import org.jellyfin.sdk.model.UUID
@@ -269,13 +270,12 @@ fun ContextMenu(
                 onClickPlayWith = { showPlayWithDialog = true },
             )
         }
-    DialogPopup(
-        showDialog = true,
+    ContextMenuPopup(
         title = item.title ?: "",
         dialogItems = dialogItems,
         onDismissRequest = onDismissRequest,
         dismissOnClick = false,
-        waitToLoad = contextMenu.fromLongClick,
+        fromLongClick = contextMenu.fromLongClick,
     )
     if (chooseVersion != null) {
         chooseVersion?.let { params ->
@@ -711,13 +711,12 @@ fun ContextMenu(
                 },
             )
         }
-    DialogPopup(
-        showDialog = true,
+    ContextMenuPopup(
         title = person.name ?: "",
         dialogItems = dialogItems,
         onDismissRequest = onDismissRequest,
         dismissOnClick = true,
-        waitToLoad = item.fromLongClick,
+        fromLongClick = item.fromLongClick,
     )
 }
 
