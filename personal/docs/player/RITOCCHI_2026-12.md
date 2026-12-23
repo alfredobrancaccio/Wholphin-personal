@@ -1,6 +1,6 @@
 # Ritocchi del player — dicembre 2026
 
-Rapporto finale, 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partendo da `339bfceb`.
+Rapporto aggiornato il 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partendo da `339bfceb`.
 
 **Non ho provato niente su Fire TV, né su un altro dispositivo o emulatore.** Tutte le prove sono test Robolectric sulla pagina di riproduzione, con un player finto; schermate e video sono la loro resa a 1920×1080, con scene, logo e anteprime inventati.
 
@@ -20,27 +20,66 @@ Rapporto finale, 23 dicembre 2026. Ramo `feature/app-ui-redesign`, partendo da `
 | `c83381cc` | Schermata di pausa |
 | `ed5f90db` | Scorrimento a 180 s al secondo |
 | `5e8314c4` | Pausa nascosta con un pannello aperto |
-| `116dd290` | Scorrimento veloce | vedi sopra | vedi sopra | vedi sopra |
-| Tasti squadrati | `PlaybackOverlay.kt`, `PlayerWidgets.kt`, `PlayerTheme.kt`; `ControlsCapsule.kt` eliminato | test dei pannelli; schermate su scena chiara e scura; anteprime dell'interfaccia rigenerate | contrasto su un televisore vero |
-| Focus dopo Salta | `PlaybackPageInteractionTest.kt` | il test nuovo | — |
+| `116dd290` | Scorrimento a scatti di 40 s (superato) |
+| `6e29d60c` | Tasti squadrati al posto della capsule |
+| `01d49be9` | Test del focus dopo Salta |
+| `e64fdaf2`, `17a09420` | Riferimenti, documenti e regole |
+| `2ba12d5e` | Scorrimento a riquadro fisso, ← dal primo tasto |
+| `7ad2ba90` | Controlli nascosti subito, foglio caricato alla prima pressione |
+
+`ui/redesign/` non è stato modificato da questo lavoro.
+
+## Scorrimento veloce (sostituisce la sezione 6)
+
+L'indicazione di un'anteprima ogni 40 s era sbagliata. Tenendo premuto, il riquadro centrale è fisso e mostra tutte le anteprime una dopo l'altra. `SCRUB_FAST_STEP_MS`, `SCRUB_SHIFT_MS` e `shift` sono stati eliminati.
+
+| Richiesta | Prova | Senza prova |
+|---|---|---|
+| 18 anteprime al secondo, nessuna saltata | test: in 3 s le anteprime da 1 a 54, con ripetizioni ogni 30, 50, 100 ms. Video: da 10:10 a 21:00 tutte consecutive | frequenza reale della Fire TV |
+| Riquadro fermo, nessuno scorrimento | test sulla funzione che dispone le anteprime; video | — |
+| Vicine al 45%, poi 100% in 150 ms | video | nessun test automatico sull'opacità |
+| Il rilascio non cambia anteprima; pressione singola di una | test | — |
+| Ritardo recuperato senza salti | test | comportamento con fotogrammi persi sul dispositivo |
+| Un solo tracciato per gli angoli | codice (`drawWithCache`) | guadagno non misurato |
+| RGB_565 fuori dal thread principale, `prepareToDraw`, massimo 3 fogli | codice; test sulla scelta dei fogli | tempi di caricamento e memoria; nessun test sul formato |
+| Fogli caricati alla comparsa dei controlli; ultima immagine se il foglio manca | codice; nel video il passaggio di foglio (16:40) non mostra riquadri scuri | rete vera |
+| ← dal primo tasto in basso | il focus si spostava: test fallito prima della correzione, superato dopo | — |
+
+Fotogrammi in ritardo: si avanza al massimo di un'anteprima per fotogramma, quindi sotto i 18 fotogrammi al secondo lo scorrimento rallenta invece di saltare immagini (**confermato dal proprietario**). Lo scorrimento è approvato.
+
+## Ultimi due ritocchi
+
+| Ritocco | Modifica | Prova |
+|---|---|---|
+| Due barre sovrapposte all'avvio della pressione lunga | controlli, sfumatura e schermata di pausa spariscono senza dissolvenza | test: dopo due fotogrammi non esistono più; fallisce senza la correzione |
+| Caricamento a controlli nascosti | il foglio si carica alla prima pressione di ← o → | test: richiesto prima che la pressione sia riconosciuta come lunga; fallisce senza la correzione |
+
+- Anche una pressione breve ora decodifica un foglio (circa 11 MB), liberato dopo un secondo.
+- Con Back (annulla) la pellicola sfuma mentre i controlli ricompaiono, come prima: non modificato.
+
+## Altri punti
+
+| Punto | File principali | Prova | Cosa resta senza prova |
+|---|---|---|---|
+| Barra senza focus, salto e scorrimento da Play/Pausa | `PlaybackOverlay.kt`, `PlayerWidgets.kt` | test sulla pagina | sensazione col telecomando vero |
+| Icone | `personal/res/drawable/personal_ic_{settings,restart}.xml` | schermate | resa sul televisore |
+| Schermata di pausa | `PauseScreen.kt`, `PlaybackOverlay.kt`, `PlaybackPage.kt` | test: non subito, dopo 2 s, ripresa, Back, scorrimento, pannello aperto e chiuso | logo vero dal server; caricamento reale |
+| Tasti squadrati (fondo 42% in tutta l'app) | `PlaybackOverlay.kt`, `PlayerWidgets.kt`, `PlayerTheme.kt`; `ControlsCapsule.kt` eliminato | test dei pannelli; schermate su scena chiara e scura; anteprime dell'interfaccia rigenerate | contrasto su un televisore vero |
+| Focus dopo Salta | `PlaybackPageInteractionTest.kt` | test dedicato | — |
 | Documenti | `personal/docs/PLAYBACK_UI.md`, `DESIGN_SYSTEM.md`, `CLAUDE.md`, `AGENTS.md`, `PERSONAL_CHANGES.md`, `UPSTREAM_SYNC.md` | ricavati dal codice | dove il motivo non è noto è scritto |
-
-## Cosa è cambiato rispetto a prima, in breve
-
-- **Sfondo dei tasti**: 42% in tutta l'app, quindi anche il tasto Riprendi e i tasti dell'interfaccia nuova.
-- **Icone sulla scena chiara**: si leggono, la sfumatura in basso non è stata rafforzata.
 
 ## Dubbi e limiti
 
 1. **Anteprime sulla Fire TV**: ogni foglio occupa circa 11 MB in RGB_565 e con 10 s di intervallo basta per circa 5,5 s di pressione. Se il caricamento non tiene il passo, al centro resta ferma l'ultima immagine mentre tempo e barra avanzano.
-2. RGB_565 può mostrare bande di colore nelle sfumature delle anteprime.
-3. `PlayerTheme.CapsuleHeight` conserva il vecchio nome perché lo usa `ui/redesign/`.
-4. Gli APK installabili sopra quello attuale richiedono `PERSONAL_REVISION` ≥ 3.
+2. **Memoria**: il limite di 3 fogli vale per quelli tenuti dal player. Upstream scarica già tutti i fogli a inizio riproduzione (`prefetchTrickplay`) e la cache di immagini può tenerne altri in memoria; non modificato. Finché un foglio è in ritardo, l'ultima immagine può tenere il precedente come quarto.
+3. RGB_565 può mostrare bande di colore nelle sfumature delle anteprime.
+4. `PlayerTheme.CapsuleHeight` conserva il vecchio nome perché lo usa `ui/redesign/`.
+5. Gli APK installabili sopra quello attuale richiedono `PERSONAL_REVISION` ≥ 3.
 
 ## Da provare sulla Fire TV
 
-1. Pressione breve e lunga su Play/Pausa e a controlli nascosti.
-2. Scorrimento tenuto premuto: fluidità a 18 al secondo, immagini ferme, bande di colore, arresto al rilascio.
+1. Pressione breve e lunga su Play/Pausa e a controlli nascosti: nessuna barra doppia all'avvio.
+2. Scorrimento tenuto premuto: fluidità a 18 al secondo, immagini ferme, prime immagini a controlli nascosti, bande di colore.
 3. Pausa: comparsa dopo 2 s, logo, pannelli, Back.
 4. Tasti su scene chiare, con sottotitoli attivi e pannello aperto.
 5. Salta e ritorno del focus.
