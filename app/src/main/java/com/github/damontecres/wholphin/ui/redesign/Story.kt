@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -21,11 +22,16 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -52,19 +58,50 @@ fun StoryTitle(
             onError = { logoFailed = true },
             modifier = modifier.height(if (compact) LogoCompactHeight else LogoHeight).widthIn(max = 420.dp),
         )
+    } else if (compact) {
+        TitleText(title, RedesignTokens.TitleCompactSize, 1, modifier.widthIn(max = TitleMaxWidth))
     } else {
-        val size = if (compact) RedesignTokens.TitleCompactSize else RedesignTokens.TitleSize
-        Text(
-            text = title,
-            color = PlayerTheme.Content,
-            fontSize = size,
-            lineHeight = size * 1.1f,
-            fontWeight = FontWeight.Bold,
-            maxLines = if (compact) 1 else 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = modifier.widthIn(max = 700.dp).testTag("story_title"),
-        )
+        // Smaller before being cut: the first step at which the whole title fits in two lines
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current
+        BoxWithConstraints(modifier.widthIn(max = TitleMaxWidth)) {
+            val width = constraints.maxWidth
+            val size =
+                remember(title, width, style, measurer) {
+                    RedesignTokens.TitleSteps.firstOrNull { step ->
+                        !measurer
+                            .measure(
+                                text = title,
+                                style = style.merge(titleStyle(step)),
+                                maxLines = 2,
+                                constraints = Constraints(maxWidth = width),
+                            ).hasVisualOverflow
+                    } ?: RedesignTokens.TitleSteps.last()
+                }
+            TitleText(title, size, 2)
+        }
     }
+}
+
+private val TitleMaxWidth = 700.dp
+
+private fun titleStyle(size: TextUnit) = TextStyle(fontSize = size, lineHeight = size * 1.1f, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun TitleText(
+    title: String,
+    size: TextUnit,
+    maxLines: Int,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = title,
+        color = PlayerTheme.Content,
+        style = LocalTextStyle.current.merge(titleStyle(size)),
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.testTag("story_title"),
+    )
 }
 
 /**

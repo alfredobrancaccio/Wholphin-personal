@@ -1,6 +1,9 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.ui.unit.dp
+import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.theme.getThemeColors
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -16,6 +19,28 @@ class LiftMetricsTest {
     fun tallerCardsDropThePlotFirstThenTheData() {
         assertEquals(StoryLevel.NO_PLOT, liftMetrics(540.dp, 320.dp).story)
         assertEquals(StoryLevel.TITLE_ONLY, liftMetrics(540.dp, 380.dp).story)
+    }
+
+    @Test
+    fun theNextRowTitleIsWholeOrOffScreen() {
+        val tops = listOf(282.dp, 412.dp)
+        // It would be cut: pushed to the bottom edge
+        assertEquals(listOf(258.dp, 249.dp), rowExtents(listOf(249.dp, 249.dp), 540.dp, tops))
+        // It fits: nothing changes
+        assertEquals(listOf(165.dp, 165.dp), rowExtents(listOf(165.dp, 165.dp), 540.dp, tops))
+        // Small cards, the third row would be cut
+        val small = rowExtents(listOf(120.dp, 120.dp, 120.dp), 540.dp, listOf(282.dp))
+        assertEquals(listOf(138.dp, 120.dp, 120.dp), small)
+    }
+
+    /** The same rule for every theme, this is what it gives today */
+    @Test
+    fun progressKeepsTheAccentOnlyIfItShowsOnWhite() {
+        val dark =
+            AppThemeColors.entries
+                .filter { it != AppThemeColors.UNRECOGNIZED }
+                .filter { progressOnFocus(getThemeColors(it).darkScheme.border) == PlayerTheme.FocusContent }
+        assertEquals(listOf(AppThemeColors.GREEN, AppThemeColors.ORANGE, AppThemeColors.OLED_BLACK), dark)
     }
 
     @Test

@@ -9,11 +9,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object RedesignTokens {
-    val ResumeHeight = 46.dp
     val ResumeProgressHeight = 4.dp
     val ResumeMinWidth = 130.dp
 
-    val TitleSize = 66.sp
+    /** Sizes of the large title, the first one in which it fits is used */
+    val TitleSteps = listOf(66.sp, 58.sp, 50.sp, 44.sp)
     val TitleCompactSize = 36.sp
     val PlotWidth = 545.dp
     const val PLOT_LINES = 3

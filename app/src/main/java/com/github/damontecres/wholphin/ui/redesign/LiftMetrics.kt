@@ -50,3 +50,32 @@ fun liftMetrics(
         }
     return LiftMetrics(rowTop, story)
 }
+
+/**
+ * The space each row takes in the list: its height, plus what is needed so that the title of a
+ * following row is never cut by the bottom edge. It is either whole or off screen
+ *
+ * @param rowTops where the focused row can be on screen, at rest and lifted
+ */
+fun rowExtents(
+    heights: List<Dp>,
+    screenHeight: Dp,
+    rowTops: List<Dp>,
+): List<Dp> {
+    val extents = heights.toMutableList()
+    // From the end, so that the following rows are already placed
+    for (first in heights.lastIndex - 1 downTo 0) {
+        rowTops.forEach { top ->
+            var next = top
+            for (index in first until heights.lastIndex) {
+                next += extents[index]
+                if (next >= screenHeight) break
+                if (next + RedesignTokens.RowTitleHeight > screenHeight) {
+                    extents[first] += screenHeight - next
+                    break
+                }
+            }
+        }
+    }
+    return extents
+}

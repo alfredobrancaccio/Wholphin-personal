@@ -3,20 +3,27 @@ package com.github.damontecres.wholphin.ui.redesign
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,19 +89,24 @@ class RedesignTest {
 
         press(listOf(Key.DirectionDown))
         assertEquals(RedesignTokens.LiftedRowTop.value, top("rows"), 1f)
+        assertStoryTitle("La marea lunga")
+        assertRowTitlesWholeOrHidden()
         shot("04_riga_sollevata")
         press(listOf(Key.DirectionRight, Key.DirectionRight))
         shot("05_scorrimento_riga")
         press(listOf(Key.DirectionUp))
         composeTestRule.onNodeWithTag("resume_button").assertIsFocused()
         press(listOf(Key.DirectionDown))
-        composeTestRule.onAllNodesWithText("Sara Conti").onFirst().assertIsFocused()
+        composeTestRule.onNode(hasText("Nebbia sul molo") and hasClickAction()).assertIsFocused()
+        assertStoryTitle("Nebbia sul molo")
         press(listOf(Key.DirectionDown))
         assertEquals(RedesignTokens.LiftedRowTop.value, top("rows"), 1f)
+        assertRowTitlesWholeOrHidden()
         shot("06_seconda_riga")
 
         press(listOf(Key.DirectionUp, Key.DirectionUp))
         composeTestRule.onNodeWithTag("resume_button").assertIsFocused()
+        assertStoryTitle("Il faro sulla scogliera")
         // The capsule too: leaving it and coming back finds the same command
         press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionDown, Key.DirectionUp))
         composeTestRule.onNodeWithTag("control_favorite").assertIsFocused()
@@ -159,9 +171,46 @@ class RedesignTest {
         }
     }
 
+    private fun assertStoryTitle(title: String) = composeTestRule.onNodeWithTag("story_title").assertTextEquals(title)
+
+    /** The screen is 1080 px high, no row title may cross that edge */
+    private fun assertRowTitlesWholeOrHidden() {
+        listOf("Simili", "Dalla stessa raccolta").forEach { title ->
+            composeTestRule.onAllNodesWithText(title).fetchSemanticsNodes().forEach {
+                val top = it.positionInRoot.y
+                val bottom = top + it.size.height
+                assertTrue("$title is cut: $top..$bottom", bottom <= 1080f || top >= 1080f)
+            }
+        }
+    }
+
+    private fun titleLayout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        composeTestRule
+            .onNodeWithTag("story_title")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
+    }
+
+    @Test
+    fun aLongerTitleGetsSmallerBeforeBeingCut() {
+        show(PreviewContent(title = "Il guardiano del faro che non voleva tornare a terra"))
+        val layout = titleLayout()
+        assertTrue(layout.layoutInput.style.fontSize.value < 66f)
+        assertTrue(layout.lineCount <= 2)
+        assertFalse(layout.isLineEllipsized(layout.lineCount - 1))
+        shot("14_titolo_ridotto")
+    }
+
     @Test
     fun longTitle() {
         show(PreviewContent(title = "La lunghissima e improbabile cronaca del guardiano del faro che non voleva tornare a terra"))
+        assertEquals(
+            44f,
+            titleLayout()
+                .layoutInput.style.fontSize.value,
+        )
+        assertEquals(2, titleLayout().lineCount)
         shot("08_titolo_lungo")
         press(listOf(Key.DirectionDown))
         shot("09_titolo_lungo_compatto")

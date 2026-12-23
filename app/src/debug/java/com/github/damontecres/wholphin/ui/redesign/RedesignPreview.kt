@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +50,32 @@ data class PreviewContent(
     val rows: Boolean = true,
 )
 
+/** What the story shows for a card */
+private data class PreviewItem(
+    val title: String,
+    val plot: String,
+    val details: String,
+    val badges: List<String>,
+)
+
+private val previewItems =
+    listOf(
+        "La marea lunga",
+        "Le saline",
+        "Nebbia sul molo",
+        "L'ultimo traghetto",
+        "Vento di terra",
+        "La casa del guardiano",
+        "Scirocco",
+    ).mapIndexed { index, title ->
+        PreviewItem(
+            title = title,
+            plot = "Trama di esempio di «$title»: il racconto in alto segue la scheda con il focus.",
+            details = "${2016 + index}  ·  1 h ${40 + index} min",
+            badges = if (index % 2 == 0) listOf("HD", "5.1") else listOf("4K"),
+        )
+    }
+
 private val artwork =
     listOf(
         Color(0xFF2B5876) to Color(0xFF4E4376),
@@ -73,7 +100,8 @@ fun RedesignPreview(
         val fontScale = LocalDensity.current.fontScale
         val resume = remember { FocusRequester() }
         var favorite by remember { mutableStateOf(true) }
-        val names = listOf("Anna Ferri", "Luca Moretti", "Sara Conti", "Paolo Gallo", "Irene Riva", "Marco Villa", "Elena Sala")
+        // The card with the focus, the story follows it while a row is lifted
+        var focusedItem by remember { mutableStateOf<PreviewItem?>(null) }
 
         fun posters(
             key: String,
@@ -81,16 +109,16 @@ fun RedesignPreview(
             width: Dp,
             height: Dp,
         ) = LiftRow(key, mediaRowHeight(height, content.showLabels, fontScale)) {
-            MediaRow(title = title, items = names, spacing = content.cardSpacing) { index, name, modifier ->
+            MediaRow(title = title, items = previewItems, spacing = content.cardSpacing) { index, item, modifier ->
                 MediaCard(
                     width = width,
                     height = height,
                     onClick = {},
                     onLongClick = {},
-                    title = name,
-                    subtitle = "Sottotitolo",
+                    title = item.title,
+                    subtitle = item.details,
                     showLabels = content.showLabels,
-                    modifier = modifier,
+                    modifier = modifier.onFocusChanged { if (it.isFocused) focusedItem = item },
                 ) { SampleImage(index) }
             }
         }
@@ -110,15 +138,17 @@ fun RedesignPreview(
                 BackdropScrim()
             },
             story = { lifted, level ->
+                val item = focusedItem.takeIf { lifted }
+                val details = item?.details ?: "2024  ·  2 h 14 min  ·  16+"
                 Story(
-                    title = content.title,
+                    title = item?.title ?: content.title,
                     compact = lifted,
                     level = level,
-                    kicker = content.kicker,
-                    plot = content.plot,
+                    kicker = content.kicker.takeIf { item == null },
+                    plot = if (item != null) item.plot else content.plot,
                     onClickPlot = {},
-                    badges = content.badges,
-                    details = { Text("2024  ·  2 h 14 min  ·  16+", color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize) },
+                    badges = item?.badges ?: content.badges,
+                    details = { Text(details, color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize) },
                 )
             },
             controls = {
@@ -154,7 +184,7 @@ fun RedesignPreview(
                 if (content.rows) {
                     listOf(
                         posters("similar", "Simili", content.cardHeight * (2f / 3f), content.cardHeight),
-                        posters("chapters", "Capitoli", 128.dp * (16f / 9f), 128.dp),
+                        posters("collection", "Dalla stessa raccolta", 128.dp * (16f / 9f), 128.dp),
                     )
                 } else {
                     emptyList()

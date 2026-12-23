@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -65,6 +65,12 @@ fun LiftLayout(
             label = "row_top",
         )
         val controlsTop = rowTop - ControlsToRow
+        val extents =
+            rowExtents(
+                rows.map { it.height },
+                screenHeight,
+                listOf(metrics.rowTop, RedesignTokens.FirstRowTop),
+            )
 
         backdrop()
 
@@ -109,8 +115,8 @@ fun LiftLayout(
                         .onFocusChanged { lifted = it.hasFocus }
                         .testTag("rows"),
             ) {
-                items(rows, key = { it.key }) { row ->
-                    Box(Modifier.height(row.height)) {
+                itemsIndexed(rows, key = { _, row -> row.key }) { index, row ->
+                    Box(Modifier.height(extents[index])) {
                         // Rows scroll horizontally in the default way
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                             row.content()

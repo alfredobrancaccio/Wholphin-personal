@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -36,6 +38,15 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+
+private const val MIN_CONTRAST = 3f
+
+/** The accent if it can be seen on the white focus (WCAG contrast of 3:1), else the dark content color */
+fun progressOnFocus(accent: Color): Color {
+    val focus = PlayerTheme.FocusContainer
+    val contrast = (focus.luminance() + .05f) / (accent.compositeOver(focus).luminance() + .05f)
+    return if (contrast >= MIN_CONTRAST) accent else PlayerTheme.FocusContent
+}
 
 /**
  * The main action: play or resume, with the watch progress on its bottom edge
@@ -54,8 +65,7 @@ fun ResumeButton(
     val accent = MaterialTheme.colorScheme.border
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    // A very light accent (OLED theme) would vanish on the white focus
-    val progressColor = if (focused && accent.luminance() > .6f) PlayerTheme.FocusContent else accent
+    val progressColor = if (focused) progressOnFocus(accent) else accent
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Surface(
         onClick = onClick,
@@ -73,7 +83,7 @@ fun ResumeButton(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
         modifier =
             modifier
-                .height(RedesignTokens.ResumeHeight)
+                .height(PlayerTheme.CapsuleHeight)
                 .widthIn(min = RedesignTokens.ResumeMinWidth)
                 .testTag("resume_button"),
     ) {

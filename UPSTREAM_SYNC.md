@@ -6,7 +6,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ### 2026-12-23 — Redesign dell'interfaccia, fase 1: base comune (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`. Solo file nuovi: nessun attrito aggiunto alla prossima sync.
-- Controlli: `assembleDefaultDebug` OK; 10 test mirati `ui.redesign`, 0 falliti; ktlint 1.8.0 sui file nuovi: 0 violazioni. Non rieseguiti suite completa, lint e build release (iterazione di design). **Non verificato su TV.**
+- Controlli: `assembleDefaultDebug` OK; 13 test mirati `ui.redesign`, 0 falliti (dopo le correzioni richieste); ktlint 1.8.0 sui file nuovi: 0 violazioni. Non rieseguiti suite completa, lint e build release (iterazione di design). **Non verificato su TV.**
 - Ambiente cloud: il portale dei plugin Gradle reindirizza a `repo.maven.apache.org`, non raggiungibile; risolto con il mirror `https://maven-central.storage-download.googleapis.com/maven2/` in `~/.gradle/init.d/` (non nel repository).
 
 ### 2026-12-23 — Validazione completa del player
