@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -154,7 +153,7 @@ private fun CardLabel(
 }
 
 /**
- * A titled horizontal row of cards. Entering it goes to the first card, then back to the last focused one
+ * A titled horizontal row of cards, moved under the focus as [RowScroll] says. Entering it goes to the first card, then back to the last focused one
  *
  * @param key what identifies an item, repeated values are told apart
  * @param spacing the space between images, the user's setting
@@ -176,6 +175,7 @@ fun <T> MediaRow(
     val keys = remember(items) { uniqueKeys(items.map(key)) }
     // Cards past the edges are ready before the focus gets there
     val listState = rememberLazyListState(cacheWindow = remember { LazyLayoutCacheWindow(AHEAD_FRACTION, BEHIND_FRACTION) })
+    val scroll = rememberRowScroll(listState)
     if (logos != null && logos.any { it != null }) {
         val context = LocalContext.current
         val size = logoSize(LocalDensity.current)
@@ -194,15 +194,15 @@ fun <T> MediaRow(
                     .height(RedesignTokens.RowTitleHeight)
                     .padding(horizontal = LocalStartMargin.current),
         )
-        LazyRow(
-            state = listState,
+        FocusRow(
+            scroll = scroll,
             horizontalArrangement = Arrangement.spacedBy(spacing),
             // The room for the outline of the focused card
             contentPadding = PaddingValues(horizontal = LocalStartMargin.current, vertical = RedesignTokens.FocusOutline),
             modifier = Modifier.focusRestorer(first),
         ) {
             itemsIndexed(items, key = { index, _ -> keys[index] }, contentType = { _, _ -> "card" }) { index, item ->
-                card(index, item, if (index == 0) Modifier.focusRequester(first) else Modifier)
+                card(index, item, scroll.element(index).then(if (index == 0) Modifier.focusRequester(first) else Modifier))
             }
         }
     }

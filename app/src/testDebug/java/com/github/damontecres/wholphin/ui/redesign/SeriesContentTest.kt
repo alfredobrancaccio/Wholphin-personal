@@ -733,6 +733,37 @@ class SeriesContentTest {
         }
     }
 
+    /** The focus in the second place with the previous episode at the margin, until the end */
+    @Test
+    fun theEpisodesMoveUnderTheFocus() {
+        state = state.copy(episodes = episodes(1, 20), entry = SeriesEntry(1, 0, focus = true))
+        show()
+        val margin = left("episode_0")
+
+        // Null if the card is not on screen
+        fun at(index: Int) = if (exists("episode_$index")) left("episode_$index") else null
+        for (index in 1..19) {
+            press(Key.DirectionRight)
+            focused("episode_$index")
+            // Up to here the row can still move, then it is at its end
+            if (index <= 17) assertEquals("Episode $index", margin, at(index - 1)!!, 2f)
+        }
+        val last = left("episode_19")
+        // Coming back, at the end the focus moves and the row stays
+        press(Key.DirectionLeft)
+        focused("episode_18")
+        assertEquals(last, left("episode_19"), 2f)
+        press(Key.DirectionLeft)
+        focused("episode_17")
+        assertEquals(margin, at(16)!!, 2f)
+        repeat(16) { press(Key.DirectionLeft) }
+        focused("episode_1")
+        assertEquals(margin, at(0)!!, 2f)
+        press(Key.DirectionLeft)
+        focused("episode_0")
+        assertEquals(margin, at(0)!!, 2f)
+    }
+
     @Test
     fun theCastHasTheMainActorsThenTheEpisode() {
         val season = (1..6).map { person("Attore $it") }
