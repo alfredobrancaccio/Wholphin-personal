@@ -7,6 +7,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ### 2026-12-24 — Redesign dell'interfaccia: impostazioni, accesso e finestre, fase 7 (nessuna nuova sync upstream)
 
 - Voce 14 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase7-impostazioni.md`.
+- Controlli: `testDefaultDebugUnitTest` 1050/0 falliti (14 saltati); `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 113 avvisi dopo la correzione di 2 errori in `PinPanels.kt`; ktlint 0. **Non verificato su TV.**
 - Alla prossima sync: riportare in `ui/redesign/{settings,setup}/` le novità di impostazioni (voci, condizioni), accesso, PIN e Seerr; se cambiano `DialogPopup`, `ScrollableDialog`, `BasicDialog`, `ConfirmDialog`, `ConfirmDeleteDialog`, `ErrorMessage` o `PlaylistList`, conservare il ramo della nuova interfaccia.
 
 ### 2026-12-24 — Librerie: pressioni durante i ricaricamenti e nome della sezione (nessuna nuova sync upstream)

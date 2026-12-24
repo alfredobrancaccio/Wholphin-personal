@@ -54,12 +54,19 @@ In `fase7/` (dati inventati, disegnate dai test): impostazioni (01–03), utenti
 
 ## Controlli
 
-Suite completa, build debug e release e lint: in corso, risultati da aggiungere.
+Sul codice di questa fase (`b9811460`):
+
+- `testDefaultDebugUnitTest`: 1050 test, 0 falliti, 14 saltati (fra cui i generatori di schermate).
+- `assembleDefaultDebug` e `assembleDefaultRelease`: riuscite; APK eliminati.
+- `lintDefaultRelease`: al primo giro 2 errori nuovi in `PinPanels.kt`, corretti; poi 252 errori (la base) e 113 avvisi. Dopo la correzione ripetuti i test di accesso e impostazioni.
+- ktlint: 0 violazioni sui file toccati.
+
+I commit degli altri agenti arrivati dopo (fondale e menu) non sono coperti dalla suite completa.
 
 ## Limiti e non verificato
 
 - **Nulla è stato provato su TV.** In particolare: uscire dai campi di testo con le frecce e la tastiera a schermo.
 - La finestra «aggiungi a playlist» intera non va in quiete nei test, neanche con l'aspetto di prima: righe e creazione sono provate in una cornice equivalente, la sua cornice e ← su di essa no. Con l'aspetto di prima sono provati solo elenco e testo (conferme e playlist non vanno in quiete).
 - Testi di accesso e Quick Connect in inglese come nelle schermate attuali.
-- Scegliere «Impostazioni» nel menu mentre ci si è apre una seconda pagina; il nome della sezione mostra l'icona della sezione precedente invece di ☰.
+- Scegliere «Impostazioni» nel menu mentre ci si è apre una seconda pagina.
 - Le descrizioni nei pannelli stanno su una riga.
