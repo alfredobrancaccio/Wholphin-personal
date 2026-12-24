@@ -247,7 +247,7 @@ class LibraryShotsTest {
     private fun show() {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
-            val menu = remember { MainMenu().apply { sectionIcon = R.drawable.personal_ic_movies } }
+            val menu = remember { MainMenu() }
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService, LocalMainMenu provides menu) {
                 WholphinTheme {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {

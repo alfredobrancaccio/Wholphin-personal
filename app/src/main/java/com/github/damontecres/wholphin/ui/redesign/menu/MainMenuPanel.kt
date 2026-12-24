@@ -1,7 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign.menu
 
 /*
- * The open menu of the new interface: a panel over the page, which does not move
+ * The open menu of the new interface: a panel floating over the page, which does not move
  */
 
 import androidx.annotation.DrawableRes
@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -58,13 +59,20 @@ import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
 private val PanelWidth = 240.dp
-private val PanelFill = Color(0xF7141317)
-private val Scrim = Color(0x99000000)
+private val PanelStart = 28.dp
+private val PanelVertical = 20.dp
+private val PanelFill = Color(0xFF141317)
+private val Scrim = Color(0x80000000)
+private val GroupTitle = Color(0x99FFFFFF)
+private val RowHeight = 29.dp
+private val LineHeight = 18.sp
+
+/** The image of the profile & the icons of the rows */
+internal val MenuIconSize = 16.dp
 
 /** One row of the menu */
 data class MenuEntry(
@@ -74,14 +82,19 @@ data class MenuEntry(
     val subtitle: String? = null,
     /** The section of the page on screen */
     val current: Boolean = false,
-    /** For the row which opens the rest: whether it is open */
-    val expanded: Boolean? = null,
     val onClick: () -> Unit,
+)
+
+/** Rows which belong together, under a title which the focus passes over */
+data class MenuGroup(
+    val key: String,
+    val title: String?,
+    val entries: List<MenuEntry>,
 )
 
 /**
  * @param profile the image & name at the top
- * @param entries in today's order, with today's conditions
+ * @param groups shown one after the other, an empty one not at all
  * @param onDismiss Back
  * @param onClose the key towards the page
  */
@@ -90,7 +103,7 @@ fun MainMenuPanel(
     profile: @Composable () -> Unit,
     profileName: String,
     onProfile: () -> Unit,
-    entries: List<MenuEntry>,
+    groups: List<MenuGroup>,
     onDismiss: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -109,20 +122,13 @@ fun MainMenuPanel(
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val towardsPage = if (rtl) Key.DirectionLeft else Key.DirectionRight
 
-        val more = entries.indexOfFirst { it.expanded != null }
-        // A section among the rest, while it is closed, is behind the row which opens it
-        val current = entries.indexOfFirst { it.current }.takeIf { it >= 0 } ?: more.coerceAtLeast(0)
+        // The titles & the rows, one after the other
+        val lines: List<Any> =
+            groups.filter { it.entries.isNotEmpty() }.flatMap { listOfNotNull(it.title?.let { t -> GroupLine(it.key, t) }) + it.entries }
+        val current = lines.indexOfFirst { it is MenuEntry && it.current }.coerceAtLeast(0)
         val list = rememberLazyListState(initialFirstVisibleItemIndex = (current - 3).coerceAtLeast(0))
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { focus.tryRequestFocus() }
-        // Closing the rest may take away the row with the focus: it goes to the row which opened it
-        val moreFocus = remember { FocusRequester() }
-        val expanded = entries.getOrNull(more)?.expanded == true
-        val wasExpanded = remember { booleanArrayOf(expanded) }
-        LaunchedEffect(expanded) {
-            if (wasExpanded[0] && !expanded) moreFocus.tryRequestFocus()
-            wasExpanded[0] = expanded
-        }
 
         Box(
             modifier =
@@ -136,17 +142,20 @@ fun MainMenuPanel(
                     },
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier =
                     Modifier
-                        .align(Alignment.CenterStart)
-                        .graphicsLayer { translationX = (if (rtl) 1 else -1) * size.width * (1f - entering.value) }
-                        .fillMaxHeight()
+                        .align(Alignment.TopStart)
+                        .padding(start = PanelStart, top = PanelVertical, bottom = PanelVertical)
+                        // From off the screen
+                        .graphicsLayer {
+                            val away = size.width + PanelStart.toPx()
+                            translationX = (if (rtl) away else -away) * (1f - entering.value)
+                        }.fillMaxHeight()
                         .width(PanelWidth)
+                        .testTag("main_menu")
                         .background(PanelFill, PlayerTheme.PanelShape)
                         .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
-                        .padding(horizontal = 10.dp, vertical = 16.dp)
-                        .testTag("main_menu"),
+                        .padding(8.dp),
             ) {
                 MenuRow(
                     title = profileName,
@@ -156,34 +165,65 @@ fun MainMenuPanel(
                 )
                 LazyColumn(
                     state = list,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.padding(top = 8.dp).testTag("menu_list"),
+                    modifier = Modifier.testTag("menu_list"),
                 ) {
-                    itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
-                        MenuRow(
-                            title = entry.label,
-                            subtitle = entry.subtitle,
-                            current = entry.current,
-                            expanded = entry.expanded,
-                            onClick = entry.onClick,
-                            modifier =
-                                Modifier
-                                    .then(if (index == current) Modifier.focusRequester(focus) else Modifier)
-                                    .then(if (index == more) Modifier.focusRequester(moreFocus) else Modifier)
-                                    .testTag("menu_${entry.key}"),
-                        ) {
-                            Icon(
-                                painter = painterResource(entry.icon),
-                                contentDescription = null,
-                                tint = if (entry.current) MaterialTheme.colorScheme.border else LocalContentColor.current,
-                                modifier = Modifier.size(20.dp),
-                            )
+                    itemsIndexed(
+                        lines,
+                        key = { _, line -> if (line is MenuEntry) line.key else (line as GroupLine).key },
+                        contentType = { _, line -> line::class },
+                    ) { index, line ->
+                        when (line) {
+                            is GroupLine -> {
+                                Text(
+                                    text = line.title,
+                                    fontSize = PlayerTheme.CaptionSize,
+                                    lineHeight = LineHeight,
+                                    color = GroupTitle,
+                                    maxLines = 1,
+                                    modifier =
+                                        Modifier
+                                            .padding(start = 12.dp, top = 7.dp, bottom = 2.dp)
+                                            .testTag("menu_group_${line.group}"),
+                                )
+                            }
+
+                            is MenuEntry -> {
+                                MenuRow(
+                                    title = line.label,
+                                    subtitle = line.subtitle,
+                                    current = line.current,
+                                    onClick = line.onClick,
+                                    modifier =
+                                        Modifier
+                                            .then(if (index == current) Modifier.focusRequester(focus) else Modifier)
+                                            .testTag("menu_${line.key}"),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(line.icon),
+                                        contentDescription = null,
+                                        tint =
+                                            if (line.current) {
+                                                MaterialTheme.colorScheme.border
+                                            } else {
+                                                LocalContentColor.current
+                                            },
+                                        modifier = Modifier.size(MenuIconSize),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+private data class GroupLine(
+    val group: String,
+    val title: String,
+) {
+    val key = "group_$group"
 }
 
 @Composable
@@ -193,7 +233,6 @@ private fun MenuRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     current: Boolean = false,
-    expanded: Boolean? = null,
     leading: @Composable () -> Unit,
 ) {
     Surface(
@@ -213,14 +252,15 @@ private fun MenuRow(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = 12.dp),
         ) {
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { leading() }
+            Box(Modifier.size(MenuIconSize), contentAlignment = Alignment.Center) { leading() }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
                     fontSize = PlayerTheme.BodySize,
+                    lineHeight = LineHeight,
                     fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -229,18 +269,12 @@ private fun MenuRow(
                     Text(
                         text = it,
                         fontSize = PlayerTheme.CaptionSize,
+                        lineHeight = LineHeight,
                         color = LocalContentColor.current.copy(alpha = .7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            expanded?.let {
-                Icon(
-                    painter = painterResource(R.drawable.personal_ic_chevron),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = if (it) 90f else 0f },
-                )
             }
         }
     }

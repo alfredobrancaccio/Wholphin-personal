@@ -52,7 +52,6 @@ class DiscoverMenuTest {
                     onSearch = {},
                     onHome = {},
                     onItem = { _, _ -> },
-                    onCollapse = {},
                     onSettings = {},
                     showClock = false,
                 ) { modifier ->

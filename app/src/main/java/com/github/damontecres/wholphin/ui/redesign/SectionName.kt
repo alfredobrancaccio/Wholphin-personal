@@ -4,7 +4,6 @@ package com.github.damontecres.wholphin.ui.redesign
  * The name of the section, top left, which opens the menu. Used by Home & by the libraries
  */
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +32,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
 /** The menu of the new interface, as the pages see it */
@@ -43,10 +43,6 @@ class MainMenu {
 
     /** Whether the key towards the menu is being held: it then does not open it */
     var held = false
-
-    /** The icon of the section of the page */
-    @get:DrawableRes
-    var sectionIcon by mutableStateOf<Int?>(null)
 
     fun open() {
         isOpen = true
@@ -64,6 +60,11 @@ val SectionNameHeight = 32.dp
 
 /** What the white base of the focused name sticks out by, on each side */
 val SectionNamePadding = 12.dp
+
+private val IconSize = 18.dp
+
+/** The icon's lines start this far inside its box: the end has the same room as the start */
+private val IconInset = 3.dp
 
 /**
  * To line its icon up with the contents of a page, give it a start padding of the margin less
@@ -117,13 +118,21 @@ private fun NameSurface(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.height(SectionNameHeight).padding(horizontal = SectionNamePadding),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier =
+                Modifier
+                    .height(SectionNameHeight)
+                    .padding(start = SectionNamePadding, end = SectionNamePadding + IconInset),
         ) {
-            menu?.sectionIcon?.let {
-                Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(20.dp))
+            // Where there is a menu to open
+            if (menu != null) {
+                Icon(
+                    painterResource(R.drawable.personal_ic_menu),
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSize),
+                )
             }
-            Text(text = title, fontSize = PlayerTheme.TitleSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(text = title, fontSize = PlayerTheme.BodySize, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

@@ -269,7 +269,6 @@ class HomeRowsTest {
                                     onSearch = {},
                                     onHome = {},
                                     onItem = { _, _ -> },
-                                    onCollapse = {},
                                     onSettings = {},
                                     showClock = false,
                                     menu = menu,

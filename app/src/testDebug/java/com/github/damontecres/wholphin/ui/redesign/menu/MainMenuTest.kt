@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Surface
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.nav.NavDrawerItem
 import com.github.damontecres.wholphin.ui.nav.NavDrawerState
 import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.redesign.SectionName
@@ -38,12 +39,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.util.UUID
 
 /** How the menu of the new interface opens & closes, and where the focus is after */
 @OptIn(ExperimentalTestApi::class)
 @Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
 class MainMenuTest {
     @get:Rule
@@ -75,9 +78,7 @@ class MainMenuTest {
                     onHome = { calls += "home" },
                     onItem = { index, item ->
                         calls += "item $index"
-                        if (item !is ServerNavDrawerItem) state = state.copy(moreExpanded = !state.moreExpanded)
                     },
-                    onCollapse = { state = state.copy(moreExpanded = false) },
                     onSettings = { calls += "settings" },
                     showClock = false,
                 ) { modifier ->
@@ -221,19 +222,67 @@ class MainMenuTest {
         assert(!composeTestRule.activity.isFinishing)
     }
 
+    /** Favorites, Discover, a library & one more section, with two more put aside by the user */
+    private fun groupedItems() =
+        NavDrawerItemState(
+            items = listOf(NavDrawerItem.Favorites, NavDrawerItem.Discover) + libraries(2),
+            moreItems = libraries(4).drop(2),
+        )
+
+    private fun top(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+
     @Test
-    fun backClosesTheRestFirst() {
-        items = NavDrawerItemState(items = libraries(2), moreItems = libraries(4).drop(2))
+    fun threeGroupsEachInTheUsersOrderAndBackHasOneLevel() {
+        items = groupedItems()
         show()
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
-        assertEquals(true, state.moreExpanded)
-        press(Key.DirectionDown)
+        press(Key.DirectionLeft)
+        val order =
+            listOf("profile", "home", "search", "a_discover", "group_libraries") +
+                listOf(libraries(2)[0].id, libraries(2)[1].id) +
+                listOf("group_more", "a_favorites", libraries(4)[2].id, libraries(4)[3].id, "settings")
+        val tops = order.map { top("menu_$it") }
+        assertEquals(tops.sortedBy { it.value }, tops)
+        // The titles are passed over, and each row keeps its index
+        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
+        focused("menu_${libraries(2)[0].id}")
+        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
         focused("menu_${libraries(4)[2].id}")
+        press(Key.DirectionCenter)
+        assertEquals(listOf("item 4"), calls)
+        press(Key.DirectionLeft)
         backInMenu()
-        assertEquals(false, state.moreExpanded)
-        assert(open())
-        focused("menu_a_more")
-        assert(!composeTestRule.activity.isFinishing)
+        assert(!open())
+        focused("card_0")
+    }
+
+    @Test
+    fun aGroupWithNothingHasNoTitle() {
+        items = NavDrawerItemState()
+        show()
+        press(Key.DirectionLeft)
+        composeTestRule.onNodeWithTag("menu_group_libraries").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("menu_group_more").assertExists()
+    }
+
+    /** The proportions chosen by the owner */
+    @Test
+    fun theMenuFloatsOverThePage() {
+        items = NavDrawerItemState(items = libraries(30))
+        show()
+        press(Key.DirectionLeft)
+        val panel = composeTestRule.onNodeWithTag("main_menu").getUnclippedBoundsInRoot()
+        assertEquals(28.dp, panel.left)
+        assertEquals(20.dp, panel.top)
+        assertEquals(240.dp, panel.right - panel.left)
+        val window = composeTestRule.onAllNodes(isRoot())[1].getUnclippedBoundsInRoot()
+        assertEquals(window.bottom - 20.dp, panel.bottom)
+        val row = composeTestRule.onNodeWithTag("menu_home").getUnclippedBoundsInRoot()
+        assertEquals(29.dp, row.bottom - row.top)
+        // Only what is inside scrolls, and the focused row is all there
+        press(List(40) { Key.DirectionDown })
+        focused("menu_settings")
+        val last = composeTestRule.onNodeWithTag("menu_settings").getUnclippedBoundsInRoot()
+        assert(last.bottom <= panel.bottom && last.bottom - last.top == 29.dp) { "$last in $panel" }
     }
 
     @Test
@@ -256,7 +305,7 @@ class MainMenuTest {
     fun withoutLibrariesAndWithThirty() {
         items = NavDrawerItemState()
         show()
-        press(Key.DirectionLeft, Key.DirectionDown)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown)
         focused("menu_settings")
         press(Key.DirectionRight)
         items = NavDrawerItemState(items = libraries(30), nowPlayingEnabled = true, nowPlayingTitle = "Un brano")

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -94,7 +93,7 @@ fun MainMenuPage(
         state = state,
         userName = user.name ?: user.id.toString(),
         userImage = {
-            UserIconCardImage(id = user.id, name = user.name, imageUrl = imageUrl, modifier = Modifier.size(24.dp))
+            UserIconCardImage(id = user.id, name = user.name, imageUrl = imageUrl, modifier = Modifier.size(MenuIconSize))
         },
         onProfile = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
         onNowPlaying = {
@@ -115,7 +114,6 @@ fun MainMenuPage(
             }
         },
         onItem = viewModel::onClickDrawerItem,
-        onCollapse = { viewModel.setShowMore(false) },
         onSettings = {
             viewModel.navigationManager.navigateTo(
                 Destination.Settings(PreferenceScreenOption.BASIC),
@@ -221,18 +219,6 @@ private fun iconOf(item: NavDrawerItem): Int =
         }
     }
 
-/** The icon of the section whose index is [selected] */
-private fun sectionIcon(
-    selected: Int,
-    items: NavDrawerItemState,
-): Int =
-    when (selected) {
-        HOME_INDEX -> R.drawable.personal_ic_home
-        SEARCH_INDEX -> R.drawable.personal_ic_search
-        NOW_PLAYING_INDEX -> R.drawable.personal_ic_now_playing
-        else -> (items.items + items.moreItems).getOrNull(selected)?.let(::iconOf) ?: R.drawable.personal_ic_home
-    }
-
 /**
  * The page at full width, the menu over it, and what opens the menu: the key towards the start from
  * the page's edge (a new press, never a held one), Back on Home, or the name of the section
@@ -250,7 +236,6 @@ internal fun MainMenuScaffold(
     onSearch: () -> Unit,
     onHome: () -> Unit,
     onItem: (Int, NavDrawerItem) -> Unit,
-    onCollapse: () -> Unit,
     onSettings: () -> Unit,
     showClock: Boolean,
     modifier: Modifier = Modifier,
@@ -258,9 +243,6 @@ internal fun MainMenuScaffold(
     content: @Composable (Modifier) -> Unit,
 ) {
     val atHome = destination is Destination.Home
-    val icon = sectionIcon(state.selectedIndex, items)
-    SideEffect { menu.sectionIcon = icon }
-
     // Back on Home opens the menu & never leaves: in the menu, Back only closes it
     BackHandler(enabled = atHome && !menu.isOpen) { menu.open() }
 
@@ -329,7 +311,15 @@ internal fun MainMenuScaffold(
             onClick = { choose { onItem(index, item) } },
         )
 
-        val entries =
+        // The sections the app gives, the libraries, then the rest with what the user put there.
+        // Each keeps its index, and inside a group the user's order
+        val own = items.items.withIndex().map { it.index to it.value }
+        val rest = items.moreItems.mapIndexed { index, item -> index + items.items.size to item }
+        val libraries = own.filter { it.second is ServerNavDrawerItem }
+        val favorites = own.filter { it.second == NavDrawerItem.Favorites }
+        val others = own - libraries.toSet() - favorites.toSet() + rest
+
+        val first =
             buildList {
                 if (items.nowPlayingEnabled) {
                     add(
@@ -345,15 +335,6 @@ internal fun MainMenuScaffold(
                 }
                 add(
                     MenuEntry(
-                        key = "search",
-                        label = stringResource(R.string.search),
-                        icon = R.drawable.personal_ic_search,
-                        current = selected == SEARCH_INDEX,
-                        onClick = { choose(onSearch) },
-                    ),
-                )
-                add(
-                    MenuEntry(
                         key = "home",
                         label = stringResource(R.string.home),
                         icon = R.drawable.personal_ic_home,
@@ -361,39 +342,38 @@ internal fun MainMenuScaffold(
                         onClick = { choose(onHome) },
                     ),
                 )
-                items.items.forEachIndexed { index, item -> add(entry(index, item)) }
-                if (items.moreItems.isNotEmpty()) {
-                    add(
-                        MenuEntry(
-                            key = NavDrawerItem.More.id,
-                            label = moreLabel,
-                            icon = R.drawable.personal_ic_more,
-                            expanded = state.moreExpanded,
-                            // It opens in the menu, which stays
-                            onClick = { onItem(items.items.size, NavDrawerItem.More) },
-                        ),
-                    )
-                    if (state.moreExpanded) {
-                        items.moreItems.forEachIndexed { index, item -> add(entry(index + items.items.size, item)) }
-                    }
-                }
                 add(
                     MenuEntry(
-                        key = "settings",
-                        label = stringResource(R.string.settings),
-                        icon = R.drawable.personal_ic_settings,
-                        onClick = { choose(onSettings) },
+                        key = "search",
+                        label = stringResource(R.string.search),
+                        icon = R.drawable.personal_ic_search,
+                        current = selected == SEARCH_INDEX,
+                        onClick = { choose(onSearch) },
                     ),
                 )
+                // Discover, unless the user moved it to the rest
+                own.filter { it.second == NavDrawerItem.Discover }.forEach { add(entry(it.first, it.second)) }
             }
+        val last =
+            (favorites + others.filter { it.second != NavDrawerItem.Discover || it in rest }).map { entry(it.first, it.second) } +
+                MenuEntry(
+                    key = "settings",
+                    label = stringResource(R.string.settings),
+                    icon = R.drawable.personal_ic_settings,
+                    onClick = { choose(onSettings) },
+                )
+        val groups =
+            listOf(
+                MenuGroup("main", null, first),
+                MenuGroup("libraries", stringResource(R.string.personal_menu_libraries), libraries.map { entry(it.first, it.second) }),
+                MenuGroup("more", moreLabel, last),
+            )
         MainMenuPanel(
             profile = userImage,
             profileName = userName,
             onProfile = { choose(onProfile) },
-            entries = entries,
-            onDismiss = {
-                if (state.moreExpanded) onCollapse() else menu.close()
-            },
+            groups = groups,
+            onDismiss = menu::close,
             onClose = menu::close,
         )
     }
