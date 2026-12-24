@@ -251,131 +251,140 @@ internal fun MainMenuScaffold(
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val towardsStart = if (rtl) Key.DirectionRight else Key.DirectionLeft
-    Box(
-        modifier =
-            modifier.onPreviewKeyEvent {
-                // A held key stops on the first element
-                if (it.key == towardsStart && it.type == KeyEventType.KeyDown) menu.held = it.nativeKeyEvent.repeatCount > 0
-                false
-            },
-    ) {
-        // The focus finds this when nothing else is towards the start. It never takes it: it opens the
-        // menu, and what had the focus keeps it
+    // The menu, open or leaving, is over everything of the page
+    Box(modifier) {
         Box(
             modifier =
-                Modifier
-                    .align(Alignment.CenterStart)
-                    // Just off the screen: towards the start of anything, even of what is at its edge
-                    .offset(x = (-1).dp)
-                    .width(1.dp)
-                    .fillMaxHeight()
-                    .focusProperties {
-                        onEnter = {
-                            val towards =
-                                requestedFocusDirection == if (rtl) FocusDirection.Right else FocusDirection.Left
-                            cancelFocusChange()
-                            if (towards && !menu.held) menu.open()
-                        }
-                    }.focusGroup()
-                    .testTag("menu_edge"),
+                Modifier.fillMaxSize().onPreviewKeyEvent {
+                    // A held key stops on the first element
+                    if (it.key == towardsStart && it.type == KeyEventType.KeyDown) menu.held = it.nativeKeyEvent.repeatCount > 0
+                    false
+                },
         ) {
-            Box(Modifier.fillMaxSize().focusable())
+            // The focus finds this when nothing else is towards the start. It never takes it: it opens the
+            // menu, and what had the focus keeps it
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        // Just off the screen: towards the start of anything, even of what is at its edge
+                        .offset(x = (-1).dp)
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .focusProperties {
+                            onEnter = {
+                                val towards =
+                                    requestedFocusDirection == if (rtl) FocusDirection.Right else FocusDirection.Left
+                                cancelFocusChange()
+                                if (towards && !menu.held) menu.open()
+                            }
+                        }.focusGroup()
+                        .testTag("menu_edge"),
+            ) {
+                Box(Modifier.fillMaxSize().focusable())
+            }
+            CompositionLocalProvider(LocalMainMenu provides menu) {
+                val padding = pagePadding(destination)
+                val pageModifier = Modifier.fillMaxSize().padding(padding)
+                // One place for both kinds of page, so that changing kind does not build the page anew
+                val margin = if (isWholeScreen(destination)) PlayerTheme.ScreenPadding else LocalStartMargin.current
+                CompositionLocalProvider(LocalStartMargin provides margin) { content(pageModifier) }
+            }
+            if (showClock) {
+                TimeDisplay()
+            }
         }
-        CompositionLocalProvider(LocalMainMenu provides menu) {
-            val padding = pagePadding(destination)
-            val pageModifier = Modifier.fillMaxSize().padding(padding)
-            // One place for both kinds of page, so that changing kind does not build the page anew
-            val margin = if (isWholeScreen(destination)) PlayerTheme.ScreenPadding else LocalStartMargin.current
-            CompositionLocalProvider(LocalStartMargin provides margin) { content(pageModifier) }
-        }
-        if (showClock) {
-            TimeDisplay()
-        }
-    }
 
-    if (menu.isOpen) {
-        val selected = state.selectedIndex
-        val moreLabel = stringResource(R.string.more)
-        val context = LocalContext.current
+        // The last thing the menu showed, which is what leaves when it closes
+        val shownLast = remember { arrayOfNulls<MenuContent>(1) }
+        if (menu.isOpen) {
+            val selected = state.selectedIndex
+            val moreLabel = stringResource(R.string.more)
+            val context = LocalContext.current
 
-        fun choose(action: () -> Unit) {
-            menu.close()
-            action()
-        }
+            fun choose(action: () -> Unit) {
+                menu.close()
+                action()
+            }
 
-        fun entry(
-            index: Int,
-            item: NavDrawerItem,
-        ) = MenuEntry(
-            key = item.id,
-            label = item.name(context),
-            icon = iconOf(item),
-            current = selected == index,
-            onClick = { choose { onItem(index, item) } },
-        )
+            fun entry(
+                index: Int,
+                item: NavDrawerItem,
+            ) = MenuEntry(
+                key = item.id,
+                label = item.name(context),
+                icon = iconOf(item),
+                current = selected == index,
+                onClick = { choose { onItem(index, item) } },
+            )
 
-        // The sections the app gives, the libraries, then the rest with what the user put there.
-        // Each keeps its index, and inside a group the user's order
-        val own = items.items.withIndex().map { it.index to it.value }
-        val rest = items.moreItems.mapIndexed { index, item -> index + items.items.size to item }
-        val libraries = own.filter { it.second is ServerNavDrawerItem }
-        val favorites = own.filter { it.second == NavDrawerItem.Favorites }
-        val others = own - libraries.toSet() - favorites.toSet() + rest
+            // The sections the app gives, the libraries, then the rest with what the user put there.
+            // Each keeps its index, and inside a group the user's order
+            val own = items.items.withIndex().map { it.index to it.value }
+            val rest = items.moreItems.mapIndexed { index, item -> index + items.items.size to item }
+            val libraries = own.filter { it.second is ServerNavDrawerItem }
+            val favorites = own.filter { it.second == NavDrawerItem.Favorites }
+            val others = own - libraries.toSet() - favorites.toSet() + rest
 
-        val first =
-            buildList {
-                if (items.nowPlayingEnabled) {
+            val first =
+                buildList {
+                    if (items.nowPlayingEnabled) {
+                        add(
+                            MenuEntry(
+                                key = "now_playing",
+                                label = stringResource(R.string.now_playing),
+                                subtitle = items.nowPlayingTitle,
+                                icon = R.drawable.personal_ic_now_playing,
+                                current = selected == NOW_PLAYING_INDEX,
+                                onClick = { choose(onNowPlaying) },
+                            ),
+                        )
+                    }
                     add(
                         MenuEntry(
-                            key = "now_playing",
-                            label = stringResource(R.string.now_playing),
-                            subtitle = items.nowPlayingTitle,
-                            icon = R.drawable.personal_ic_now_playing,
-                            current = selected == NOW_PLAYING_INDEX,
-                            onClick = { choose(onNowPlaying) },
+                            key = "home",
+                            label = stringResource(R.string.home),
+                            icon = R.drawable.personal_ic_home,
+                            current = selected == HOME_INDEX,
+                            onClick = { choose(onHome) },
                         ),
                     )
+                    add(
+                        MenuEntry(
+                            key = "search",
+                            label = stringResource(R.string.search),
+                            icon = R.drawable.personal_ic_search,
+                            current = selected == SEARCH_INDEX,
+                            onClick = { choose(onSearch) },
+                        ),
+                    )
+                    // Discover, unless the user moved it to the rest
+                    own.filter { it.second == NavDrawerItem.Discover }.forEach { add(entry(it.first, it.second)) }
                 }
-                add(
+            val last =
+                (favorites + others.filter { it.second != NavDrawerItem.Discover || it in rest }).map { entry(it.first, it.second) } +
                     MenuEntry(
-                        key = "home",
-                        label = stringResource(R.string.home),
-                        icon = R.drawable.personal_ic_home,
-                        current = selected == HOME_INDEX,
-                        onClick = { choose(onHome) },
-                    ),
+                        key = "settings",
+                        label = stringResource(R.string.settings),
+                        icon = R.drawable.personal_ic_settings,
+                        onClick = { choose(onSettings) },
+                    )
+            val groups =
+                listOf(
+                    MenuGroup("main", null, first),
+                    MenuGroup("libraries", stringResource(R.string.personal_menu_libraries), libraries.map { entry(it.first, it.second) }),
+                    MenuGroup("more", moreLabel, last),
                 )
-                add(
-                    MenuEntry(
-                        key = "search",
-                        label = stringResource(R.string.search),
-                        icon = R.drawable.personal_ic_search,
-                        current = selected == SEARCH_INDEX,
-                        onClick = { choose(onSearch) },
-                    ),
-                )
-                // Discover, unless the user moved it to the rest
-                own.filter { it.second == NavDrawerItem.Discover }.forEach { add(entry(it.first, it.second)) }
-            }
-        val last =
-            (favorites + others.filter { it.second != NavDrawerItem.Discover || it in rest }).map { entry(it.first, it.second) } +
-                MenuEntry(
-                    key = "settings",
-                    label = stringResource(R.string.settings),
-                    icon = R.drawable.personal_ic_settings,
-                    onClick = { choose(onSettings) },
-                )
-        val groups =
-            listOf(
-                MenuGroup("main", null, first),
-                MenuGroup("libraries", stringResource(R.string.personal_menu_libraries), libraries.map { entry(it.first, it.second) }),
-                MenuGroup("more", moreLabel, last),
-            )
+            shownLast[0] = MenuContent(userName, groups)
+        }
         MainMenuPanel(
+            open = menu.isOpen,
+            content = shownLast[0],
             profile = userImage,
-            profileName = userName,
-            onProfile = { choose(onProfile) },
-            groups = groups,
+            onProfile = {
+                menu.close()
+                onProfile()
+            },
             onDismiss = menu::close,
             onClose = menu::close,
         )

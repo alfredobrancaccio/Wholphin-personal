@@ -4,6 +4,7 @@ package com.github.damontecres.wholphin.ui.redesign
  * Wholphin-Personal redesign: the timings of tabs, rows and of what moves with them, all here
  */
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.unit.dp
 
 object Motion {
@@ -39,4 +40,15 @@ object Motion {
 
     /** How far from their place the new ones start, on the side the focus moved to */
     val EnterDistance = 210.dp
+
+    /** The menu coming in from off the screen */
+    const val MENU_ENTER_MS = 320
+    val MenuEnterEasing = CubicBezierEasing(.16f, 1f, .3f, 1f)
+
+    /** The page darkening under it */
+    const val MENU_SHADE_MS = 280
+
+    /** The menu leaving, the page lighting up with it */
+    const val MENU_EXIT_MS = 200
+    val MenuExitEasing = CubicBezierEasing(.4f, 0f, 1f, 1f)
 }

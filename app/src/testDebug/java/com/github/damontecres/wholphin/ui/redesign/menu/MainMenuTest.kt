@@ -19,7 +19,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
@@ -315,10 +315,138 @@ class MainMenuTest {
         press(Key.DirectionLeft)
         // Far down the list, and there already
         focused("menu_${libraries(30)[27].id}")
-        composeTestRule.onNodeWithTag("menu_list").performScrollToNode(
-            androidx.compose.ui.test
-                .hasTestTag("menu_now_playing"),
+        composeTestRule.onNodeWithTag("menu_now_playing").performScrollTo()
+    }
+
+    private fun exists(tag: String) =
+        composeTestRule
+            .onAllNodes(
+                androidx.compose.ui.test
+                    .hasTestTag(tag),
+            ).fetchSemanticsNodes()
+            .isNotEmpty()
+
+    private fun left(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().left
+
+    /** A step of the clock moved by hand */
+    private fun elapse(ms: Long) {
+        composeTestRule.mainClock.advanceTimeBy(ms)
+        composeTestRule.waitForIdle()
+    }
+
+    /** A key without letting the time pass */
+    private fun hit(key: Key) {
+        val roots = composeTestRule.onAllNodes(isRoot())
+        roots[roots.fetchSemanticsNodes().lastIndex].performKeyInput { pressKey(key) }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
+    }
+
+    private fun openSlowly() {
+        show()
+        composeTestRule.mainClock.autoAdvance = false
+        hit(Key.DirectionLeft)
+        // Its window takes a frame or two
+        var frames = 0
+        while (!exists("main_menu") && frames++ < 10) elapse(16)
+    }
+
+    @Test
+    fun itComesInFromOffTheScreen() {
+        openSlowly()
+        val first = left("main_menu")
+        assert(first < (-100).dp) { "$first" }
+        elapse(100)
+        val between = left("main_menu")
+        assert(between > first && between < 28.dp) { "$between" }
+        elapse(250)
+        assertEquals(28.dp, left("main_menu"))
+    }
+
+    /** The window is gone at once: the page has the focus & the keys while the menu still leaves */
+    private fun assertLeaving() {
+        var frames = 0
+        while (exists("main_menu") && frames < 10) {
+            elapse(16)
+            frames++
+        }
+        assert(frames <= 2) { "the window stayed for $frames frames" }
+        assert(exists("menu_leaving"))
+        assert(ShadowDialog.getLatestDialog()?.isShowing != true)
+    }
+
+    private fun assertGoneAfterTheExit() {
+        assert(left("menu_leaving") <= 28.dp)
+        elapse(250)
+        assert(!exists("menu_leaving"))
+    }
+
+    @Test
+    fun backClosesItWithTheExit() {
+        openSlowly()
+        elapse(400)
+        composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        assertLeaving()
+        focused("card_0")
+        hit(Key.DirectionRight)
+        focused("card_1")
+        assertGoneAfterTheExit()
+    }
+
+    @Test
+    fun theKeyTowardsThePageClosesItWithTheExit() {
+        openSlowly()
+        elapse(400)
+        hit(Key.DirectionRight)
+        assertLeaving()
+        focused("card_0")
+        hit(Key.DirectionRight)
+        focused("card_1")
+        assertGoneAfterTheExit()
+    }
+
+    @Test
+    fun choosingAnEntryActsAtOnceUnderTheLeavingMenu() {
+        openSlowly()
+        elapse(400)
+        hit(Key.DirectionDown)
+        hit(Key.DirectionDown)
+        hit(Key.DirectionCenter)
+        assertEquals(listOf("item 0"), calls)
+        assertLeaving()
+        assertGoneAfterTheExit()
+    }
+
+    @Test
+    fun openedAgainWhileLeavingItStartsFromWhereItIs() {
+        openSlowly()
+        elapse(400)
+        hit(Key.DirectionRight)
+        elapse(100)
+        val there = left("menu_leaving")
+        assert(there < 28.dp && there > (-240).dp) { "$there" }
+        hit(Key.DirectionLeft)
+        val back = left("main_menu")
+        assert(back > (-200).dp && back < 28.dp) { "$there then $back" }
+        elapse(350)
+        assertEquals(28.dp, left("main_menu"))
+    }
+
+    @Test
+    fun withoutSystemAnimationsAllIsAtOnce() {
+        android.provider.Settings.Global.putFloat(
+            composeTestRule.activity.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
         )
+        openSlowly()
+        assertEquals(28.dp, left("main_menu"))
+        hit(Key.DirectionRight)
+        assert(!exists("main_menu") && !exists("menu_leaving"))
+        focused("card_0")
     }
 
     @Test
