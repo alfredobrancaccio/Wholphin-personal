@@ -22,4 +22,29 @@
     <string name="personal_role_guest">Guest</string>
     <string name="personal_role_director">Director</string>
     <string name="personal_role_writer">Writer</string>
+    <string name="personal_key_filter" tools:ignore="MissingTranslation">Filters</string>
+    <string name="personal_key_sort" tools:ignore="MissingTranslation">Sort</string>
+    <string name="personal_key_view" tools:ignore="MissingTranslation">View</string>
+    <string name="personal_key_play_all" tools:ignore="MissingTranslation">Play all</string>
+    <string name="personal_key_shuffle" tools:ignore="MissingTranslation">Shuffle</string>
+    <string name="personal_key_surprise" tools:ignore="MissingTranslation">Surprise me</string>
+    <string name="personal_filter_all" tools:ignore="MissingTranslation">All</string>
+    <string name="personal_filter_remove_all" tools:ignore="MissingTranslation">Remove all filters</string>
+    <string name="personal_filter_failed" tools:ignore="MissingTranslation">The values could not be loaded</string>
+    <plurals name="personal_count_movies">
+        <item quantity="one">%d movie</item>
+        <item quantity="other">%d movies</item>
+    </plurals>
+    <plurals name="personal_count_series">
+        <item quantity="one">%d series</item>
+        <item quantity="other">%d series</item>
+    </plurals>
+    <plurals name="personal_count_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="personal_count_filters">
+        <item quantity="one">%d filter</item>
+        <item quantity="other">%d filters</item>
+    </plurals>
 </resources>

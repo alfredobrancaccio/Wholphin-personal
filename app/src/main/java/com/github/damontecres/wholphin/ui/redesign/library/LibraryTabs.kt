@@ -1,0 +1,379 @@
+package com.github.damontecres.wholphin.ui.redesign.library
+
+/*
+ * Wholphin-Personal redesign: the libraries with tabs, films & series, and the favorites. Tabs, their
+ * contents & the remembered one are the app's
+ */
+
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.filter.DefaultForFavoritesFilterOptions
+import com.github.damontecres.wholphin.data.filter.DefaultTvFilterOptions
+import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
+import com.github.damontecres.wholphin.data.model.GetItemsFilter
+import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.NavigationManager
+import com.github.damontecres.wholphin.ui.OneTimeLaunchedEffect
+import com.github.damontecres.wholphin.ui.components.ErrorMessage
+import com.github.damontecres.wholphin.ui.components.KeyedTabRow
+import com.github.damontecres.wholphin.ui.components.LoadingPage
+import com.github.damontecres.wholphin.ui.components.RecommendedMovie
+import com.github.damontecres.wholphin.ui.components.RecommendedTvShow
+import com.github.damontecres.wholphin.ui.components.TabDetails
+import com.github.damontecres.wholphin.ui.components.TabRow
+import com.github.damontecres.wholphin.ui.components.TabViewModel
+import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
+import com.github.damontecres.wholphin.ui.components.defaultViewOptions
+import com.github.damontecres.wholphin.ui.data.MovieSortOptions
+import com.github.damontecres.wholphin.ui.data.SeriesSortOptions
+import com.github.damontecres.wholphin.ui.data.VideoSortOptions
+import com.github.damontecres.wholphin.ui.data.rememberSortOptions
+import com.github.damontecres.wholphin.ui.detail.FavoritesLoadingState
+import com.github.damontecres.wholphin.ui.detail.FavoritesViewModel
+import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.toServerString
+import com.github.damontecres.wholphin.ui.tryRequestFocus
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
+import timber.log.Timber
+import java.util.UUID
+
+/** The library's name, known before any tab has loaded, and where its titles lead */
+@HiltViewModel(assistedFactory = LibraryPageViewModel.Factory::class)
+class LibraryPageViewModel
+    @AssistedInject
+    constructor(
+        private val api: ApiClient,
+        val navigationManager: NavigationManager,
+        @Assisted private val itemId: UUID,
+    ) : ViewModel() {
+        @AssistedFactory
+        interface Factory {
+            fun create(itemId: UUID): LibraryPageViewModel
+        }
+
+        private val _name = MutableStateFlow<String?>(null)
+        val name: StateFlow<String?> = _name
+
+        init {
+            viewModelScope.launchIO {
+                try {
+                    _name.value =
+                        api.libraryApi
+                            .getItem(itemId = itemId)
+                            .content.name
+                } catch (ex: Exception) {
+                    Timber.w(ex, "Error getting the name of %s", itemId)
+                }
+            }
+        }
+    }
+
+@Composable
+private fun rememberTab(
+    itemId: UUID,
+    count: Int,
+    viewModel: TabViewModel =
+        hiltViewModel<TabViewModel, TabViewModel.Factory>(
+            key = "$itemId-$count",
+            creationCallback = { it.create(itemId.toString(), count) },
+        ),
+): Pair<Int, (Int) -> Unit> {
+    val selected by viewModel.state.collectAsState()
+    return selected to viewModel::updateSelectedTabIndex
+}
+
+/** The film library: Recommended, Library, Collections & Genres */
+@Composable
+fun MovieLibraryPage(
+    preferences: UserPreferences,
+    destination: Destination.MediaItem,
+    modifier: Modifier = Modifier,
+    viewModel: LibraryPageViewModel = libraryPageViewModel(destination.itemId),
+) {
+    val tabs =
+        remember {
+            listOf(
+                TabDetails(R.string.recommended),
+                TabDetails(R.string.library),
+                TabDetails(R.string.collections),
+                TabDetails(R.string.genres),
+            )
+        }
+    val name by viewModel.name.collectAsState()
+    val (selected, select) = rememberTab(destination.itemId, tabs.size)
+    var showHeader by rememberSaveable { mutableStateOf(true) }
+    val tab = tabs.getOrNull(selected)
+    if (tab == null) {
+        LoadingPage(modifier, focusEnabled = false)
+        return
+    }
+    val content = Modifier.fillMaxSize().focusRequester(tab.contentFocusRequester)
+    val model =
+        when (selected) {
+            1 -> {
+                folderModel(
+                    itemId = destination.itemId,
+                    viewModelKey = "${destination.itemId}_library",
+                    initialFilter = CollectionFolderFilter(filter = GetItemsFilter(includeItemTypes = listOf(BaseItemKind.MOVIE))),
+                    recursive = true,
+                    sortOptions = MovieSortOptions,
+                    defaultViewOptions = ViewOptionsPoster,
+                    playEnabled = true,
+                    countPlural = R.plurals.personal_count_movies,
+                    onClickItem = { _, item -> viewModel.navigationManager.navigateTo(item.destination()) },
+                )
+            }
+
+            2 -> {
+                folderModel(
+                    itemId = destination.itemId,
+                    viewModelKey = "${destination.itemId}_collection",
+                    initialFilter = CollectionFolderFilter(filter = GetItemsFilter(includeItemTypes = listOf(BaseItemKind.BOX_SET))),
+                    recursive = true,
+                    sortOptions = VideoSortOptions,
+                    defaultViewOptions = ViewOptionsPoster,
+                    playEnabled = false,
+                    onClickItem = { _, item -> viewModel.navigationManager.navigateTo(item.destination()) },
+                )
+            }
+
+            else -> {
+                null
+            }
+        }
+    LibraryScaffold(
+        preferences = preferences,
+        title = name,
+        model = model,
+        modifier = modifier,
+        tabs = { TabRow(selected, tabs, select, Modifier.padding(start = 4.dp)) },
+        emptyFocus = tab.tabFocusRequester,
+        headerVisible = showHeader,
+    ) {
+        if (selected == 0) {
+            RecommendedMovie(
+                preferences = preferences,
+                parentId = destination.itemId,
+                onFocusPosition = { showHeader = it.row < 1 },
+                modifier = content,
+            )
+        } else {
+            LaunchedEffect(Unit) { showHeader = true }
+            GenreGrid(
+                itemId = destination.itemId,
+                includeItemTypes = listOf(BaseItemKind.MOVIE),
+                collectionType = CollectionType.MOVIES,
+                modifier = content,
+            )
+        }
+    }
+}
+
+/** The series library: Recommended, Library, Genres & Studios */
+@Composable
+fun TvLibraryPage(
+    preferences: UserPreferences,
+    destination: Destination.MediaItem,
+    modifier: Modifier = Modifier,
+    viewModel: LibraryPageViewModel = libraryPageViewModel(destination.itemId),
+) {
+    val tabs =
+        remember {
+            listOf(
+                TabDetails(R.string.recommended),
+                TabDetails(R.string.library),
+                TabDetails(R.string.genres),
+                TabDetails(R.string.studios),
+            )
+        }
+    val name by viewModel.name.collectAsState()
+    val (selected, select) = rememberTab(destination.itemId, tabs.size)
+    var showHeader by rememberSaveable { mutableStateOf(true) }
+    val tab = tabs.getOrNull(selected)
+    if (tab == null) {
+        LoadingPage(modifier, focusEnabled = false)
+        return
+    }
+    val content = Modifier.fillMaxSize().focusRequester(tab.contentFocusRequester)
+    val model =
+        if (selected == 1) {
+            folderModel(
+                itemId = destination.itemId,
+                initialFilter = CollectionFolderFilter(filter = GetItemsFilter(includeItemTypes = listOf(BaseItemKind.SERIES))),
+                recursive = true,
+                sortOptions = SeriesSortOptions,
+                filterOptions = DefaultTvFilterOptions,
+                defaultViewOptions = ViewOptionsPoster,
+                playEnabled = false,
+                countPlural = R.plurals.personal_count_series,
+                onClickItem = { _, item -> viewModel.navigationManager.navigateTo(item.destination()) },
+            )
+        } else {
+            null
+        }
+    LibraryScaffold(
+        preferences = preferences,
+        title = name,
+        model = model,
+        modifier = modifier,
+        tabs = { TabRow(selected, tabs, select, Modifier.padding(start = 4.dp)) },
+        emptyFocus = tab.tabFocusRequester,
+        headerVisible = showHeader,
+    ) {
+        when (selected) {
+            0 -> {
+                RecommendedTvShow(
+                    preferences = preferences,
+                    parentId = destination.itemId,
+                    onFocusPosition = { showHeader = it.row < 1 },
+                    modifier = content,
+                )
+            }
+
+            2 -> {
+                LaunchedEffect(Unit) { showHeader = true }
+                GenreGrid(
+                    itemId = destination.itemId,
+                    includeItemTypes = listOf(BaseItemKind.SERIES),
+                    collectionType = CollectionType.TVSHOWS,
+                    modifier = content,
+                )
+            }
+
+            else -> {
+                LaunchedEffect(Unit) { showHeader = true }
+                StudioGrid(
+                    itemId = destination.itemId,
+                    includeItemTypes = listOf(BaseItemKind.SERIES),
+                    modifier = content,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun libraryPageViewModel(itemId: UUID): LibraryPageViewModel =
+    hiltViewModel<LibraryPageViewModel, LibraryPageViewModel.Factory>(
+        key = "page_${itemId.toServerString()}",
+        creationCallback = { it.create(itemId) },
+    )
+
+/** Favorites, one tab for each kind which has some */
+@Composable
+fun FavoritesLibraryPage(
+    preferences: UserPreferences,
+    modifier: Modifier = Modifier,
+    viewModel: FavoritesViewModel = hiltViewModel(),
+) {
+    OneTimeLaunchedEffect { viewModel.init() }
+    val state by viewModel.state.collectAsState()
+
+    when (val s = state.loadingState) {
+        is FavoritesLoadingState.Error -> {
+            ErrorMessage(s.message, s.exception, modifier)
+        }
+
+        FavoritesLoadingState.Loading,
+        FavoritesLoadingState.Pending,
+        -> {
+            LoadingPage(modifier)
+        }
+
+        FavoritesLoadingState.NoFavorites -> {
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focusRequester.tryRequestFocus() }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = modifier.fillMaxSize().focusRequester(focusRequester).focusable(),
+            ) {
+                Text(
+                    text = stringResource(R.string.no_favorites_found),
+                    color = PlayerTheme.Content,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
+        }
+
+        FavoritesLoadingState.Success -> {
+            val type = state.tabKey
+            val tab = state.tabs[type]
+            val collectionState = state.favorites[type]
+            val model =
+                if (collectionState != null) {
+                    val provider = remember(type) { viewModel.createTypedProvider(type) }
+                    LibraryModel(
+                        key = "favorites_$type",
+                        state = collectionState,
+                        actions = provider,
+                        provider = provider,
+                        itemId = remember(type) { viewModel.libraryDisplayItemId(type) },
+                        recursive = true,
+                        sortOptions = rememberSortOptions(type),
+                        filterOptions = DefaultForFavoritesFilterOptions,
+                        playEnabled = false,
+                        defaultViewOptions = type.defaultViewOptions,
+                        savedPosition = 0,
+                        onPosition = {},
+                        onClickItem = { _, item -> viewModel.navigationManager.navigateTo(item.destination()) },
+                        countPlural =
+                            when (type) {
+                                BaseItemKind.MOVIE -> R.plurals.personal_count_movies
+                                BaseItemKind.SERIES -> R.plurals.personal_count_series
+                                else -> R.plurals.personal_count_items
+                            },
+                    )
+                } else {
+                    null
+                }
+            LibraryScaffold(
+                preferences = preferences,
+                title = stringResource(R.string.favorites),
+                model = model,
+                modifier = modifier,
+                tabs = {
+                    KeyedTabRow(
+                        selectedTabKey = type,
+                        tabs = state.tabs,
+                        onClick = viewModel::updateSelectedTabKey,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                },
+                emptyFocus = tab?.tabFocusRequester,
+            )
+        }
+    }
+}

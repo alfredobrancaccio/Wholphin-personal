@@ -1,0 +1,519 @@
+package com.github.damontecres.wholphin.ui.redesign.library
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
+import androidx.tv.material3.MaterialTheme
+import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
+import com.github.damontecres.wholphin.data.filter.FilterValueOption
+import com.github.damontecres.wholphin.data.filter.GenreFilter
+import com.github.damontecres.wholphin.data.filter.ItemFilterBy
+import com.github.damontecres.wholphin.data.filter.PlayedFilter
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.GetItemsFilter
+import com.github.damontecres.wholphin.preferences.AppPreferences
+import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.components.CollectionFolderState
+import com.github.damontecres.wholphin.ui.components.CollectionFolderViewActions
+import com.github.damontecres.wholphin.ui.components.ContextMenuProvider
+import com.github.damontecres.wholphin.ui.components.ViewOptions
+import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
+import com.github.damontecres.wholphin.ui.data.MovieSortOptions
+import com.github.damontecres.wholphin.ui.data.SortAndDirection
+import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.util.DataLoadingState
+import com.github.damontecres.wholphin.util.LoadingState
+import io.mockk.mockk
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.SortOrder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.UUID
+import kotlin.random.Random
+
+/** The new library pages, with the remote. Set LIBRARY_SHOTS to a folder to save screenshots */
+@OptIn(ExperimentalTestApi::class)
+@Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@RunWith(RobolectricTestRunner::class)
+class LibraryTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun movie(index: Int) =
+        BaseItem(
+            BaseItemDto(
+                id = UUID(0, index.toLong()),
+                type = BaseItemKind.MOVIE,
+                name = "Film ${index.toString().padStart(3, '0')}",
+                productionYear = 2000 + index % 25,
+            ),
+        )
+
+    private val movies = List(60, ::movie)
+    private val library =
+        BaseItem(BaseItemDto(id = UUID(1, 0), type = BaseItemKind.COLLECTION_FOLDER, collectionType = CollectionType.MOVIES, name = "Film"))
+
+    private val genres = listOf(FilterValueOption("Azione", UUID(2, 1)), FilterValueOption("Commedia", UUID(2, 2)))
+
+    private var state by mutableStateOf(
+        CollectionFolderState(
+            item = DataLoadingState.Success(library),
+            items = DataLoadingState.Success(movies),
+            backgroundLoading = LoadingState.Success,
+            sortAndDirection = SortAndDirection(ItemSortBy.PREMIERE_DATE, SortOrder.ASCENDING),
+            viewOptions = ViewOptionsPoster,
+        ),
+    )
+
+    private val calls = mutableListOf<String>()
+    private var valuesFail = false
+    private var emptyWhenFiltered = false
+    private var loadingWhenChanged = false
+
+    private val actions =
+        object : CollectionFolderViewActions {
+            private fun results() =
+                when {
+                    loadingWhenChanged -> DataLoadingState.Loading
+                    emptyWhenFiltered && state.filter != GetItemsFilter() -> DataLoadingState.Success(emptyList<BaseItem>())
+                    else -> DataLoadingState.Success(movies.toList())
+                }
+
+            override suspend fun positionOfLetter(letter: Char): Int? = if (letter == '#') 0 else 30
+
+            override fun saveViewOptions(viewOptions: ViewOptions) {
+                calls += "view"
+                state = state.copy(viewOptions = viewOptions)
+            }
+
+            override fun onSortChange(
+                sortAndDirection: SortAndDirection,
+                recursive: Boolean,
+                filter: GetItemsFilter,
+            ) {
+                calls += "sort ${sortAndDirection.sort} ${sortAndDirection.direction}"
+                state = state.copy(sortAndDirection = sortAndDirection)
+                state = state.copy(items = results())
+            }
+
+            override fun onClickRandom() {
+                calls += "random"
+            }
+
+            override fun onFilterChange(
+                newFilter: GetItemsFilter,
+                recursive: Boolean,
+            ) {
+                calls += "filter"
+                state = state.copy(filter = newFilter)
+                state = state.copy(items = results())
+            }
+
+            override suspend fun getFilterOptionValues(filterOption: ItemFilterBy<*>): List<FilterValueOption> {
+                if (valuesFail) error("server")
+                return when (filterOption) {
+                    PlayedFilter -> listOf(FilterValueOption("True", null), FilterValueOption("False", null))
+                    GenreFilter -> genres
+                    else -> emptyList()
+                }
+            }
+
+            override fun navigateTo(destination: com.github.damontecres.wholphin.ui.nav.Destination) {
+                calls += "go ${destination::class.simpleName}"
+            }
+
+            override fun updateBackdrop(item: BaseItem) {
+                calls += "backdrop"
+            }
+        }
+
+    private fun show(
+        playEnabled: Boolean = true,
+        filterOptions: List<ItemFilterBy<*>> = DefaultFilterOptions,
+        sortOptions: List<ItemSortBy> = MovieSortOptions,
+    ) {
+        val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true)) {
+                WholphinTheme {
+                    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                        LibraryScaffold(
+                            preferences = preferences,
+                            title = "Film",
+                            model =
+                                LibraryModel(
+                                    key = "test",
+                                    state = state,
+                                    actions = actions,
+                                    provider = mockk<ContextMenuProvider>(relaxed = true),
+                                    itemId = library.id.toString(),
+                                    recursive = true,
+                                    sortOptions = sortOptions,
+                                    filterOptions = filterOptions,
+                                    playEnabled = playEnabled,
+                                    defaultViewOptions = ViewOptionsPoster,
+                                    savedPosition = 0,
+                                    onPosition = {},
+                                    onClickItem = { index, _ -> calls += "open $index" },
+                                    countPlural = R.plurals.personal_count_movies,
+                                ),
+                            menu = { if (it.isShowing) calls += "menu" },
+                        )
+                    }
+                }
+            }
+        }
+        settle()
+    }
+
+    private fun settle() {
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        composeTestRule.waitForIdle()
+    }
+
+    private val keys =
+        mapOf(
+            "ok" to Key.DirectionCenter,
+            "up" to Key.DirectionUp,
+            "down" to Key.DirectionDown,
+            "left" to Key.DirectionLeft,
+            "right" to Key.DirectionRight,
+            "back" to Key.Back,
+        )
+
+    private fun press(vararg names: String) =
+        names.forEach { name ->
+            // Back reaches the focused window, a dialog has its own root
+            composeTestRule.onAllNodes(isFocused()).let { focused ->
+                focused[focused.fetchSemanticsNodes().size - 1].performKeyInput { pressKey(keys.getValue(name)) }
+            }
+            settle()
+        }
+
+    private fun count(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun shown(text: String) = composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
+    private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    /** From the first card up to the keys, then right to [tag] */
+    private fun focusKey(tag: String) {
+        press("up")
+        repeat(8) { press("left") }
+        var steps = 0
+        while (steps++ < 8 && runCatching { focused(tag) }.isFailure) press("right")
+        focused(tag)
+    }
+
+    private fun panelOpen() = count("player_panel") > 0 || count("filter_0") > 0 || count("sort_0") > 0 || count("view_0") > 0
+
+    @Test
+    fun theFirstCardHasTheFocusAndTheStateIsShown() {
+        show()
+        focused("card_0")
+        val text =
+            composeTestRule
+                .onNodeWithTag("library_state")
+                .fetchSemanticsNode()
+                .config
+                .toString()
+        assertTrue(text, text.contains("↑") && text.contains("60 film"))
+        press("ok")
+        assertEquals("open 0", calls.last())
+    }
+
+    @Test
+    fun keysAreThoseOfTheScreen() {
+        show(playEnabled = false, filterOptions = emptyList(), sortOptions = emptyList())
+        assertEquals(0, count("key_filter"))
+        assertEquals(0, count("key_sort"))
+        assertEquals(0, count("key_play_all"))
+        assertEquals(0, count("key_shuffle"))
+        assertEquals(1, count("key_view"))
+        assertEquals(1, count("key_surprise"))
+    }
+
+    @Test
+    fun allKeysWhenPlayingIsAllowed() {
+        show()
+        listOf("key_filter", "key_sort", "key_view", "key_play_all", "key_shuffle", "key_surprise").forEach {
+            assertEquals(it, 1, count(it))
+        }
+        focusKey("key_play_all")
+        press("ok")
+        assertEquals("go PlaybackList", calls.last())
+        focusKey("key_surprise")
+        press("ok")
+        assertEquals("random", calls.last())
+    }
+
+    @Test
+    fun sortPanelOrdersAndReversesAndGoesBackToItsKey() {
+        show()
+        focusKey("key_sort")
+        press("ok")
+        assertTrue(panelOpen())
+        // The release of the OK which opened it chooses nothing
+        assertTrue(calls.none { it.startsWith("sort") })
+        press("ok")
+        // It starts on the chosen order: OK reverses it
+        assertEquals("sort ${ItemSortBy.PREMIERE_DATE} ${SortOrder.DESCENDING}", calls.last())
+        press("back")
+        assertTrue(!panelOpen())
+        focused("key_sort")
+        press("ok", "left")
+        assertTrue(!panelOpen())
+        focused("key_sort")
+    }
+
+    @Test
+    fun holdingOkOnSortReverses() {
+        show()
+        focusKey("key_sort")
+        composeTestRule.onNodeWithTag("key_sort").performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1500)
+            keyUp(Key.DirectionCenter)
+        }
+        settle()
+        assertEquals("sort ${ItemSortBy.PREMIERE_DATE} ${SortOrder.DESCENDING}", calls.last())
+        assertTrue(!panelOpen())
+    }
+
+    @Test
+    fun singleAndMultipleFiltersAndRemoveAll() {
+        show()
+        focusKey("key_filter")
+        press("ok")
+        // Watched: one value only, back to the list once chosen
+        val played = DefaultFilterOptions.indexOf(PlayedFilter)
+        repeat(played) { press("down") }
+        focused("filter_$played")
+        press("ok", "down", "ok")
+        assertEquals(true, PlayedFilter.get(state.filter))
+        focused("filter_$played")
+        // Genres: several, the values stay
+        val genre = DefaultFilterOptions.indexOf(GenreFilter)
+        repeat(genre - played) { press("down") }
+        press("ok", "down", "ok", "down", "ok")
+        assertEquals(2, GenreFilter.get(state.filter)?.size)
+        press("back")
+        focused("filter_$genre")
+        assertTrue(shown("Azione, Commedia"))
+        repeat(DefaultFilterOptions.size - genre) { press("down") }
+        focused("filter_remove_all")
+        press("ok")
+        assertEquals(GetItemsFilter(), state.filter)
+        press("back")
+        focused("key_filter")
+    }
+
+    private fun openThenLeave(how: String) {
+        focusKey("key_filter")
+        press("ok", "ok")
+        press(how)
+        assertTrue("the list, after $how", count("filter_0") == 1)
+        press(how)
+        assertTrue("closed, after $how", !panelOpen())
+        focused("key_filter")
+    }
+
+    @Test
+    fun leavingValuesByBackAndLeft() {
+        show()
+        openThenLeave("back")
+        openThenLeave("left")
+    }
+
+    @Test
+    fun leavingWithAnEmptyGrid() {
+        emptyWhenFiltered = true
+        state = state.copy(filter = PlayedFilter.set(true, GetItemsFilter()), items = DataLoadingState.Success(emptyList()))
+        show()
+        assertTrue(shown("Nessun risultato"))
+        focused("key_filter")
+        press("ok")
+        assertTrue(panelOpen())
+        press("back")
+        focused("key_filter")
+        press("ok", "ok", "down", "down", "ok", "back")
+        focused("key_filter")
+    }
+
+    @Test
+    fun leavingWhileTheGridLoadsKeepsTheOldOne() {
+        show()
+        loadingWhenChanged = true
+        focusKey("key_sort")
+        press("ok", "down", "ok")
+        assertTrue(count("card_0") == 1)
+        assertTrue(panelOpen())
+        press("back")
+        focused("key_sort")
+    }
+
+    @Test
+    fun leavingWhenValuesFail() {
+        valuesFail = true
+        show()
+        focusKey("key_filter")
+        press("ok", "ok")
+        assertTrue(shown("Impossibile caricare i valori"))
+        press("back", "back")
+        focused("key_filter")
+    }
+
+    @Test
+    fun viewEntriesChangeTheGrid() {
+        show()
+        focusKey("key_view")
+        press("ok")
+        focused("view_0")
+        // Layout, image type, aspect ratio, details, backdrop, titles, columns, spacing, scale, reset
+        repeat(6) { press("down") }
+        press("left")
+        assertEquals(5, state.viewOptions.columns)
+        press("right", "right")
+        assertEquals(7, state.viewOptions.columns)
+        press("down", "right")
+        assertEquals(18, state.viewOptions.spacing)
+        press("up", "up", "ok")
+        assertEquals(false, state.viewOptions.showTitles)
+        press("up", "ok")
+        assertEquals(true, state.viewOptions.showBackdrop)
+        press("up", "ok")
+        assertEquals(true, state.viewOptions.showDetails)
+        repeat(6) { press("down") }
+        press("ok")
+        assertEquals(ViewOptionsPoster, state.viewOptions)
+        // Left closes from a choice
+        repeat(9) { press("up") }
+        press("left")
+        assertTrue(!panelOpen())
+        focused("key_view")
+    }
+
+    @Test
+    fun aSavedViewIsKept() {
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(columns = 4, spacing = 8, showTitles = false))
+        show()
+        val first = composeTestRule.onNodeWithTag("card_0").fetchSemanticsNode()
+        val second = composeTestRule.onNodeWithTag("card_1").fetchSemanticsNode()
+        val density = composeTestRule.density.density
+        assertEquals(8f, (second.positionInRoot.x - first.positionInRoot.x - first.size.width) / density, 1f)
+        assertEquals(1.5f, first.size.height.toFloat() / first.size.width, .02f)
+        focused("card_0")
+        press("right", "right", "right", "down")
+        focused("card_7")
+    }
+
+    @Test
+    fun theFocusedRowStaysAtTheTop() {
+        show()
+        press("down", "down")
+        focused("card_12")
+        val top =
+            composeTestRule
+                .onNodeWithTag("card_12")
+                .fetchSemanticsNode()
+                .positionInRoot.y
+        press("down")
+        assertEquals(
+            top,
+            composeTestRule
+                .onNodeWithTag("card_18")
+                .fetchSemanticsNode()
+                .positionInRoot.y,
+            1f,
+        )
+    }
+
+    @Test
+    fun backReturnsToTheFirstCard() {
+        show()
+        press("down", "down", "right")
+        press("back")
+        focused("card_0")
+    }
+
+    @Test
+    fun lettersAreReachedFromTheLastColumn() {
+        state = state.copy(sortAndDirection = SortAndDirection(ItemSortBy.SORT_NAME, SortOrder.ASCENDING))
+        show()
+        press("right", "right", "right", "right", "right", "right")
+        assertEquals(0, composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().count { it.config.toString().contains("card_") })
+        press("left")
+        focused("card_5")
+    }
+
+    @Test
+    fun randomPresses() {
+        show()
+        val random = Random(20261224)
+        val names = listOf("ok", "up", "down", "left", "right", "back")
+        repeat(200) { step ->
+            press(names[random.nextInt(names.size)])
+            assertTrue("focus lost at step $step", composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+
+    @Test
+    fun screenshots() {
+        val dir = System.getenv("LIBRARY_SHOTS") ?: return
+        show()
+
+        fun shot(name: String) {
+            composeTestRule.waitForIdle()
+            val roots =
+                composeTestRule.onAllNodes(
+                    androidx.compose.ui.test
+                        .isRoot(),
+                )
+            repeat(roots.fetchSemanticsNodes().size) {
+                val image = roots[it].captureToImage().asAndroidBitmap()
+                File(dir, "$name$it.png").outputStream().use { out -> image.compress(Bitmap.CompressFormat.PNG, 100, out) }
+            }
+        }
+        shot("grid")
+        focusKey("key_filter")
+        shot("keys")
+        press("ok")
+        shot("filter")
+    }
+}

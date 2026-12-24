@@ -10,21 +10,15 @@ import com.github.damontecres.wholphin.data.filter.DefaultForStudiosFilterOption
 import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
-import com.github.damontecres.wholphin.ui.components.ItemGrid
 import com.github.damontecres.wholphin.ui.components.LicenseInfo
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.rememberSortOptions
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderGeneric
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderLiveTv
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderMovie
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMusic
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderPhotoAlbum
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderPlaylist
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderTv
 import com.github.damontecres.wholphin.ui.detail.DebugPage
-import com.github.damontecres.wholphin.ui.detail.FavoritesPage
-import com.github.damontecres.wholphin.ui.detail.HomeRowGrid
 import com.github.damontecres.wholphin.ui.detail.PersonPage
 import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
 import com.github.damontecres.wholphin.ui.detail.collection.CollectionDetails
@@ -49,6 +43,12 @@ import com.github.damontecres.wholphin.ui.preferences.user.UserProfilePreference
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
 import com.github.damontecres.wholphin.ui.redesign.SeriesPage
+import com.github.damontecres.wholphin.ui.redesign.library.AllItems
+import com.github.damontecres.wholphin.ui.redesign.library.Favorites
+import com.github.damontecres.wholphin.ui.redesign.library.FilteredLibrary
+import com.github.damontecres.wholphin.ui.redesign.library.MoreHomeRow
+import com.github.damontecres.wholphin.ui.redesign.library.MovieLibrary
+import com.github.damontecres.wholphin.ui.redesign.library.TvLibrary
 import com.github.damontecres.wholphin.ui.search.SearchPage
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
@@ -297,7 +297,7 @@ fun DestinationContent(
 
         is Destination.FilteredCollection -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            CollectionFolderGeneric(
+            FilteredLibrary(
                 preferences = preferences,
                 itemId = destination.itemId,
                 filter = destination.filter,
@@ -317,7 +317,7 @@ fun DestinationContent(
 
         is Destination.MoreHomeRow -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            HomeRowGrid(
+            MoreHomeRow(
                 preferences = preferences,
                 destination = destination,
                 modifier = modifier,
@@ -336,7 +336,7 @@ fun DestinationContent(
 
         is Destination.ItemGrid<*> -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            ItemGrid(
+            AllItems(
                 preferences,
                 destination,
                 modifier,
@@ -351,7 +351,7 @@ fun DestinationContent(
 
         Destination.Favorites -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            FavoritesPage(
+            Favorites(
                 preferences = preferences,
                 modifier = modifier,
             )
@@ -449,7 +449,7 @@ fun CollectionFolder(
 ) {
     when (collectionType) {
         CollectionType.TVSHOWS -> {
-            CollectionFolderTv(
+            TvLibrary(
                 preferences,
                 destination,
                 modifier,
@@ -457,7 +457,7 @@ fun CollectionFolder(
         }
 
         CollectionType.MOVIES -> {
-            CollectionFolderMovie(
+            MovieLibrary(
                 preferences,
                 destination,
                 modifier,
@@ -465,7 +465,7 @@ fun CollectionFolder(
         }
 
         CollectionType.BOXSETS -> {
-            CollectionFolderGeneric(
+            FilteredLibrary(
                 preferences = preferences,
                 itemId = destination.itemId,
                 usePosters = true,
@@ -515,7 +515,7 @@ fun CollectionFolder(
         CollectionType.MUSICVIDEOS,
         CollectionType.BOOKS,
         -> {
-            CollectionFolderGeneric(
+            FilteredLibrary(
                 preferences,
                 destination.itemId,
                 usePosters = usePostersOverride ?: false,
@@ -530,7 +530,7 @@ fun CollectionFolder(
         CollectionType.UNKNOWN,
         null,
         -> {
-            CollectionFolderGeneric(
+            FilteredLibrary(
                 preferences,
                 destination.itemId,
                 usePosters = usePostersOverride ?: false,

@@ -27,4 +27,29 @@
     <string name="personal_role_guest">Ospite</string>
     <string name="personal_role_director">Regia</string>
     <string name="personal_role_writer">Sceneggiatura</string>
+    <string name="personal_key_filter">Filtri</string>
+    <string name="personal_key_sort">Ordina</string>
+    <string name="personal_key_view">Vista</string>
+    <string name="personal_key_play_all">Riproduci tutto</string>
+    <string name="personal_key_shuffle">Casuale</string>
+    <string name="personal_key_surprise">Sorprendimi</string>
+    <string name="personal_filter_all">Tutti</string>
+    <string name="personal_filter_remove_all">Rimuovi tutti i filtri</string>
+    <string name="personal_filter_failed">Impossibile caricare i valori</string>
+    <plurals name="personal_count_movies">
+        <item quantity="one">%d film</item>
+        <item quantity="other">%d film</item>
+    </plurals>
+    <plurals name="personal_count_series">
+        <item quantity="one">%d serie</item>
+        <item quantity="other">%d serie</item>
+    </plurals>
+    <plurals name="personal_count_items">
+        <item quantity="one">%d elemento</item>
+        <item quantity="other">%d elementi</item>
+    </plurals>
+    <plurals name="personal_count_filters">
+        <item quantity="one">%d filtro</item>
+        <item quantity="other">%d filtri</item>
+    </plurals>
 </resources>
