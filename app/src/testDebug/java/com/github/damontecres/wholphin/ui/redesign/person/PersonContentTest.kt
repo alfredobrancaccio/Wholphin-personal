@@ -16,11 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -64,7 +62,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.random.Random
@@ -236,14 +233,6 @@ class PersonContentTest {
         }
     }
 
-    /** Saved only when SEARCH_SHOTS names a folder */
-    private fun shot(name: String) {
-        val folder = System.getenv("SEARCH_SHOTS") ?: return
-        composeTestRule.mainClock.advanceTimeBy(1000)
-        val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
-        File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
     private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
 
     private fun shown(text: String) = composeTestRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
@@ -269,7 +258,6 @@ class PersonContentTest {
     @Test
     fun `rows in order, with their count, and the episodes of a series`() {
         show()
-        shot("persona")
         press(Key.DirectionDown)
         focused("card_movies_0")
         assert(shown("Film (8)"))
@@ -281,7 +269,6 @@ class PersonContentTest {
         assert(shown("Serie TV (3)"))
         assert(shown("1 episodio"))
         assert(shown("3 episodi"))
-        shot("persona-serie")
         press(Key.DirectionRight)
         press(Key.DirectionCenter)
 

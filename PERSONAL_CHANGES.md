@@ -156,6 +156,15 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Dettagli, differenze e non verificato**: `personal/docs/app-ui/fase5.md`.
 - **Rimozione**: eliminare i file elencati e annullare le righe in `DestinationContent.kt`; la correzione di `loadResults` è indipendente e può restare.
 
+## 11. Redesign dell'interfaccia: ricerca e persone (fase 6)
+
+- **Scopo**: ricerca e pagina di una persona nello stile nuovo, senza mai mostrare un episodio da solo.
+- **Stato**: con «Nuova interfaccia»; spenta, restano `SearchPage` e `PersonPage`. Gli episodi trovati, o in cui compare la persona, diventano la loro serie (regola in `ui/redesign/search/EpisodeGrouping.kt`). Le due finestre di opzioni della ricerca sono un pannello solo, con gli stessi valori salvati.
+- **File**: nuovi in `ui/redesign/search/` e `ui/redesign/person/`, test nelle stesse cartelle di `app/src/test` e `app/src/testDebug`, `personal/res/drawable/personal_ic_mic.xml`, `personal/res/values*/personal_search_strings.xml`. Di upstream: `ui/nav/DestinationContent.kt` (righe Search e PERSON), `ui/components/VoiceSearchButton.kt` (`VoiceSearchOverlay` internal), `ui/search/SearchViewModel.kt` (una ricerca nuova annulla la precedente; l'errore di Seerr diventa un messaggio; vale anche per la schermata vecchia, test in `SearchViewModelRaceTest`, si può togliere quando upstream fa lo stesso).
+- **Da tenere allineato**: `SearchModel` e `SearchContent` ricalcano `SearchPage`, `PersonContent` ricalca `PersonPage`: a ogni sync riportare le novità (tipi cercati, opzioni, righe, condizioni).
+- **Dettagli e non verificato**: `personal/docs/app-ui/fase6-ricerca.md`.
+- **Rimozione**: eliminare i file nuovi e annullare le righe nei file upstream; la correzione di `SearchViewModel` è indipendente.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

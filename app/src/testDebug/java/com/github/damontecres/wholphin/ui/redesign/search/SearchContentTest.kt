@@ -18,16 +18,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -71,7 +68,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 import java.util.UUID
 import kotlin.random.Random
 
@@ -323,24 +319,6 @@ class SearchContentTest {
 
     private fun exists(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
-    /** Saved only when SEARCH_SHOTS names a folder */
-    private fun shot(name: String) {
-        val folder = System.getenv("SEARCH_SHOTS") ?: return
-        settle()
-        // A dialog is a window of its own: drawn over the page
-        val roots = composeTestRule.onAllNodes(isRoot())
-        val bitmap =
-            roots[0]
-                .captureToImage()
-                .asAndroidBitmap()
-                .copy(Bitmap.Config.ARGB_8888, true)
-        if (composeTestRule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) {
-            val panel = composeTestRule.onNode(isDialog()).captureToImage().asAndroidBitmap()
-            Canvas(bitmap).drawBitmap(panel, (bitmap.width - panel.width).toFloat(), 0f, null)
-        }
-        File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
     @Test
     fun `the field opens the keyboard on OK only and it closes after the search`() {
         show()
@@ -388,7 +366,6 @@ class SearchContentTest {
         body = separate
         query.value = "a"
         show()
-        shot("ricerca")
 
         press(Key.DirectionDown)
         focused("card_MOVIE_0")
@@ -397,7 +374,6 @@ class SearchContentTest {
         press(Key.DirectionRight)
         press(Key.DirectionCenter)
         assertTrue(shown("S5 E14 · Ozymandias"))
-        shot("ricerca-serie")
         press(Key.DirectionDown)
         focused("card_discover_0")
         press(Key.DirectionCenter)
@@ -418,7 +394,6 @@ class SearchContentTest {
         focused("tab_0")
         press(Key.DirectionDown)
         focused("card_grid_0")
-        shot("ricerca-combinata")
         press(Key.MediaPlay)
         assertEquals(listOf("play Film 0"), calls)
 
@@ -473,7 +448,6 @@ class SearchContentTest {
         assertTrue(calls.isEmpty())
         press(Key.DirectionCenter)
         assertEquals(listOf("combined true"), calls)
-        shot("ricerca-opzioni")
 
         press(Key.DirectionDown, 2)
         press(Key.DirectionCenter)
