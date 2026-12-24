@@ -82,28 +82,31 @@ class DiscoverSearchViewModel
                 return
             }
             currentQuery = query
-            viewModelScope.launchIO {
-                if (query.isBlank()) {
-                    seerrResults.value = SearchResult.NoQuery
-                    return@launchIO
+            // Only the last search counts
+            searchJob?.cancel()
+            searchJob =
+                viewModelScope.launchIO {
+                    if (query.isBlank()) {
+                        seerrResults.value = SearchResult.NoQuery
+                        return@launchIO
+                    }
+                    Timber.v("Starting seerr search")
+                    seerrResults.value = SearchResult.Searching
+                    try {
+                        val results =
+                            seerrService
+                                .search(query)
+                                .map { seerrService.createDiscoverItem(it) }
+                                .filter { it.type == SeerrItemType.MOVIE || it.type == SeerrItemType.TV }
+                        Timber.v("Seerr search complete: %s results", results.size)
+                        seerrResults.value = SearchResult.SuccessSeerr(results)
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Timber.e(ex, "Error during seerr search")
+                        seerrResults.value = SearchResult.Error(ex)
+                    }
                 }
-                Timber.v("Starting seerr search")
-                seerrResults.value = SearchResult.Searching
-                try {
-                    val results =
-                        seerrService
-                            .search(query)
-                            .map { seerrService.createDiscoverItem(it) }
-                            .filter { it.type == SeerrItemType.MOVIE || it.type == SeerrItemType.TV }
-                    Timber.v("Seerr search complete: %s results", results.size)
-                    seerrResults.value = SearchResult.SuccessSeerr(results)
-                } catch (ex: CancellationException) {
-                    throw ex
-                } catch (ex: Exception) {
-                    Timber.e(ex, "Error during seerr search")
-                    seerrResults.value = SearchResult.Error(ex)
-                }
-            }
         }
     }
 

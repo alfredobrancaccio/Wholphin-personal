@@ -62,6 +62,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -98,6 +100,10 @@ class DiscoverRequestViewModel
         val state: StateFlow<DiscoverRequestState> = _state
 
         private val discoverDisplayKey = "discover_display_${type.name}"
+
+        // The page of a genre: it is what the page is, neither the saved filters nor a reset change it
+        private val pageGenres = initialFilter.genreIds
+        private var savedGenres: List<Int>? = null
 
         init {
             viewModelScope.launchDefault {
@@ -141,13 +147,19 @@ class DiscoverRequestViewModel
                     when (type) {
                         DiscoverRequestType.DISCOVER_TV,
                         DiscoverRequestType.DISCOVER_MOVIES,
-                        -> displayInfo?.filter ?: initialFilter
+                        -> {
+                            val saved = displayInfo?.filter ?: initialFilter
+                            savedGenres = displayInfo?.filter?.genreIds
+                            if (pageGenres == null) saved else saved.copy(genreIds = pageGenres)
+                        }
 
                         DiscoverRequestType.TRENDING,
                         DiscoverRequestType.UPCOMING_TV,
                         DiscoverRequestType.UPCOMING_MOVIES,
                         DiscoverRequestType.UNKNOWN,
-                        -> initialFilter
+                        -> {
+                            initialFilter
+                        }
                     }
 
                 val filterOptions =
@@ -172,12 +184,25 @@ class DiscoverRequestViewModel
 
         private var fetchJob: Job? = null
 
-        private suspend fun fetchData(
+        /**
+         * Only the last request counts: it is all in one job, so a choice made while the one before it
+         * is still getting the settings stops that one too
+         */
+        private fun fetchData(
             sortAndDirection: DiscoverSortAndDirection,
             filter: DiscoverFilter,
             startIndex: Int = 0,
         ) {
             fetchJob?.cancel()
+            // Kept at once: the next choice starts from them
+            _state.update { it.copy(filter = filter, sortAndDirection = sortAndDirection) }
+            fetchJob = viewModelScope.launchDefault { fetch(filter.copy(sortBy = sortAndDirection), startIndex) }
+        }
+
+        private suspend fun fetch(
+            filter: DiscoverFilter,
+            startIndex: Int,
+        ) {
             try {
                 seerrServerRepository.refreshSettings()
                 val server = seerrServerRepository.current.first() ?: return
@@ -185,78 +210,68 @@ class DiscoverRequestViewModel
                     !server.config.hasPermission(SeerrPermission.MANAGE_BLOCKLIST) ||
                         server.serverConfig.hideBlocklisted == true
 
-                _state.update {
-                    it.copy(
-                        filter = filter,
-                        sortAndDirection = sortAndDirection,
-                        loading = DataLoadingState.Loading,
-                    )
-                }
-                val filter = filter.copy(sortBy = sortAndDirection)
-                fetchJob =
-                    viewModelScope.launchDefault {
-                        val pager =
-                            when (type) {
-                                DiscoverRequestType.DISCOVER_TV -> {
-                                    DiscoverRequestList(
-                                        api,
-                                        DiscoverTvRequestHandler(filter),
-                                        seerrService::createDiscoverItem,
-                                        viewModelScope,
-                                        hideBlocklisted,
-                                    )
-                                }
-
-                                DiscoverRequestType.DISCOVER_MOVIES -> {
-                                    DiscoverRequestList(
-                                        api,
-                                        DiscoverMovieRequestHandler(filter),
-                                        seerrService::createDiscoverItem,
-                                        viewModelScope,
-                                        hideBlocklisted,
-                                    )
-                                }
-
-                                DiscoverRequestType.TRENDING -> {
-                                    DiscoverRequestList(
-                                        api,
-                                        TrendingRequestHandler,
-                                        seerrService::createDiscoverItem,
-                                        viewModelScope,
-                                        hideBlocklisted,
-                                    )
-                                }
-
-                                DiscoverRequestType.UPCOMING_TV -> {
-                                    DiscoverRequestList(
-                                        api,
-                                        UpcomingTvRequestHandler,
-                                        seerrService::createDiscoverItem,
-                                        viewModelScope,
-                                        hideBlocklisted,
-                                    )
-                                }
-
-                                DiscoverRequestType.UPCOMING_MOVIES -> {
-                                    DiscoverRequestList(
-                                        api,
-                                        UpcomingMovieRequestHandler,
-                                        seerrService::createDiscoverItem,
-                                        viewModelScope,
-                                        hideBlocklisted,
-                                    )
-                                }
-
-                                DiscoverRequestType.UNKNOWN -> {
-                                    throw IllegalArgumentException("Cannot display grid for DiscoverRequestType.UNKNOWN")
-                                }
-                            }.init(startIndex)
-                        _state.update {
-                            it.copy(
-                                loading = DataLoadingState.Success(pager),
+                _state.update { it.copy(loading = DataLoadingState.Loading) }
+                val pager =
+                    when (type) {
+                        DiscoverRequestType.DISCOVER_TV -> {
+                            DiscoverRequestList(
+                                api,
+                                DiscoverTvRequestHandler(filter),
+                                seerrService::createDiscoverItem,
+                                viewModelScope,
+                                hideBlocklisted,
                             )
                         }
-                    }
+
+                        DiscoverRequestType.DISCOVER_MOVIES -> {
+                            DiscoverRequestList(
+                                api,
+                                DiscoverMovieRequestHandler(filter),
+                                seerrService::createDiscoverItem,
+                                viewModelScope,
+                                hideBlocklisted,
+                            )
+                        }
+
+                        DiscoverRequestType.TRENDING -> {
+                            DiscoverRequestList(
+                                api,
+                                TrendingRequestHandler,
+                                seerrService::createDiscoverItem,
+                                viewModelScope,
+                                hideBlocklisted,
+                            )
+                        }
+
+                        DiscoverRequestType.UPCOMING_TV -> {
+                            DiscoverRequestList(
+                                api,
+                                UpcomingTvRequestHandler,
+                                seerrService::createDiscoverItem,
+                                viewModelScope,
+                                hideBlocklisted,
+                            )
+                        }
+
+                        DiscoverRequestType.UPCOMING_MOVIES -> {
+                            DiscoverRequestList(
+                                api,
+                                UpcomingMovieRequestHandler,
+                                seerrService::createDiscoverItem,
+                                viewModelScope,
+                                hideBlocklisted,
+                            )
+                        }
+
+                        DiscoverRequestType.UNKNOWN -> {
+                            throw IllegalArgumentException("Cannot display grid for DiscoverRequestType.UNKNOWN")
+                        }
+                    }.init(startIndex)
+                _state.update {
+                    it.copy(
+                        loading = DataLoadingState.Success(pager),
+                    )
+                }
             } catch (ex: CancellationException) {
                 throw ex
             } catch (ex: Exception) {
@@ -270,19 +285,15 @@ class DiscoverRequestViewModel
         }
 
         fun onSortChange(newSort: DiscoverSortAndDirection) {
-            viewModelScope.launchDefault {
-                _state.update { it.copy(startIndex = 0) }
-                updateSortAndFilter(newSort, state.value.filter)
-                fetchData(newSort, state.value.filter)
-            }
+            _state.update { it.copy(startIndex = 0) }
+            updateSortAndFilter(newSort, state.value.filter)
+            fetchData(newSort, state.value.filter)
         }
 
         fun onFilterChange(newFilter: DiscoverFilter) {
-            viewModelScope.launchDefault {
-                _state.update { it.copy(startIndex = 0) }
-                updateSortAndFilter(state.value.sortAndDirection, newFilter)
-                fetchData(state.value.sortAndDirection, newFilter)
-            }
+            _state.update { it.copy(startIndex = 0) }
+            updateSortAndFilter(state.value.sortAndDirection, newFilter)
+            fetchData(state.value.sortAndDirection, newFilter)
         }
 
         private fun updateSortAndFilter(
@@ -292,7 +303,9 @@ class DiscoverRequestViewModel
             viewModelScope.launchIO {
                 if (type == DiscoverRequestType.DISCOVER_TV || type == DiscoverRequestType.DISCOVER_MOVIES) {
                     val userId = serverRepository.currentUser?.id ?: return@launchIO
-                    val displayInfo = DiscoverDisplayInfo(newSort, newFilter)
+                    // The genre of a genre's page is not one of the saved filters
+                    val saved = if (pageGenres == null) newFilter else newFilter.copy(genreIds = savedGenres)
+                    val displayInfo = DiscoverDisplayInfo(newSort, saved)
                     keyValueService.save(userId, discoverDisplayKey, displayInfo)
                 }
             }
