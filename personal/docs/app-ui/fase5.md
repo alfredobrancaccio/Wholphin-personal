@@ -53,13 +53,20 @@ Titolo, griglia (colonne, spazio, proporzioni della riga di origine), menu conte
 - **Risultati nuovi**: la griglia precedente resta finché arrivano; se il focus era sulla griglia va sulla prima scheda, o sui tasti se non c'è nulla.
 - **Numero nello stato**: «film» nella libreria film, «serie» in quella serie, «elementi» altrove.
 
+## Dopo la revisione del blocco 1
+
+- **Risposte fuori ordine** (difetto anche delle schermate di prima): `CollectionFolderViewModel.loadResults` annulla la richiesta precedente. Ordine e filtri richiesti entrano subito nello stato, così una scelta successiva parte da quelli. Modifica a un file upstream, autorizzata dal proprietario; vale con la nuova interfaccia accesa o spenta.
+- **← tenuto premuto nei pannelli**: una pressione chiude un solo livello; le ripetizioni non fanno nulla fino al rilascio, anche dopo la chiusura, e il focus resta sul tasto che aveva aperto il pannello. Sulle voci numeriche di Vista la ripetizione continua a cambiare il numero.
+- **Riga in alto**: le linguette restano intere; lo stato ha lo spazio che resta e perde prima il numero, poi i filtri. Verso e ordine restano. Caso provato: libreria film con quattro schede, sei tasti, menu laterale chiuso, ordine «Valutazione della critica» (la voce più lunga) e due filtri, in italiano e in inglese: resta «↓» con il nome intero dell'ordine.
+- **Deciso dal proprietario**: le schede si aprono con OK; `CardGrid` non va toccato; il fondo scuro dei pannelli va bene.
+
 ## File
 
-Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, `LibraryTabs`, `LibraryPages`, `LibraryScaffold`, `LibraryBody`, `LibraryGrid`, `LibraryCards`, `LibraryPanels`, `LibraryModel`), cinque icone e stringhe in `personal/res/`. Di upstream è toccato solo `ui/nav/DestinationContent.kt`, nelle righe di queste destinazioni. `ui/redesign/` e `ui/playback/` non sono modificati. Il profilo di avvio copre già `ui/redesign/**`.
+Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, `LibraryTabs`, `LibraryPages`, `LibraryScaffold`, `LibraryBody`, `LibraryGrid`, `LibraryCards`, `LibraryPanels`, `LibraryModel`), cinque icone e stringhe in `personal/res/`. Di upstream sono toccati `ui/nav/DestinationContent.kt`, nelle righe di queste destinazioni, e `ui/components/CollectionFolderView.kt`, solo per annullare la richiesta superata. `ui/redesign/` e `ui/playback/` non sono modificati. Il profilo di avvio copre già `ui/redesign/**`.
 
 ## Test
 
-`app/src/testDebug/.../ui/redesign/library/LibraryTest.kt`: tasti presenti e assenti, uscita dai pannelli (anche griglia vuota, caricamento, errore dei valori), filtri singoli e multipli, ordine, voci di Vista, vista salvata, riga in cima, lettere, ritorno in cima, posizione ricordata, tasti del telecomando, schede, vista a elenco, risultati nuovi col focus, nessuna ricomposizione delle schede in 40 spostamenti, una sola richiesta di fondale scorrendo veloce, 200 pressioni casuali (con e senza schede). `LibraryShotsTest.kt`: schermate e filmato con `LIBRARY_SHOTS=<cartella>`.
+`app/src/testDebug/.../ui/redesign/library/LibraryTest.kt`: tasti presenti e assenti, uscita dai pannelli (anche griglia vuota, caricamento, errore dei valori), filtri singoli e multipli, ordine, voci di Vista, vista salvata, riga in cima, lettere, ritorno in cima, posizione ricordata, tasti del telecomando, schede, vista a elenco, risultati nuovi col focus, nessuna ricomposizione delle schede in 40 spostamenti, una sola richiesta di fondale scorrendo veloce, 200 pressioni casuali (con e senza schede). Il caso della richiesta più lenta che risponde per ultima è in `app/src/test/.../ui/components/CollectionFolderViewModelTest.kt`. `LibraryShotsTest.kt`: schermate e filmato con `LIBRARY_SHOTS=<cartella>`.
 
 **Non coperto da test automatici**: la scelta fra schermate vecchie e nuove (un `if` per destinazione in `LibraryRoutes`; le schermate richiedono Hilt) e le pagine che usano i ViewModel veri.
 

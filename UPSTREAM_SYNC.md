@@ -5,7 +5,8 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Interventi dopo l'ultima sincronizzazione
 
 ### 2026-12-24 — Redesign dell'interfaccia: librerie, blocco 1 (nessuna nuova sync upstream)
-- Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`. File upstream toccato: solo `ui/nav/DestinationContent.kt`; nessuna modifica di visibilità.
+- Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`. File upstream toccati: `ui/nav/DestinationContent.kt` e, con autorizzazione del proprietario, `ui/components/CollectionFolderView.kt`: in `CollectionFolderViewModel.loadResults` il `Job` è tenuto e annullato a ogni nuova richiesta, `CancellationException` è rilanciata e lo stato `Loading` è impostato prima di avviare la coroutine. Nessuna modifica di visibilità.
+- Alla prossima sync: se upstream annulla da sé la richiesta precedente, togliere la modifica locale.
 - Alla prossima sync: riportare in `ui/redesign/library/` le novità delle schermate di libreria elencate nella voce 10 e le modifiche alle firme di `CardGrid`, `CollectionFolderList`, `CollectionFolderViewActions` e `ViewOptions`.
 - Controlli: test delle librerie superati e ktlint 0; suite completa, build e lint in corso al momento di questo commit. **Non verificato su TV.**
 

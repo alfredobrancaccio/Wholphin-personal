@@ -147,10 +147,10 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 
 - **Scopo**: le librerie nello stile delle schede nuove, senza cambiare cosa mostrano o come si comportano.
 - **Stato**: con «Nuova interfaccia»: librerie di film, serie, generiche e filtrate, Preferiti, Vedi altro, elenco completo, Generi, Studi, pannelli Filtri, Ordina, Vista. Raccolte, playlist, musica, foto, Live TV, ricerca e Scopri sono quelli di prima.
-- **File**: nuovi in `ui/redesign/library/`, test in `app/src/testDebug/.../ui/redesign/library/`, icone `personal_ic_{filter,sort,view,play_all,surprise}.xml` e stringhe in `personal/res/`. Di upstream è toccato solo `ui/nav/DestinationContent.kt` (scelta della pagina). Riusati senza modifiche `CollectionFolderViewModel`, `CardGrid`, `CollectionFolderList`, `ItemCardImage`, i ViewModel di Preferiti, Generi, Studi e griglie.
+- **File**: nuovi in `ui/redesign/library/`, test in `app/src/testDebug/.../ui/redesign/library/`, icone `personal_ic_{filter,sort,view,play_all,surprise}.xml` e stringhe in `personal/res/`. Di upstream sono toccati `ui/nav/DestinationContent.kt` (scelta della pagina) e `ui/components/CollectionFolderView.kt`: `loadResults` annulla la richiesta precedente, altrimenti una risposta vecchia arrivata per ultima sostituiva i risultati giusti (test in `CollectionFolderViewModelTest`; si può togliere quando upstream fa lo stesso). Riusati senza modifiche `CardGrid`, `CollectionFolderList`, `ItemCardImage`, i ViewModel di Preferiti, Generi, Studi e griglie.
 - **Da tenere allineato**: `LibraryModel`, `LibraryTabs`, `LibraryPages` e `LibraryBody` ricalcano `CollectionFolderView`, `CollectionFolderMovie`, `CollectionFolderTv`, `CollectionFolderGeneric`, `FavoritesPage`, `HomeRowGrid`, `ItemGrid`, `GenreCardGrid`, `StudioCardGrid`: a ogni sync riportare le novità di quei file (schede, filtri, azioni, condizioni). Il pannello Vista legge le voci da `ViewOptions.buildGridOptions`/`buildListOptions`: una voce nuova compare da sola se è di un tipo già gestito.
 - **Dettagli, differenze e non verificato**: `personal/docs/app-ui/fase5.md`.
-- **Rimozione**: eliminare i file elencati e annullare le righe in `DestinationContent.kt`.
+- **Rimozione**: eliminare i file elencati e annullare le righe in `DestinationContent.kt`; la correzione di `loadResults` è indipendente e può restare.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
