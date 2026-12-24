@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -308,6 +309,7 @@ private fun FeaturedStory(
                 text = it,
                 color = PlayerTheme.Content,
                 fontSize = PlayerTheme.BodySize,
+                lineHeight = 21.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 520.dp).testTag("featured_plot"),
@@ -328,7 +330,7 @@ private fun FeaturedStory(
                 )
             }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.testTag("featured_data")) {
-            data.forEach { Text(it, color = PlayerTheme.Content, fontSize = PlayerTheme.CaptionSize, maxLines = 1) }
+            data.forEach { Text(it, color = PlayerTheme.Content, fontSize = 13.sp, maxLines = 1) }
         }
     }
 }
