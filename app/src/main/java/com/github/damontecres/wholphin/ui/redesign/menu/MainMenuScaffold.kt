@@ -153,10 +153,14 @@ internal fun pagePadding(destination: Destination): PaddingValues =
         else -> PaddingValues(start = PlayerTheme.ScreenPadding, end = 16.dp)
     }
 
-/** The Home, the details, the collections, the search, the people & Discover: their rows reach the edge */
+/** The Home, the details, the collections, the search, the people, Discover & the settings: all the screen */
 private fun isWholeScreen(destination: Destination): Boolean =
     isDetailsPage(destination) ||
         destination is Destination.Search ||
+        destination is Destination.Settings ||
+        destination is Destination.SubtitleSettings ||
+        destination == Destination.CardSettings ||
+        destination == Destination.UserAppPreferences ||
         destination is Destination.DiscoveredItem ||
         destination == Destination.Discover ||
         destination is Destination.DiscoverMoreResult ||
