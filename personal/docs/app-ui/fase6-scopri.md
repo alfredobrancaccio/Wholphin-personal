@@ -1,6 +1,8 @@
-# Fase 6: Scopri, parte 1 (schede e richieste)
+# Fase 6: Scopri
 
-24 dicembre 2026, ramo `feature/app-ui-redesign`. Vale solo con **Nuova interfaccia** accesa. La pagina principale di Scopri (parte 2) non è iniziata.
+24 dicembre 2026, ramo `feature/app-ui-redesign`. Vale solo con **Nuova interfaccia** accesa. Parte 1: schede e richieste (approvata, con i sei ritocchi). Parte 2: pagina principale di Scopri e «Mostra altro», in fondo.
+
+# Parte 1: schede e richieste
 
 ## Inventario delle schermate di prima
 
@@ -44,14 +46,14 @@ Letto da `ui/detail/discover/`.
 
 ## Scelte
 
-- **Niente da scegliere, una sola qualità**: senza profili né cartelle la richiesta parte subito al primo OK, senza pannello, come fa oggi la finestra. **Da confermare**: se si preferisce vedere comunque il pannello con «Invia richiesta», è una riga.
+- **Niente da scegliere, una sola qualità**: senza profili né cartelle la richiesta parte subito al primo OK, senza pannello, come fa la finestra di prima (confermato dal proprietario).
 - **Richiedi sui disponibili in parte** non controlla il permesso, come oggi.
-- **Data**: mostrata come arriva da Seerr (`2024-03-01`), come oggi.
+- **Data**: nel formato della lingua dell'utente, come nella pagina persona; se non si legge resta com'è.
 - **Uscita dal pannello**: Indietro e ← chiudono un livello; una pressione tenuta ne chiude uno solo; il focus torna sul tasto che l'ha aperto, o sul principale se quel tasto non c'è più.
 - **Righe in ritardo**: se una riga arriva sopra le altre mentre il focus è sui comandi, resta in ordine e non finisce fuori vista; se il focus è su una riga, non si sposta.
 - **Seerr lento**: dopo 8 secondi compare un messaggio; la pagina tiene il focus e Indietro funziona.
 - **Immagini**: i manifesti TMDB sono chiesti nella misura più vicina alla scheda (mai l'originale).
-- **Margini**: la scheda usa `LocalStartMargin` come la scheda film. Il contenitore del menu non conta Scopri tra le pagine di dettaglio, quindi le pagine nuove si riprendono i margini che lascia (`Modifier.wholeScreen`, che legge `pagePadding`).
+- **Margini**: le schede hanno tutta la larghezza (`MainMenuScaffold`) e usano `LocalStartMargin` come la scheda film.
 
 ## File
 
@@ -59,17 +61,13 @@ Nuovi, in `ui/redesign/discover/`: `DiscoverRoutes` (pagina nuova o di prima), `
 
 Modificati:
 - `ui/nav/DestinationContent.kt`: solo le righe di `Destination.DiscoveredItem`.
-- `ui/redesign/NewInterface.kt`: solo `hasOwnBackdrop` per film e serie di Scopri.
+- `ui/redesign/NewInterface.kt`: solo `hasOwnBackdrop`.
+- `ui/redesign/menu/MainMenuScaffold.kt` (di A, autorizzato): le schede di Scopri hanno tutta la larghezza.
+- `ui/detail/discover/DiscoverUtils.kt`, `DiscoverMovieViewModel.kt`, `DiscoverSeriesViewModel.kt`: correzione degli esclusi (ritocco 2), valida anche con «Nuova interfaccia» spenta.
 
-Nessun file dei ViewModel o di `ui/detail/discover/` è stato modificato.
+## Difetti visti nel codice di Wholphin
 
-## Cosa servirebbe da altri
-
-- **Agente A**, `ui/redesign/menu/MainMenuScaffold.kt`: aggiungere film e serie di Scopri (`Destination.DiscoveredItem`) a `isDetailsPage`. Quando c'è, `wholeScreen` non fa più nulla e si può togliere.
-
-## Difetti visti nel codice di Wholphin, non corretti
-
-- `toggleBlocklist` (`DiscoverUtils.kt`) usa il tipo «serie» anche per i film, sia per escludere sia per togliere dagli esclusi. Riguarda anche la schermata di prima; non è stato toccato perché cambierebbe una funzione. Da decidere.
+- `toggleBlocklist` usava il tipo «serie» anche per i film: **corretto** (`BlocklistTest`).
 - `DiscoverPersonViewModel` non ha uno stato di errore: se la lettura fallisce la pagina resta in attesa (con il messaggio di lentezza; Indietro funziona).
 
 ## Non verificato
@@ -77,7 +75,7 @@ Nessun file dei ViewModel o di `ui/detail/discover/` è stato modificato.
 - **Nessuna prova su Fire TV** e nessuna misura di fluidità.
 - **Nessun server Seerr**: solo dati di prova. Invio, annullamento ed esclusione sono verificati fino alla chiamata al ViewModel.
 - Con «Nuova interfaccia» spenta: verificati il fondale (`hasOwnBackdrop`) e, leggendo il codice, la scelta in `DiscoverRoutes`; le pagine di prima non sono state aperte in un test perché creano i ViewModel con Hilt.
-- Menu aperto con ← dal bordo di queste pagine, dentro il contenitore vero: non provato.
+- Menu aperto con ← da queste schede: provato nel contenitore con dati di prova (`DiscoverMenuTest`), non su TV.
 - La scheda film già esistente potrebbe avere lo stesso caso delle righe in ritardo: non provato, non è un file di questa fase.
 
 ## Schermate e video
@@ -103,3 +101,68 @@ I test nuovi all'inizio facevano finire la memoria alla suite completa (schermat
 2. Una serie con stagioni già presenti: Richiedi, scorrere fino in fondo, ← per uscire tenendolo premuto.
 3. Un titolo richiesto: Annulla richiesta, «Mantieni», poi annullare.
 4. ← dal tasto principale: si apre il menu; Indietro lo chiude.
+
+# Parte 2: pagina principale e «Mostra altro»
+
+## Inventario della pagina di prima
+
+Letto da `ui/discover/`. Cinque schede (Scopri, Richiedi, Cerca, Film, Serie TV), aperta quella ricordata; le schede si nascondono scendendo.
+
+- **Scopri**: tendenze, film, generi dei film, film in arrivo, serie, generi delle serie, serie in arrivo; «Mostra altro»; racconto e fondale della scheda con il focus.
+- **Richiedi**: griglia delle richieste, OK apre la scheda di Scopri. Pressione lunga e Play: nessuna azione.
+- **Cerca**: campo, tasto voce (se c'è il riconoscimento e l'opzione è accesa), griglia dei risultati; OK apre la libreria se il titolo c'è, altrimenti la scheda di Scopri.
+- **Film, Serie TV, «Mostra altro»**: griglia a pagine con Filtri e Ordina (solo per film e serie), valori salvati per utente. Nessuna pressione lunga, salto o lettera.
+
+## Funzioni prima e dopo
+
+«Provata»: test con telecomando simulato e dati di prova (`DiscoverMainTest`, `DiscoverRequestViewModelTest`).
+
+| Funzione | Ora | Provata |
+|---|---|---|
+| Cinque schede, OK per aprire, scheda ricordata | `LibraryTabRow` sotto `SectionName` | sì, con un `TabViewModel` finto |
+| Schede nascoste scendendo | come prima | sì sulla scheda Scopri |
+| Sette righe, stesso ordine, «Mostra altro», generi | aspetto e movimento della Home | sì |
+| Racconto: logo o titolo, trama, anno, voti | voti a focus fermo, sulla riga dell'anno | sì |
+| Generi delle serie | nome preso dall'elenco delle serie | sì |
+| Riga lenta, in errore, vuota | le altre non aspettano; la vuota non c'è | sì |
+| Richieste | griglia a 6 colonne; vuota «Nessuna richiesta» con il focus sulla scheda | sì |
+| Filtri e Ordina | tasti e pannelli come le librerie; «Azzera filtri»; OK tenuto azzera | sì (scelta di un genere, ordine) |
+| Griglia vecchia finché arriva la nuova | sì | sì |
+| Ricerca, voce presente o assente, nessun risultato, errore | campo e tasto voce dell'agente D | sì, senza tastiera vera né riconoscimento |
+| Ritorno allo stesso elemento | righe e griglie | sì |
+| 200 pressioni a seme fisso, pannelli compresi | il focus non si perde | sì |
+
+## Scelte
+
+- `StoryRows` accetta solo `BaseItem`: le righe sono in `DiscoverRowsTab`, con le misure di `StoryRowsMetrics`, i tempi e lo scorrimento della Home e il suo `FocusRow`. File di A non modificati, salvo `MainMenuScaffold`.
+- I generi sono tessere senza immagine, con il solo nome; le immagini dei generi non erano mostrate come manifesti e restano solo per il fondale.
+- Le etichette delle schede sono quelle dell'app («Richiedi», «Cerca»).
+- Nella pagina di un genere il genere resta applicato, non è offerto tra i filtri e non viene salvato tra i filtri della scheda.
+- Seerr lento o irraggiungibile: messaggio al posto della riga o della griglia; schede, menu e Indietro restano.
+
+## Difetti di Wholphin corretti (valgono anche con «Nuova interfaccia» spenta)
+
+- **«Mostra altro» di un genere**: i filtri salvati, anche quando non ce n'erano (valore predefinito vuoto), sostituivano il genere della pagina, che mostrava titoli non filtrati; salvando da lì il genere poteva finire nei filtri della scheda Film o Serie (`DiscoverRequestGrid.kt`).
+- **Risposte fuori ordine** nei filtri e nell'ordine: la scelta precedente, ancora in attesa delle impostazioni, poteva arrivare dopo (stesso file).
+- **Ricerca di Seerr**: una ricerca nuova ora annulla la precedente (`DiscoverSearchPage.kt`).
+
+## File
+
+Nuovi, in `ui/redesign/discover/`: `DiscoverMain` (pagina, schede, «Mostra altro»), `DiscoverRowsTab`, `DiscoverGrid`, `DiscoverFilterPanels` (ricalca i pannelli delle librerie, che lavorano con i filtri di Jellyfin). `DiscoverRoutes` sceglie pagina nuova o di prima. Testo `personal_discover_no_requests`.
+
+Modificati: `ui/nav/DestinationContent.kt` (righe `Discover` e `DiscoverMoreResult`), `ui/redesign/menu/MainMenuScaffold.kt` e `ui/redesign/NewInterface.kt` (tutta larghezza e fondale proprio per le due pagine), `ui/discover/DiscoverRequestGrid.kt` e `DiscoverSearchPage.kt` (correzioni sopra).
+
+## Non verificato
+
+- **Nessuna prova su Fire TV**, nessun server Seerr, nessuna misura di fluidità.
+- Con «Nuova interfaccia» spenta la scelta della pagina di prima (`DiscoverRoutes`) è verificata solo leggendo il codice, perché le pagine di prima creano i ViewModel con Hilt.
+- Tastiera dello schermo e riconoscimento vocale veri.
+- Seerr scollegato mentre la pagina è aperta: simulato solo come errore di riga, griglia o ricerca.
+
+## Schermate e video
+
+In [`fase6-parte2/`](fase6-parte2/), con immagini sfumate: `1_scopri`, `2_generi`, `3_richieste`, `4_film`, `5_filtri`, `6_ricerca`, `7_mostra_altro`, `scopri.mp4`. Prodotte dai test, non da un televisore; il menu laterale non c'è.
+
+## Controlli
+
+Suite completa, build debug e release e lint in corso: esito da scrivere.
