@@ -1,0 +1,410 @@
+package com.github.damontecres.wholphin.ui.redesign.settings
+
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.random.Random
+
+/** The remote control on the new settings pages */
+@OptIn(ExperimentalTestApi::class)
+@Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@RunWith(RobolectricTestRunner::class)
+class SettingsTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val models = SettingsModels()
+    private val menu = MainMenu()
+    private var left = 0
+    private var dispatcher: OnBackPressedDispatcher? = null
+
+    private fun setContent(
+        theme: AppThemeColors = AppThemeColors.PURPLE,
+        page: @Composable () -> Unit,
+    ) {
+        composeTestRule.setContent {
+            models.Provide {
+                WholphinTheme(appThemeColors = theme) {
+                    dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+                    // Whatever the page leaves to the app
+                    BackHandler { left++ }
+                    CompositionLocalProvider(LocalMainMenu provides menu) {
+                        Box(Modifier.fillMaxSize()) { page() }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun show(option: PreferenceScreenOption = PreferenceScreenOption.BASIC) =
+        setContent {
+            AppSettingsPage(
+                models.prefs,
+                option,
+                viewModel = models.preferences,
+                updateVM = models.update,
+                seerrVm = models.seerr,
+            )
+        }
+
+    private fun press(
+        a: Key,
+        b: Key? = null,
+        c: Key? = null,
+        d: Key? = null,
+        e: Key? = null,
+    ) {
+        listOfNotNull(a, b, c, d, e).forEach { key ->
+            val dialog = dialogs() > 0
+            if (key == Key.Back && !dialog) {
+                // Back is the activity's to hand out
+                composeTestRule.runOnUiThread { dispatcher!!.onBackPressed() }
+            } else {
+                val target =
+                    if (dialog) {
+                        // The last one is in the window on top
+                        composeTestRule.onAllNodes(isFocused()).let { it[it.fetchSemanticsNodes().size - 1] }
+                    } else {
+                        composeTestRule.onAllNodes(
+                            androidx.compose.ui.test
+                                .isRoot(),
+                        )[0]
+                    }
+                target.performKeyInput { pressKey(key) }
+            }
+            composeTestRule.waitForIdle()
+        }
+    }
+
+    private fun focused(text: String) = composeTestRule.onNode(isFocused() and hasText(text, substring = true)).assertExists()
+
+    /** Down the lines until [text] has the focus */
+    private fun downTo(text: String) {
+        repeat(40) {
+            val found =
+                composeTestRule.onAllNodes(isFocused() and hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            if (found) return
+            press(Key.DirectionDown)
+        }
+        focused(text)
+    }
+
+    private fun dialogs() = composeTestRule.onAllNodes(isDialog()).fetchSemanticsNodes().size
+
+    @Test
+    fun opensOnTheFirstLine() {
+        show()
+        focused("Accedi automaticamente")
+    }
+
+    @Test
+    fun theFocusOpensASection() {
+        show()
+        press(Key.DirectionLeft)
+        composeTestRule.onNodeWithTag("section_0").assertIsFocused()
+        press(Key.DirectionDown)
+        composeTestRule.onNodeWithTag("section_1").assertIsFocused()
+        composeTestRule.onAllNodesWithText("Salta avanti", substring = true)[0].assertExists()
+        // Right goes to its lines, left back to the section
+        press(Key.DirectionRight)
+        focused("Salta avanti")
+        press(Key.DirectionLeft)
+        composeTestRule.onNodeWithTag("section_1").assertIsFocused()
+        press(Key.DirectionCenter)
+        focused("Salta avanti")
+    }
+
+    @Test
+    fun eachSectionRemembersItsLine() {
+        show()
+        press(Key.DirectionDown)
+        focused("Ricorda")
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionUp, Key.DirectionRight)
+        focused("Ricorda")
+    }
+
+    @Test
+    fun backGoesToTheSectionThenToTheMenuThenLeaves() {
+        show()
+        press(Key.Back)
+        composeTestRule.onNodeWithTag("section_0").assertIsFocused()
+        assertFalse(menu.isOpen)
+        press(Key.Back)
+        assertTrue(menu.isOpen)
+        // The menu's own Back closes it
+        menu.close()
+        composeTestRule.waitForIdle()
+        press(Key.Back)
+        assertFalse(menu.isOpen)
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun aSwitchChangesAtOnce() {
+        show()
+        val before = models.prefs.signInAutomatically
+        press(Key.DirectionCenter)
+        assertEquals(!before, models.prefs.signInAutomatically)
+        focused("Accedi automaticamente")
+    }
+
+    @Test
+    fun aChoiceIsMadeInAPanelWhichCloses() {
+        show()
+        downTo("Riproduci musica tema")
+        press(Key.DirectionCenter)
+        assertEquals(1, dialogs())
+        val before = models.prefs.interfacePreferences.playThemeSongs
+        press(Key.DirectionDown, Key.DirectionCenter)
+        assertEquals(0, dialogs())
+        assertEquals(before.number + 1, models.prefs.interfacePreferences.playThemeSongs.number)
+        focused("Riproduci musica tema")
+    }
+
+    @Test
+    fun backAndLeftCloseAPanelWithoutChanging() {
+        show()
+        downTo("Riproduci musica tema")
+        val before = models.prefs
+        press(Key.DirectionCenter, Key.DirectionDown, Key.Back)
+        assertEquals(0, dialogs())
+        focused("Riproduci musica tema")
+        press(Key.DirectionCenter, Key.DirectionLeft)
+        assertEquals(0, dialogs())
+        focused("Riproduci musica tema")
+        assertEquals(before, models.prefs)
+    }
+
+    @Test
+    fun aHeldLeftClosesThePanelOnly() {
+        show()
+        downTo("Riproduci musica tema")
+        press(Key.DirectionCenter)
+        composeTestRule.onAllNodes(isFocused()).let { it[it.fetchSemanticsNodes().size - 1] }.performKeyInput {
+            keyDown(Key.DirectionLeft)
+            advanceEventTime(1500)
+            keyUp(Key.DirectionLeft)
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(0, dialogs())
+        focused("Riproduci musica tema")
+    }
+
+    @Test
+    fun aSliderMovesOnlyOnceTurnedOn() {
+        show()
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionRight)
+        val before = models.prefs.playbackPreferences.skipForwardMs
+        // Off: left goes to the section, the value stays
+        press(Key.DirectionLeft)
+        composeTestRule.onNodeWithTag("section_1").assertIsFocused()
+        assertEquals(before, models.prefs.playbackPreferences.skipForwardMs)
+        press(Key.DirectionRight, Key.DirectionCenter, Key.DirectionRight, Key.DirectionRight)
+        assertEquals(before + 10_000, models.prefs.playbackPreferences.skipForwardMs)
+        press(Key.DirectionLeft)
+        assertEquals(before + 5_000, models.prefs.playbackPreferences.skipForwardMs)
+        focused("Salta avanti")
+        // Up & down stay on it
+        press(Key.DirectionDown)
+        focused("Salta avanti")
+        // Back turns it off & keeps the value
+        press(Key.Back)
+        composeTestRule.onAllNodesWithTag("slider_active").fetchSemanticsNodes().let { assertEquals(0, it.size) }
+        focused("Salta avanti")
+        assertEquals(before + 5_000, models.prefs.playbackPreferences.skipForwardMs)
+        press(Key.DirectionDown)
+        focused("Torna indietro")
+    }
+
+    @Test
+    fun linesAppearingUnderTheFocusedOneKeepIt() {
+        show(PreferenceScreenOption.ADVANCED)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        focused("Backend di riproduzione")
+        val before = models.prefs.playbackPreferences.playerBackend
+        // MPV: there is no libmpv here, so the check goes back to ExoPlayer
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown, Key.DirectionCenter)
+        assertEquals(before, models.prefs.playbackPreferences.playerBackend)
+        focused("Backend di riproduzione")
+        // Prefer MPV, two lines down in the list
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
+        assertNotEquals(before, models.prefs.playbackPreferences.playerBackend)
+        focused("Backend di riproduzione")
+        composeTestRule.onAllNodesWithText("MPV", substring = true)[0].assertExists()
+        // And the lines of MPV go away again
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp, Key.DirectionUp, Key.DirectionCenter)
+        assertEquals(before, models.prefs.playbackPreferences.playerBackend)
+        composeTestRule.onNodeWithText("MPV: Usa decodifica hardware").assertDoesNotExist()
+        focused("Backend di riproduzione")
+    }
+
+    @Test
+    fun severalChoicesStayInThePanel() {
+        show(PreferenceScreenOption.ADVANCED)
+        downTo("Visualizzazione valutazioni")
+        val before =
+            models.prefs.interfacePreferences.displayTogglesList
+                .toList()
+        press(Key.DirectionCenter, Key.DirectionCenter)
+        assertEquals(1, dialogs())
+        assertEquals(before.size - 1, models.prefs.interfacePreferences.displayTogglesList.size)
+        press(Key.DirectionCenter)
+        assertEquals(
+            before.toSet(),
+            models.prefs.interfacePreferences.displayTogglesList
+                .toSet(),
+        )
+        press(Key.Back)
+        assertEquals(0, dialogs())
+        focused("Visualizzazione valutazioni")
+    }
+
+    @Test
+    fun theExperimentalQuestionStartsOnCancel() {
+        show(PreferenceScreenOption.ADVANCED)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        downTo("Impostazioni sperimentali")
+        press(Key.DirectionCenter)
+        focused("Annulla")
+        press(Key.DirectionCenter)
+        assertEquals(0, dialogs())
+        assertFalse(models.prefs.experimentalPreferences.enabled)
+        press(Key.DirectionCenter, Key.DirectionRight, Key.DirectionCenter)
+        assertTrue(models.prefs.experimentalPreferences.enabled)
+        focused("Impostazioni sperimentali")
+    }
+
+    @Test
+    fun theMenuEntriesAreShownHiddenAndMoved() {
+        show()
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        downTo("Personalizza gli elementi del menu")
+        press(Key.DirectionCenter)
+        composeTestRule.onNodeWithTag("pin_0").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertFalse(models.pins.value[0].pinned)
+        // To the arrows at the end of the line, & back
+        // The arrow up of the first line is off, but on the way
+        press(Key.DirectionRight, Key.DirectionRight)
+        composeTestRule.onNodeWithTag("down_0").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals("a_discover", models.pins.value[0].id)
+        press(Key.Back)
+        assertEquals(0, dialogs())
+        focused("Personalizza gli elementi del menu")
+        io.mockk.verify(exactly = 1) { models.navItems.save() }
+    }
+
+    @Test
+    fun theSwitchOfTheNewInterfaceGoesToTheCurrentPageAndBack() {
+        models.store.state.value =
+            models.prefs
+                .toBuilder()
+                .apply { interfacePreferences = interfacePreferences.toBuilder().setNewInterface(true).build() }
+                .build()
+        setContent {
+            val prefs by models.store.state.collectAsState()
+            SettingsRoute(
+                preferences = UserPreferences(prefs, null),
+                destination =
+                    com.github.damontecres.wholphin.ui.nav.Destination
+                        .Settings(PreferenceScreenOption.ADVANCED),
+                onClearBackdrop = {},
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        focused("Nuova interfaccia")
+        composeTestRule.onNodeWithTag("settings_lines").assertExists()
+        press(Key.DirectionCenter)
+        assertFalse(models.prefs.interfacePreferences.newInterface)
+        composeTestRule.onNodeWithTag("settings_lines").assertDoesNotExist()
+        focused("Nuova interfaccia")
+        press(Key.DirectionCenter)
+        assertTrue(models.prefs.interfacePreferences.newInterface)
+        composeTestRule.onNodeWithTag("settings_lines").assertExists()
+        focused("Nuova interfaccia")
+    }
+
+    @Test
+    fun randomKeysNeverLoseTheFocus() {
+        show(PreferenceScreenOption.ADVANCED)
+        val random = Random(20261224)
+        val keys =
+            listOf(
+                Key.DirectionUp,
+                Key.DirectionDown,
+                Key.DirectionDown,
+                Key.DirectionLeft,
+                Key.DirectionRight,
+                Key.DirectionCenter,
+                Key.Back,
+            )
+        repeat(200) { step ->
+            val key = keys.random(random)
+            press(key)
+            menu.close()
+            composeTestRule.waitForIdle()
+            assertTrue(
+                "focus lost at $step after $key",
+                composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun theLinesAreTheSameOnesInAnyTheme() {
+        setContent(AppThemeColors.OLED_BLACK) {
+            AppSettingsPage(
+                models.prefs,
+                PreferenceScreenOption.BASIC,
+                viewModel = models.preferences,
+                updateVM = models.update,
+                seerrVm = models.seerr,
+            )
+        }
+        focused("Accedi automaticamente")
+        composeTestRule.onAllNodes(hasClickAction())[0].assertExists()
+    }
+}
