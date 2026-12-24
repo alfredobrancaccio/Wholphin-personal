@@ -89,6 +89,9 @@ private fun getRecommendedRows(parentId: UUID) =
         ),
     )
 
+/** Wholphin-Personal: the same rows for the new interface */
+internal fun movieRecommendedRows(parentId: UUID) = getRecommendedRows(parentId)
+
 /**
  * The "recommended" tab of a movie library
  */

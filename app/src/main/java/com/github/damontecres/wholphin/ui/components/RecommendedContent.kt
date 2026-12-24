@@ -26,6 +26,7 @@ import com.github.damontecres.wholphin.services.SuggestionService
 import com.github.damontecres.wholphin.services.SuggestionsResource
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.services.deleteItem
+import com.github.damontecres.wholphin.services.personal.recommendedSeriesRow
 import com.github.damontecres.wholphin.ui.OneTimeLaunchedEffect
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
@@ -115,12 +116,14 @@ class RecommendedViewModel
                         viewModelScope.launchIO {
                             val result =
                                 try {
-                                    val items = execute(row, limit)
+                                    // Wholphin-Personal: no lone episodes with the new interface
+                                    val grouped = seriesRow(row, limit)
+                                    val items = grouped?.first ?: execute(row, limit)
                                     HomeRowLoadingState.Success(
                                         title,
                                         items,
                                         viewOptions,
-                                        showViewMore = items.size >= limit,
+                                        showViewMore = grouped?.second ?: (items.size >= limit),
                                     )
                                 } catch (ex: Exception) {
                                     Timber.e(ex, "Exception fetching %s", title)
@@ -146,6 +149,20 @@ class RecommendedViewModel
                     }
                 }
             }
+        }
+
+        private suspend fun <T> seriesRow(
+            row: RecommendedRow<T>,
+            limit: Int,
+        ): Pair<List<BaseItem?>, Boolean>? {
+            if (!userPreferencesService
+                    .getCurrent()
+                    .appPreferences.interfacePreferences.newInterface
+            ) {
+                return null
+            }
+            val userId = serverRepository.currentUser?.id ?: return null
+            return recommendedSeriesRow(api, userId, row.request as Any, limit) { execute(row, limit) }
         }
 
         private suspend fun <T> execute(

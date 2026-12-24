@@ -71,6 +71,7 @@
     <string name="personal_discover_exclude_title">Exclude this title?</string>
     <string name="personal_discover_exclude_keep">Do not exclude</string>
     <string name="personal_discover_slow">Seerr is taking longer than usual. Press Back to leave.</string>
+    <string name="personal_discover_requests">Requests</string>
     <string name="personal_discover_no_requests">No requests</string>
     <string name="personal_move_up">Move up</string>
     <string name="personal_move_down">Move down</string>

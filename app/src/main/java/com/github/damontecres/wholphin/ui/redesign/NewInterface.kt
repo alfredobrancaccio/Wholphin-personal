@@ -6,6 +6,8 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.R
@@ -81,6 +83,11 @@ fun SeriesEpisodesPage(
     }
 }
 
+private val folderTypes = setOf(BaseItemKind.COLLECTION_FOLDER, BaseItemKind.USER_VIEW)
+
+/** How many pages with tabs are showing the one tab which wants the full screen backdrop */
+internal var ownBackdropTabs by mutableIntStateOf(0)
+
 /** Whether the page draws its full screen backdrop in place of the app's one */
 fun hasOwnBackdrop(
     preferences: UserPreferences,
@@ -92,7 +99,8 @@ fun hasOwnBackdrop(
                 destination is Destination.SeriesOverview ||
                 destination == Destination.Discover ||
                 (destination is Destination.MediaItem && (destination.type in movieTypes || destination.type == BaseItemKind.SERIES)) ||
-                (destination is Destination.DiscoveredItem && destination.item.type in discoverTypes)
+                (destination is Destination.DiscoveredItem && destination.item.type in discoverTypes) ||
+                (ownBackdropTabs > 0 && destination is Destination.MediaItem && destination.type in folderTypes)
         )
 
 @Composable

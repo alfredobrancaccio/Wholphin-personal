@@ -350,6 +350,7 @@ class DiscoverMainTest {
     @Test
     fun requestsOpenTheTitle() {
         show(tab = 1)
+        assertTrue(text("Richieste"))
         focused("card_0")
         press("ok")
         assertEquals(Destination.DiscoveredItem(sample.trending[0]), navigatedTo())

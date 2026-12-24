@@ -80,6 +80,7 @@
     <string name="personal_discover_exclude_title">Escludere il titolo?</string>
     <string name="personal_discover_exclude_keep">Non escludere</string>
     <string name="personal_discover_slow">Seerr sta impiegando più del solito. Premi Indietro per uscire.</string>
+    <string name="personal_discover_requests">Richieste</string>
     <string name="personal_discover_no_requests">Nessuna richiesta</string>
     <string name="personal_move_up">Sposta su</string>
     <string name="personal_move_down">Sposta giù</string>

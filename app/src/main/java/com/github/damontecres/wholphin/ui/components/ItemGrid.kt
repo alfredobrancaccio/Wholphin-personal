@@ -23,7 +23,10 @@ import com.github.damontecres.wholphin.services.FavoriteWatchManager
 import com.github.damontecres.wholphin.services.MediaManagementService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.ServerReportService
+import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.services.deleteItem
+import com.github.damontecres.wholphin.services.personal.recommendedSeriesMore
+import com.github.damontecres.wholphin.services.personal.refreshSeriesMore
 import com.github.damontecres.wholphin.ui.cards.GridCard
 import com.github.damontecres.wholphin.ui.detail.CardGrid
 import com.github.damontecres.wholphin.ui.equalsNotNull
@@ -63,6 +66,7 @@ class ItemGridViewModel
         private val mediaManagementService: MediaManagementService,
         val serverRepository: ServerRepository,
         val serverReportService: ServerReportService,
+        private val userPreferencesService: UserPreferencesService,
         @Assisted private val destination: Destination.ItemGrid<*>,
     ) : ViewModel(),
         ContextMenuProvider {
@@ -75,30 +79,45 @@ class ItemGridViewModel
         val state: StateFlow<ItemGridState> = _state
 
         init {
-            viewModelScope.launchIO {
-                try {
-                    val request = destination.request as Any
-                    val pager =
-                        ApiRequestPager(
-                            api,
-                            request,
-                            destination.requestHandler as RequestHandler<Any>,
-                            viewModelScope,
-                            useSeriesForPrimary = true,
-                        ).init()
-                    if (pager.isNotEmpty()) {
-                        pager.getBlocking(0)
+            viewModelScope.launchIO { load() }
+        }
+
+        private suspend fun load() {
+            try {
+                val request = destination.request as Any
+                // Wholphin-Personal: no lone episodes with the new interface
+                val items =
+                    seriesList(request) ?: ApiRequestPager(
+                        api,
+                        request,
+                        destination.requestHandler as RequestHandler<Any>,
+                        viewModelScope,
+                        useSeriesForPrimary = true,
+                    ).init().also { pager ->
+                        if (pager.isNotEmpty()) {
+                            pager.getBlocking(0)
+                        }
                     }
-                    _state.update {
-                        it.copy(items = DataLoadingState.Success(pager))
-                    }
-                } catch (ex: CancellationException) {
-                    throw ex
-                } catch (ex: Exception) {
-                    Timber.e(ex, "Error fetching items")
-                    _state.update { it.copy(items = DataLoadingState.Error(ex)) }
+                _state.update {
+                    it.copy(items = DataLoadingState.Success(items))
                 }
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.e(ex, "Error fetching items")
+                _state.update { it.copy(items = DataLoadingState.Error(ex)) }
             }
+        }
+
+        private suspend fun seriesList(request: Any): List<BaseItem?>? {
+            if (!userPreferencesService
+                    .getCurrent()
+                    .appPreferences.interfacePreferences.newInterface
+            ) {
+                return null
+            }
+            val userId = serverRepository.currentUser?.id ?: return null
+            return recommendedSeriesMore(api, userId, request, destination.initialPosition, viewModelScope)
         }
 
         override fun navigateTo(destination: Destination) {
@@ -126,8 +145,13 @@ class ItemGridViewModel
             deletedItem: BaseItem,
         ) {
             try {
-                val pager =
-                    ((state.value.items as? DataLoadingState.Success)?.data as? ApiRequestPager<*>)
+                val items = (state.value.items as? DataLoadingState.Success)?.data
+                val pager = items as? ApiRequestPager<*>
+                if (items != null && pager == null) {
+                    // Wholphin-Personal: a list of series is read again
+                    load()
+                    return
+                }
                 position.let {
                     Timber.v("Item deleted: position=%s", it)
                     val item = pager?.get(it)
@@ -151,10 +175,17 @@ class ItemGridViewModel
         ) {
             viewModelScope.launch(ExceptionHandler() + WholphinDispatchers.IO) {
                 favoriteWatchManager.setWatched(itemId, played)
-                (state.value.items as? DataLoadingState.Success)?.let {
-                    (it.data as? ApiRequestPager<*>)?.refreshItem(position, itemId)
-                }
+                refreshItem(position, itemId)
             }
+        }
+
+        private suspend fun refreshItem(
+            position: Int,
+            itemId: UUID,
+        ) {
+            val items = (state.value.items as? DataLoadingState.Success)?.data ?: return
+            (items as? ApiRequestPager<*>)?.refreshItem(position, itemId)
+                ?: refreshSeriesMore(api, items, position, itemId)
         }
 
         override fun setFavorite(
@@ -164,9 +195,7 @@ class ItemGridViewModel
         ) {
             viewModelScope.launch(ExceptionHandler() + WholphinDispatchers.IO) {
                 favoriteWatchManager.setFavorite(itemId, favorite)
-                (state.value.items as? DataLoadingState.Success)?.let {
-                    (it.data as? ApiRequestPager<*>)?.refreshItem(position, itemId)
-                }
+                refreshItem(position, itemId)
             }
         }
 

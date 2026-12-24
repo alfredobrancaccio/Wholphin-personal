@@ -109,6 +109,12 @@ private fun getRecommendedRows(
     ),
 )
 
+/** Wholphin-Personal: the same rows for the new interface */
+internal fun tvRecommendedRows(
+    parentId: UUID,
+    enableRewatching: Boolean,
+) = getRecommendedRows(parentId, enableRewatching)
+
 /**
  * The "recommended" tab of a TV show library
  */

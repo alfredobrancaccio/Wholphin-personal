@@ -40,8 +40,6 @@ import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.ui.OneTimeLaunchedEffect
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
-import com.github.damontecres.wholphin.ui.components.RecommendedMovie
-import com.github.damontecres.wholphin.ui.components.RecommendedTvShow
 import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.components.TabViewModel
 import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
@@ -58,6 +56,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.FocusTab
 import com.github.damontecres.wholphin.ui.redesign.FocusTabs
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.recommended.RecommendedRows
 import com.github.damontecres.wholphin.ui.toServerString
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import dagger.assisted.Assisted
@@ -207,9 +206,10 @@ fun MovieLibraryPage(
         headerVisible = showHeader,
     ) {
         if (selected == 0) {
-            RecommendedMovie(
+            RecommendedRows(
                 preferences = preferences,
-                parentId = destination.itemId,
+                destination = destination,
+                series = false,
                 onFocusPosition = { showHeader = it.row < 1 },
                 modifier = content,
             )
@@ -279,9 +279,10 @@ fun TvLibraryPage(
     ) {
         when (selected) {
             0 -> {
-                RecommendedTvShow(
+                RecommendedRows(
                     preferences = preferences,
-                    parentId = destination.itemId,
+                    destination = destination,
+                    series = true,
                     onFocusPosition = { showHeader = it.row < 1 },
                     modifier = content,
                 )

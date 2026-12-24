@@ -140,7 +140,8 @@ fun DiscoverMainScreen(
         remember {
             listOf(
                 TabDetails(R.string.discover),
-                TabDetails(R.string.request),
+                // The app's "request" is the action in some languages, not the list
+                TabDetails(R.string.personal_discover_requests),
                 TabDetails(R.string.search),
                 TabDetails(R.string.movies_title),
                 TabDetails(R.string.tv_shows_title),
