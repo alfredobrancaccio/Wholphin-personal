@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.preferences.AppPreferences
@@ -39,6 +41,7 @@ import com.github.damontecres.wholphin.ui.detail.collection.CollectionViewModel
 import com.github.damontecres.wholphin.ui.detail.collection.CollectionViewOptions
 import com.github.damontecres.wholphin.ui.main.settings.MoveDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -51,6 +54,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SortOrder
@@ -559,6 +563,22 @@ class CollectionPlaylistTest {
         if (!isOn("card_type_MOVIE_0")) press("down")
         press("right", "right", "right", "left", "left", "left")
         assertEquals(0, composed("LibraryCard") { press("right", "right", "left", "left") })
+    }
+
+    @Test
+    fun roomLeftByTheMenu() {
+        val none = PaddingValues(0.dp)
+        val library = PaddingValues(horizontal = 32.dp)
+        val old = PaddingValues(start = 48.dp, end = 16.dp)
+
+        fun page(
+            type: BaseItemKind,
+            collectionType: CollectionType? = null,
+        ) = pagePadding(Destination.MediaItem(UUID.randomUUID(), type, collectionType))
+        assertEquals(none, page(BaseItemKind.BOX_SET))
+        assertEquals(none, page(BaseItemKind.PLAYLIST))
+        assertEquals(library, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.PLAYLISTS))
+        assertEquals(old, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.MUSIC))
     }
 
     // With the new interface off the app's pages are shown

@@ -171,12 +171,15 @@ fun PlaylistPage(
             }
     }
     val failed = state.item is DataLoadingState.Error || state.items is DataLoadingState.Error
+    // The menu leaves no room around a playlist: a music one takes the old pages', a video one the libraries'
+    val videoModifier = modifier.padding(horizontal = PlayerTheme.ScreenPadding - 16.dp)
     if (music == true) {
-        PlaylistDetails(preferences, destination, modifier, collectionViewModel, viewModel)
+        val oldModifier = modifier.padding(start = PlayerTheme.ScreenPadding, end = 16.dp)
+        PlaylistDetails(preferences, destination, oldModifier, collectionViewModel, viewModel)
     } else if (music == false || failed) {
-        VideoPlaylistPage(preferences, destination, collectionViewModel, viewModel, modifier)
+        VideoPlaylistPage(preferences, destination, collectionViewModel, viewModel, videoModifier)
     } else {
-        LoadingPage(modifier, focusEnabled = false)
+        LoadingPage(videoModifier, focusEnabled = false)
     }
 }
 

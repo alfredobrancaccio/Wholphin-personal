@@ -151,6 +151,12 @@ La suite completa, le build e il lint sono girati insieme (10 min 22 s). Il lint
 
 Test, build e lint lanciati insieme hanno esaurito la memoria del processo di test, che è rimasto appeso; anche da solo, con la memoria predefinita, la suite intera non finisce in questo ambiente. È passata dando 3 GB al processo di test con uno script di inizializzazione temporaneo, senza modificare il progetto. Se succede anche in CI, andrà impostato `maxHeapSize` (file di upstream: non toccato).
 
+### Margini nel menu nuovo
+
+Raccolte e playlist prendevano ancora i margini delle pagine vecchie. In `ui/redesign/menu/MainMenuScaffold.kt` (`pagePadding`): la raccolta è a tutta larghezza con `LocalStartMargin` a 48 dp; l'elenco delle playlist ha i margini delle librerie; la pagina di una playlist non riceve margini dal menu, perché dalla destinazione non si sa se è musicale, e li mette `PlaylistPage`: quelli delle librerie se è video, quelli di prima se è musicale. In `LibraryCollection.kt` è tolto il margine di 8 dp che compensava quello vecchio, la griglia segue il racconto e i pannelli si fermano a 48 dp dal bordo, come nelle librerie.
+
+Controlli: test di librerie e menu superati, ktlint 0. Le schermate `10`–`14` sono di prima di questo ritocco e non lo mostrano.
+
 ## Non verificato
 
 Nulla è provato su Fire TV o su una TV: server vero, migliaia di titoli, fluidità, tasto tenuto premuto su un telecomando, tasto Home con un pannello aperto, menu laterale e orologio sopra le pagine nuove, lingue da destra a sinistra. Le schermate sono del banco di prova, con immagini finte e senza menu laterale.

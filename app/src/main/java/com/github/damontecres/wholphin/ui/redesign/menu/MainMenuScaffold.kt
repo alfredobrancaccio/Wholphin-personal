@@ -144,18 +144,26 @@ fun MainMenuPage(
 internal fun pagePadding(destination: Destination): PaddingValues =
     when {
         isWholeScreen(destination) -> PaddingValues(0.dp)
+
+        // A playlist's page leaves its own room: whether it is a music one is only known once loaded
+        destination is Destination.MediaItem && destination.type == BaseItemKind.PLAYLIST -> PaddingValues(0.dp)
+
         isLibraryPage(destination) -> PaddingValues(horizontal = PlayerTheme.ScreenPadding - 16.dp)
+
         else -> PaddingValues(start = PlayerTheme.ScreenPadding, end = 16.dp)
     }
 
-/** The Home, the details, the search, the people & the pages of Discover: their rows reach the edge */
+/** The Home, the details, the collections, the search, the people & Discover: their rows reach the edge */
 private fun isWholeScreen(destination: Destination): Boolean =
     isDetailsPage(destination) ||
         destination is Destination.Search ||
         destination is Destination.DiscoveredItem ||
         destination == Destination.Discover ||
         destination is Destination.DiscoverMoreResult ||
-        (destination is Destination.MediaItem && destination.type == BaseItemKind.PERSON)
+        (
+            destination is Destination.MediaItem &&
+                destination.type in setOf(BaseItemKind.PERSON, BaseItemKind.BOX_SET)
+        )
 
 private fun isDetailsPage(destination: Destination): Boolean =
     destination is Destination.Home ||
@@ -167,7 +175,7 @@ private fun isDetailsPage(destination: Destination): Boolean =
         )
 
 private val oldFolderTypes =
-    setOf(CollectionType.PLAYLISTS, CollectionType.LIVETV, CollectionType.MUSIC, CollectionType.HOMEVIDEOS, CollectionType.PHOTOS)
+    setOf(CollectionType.LIVETV, CollectionType.MUSIC, CollectionType.HOMEVIDEOS, CollectionType.PHOTOS)
 
 private fun isLibraryPage(destination: Destination): Boolean =
     when (destination) {

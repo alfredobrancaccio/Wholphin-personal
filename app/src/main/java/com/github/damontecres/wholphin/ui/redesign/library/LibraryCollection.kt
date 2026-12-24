@@ -242,7 +242,7 @@ fun CollectionPage(
     // Outside of the results: a panel stays while they change
     val left = remember { LeftPress() }
     val top = PlayerTheme.TopPadding
-    val end = 16.dp
+    val end = PlayerTheme.ScreenPadding
     when (panel) {
         LibraryPanel.FILTER -> {
             FilterPanel(
@@ -487,13 +487,10 @@ internal fun CollectionContent(
     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     // A held left which closed a panel stops at the key which had opened it
     val page = modifier.fillMaxSize().onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) }
-    // The app's menu is already at the side of this page
-    CompositionLocalProvider(LocalStartMargin provides 8.dp) {
-        if (state.viewOptions.separateTypes) {
-            CollectionRowsLayout(preferences, state, actions, memory, play, keys, onBackdrop, page)
-        } else {
-            CollectionGridLayout(preferences, state, actions, memory, play, keys, onBackdrop, letterPosition, page)
-        }
+    if (state.viewOptions.separateTypes) {
+        CollectionRowsLayout(preferences, state, actions, memory, play, keys, onBackdrop, page)
+    } else {
+        CollectionGridLayout(preferences, state, actions, memory, play, keys, onBackdrop, letterPosition, page)
     }
 }
 
@@ -758,7 +755,7 @@ private fun CollectionGridLayout(
             onPosition = { _, index -> position = index },
             modifier =
                 Modifier
-                    .padding(horizontal = 8.dp)
+                    .padding(horizontal = LocalStartMargin.current)
                     .onFocusChanged { if (it.hasFocus) inGrid = true },
         ) { details, cell ->
             LibraryCard(

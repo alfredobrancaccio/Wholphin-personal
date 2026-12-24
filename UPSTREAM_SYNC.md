@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Margini di raccolte e playlist nel menu nuovo (nessuna nuova sync upstream)
+- Voce 10 di `PERSONAL_CHANGES.md`; nessun file upstream toccato.
+- Controlli: compilazione, test di librerie e menu, ktlint 0; suite completa, build e lint non ripetuti. **Non verificato su TV.**
+
 ### 2026-12-24 — Redesign dell'interfaccia: raccolte e playlist, fase 5 blocco 2 (nessuna nuova sync upstream)
 - Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`. File upstream toccato: solo `ui/nav/DestinationContent.kt` (tre destinazioni). Nessuna modifica di visibilità.
 - Alla prossima sync: riportare in `LibraryCollection.kt` e `LibraryPlaylist.kt` le novità di `detail/collection/`, `CollectionFolderPlaylist.kt` e `PlaylistDetails.kt`.
