@@ -773,7 +773,7 @@ class MovieContentTest {
         assert(textShown() && !exists("story_logo"))
     }
 
-    /** The logos of the visible cards and of the next six, two at a time */
+    /** Six logos from the first card, two at a time: what the cache holds with all the rows */
     @Test
     fun logosAreLoadedAhead() {
         val similar = List(25) { withLogo("Simile $it") }
@@ -783,10 +783,7 @@ class MovieContentTest {
         assertEquals(2, logoRequests.size)
         logos.complete(Unit)
         repeat(6) { settle() }
-        val visible =
-            (0 until similar.size).count { exists("card_similar_$it") && left("card_similar_$it") < 960 }
-        assert(logoRequests.size in visible..visible + 6) { "${logoRequests.size} of $visible" }
-        assert(logoRequests.size < similar.size)
+        assertEquals(6, logoRequests.size)
 
         // Down on the row, then along: each logo is already there
         press(Key.DirectionDown)

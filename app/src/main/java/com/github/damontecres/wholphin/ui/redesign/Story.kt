@@ -74,7 +74,9 @@ fun StoryTitle(
     key(title, logoUrl) {
         val context = LocalContext.current
         val density = LocalDensity.current
-        val logo = Logos[logoUrl]
+        // Once drawn it stays with the title, whatever the cache drops
+        val drawn = remember { arrayOfNulls<Logo.Ready>(1) }
+        val logo = (Logos[logoUrl] as? Logo.Ready)?.also { drawn[0] = it } ?: drawn[0] ?: Logos[logoUrl]
         var gaveUp by remember { mutableStateOf(logo == Logo.Failed) }
         LaunchedEffect(Unit) {
             // Not for a title only passed by: cancelling would not stop the request

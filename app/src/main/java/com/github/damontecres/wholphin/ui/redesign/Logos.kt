@@ -23,7 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -37,6 +37,11 @@ internal val LogoHeight = 90.dp
 internal val LogoMaxWidth = 420.dp
 
 private const val MAX_BYTES = 12L * 1024 * 1024
+
+/**
+ * The cards from the focused one onwards whose logos are loaded ahead, one row: with the rows on
+ * screen they stay well within [MAX_BYTES], about 20 of the largest ones
+ */
 private const val AHEAD = 6
 private const val PREFETCHES = 2
 private const val POSTERS_WAIT_MS = 600L
@@ -112,8 +117,9 @@ internal object Logos {
     }
 
     /**
-     * While a row is on screen: loads the logos of the visible cards and of the next [AHEAD] in the
-     * direction of travel, two at a time and after the posters
+     * While a row is on screen: loads the logos of the first visible cards and of the next ones in
+     * the direction of travel, [AHEAD] in all, two at a time and after the posters. Each set of cards
+     * is loaded once: a logo dropped from the cache is asked for again only when the set changes
      */
     suspend fun prefetch(
         context: Context,
@@ -133,10 +139,11 @@ internal object Logos {
                 forward = visible.first() > start
                 start = visible.first()
             }
+            // The focused card is the first or the second visible one
             return if (forward) {
-                visible.first()..(visible.last() + AHEAD).coerceAtMost(logos.lastIndex)
+                visible.first()..(visible.first() + AHEAD - 1).coerceAtMost(logos.lastIndex)
             } else {
-                visible.last() downTo (visible.first() - AHEAD).coerceAtLeast(0)
+                (visible.first() + 1).coerceAtMost(logos.lastIndex) downTo (visible.first() + 2 - AHEAD).coerceAtLeast(0)
             }
         }
 
@@ -147,17 +154,10 @@ internal object Logos {
                 delay(POSTERS_POLL_MS)
             }
         }
-        repeat(PREFETCHES) {
-            launch {
-                while (true) {
-                    val url =
-                        snapshotFlow {
-                            wanted().firstNotNullOfOrNull { index ->
-                                logos.getOrNull(index)?.takeIf { it !in loaded && it !in running }
-                            }
-                        }.filterNotNull().first()
-                    prefetches.withPermit { load(context, url, size) }
-                }
+        snapshotFlow { wanted() }.collectLatest { range ->
+            val missing = range.mapNotNull { logos.getOrNull(it) }.filter { it !in loaded }
+            coroutineScope {
+                missing.forEach { url -> launch { prefetches.withPermit { load(context, url, size) } } }
             }
         }
     }
