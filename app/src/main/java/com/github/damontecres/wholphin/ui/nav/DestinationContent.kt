@@ -19,7 +19,6 @@ import com.github.damontecres.wholphin.ui.detail.CollectionFolderPhotoAlbum
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderPlaylist
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.detail.DebugPage
-import com.github.damontecres.wholphin.ui.detail.PersonPage
 import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
 import com.github.damontecres.wholphin.ui.detail.collection.CollectionDetails
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverMovieDetails
@@ -49,6 +48,7 @@ import com.github.damontecres.wholphin.ui.redesign.library.FilteredLibrary
 import com.github.damontecres.wholphin.ui.redesign.library.MoreHomeRow
 import com.github.damontecres.wholphin.ui.redesign.library.MovieLibrary
 import com.github.damontecres.wholphin.ui.redesign.library.TvLibrary
+import com.github.damontecres.wholphin.ui.redesign.person.PersonRoute
 import com.github.damontecres.wholphin.ui.search.SearchPage
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
@@ -243,7 +243,7 @@ fun DestinationContent(
 
                 BaseItemKind.PERSON -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    PersonPage(
+                    PersonRoute(
                         preferences,
                         destination,
                         modifier,

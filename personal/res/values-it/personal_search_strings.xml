@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wholphin-Personal: le nuove pagine di ricerca e persona -->
+<resources>
+    <string name="personal_search_options">Opzioni</string>
+    <plurals name="personal_episodes">
+        <item quantity="one">%d episodio</item>
+        <item quantity="many">%d episodi</item>
+        <item quantity="other">%d episodi</item>
+    </plurals>
+</resources>
