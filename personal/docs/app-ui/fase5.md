@@ -70,6 +70,35 @@ Titolo, griglia (colonne, spazio, proporzioni della riga di origine), menu conte
 - **Azzera filtri**: prima voce, solo con filtri scelti dall'utente, con icona a fine riga (il testo resta allineato alle altre voci). Il focus parte sul primo filtro. OK tenuto premuto sul tasto Filtri azzera senza aprire il pannello. Restano i filtri che definiscono la pagina (`baseFilter`); ordine e vista non cambiano.
 - **Tasto Sottotitoli del player**: non cambia mai colore.
 
+## Blocco 2: raccolte e playlist (inventario)
+
+Tutto attivo solo con "Nuova interfaccia"; spenta, restano le schermate attuali. Nessuna funzione è rimasta senza posto.
+
+| Oggi | Nella nuova interfaccia |
+|---|---|
+| **Raccolta** (`detail/collection/`): titolo o logo, dati rapidi, generi, tagline, trama (OK = dettagli) | Racconto della scheda film, stessi contenuti; la trama apre lo stesso dialogo |
+| Riproduci, Casuale | Tasto Riproduci e tasto Casuale, stesse destinazioni (tipo di ordine e filtri compresi) |
+| Preferito | Tasto Preferito |
+| Elimina (tasto, con conferma) | Voce "Elimina" di Altro, con conferma, solo se permesso (come nella scheda film) |
+| Vista (tipi separati, tipo immagine, proporzioni, dettaglio, titoli, colonne, spaziatura, ritaglio, ripristina) | Pannello Vista, stesse voci e stessi valori salvati |
+| Ordina, Filtri | Pannelli delle librerie, con le stesse regole di uscita |
+| Altro (menu della raccolta) | Tasto Altro, menu a pannello |
+| Tipi separati: una riga per tipo, con il nome del tipo | Righe di `LiftLayout`, stesso ordine e stessi nomi |
+| Griglia unica: lettere con ordine per titolo, salti avanti e indietro | La stessa griglia delle librerie (contatore compreso) |
+| Dettaglio dell'elemento col focus e sfondo (opzione "Dettaglio") | Racconto compatto dell'elemento col focus e suo sfondo; spenta, resta il racconto della raccolta |
+| I comandi spariscono scendendo, ↑ li riporta | Uguale |
+| OK apre, pressione lunga apre il menu, ▶ riproduce, "Aggiungi a playlist", sigla | Invariati (stessi view model e stessi menu) |
+| Prossimo film della collezione | Non dipende dalla pagina: resta invariato |
+| **Elenco playlist** (`CollectionFolderPlaylist`): griglia, filtri, ordine, vista | Griglia delle librerie, stessi valori salvati |
+| **Playlist** (`PlaylistDetails`): riproduci tutto, casuale, ordine, filtri, vista, elemento a caso | Tasti delle librerie in alto |
+| Voce: numero (solo con ordine predefinito), titolo, sottotitolo, durata, ora di fine, visto, preferito, coda musicale | Riga intera con immagine, stessi dati; fondo bianco col focus |
+| Su, giù, menu della voce | Tasti sulla riga; il focus segue la voce spostata |
+| Menu (anche musicale), rimuovi dalla playlist | Invariati |
+| Playlist mista: "Riproduci come…" | Stesso dialogo |
+| Vista a griglia o a elenco (normale o compatto), dettaglio a lato, lettere | Invariate |
+| **Playlist musicali** | Schermata attuale |
+| Episodi e stagioni in raccolte e playlist | Come oggi |
+
 ## File
 
 Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, `LibraryTabs`, `LibraryPages`, `LibraryScaffold`, `LibraryBody`, `LibraryGrid`, `LibraryCards`, `LibraryPanels`, `LibraryModel`), cinque icone e stringhe in `personal/res/`. Di upstream sono toccati `ui/nav/DestinationContent.kt`, nelle righe di queste destinazioni, e `ui/components/CollectionFolderView.kt`, solo per annullare la richiesta superata. `ui/redesign/` e `ui/playback/` non sono modificati. Il profilo di avvio copre già `ui/redesign/**`.
