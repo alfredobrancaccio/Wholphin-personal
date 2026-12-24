@@ -43,4 +43,11 @@ In [`consigliati/`](consigliati/), senza manifesti: `1_consigliati`, `2_schede`,
 
 ## Controlli
 
-Suite completa, build e lint in corso: esito da scrivere.
+Una sola suite completa, sul ramo fino a `ded870dc`:
+
+| Controllo | Esito |
+|---|---|
+| `testDefaultDebugUnitTest` | 977 test, 0 falliti, 11 saltati |
+| `assembleDefaultDebug`, `assembleDefaultRelease` | riuscite; APK eliminati |
+| `lintDefaultRelease` | 252 errori (quelli di Wholphin), 113 avvisi; nessun errore nei file di questo lavoro (l'avviso `MissingQuantity` sul plurale delle stagioni c'era già) |
+| `ktlint` 1.8.0 sui file di questo lavoro | 0 |
