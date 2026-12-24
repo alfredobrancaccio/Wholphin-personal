@@ -192,13 +192,33 @@ class MainMenuTest {
     }
 
     @Test
-    fun onHomeBackOpensItAndASecondBackLeaves() {
+    fun onHomeBackOpensItAndInTheMenuOnlyClosesIt() {
         show()
-        back()
+        repeat(3) {
+            back()
+            assert(open())
+            backInMenu()
+            assert(!open())
+            focused("card_0")
+        }
+        assert(!composeTestRule.activity.isFinishing)
+    }
+
+    /** The remote's key held down: one press, however long */
+    @Test
+    fun aHeldBackOpensItOnce() {
+        show()
+        composeTestRule.runOnUiThread {
+            val activity = composeTestRule.activity
+            val down = android.view.KeyEvent.ACTION_DOWN
+            repeat(5) {
+                activity.dispatchKeyEvent(android.view.KeyEvent(0L, 100L * it, down, android.view.KeyEvent.KEYCODE_BACK, it))
+            }
+            activity.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK))
+        }
+        settle()
         assert(open())
-        backInMenu()
-        assert(!open())
-        assert(composeTestRule.activity.isFinishing)
+        assert(!composeTestRule.activity.isFinishing)
     }
 
     @Test

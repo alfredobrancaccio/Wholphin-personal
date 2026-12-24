@@ -6,7 +6,6 @@ package com.github.damontecres.wholphin.ui.redesign.menu
  */
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -22,9 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -264,26 +261,16 @@ internal fun MainMenuScaffold(
     val icon = sectionIcon(state.selectedIndex, items)
     SideEffect { menu.sectionIcon = icon }
 
-    // Back on Home opens the menu; a second one leaves the app, as without the menu
-    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    var leaving by remember { mutableStateOf(false) }
-    BackHandler(enabled = atHome && !menu.isOpen && !leaving) { menu.open() }
-    LaunchedEffect(leaving) {
-        if (leaving) {
-            back?.onBackPressed()
-            leaving = false
-        }
-    }
+    // Back on Home opens the menu & never leaves: in the menu, Back only closes it
+    BackHandler(enabled = atHome && !menu.isOpen) { menu.open() }
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val towardsStart = if (rtl) Key.DirectionRight else Key.DirectionLeft
-    // Whether the key towards the menu is being held: it then stops on the first element
-    val held = remember { booleanArrayOf(false) }
-
     Box(
         modifier =
             modifier.onPreviewKeyEvent {
-                if (it.key == towardsStart && it.type == KeyEventType.KeyDown) held[0] = it.nativeKeyEvent.repeatCount > 0
+                // A held key stops on the first element
+                if (it.key == towardsStart && it.type == KeyEventType.KeyDown) menu.held = it.nativeKeyEvent.repeatCount > 0
                 false
             },
     ) {
@@ -302,7 +289,7 @@ internal fun MainMenuScaffold(
                             val towards =
                                 requestedFocusDirection == if (rtl) FocusDirection.Right else FocusDirection.Left
                             cancelFocusChange()
-                            if (towards && !held[0]) menu.open()
+                            if (towards && !menu.held) menu.open()
                         }
                     }.focusGroup()
                     .testTag("menu_edge"),
@@ -405,16 +392,7 @@ internal fun MainMenuScaffold(
             onProfile = { choose(onProfile) },
             entries = entries,
             onDismiss = {
-                when {
-                    state.moreExpanded -> {
-                        onCollapse()
-                    }
-
-                    else -> {
-                        menu.close()
-                        if (atHome) leaving = true
-                    }
-                }
+                if (state.moreExpanded) onCollapse() else menu.close()
             },
             onClose = menu::close,
         )

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,13 +46,17 @@ import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.preferences.BackdropStyle
 import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.nav.NavDrawerState
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.RedesignBackdrop
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionName
+import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuScaffold
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -71,6 +76,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.UUID
 import kotlin.random.Random
@@ -88,6 +94,8 @@ class HomeRowsTest {
     private var rows by mutableStateOf(emptyList<HomeRowLoadingState>())
     private var position = RowColumn(-1, -1)
     private var visible by mutableStateOf(true)
+    private var inMenu = false
+    private val menu = MainMenu()
     private val backdrops = mutableListOf<String>()
     private var backdrop by mutableStateOf<BaseItem?>(null)
     private val calls = mutableListOf<String>()
@@ -248,28 +256,25 @@ class HomeRowsTest {
                                 BackdropResult("b", backdrop?.let { "Backdrop/${it.id}" }),
                                 BackdropStyle.BACKDROP_DYNAMIC_COLOR,
                             )
-                            // As the app's navigation does: the page is removed and its state kept
-                            val holder = rememberSaveableStateHolder()
-                            if (visible) {
-                                holder.SaveableStateProvider("home") {
-                                    StoryRows(
-                                        homeRows = rows,
-                                        position = position,
-                                        onFocusPosition = { position = it },
-                                        onClickItem = { at, item -> calls += "click ${at.row}:${at.column} ${item.name}" },
-                                        onLongClickItem = { at, item -> calls += "long ${at.row}:${at.column} ${item.name}" },
-                                        onClickPlay = { at, item -> calls += "play ${at.row}:${at.column} ${item.name}" },
-                                        showClock = false,
-                                        onUpdateBackdrop = {
-                                            backdrops += it.name.orEmpty()
-                                            backdrop = it
-                                        },
-                                        showLogo = true,
-                                        showViewMore = true,
-                                        onClickViewMore = { at, row -> calls += "more ${at.row}:${at.column}" },
-                                        header = { SectionName("Home", it.testTag("section_name")) },
-                                    )
-                                }
+                            if (inMenu) {
+                                MainMenuScaffold(
+                                    destination = Destination.Home(),
+                                    items = NavDrawerItemState(),
+                                    state = NavDrawerState(),
+                                    userName = "Anna",
+                                    userImage = {},
+                                    onProfile = {},
+                                    onNowPlaying = {},
+                                    onSearch = {},
+                                    onHome = {},
+                                    onItem = { _, _ -> },
+                                    onCollapse = {},
+                                    onSettings = {},
+                                    showClock = false,
+                                    menu = menu,
+                                ) { Rows(it) }
+                            } else {
+                                Rows(Modifier)
                             }
                         }
                     }
@@ -277,6 +282,34 @@ class HomeRowsTest {
             }
         }
         settle()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Rows(modifier: Modifier) {
+        // As the app's navigation does: the page is removed and its state kept
+        val holder = rememberSaveableStateHolder()
+        if (visible) {
+            holder.SaveableStateProvider("home") {
+                StoryRows(
+                    modifier = modifier,
+                    homeRows = rows,
+                    position = position,
+                    onFocusPosition = { position = it },
+                    onClickItem = { at, item -> calls += "click ${at.row}:${at.column} ${item.name}" },
+                    onLongClickItem = { at, item -> calls += "long ${at.row}:${at.column} ${item.name}" },
+                    onClickPlay = { at, item -> calls += "play ${at.row}:${at.column} ${item.name}" },
+                    showClock = false,
+                    onUpdateBackdrop = {
+                        backdrops += it.name.orEmpty()
+                        backdrop = it
+                    },
+                    showLogo = true,
+                    showViewMore = true,
+                    onClickViewMore = { at, row -> calls += "more ${at.row}:${at.column}" },
+                    header = { SectionName("Home", it.testTag("section_name")) },
+                )
+            }
+        }
     }
 
     private fun settle() {
@@ -555,6 +588,45 @@ class HomeRowsTest {
             composeTestRule.onRoot().performKeyInput { pressKey(it) }
             record(18)
         }
+    }
+
+    private fun backInMenu() {
+        composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        settle()
+    }
+
+    /** ← on the first card opens the menu, and closing it finds that card again */
+    @Test
+    fun theMenuGivesTheFocusBackToTheCard() {
+        inMenu = true
+        rows = standard()
+        show()
+        listOf("card_0_0", "card_1_0", "card_2_0").forEachIndexed { row, card ->
+            if (row > 0) press(Key.DirectionDown)
+            focused(card)
+            val top = bounds(card).top
+            press(Key.DirectionLeft)
+            assertTrue("open from $card", menu.isOpen)
+            backInMenu()
+            assertTrue(!menu.isOpen)
+            focused(card)
+            assertEquals(top, bounds(card).top, 0f)
+        }
+    }
+
+    @Test
+    fun theNameOfTheSectionStillTakesTheFocusFromAbove() {
+        inMenu = true
+        rows = standard()
+        show()
+        press(Key.DirectionUp)
+        composeTestRule.onNodeWithTag("section_name").assertIsFocused()
+        press(Key.DirectionLeft)
+        assertTrue(menu.isOpen)
+        backInMenu()
+        composeTestRule.onNodeWithTag("section_name").assertIsFocused()
+        press(Key.DirectionDown)
+        focused("card_0_0")
     }
 
     @Test
