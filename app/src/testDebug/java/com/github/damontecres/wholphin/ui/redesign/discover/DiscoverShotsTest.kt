@@ -13,8 +13,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -32,14 +35,18 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
+import com.github.damontecres.wholphin.data.model.DiscoverRating
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
 import com.github.damontecres.wholphin.preferences.BackdropStyle
 import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.RedesignBackdrop
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.search.SearchResult
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.mockk
 import org.junit.After
@@ -277,6 +284,101 @@ class DiscoverShotsTest {
         show { DiscoverPersonContent("Ada Riva", DiscoverFixture.similar + DiscoverFixture.recommended, 0, onClick = {}) }
         press(listOf(Key.DirectionRight))
         shot("08_persona")
+    }
+
+    private val main = DiscoverMainSample()
+
+    private fun showMain(tab: Int) {
+        main.tab.value = tab
+        show {
+            RedesignBackdrop(BackdropResult("backdrop", "backdrop/1"), BackdropStyle.BACKDROP_DYNAMIC_COLOR)
+            main.Page()
+        }
+    }
+
+    @Test
+    fun mainRows() {
+        main.ratings.value = mapOf(main.trending[0].id to DiscoverRating(criticRating = 91, audienceRating = 7.8f))
+        showMain(0)
+        shot("p2_1_scopri")
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        shot("p2_2_generi")
+    }
+
+    @Test
+    fun mainRequests() {
+        showMain(1)
+        shot("p2_3_richieste")
+    }
+
+    @Test
+    fun mainFilms() {
+        showMain(3)
+        shot("p2_4_film")
+        press(listOf(Key.DirectionUp))
+        repeat(5) { if (!focusedTag("key_filter")) press(listOf(Key.DirectionRight)) }
+        if (!focusedTag("key_filter")) press(listOf(Key.DirectionLeft))
+        press(listOf(Key.DirectionCenter, Key.DirectionCenter))
+        shot("p2_5_filtri")
+    }
+
+    @Test
+    fun mainSearch() {
+        main.voice = true
+        main.searchResults.value = SearchResult.SuccessSeerr(main.similar + DiscoverFixture.recommended)
+        showMain(2)
+        shot("p2_6_ricerca")
+    }
+
+    @Test
+    fun mainMore() {
+        show { main.MorePage(Destination.DiscoverMoreResult(DiscoverRequestType.DISCOVER_MOVIES)) }
+        shot("p2_7_mostra_altro")
+    }
+
+    private fun focusedTag(tag: String) =
+        composeTestRule
+            .onAllNodes(isFocused())
+            .fetchSemanticsNodes()
+            .any { it.config.getOrNull(SemanticsProperties.TestTag) == tag }
+
+    @Test
+    fun mainVideo() {
+        val dir = frames?.let { File(it).apply { mkdirs() } } ?: return
+        showMain(0)
+        capture()
+        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        composeTestRule.mainClock.autoAdvance = false
+
+        fun record(count: Int) =
+            repeat(count) {
+                composeTestRule.mainClock.advanceTimeBy(33)
+                save(File(dir, "%04d.png".format(frame++)), capture())
+            }
+        record(12)
+        with(Key) {
+            listOf(
+                DirectionRight,
+                DirectionRight,
+                DirectionDown,
+                DirectionRight,
+                DirectionDown,
+                DirectionDown,
+                DirectionUp,
+                DirectionUp,
+                DirectionUp,
+                DirectionUp,
+                DirectionRight,
+                DirectionRight,
+                DirectionRight,
+                DirectionCenter,
+                DirectionDown,
+                DirectionRight,
+            )
+        }.forEach { key ->
+            window().performKeyInput { pressKey(key) }
+            record(12)
+        }
     }
 
     @Test
