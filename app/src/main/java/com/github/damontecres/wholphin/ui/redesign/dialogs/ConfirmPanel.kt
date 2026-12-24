@@ -25,9 +25,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -54,6 +57,8 @@ fun ConfirmPanel(
     ) {
         val cancel = remember { FocusRequester() }
         LaunchedEffect(Unit) { cancel.tryRequestFocus() }
+        val focusManager = LocalFocusManager.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier =
@@ -62,6 +67,7 @@ fun ConfirmPanel(
                     .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
                     .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                     .backGoesUp(onCancel)
+                    .leftGoesUp(focusManager, rtl, onCancel)
                     .focusGroup()
                     .padding(20.dp)
                     .testTag("confirm_panel"),

@@ -69,6 +69,11 @@ import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.SimpleMediaStream
+import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelBasicDialog
+import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelItemsDialog
+import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelScrollableDialog
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.delay
@@ -220,7 +225,10 @@ fun DialogPopup(
     elevation: Dp = 1.dp,
 ) {
     var waiting by remember { mutableStateOf(waitToLoad) }
-    if (showDialog) {
+    // Wholphin-Personal: the new interface draws its own frame
+    if (showDialog && LocalPanelWindows.current) {
+        PanelItemsDialog(title, dialogItems, onDismissRequest, dismissOnClick, fromLongClick = waitToLoad)
+    } else if (showDialog) {
         if (waitToLoad) {
             LaunchedEffect(Unit) {
                 // This is a hack because a long click will propagate here and click the first list item
@@ -368,6 +376,11 @@ fun ScrollableDialog(
     itemSpacing: Dp = 8.dp,
     content: LazyListScope.() -> Unit,
 ) {
+    // Wholphin-Personal: the new interface draws its own frame
+    if (LocalPanelWindows.current) {
+        PanelScrollableDialog(onDismissRequest, width, maxHeight, itemSpacing, content)
+        return
+    }
     val scrollAmount = 100f
     val columnState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -426,6 +439,11 @@ fun BasicDialog(
     elevation: Dp = 1.dp,
     content: @Composable () -> Unit,
 ) {
+    // Wholphin-Personal: the new interface draws its own frame
+    if (LocalPanelWindows.current) {
+        PanelBasicDialog(onDismissRequest, properties, content)
+        return
+    }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = properties,
@@ -458,14 +476,29 @@ fun ConfirmDialog(
     bodyColor: Color = MaterialTheme.colorScheme.onSurface,
     @StringRes cancelStringRes: Int = R.string.cancel,
     @StringRes confirmStringRes: Int = R.string.confirm,
-) = BasicDialog(
-    onDismissRequest = onCancel,
-    properties = properties,
-    elevation = elevation,
-    content = {
-        ConfirmDialogContent(title, body, onCancel, onConfirm, Modifier, bodyColor, cancelStringRes, confirmStringRes)
-    },
-)
+) {
+    // Wholphin-Personal: the new interface asks with its own panel
+    if (LocalPanelWindows.current) {
+        ConfirmPanel(
+            title = title,
+            body = body,
+            onCancel = onCancel,
+            onConfirm = onConfirm,
+            cancelLabel = stringResource(cancelStringRes),
+            confirmLabel = stringResource(confirmStringRes),
+            bodyColor = bodyColor,
+        )
+        return
+    }
+    BasicDialog(
+        onDismissRequest = onCancel,
+        properties = properties,
+        elevation = elevation,
+        content = {
+            ConfirmDialogContent(title, body, onCancel, onConfirm, Modifier, bodyColor, cancelStringRes, confirmStringRes)
+        },
+    )
+}
 
 /**
  * Content for a confirmation dialog
@@ -529,6 +562,16 @@ fun ConfirmDeleteDialog(
     onConfirm: () -> Unit,
     elevation: Dp = 3.dp,
 ) {
+    // Wholphin-Personal: the new interface asks with its own panel
+    if (LocalPanelWindows.current) {
+        ConfirmPanel(
+            title = stringResource(R.string.delete_item),
+            body = itemTitle,
+            onCancel = onCancel,
+            onConfirm = onConfirm,
+        )
+        return
+    }
     BasicDialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false),

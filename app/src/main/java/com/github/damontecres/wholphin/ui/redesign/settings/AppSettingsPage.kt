@@ -555,7 +555,8 @@ fun AppSettingsPage(
 
                     DataLoadingState.Pending,
                     DataLoadingState.Loading,
-                    -> LoadingPage()
+                    // The focus stays on the window, to scroll the notes when they arrive
+                    -> LoadingPage(focusEnabled = false)
 
                     is DataLoadingState.Success -> ReleaseNotes(r.data)
                 }

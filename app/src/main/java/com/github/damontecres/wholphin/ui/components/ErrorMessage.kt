@@ -15,6 +15,8 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.services.ServerReportService
 import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelErrorMessage
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,6 +43,18 @@ fun ErrorMessage(
     modifier: Modifier = Modifier,
     viewModel: ErrorViewModel = hiltViewModel(),
 ) {
+    // Wholphin-Personal: the new interface's look
+    if (LocalPanelWindows.current) {
+        PanelErrorMessage(
+            message = message,
+            exception = exception,
+            onSendLogs = viewModel::sendLogs,
+            title = R.string.compose_error_message_title,
+            sendLogs = R.string.send_app_logs,
+            modifier = modifier,
+        )
+        return
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier.padding(16.dp),

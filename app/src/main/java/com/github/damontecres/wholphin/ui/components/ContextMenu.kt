@@ -28,6 +28,7 @@ import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.ui.letNotEmpty
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.ContextMenuPopup
+import com.github.damontecres.wholphin.ui.redesign.dialogs.CurrentWindows
 import com.github.damontecres.wholphin.util.supportedPlayableTypes
 import com.github.damontecres.wholphin.util.supportedShufflableTypes
 import org.jellyfin.sdk.model.UUID
@@ -748,23 +749,26 @@ fun ContextMenu(
                 showDeleteDialog = true
             })
         }
-    DialogPopup(
-        showDialog = true,
-        title = item.item.title ?: "",
-        dialogItems = dialogItems,
-        onDismissRequest = onDismissRequest,
-        dismissOnClick = false,
-        waitToLoad = item.fromLongClick,
-    )
-    if (showDeleteDialog) {
-        ConfirmDeleteDialog(
-            itemTitle = item.item.title ?: "",
-            onCancel = { showDeleteDialog = false },
-            onConfirm = {
-                actions.onDeleteItem.invoke(item.item)
-                onDismissRequest.invoke()
-            },
+    // Wholphin-Personal: the music windows stay as they are
+    CurrentWindows {
+        DialogPopup(
+            showDialog = true,
+            title = item.item.title ?: "",
+            dialogItems = dialogItems,
+            onDismissRequest = onDismissRequest,
+            dismissOnClick = false,
+            waitToLoad = item.fromLongClick,
         )
+        if (showDeleteDialog) {
+            ConfirmDeleteDialog(
+                itemTitle = item.item.title ?: "",
+                onCancel = { showDeleteDialog = false },
+                onConfirm = {
+                    actions.onDeleteItem.invoke(item.item)
+                    onDismissRequest.invoke()
+                },
+            )
+        }
     }
 }
 
@@ -914,14 +918,17 @@ fun ContextMenu(
                 actions,
             )
         }
-    DialogPopup(
-        showDialog = true,
-        title = item.item.title ?: "",
-        dialogItems = dialogItems,
-        onDismissRequest = onDismissRequest,
-        dismissOnClick = false,
-        waitToLoad = item.fromLongClick,
-    )
+    // Wholphin-Personal: the music windows stay as they are
+    CurrentWindows {
+        DialogPopup(
+            showDialog = true,
+            title = item.item.title ?: "",
+            dialogItems = dialogItems,
+            onDismissRequest = onDismissRequest,
+            dismissOnClick = false,
+            waitToLoad = item.fromLongClick,
+        )
+    }
 }
 
 fun buildContextForMusicQueue(

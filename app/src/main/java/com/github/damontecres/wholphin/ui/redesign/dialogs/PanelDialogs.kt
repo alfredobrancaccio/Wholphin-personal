@@ -1,0 +1,401 @@
+package com.github.damontecres.wholphin.ui.redesign.dialogs
+
+/*
+ * Wholphin-Personal redesign: the frames of the shared windows. A list of entries, a scrolling text
+ * & a plain window. Their content is the current one
+ */
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.LocalTextStyle
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.ui.components.DialogItem
+import com.github.damontecres.wholphin.ui.components.DialogItemDivider
+import com.github.damontecres.wholphin.ui.components.DialogItemEntry
+import com.github.damontecres.wholphin.ui.playback.isDown
+import com.github.damontecres.wholphin.ui.playback.isUp
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.util.ExceptionHandler
+import kotlinx.coroutines.launch
+
+private val ListWidth = 380.dp
+
+private val selectKeys =
+    setOf(Key.DirectionCenter.nativeKeyCode, Key.Enter.nativeKeyCode, Key.NumPadEnter.nativeKeyCode)
+
+private fun Modifier.panelFrame(): Modifier =
+    background(PlayerTheme.Surface, PlayerTheme.PanelShape)
+        .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
+
+/**
+ * The entries of a list window, at the end of the screen
+ *
+ * @param fromLongClick opened by holding OK: what is still being held must not act on an entry
+ */
+@Composable
+fun PanelItemsDialog(
+    title: String,
+    items: List<DialogItemEntry>,
+    onDismiss: () -> Unit,
+    dismissOnClick: Boolean,
+    fromLongClick: Boolean,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        var armed by remember { mutableStateOf(!fromLongClick) }
+        val focusManager = LocalFocusManager.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        Box(
+            contentAlignment = Alignment.CenterEnd,
+            modifier = Modifier.fillMaxSize().padding(PlayerTheme.ScreenPadding, PlayerTheme.TopPadding),
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .width(ListWidth)
+                        .panelFrame()
+                        .onPreviewKeyEvent {
+                            if (it.key.nativeKeyCode !in selectKeys) return@onPreviewKeyEvent false
+                            if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) armed = true
+                            !armed
+                        }.backGoesUp(onDismiss)
+                        .leftGoesUp(focusManager, rtl, onDismiss)
+                        .focusGroup()
+                        .padding(8.dp)
+                        .testTag("panel_list"),
+            ) {
+                Text(
+                    text = title,
+                    color = PlayerTheme.ContentMuted,
+                    fontSize = PlayerTheme.BodySize,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                PanelEntries(
+                    items = items,
+                    takeFocus = true,
+                    onClick = { item ->
+                        if (dismissOnClick || item.dismissOnClick) onDismiss()
+                        item.onClick()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Entries with the content they already have, as rows of a panel. The list wraps at its ends
+ *
+ * @param takeFocus whether the selected entry, or the first one, gets the focus when shown
+ */
+@Composable
+fun PanelEntries(
+    items: List<DialogItemEntry>,
+    onClick: (DialogItem) -> Unit,
+    modifier: Modifier = Modifier,
+    takeFocus: Boolean = false,
+) {
+    val entries = items.withIndex().filter { (_, it) -> it is DialogItem && it.enabled }
+    val first = entries.firstOrNull()?.index ?: 0
+    val last = entries.lastOrNull()?.index ?: 0
+    val start = entries.firstOrNull { (it.value as DialogItem).selected }?.index ?: first
+    val state = rememberLazyListState((start - 1).coerceAtLeast(0))
+    val requesters = remember(items.size) { List(items.size) { FocusRequester() } }
+    var focusRequested by remember { mutableStateOf(!takeFocus) }
+    val scope = rememberCoroutineScope()
+
+    fun jumpTo(index: Int) {
+        scope.launch(ExceptionHandler()) {
+            state.scrollToItem(index)
+            requesters[index].tryRequestFocus()
+        }
+    }
+    LazyColumn(
+        state = state,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(2.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        itemsIndexed(items) { index, item ->
+            when (item) {
+                DialogItemDivider -> {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .height(1.dp)
+                            .background(PlayerTheme.Hairline),
+                    )
+                }
+
+                is DialogItem -> {
+                    PanelEntry(
+                        item = item,
+                        onClick = { onClick(item) },
+                        modifier =
+                            Modifier
+                                .focusRequester(requesters[index])
+                                .onGloballyPositioned {
+                                    if (index == start && !focusRequested) {
+                                        focusRequested = requesters[index].tryRequestFocus()
+                                    }
+                                }.onPreviewKeyEvent {
+                                    if (it.type != KeyEventType.KeyDown || first == last) {
+                                        false
+                                    } else if (index == first && isUp(it)) {
+                                        jumpTo(last)
+                                        true
+                                    } else if (index == last && isDown(it)) {
+                                        jumpTo(first)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelEntry(
+    item: DialogItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = item.enabled,
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = PlayerTheme.Content,
+                focusedContainerColor = PlayerTheme.FocusContainer,
+                focusedContentColor = PlayerTheme.FocusContent,
+                pressedContainerColor = PlayerTheme.FocusContainer,
+                pressedContentColor = PlayerTheme.FocusContent,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = PlayerTheme.Content.copy(alpha = .35f),
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        modifier = modifier.fillMaxWidth().semantics { selected = item.selected },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 24.dp),
+        ) {
+            item.leadingContent?.let {
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { it() }
+            }
+            Column(Modifier.weight(1f)) {
+                CompositionLocalProvider(
+                    LocalTextStyle provides MaterialTheme.typography.labelMedium,
+                ) { item.overlineContent?.invoke() }
+                CompositionLocalProvider(
+                    LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(fontSize = PlayerTheme.BodySize),
+                ) { item.headlineContent() }
+                CompositionLocalProvider(
+                    LocalTextStyle provides
+                        MaterialTheme.typography.bodySmall.copy(fontSize = PlayerTheme.CaptionSize),
+                    LocalContentColor provides LocalContentColor.current.copy(alpha = .65f),
+                ) { item.supportingContent?.invoke() }
+            }
+            item.trailingContent?.let {
+                CompositionLocalProvider(
+                    LocalTextStyle provides
+                        MaterialTheme.typography.labelMedium.copy(fontSize = PlayerTheme.CaptionSize),
+                ) { it() }
+            }
+        }
+    }
+}
+
+/** A long text in the middle of the screen, up & down scroll it */
+@Composable
+fun PanelScrollableDialog(
+    onDismiss: () -> Unit,
+    width: Dp,
+    maxHeight: Dp,
+    itemSpacing: Dp,
+    content: LazyListScope.() -> Unit,
+) {
+    val columnState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.tryRequestFocus() }
+        val focusManager = LocalFocusManager.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        CompositionLocalProvider(LocalContentColor provides PlayerTheme.Content) {
+            LazyColumn(
+                state = columnState,
+                contentPadding = PaddingValues(24.dp),
+                verticalArrangement = Arrangement.spacedBy(itemSpacing),
+                content = content,
+                modifier =
+                    Modifier
+                        .width(width)
+                        .heightIn(max = maxHeight)
+                        .panelFrame()
+                        .clip(PlayerTheme.PanelShape)
+                        .backGoesUp(onDismiss)
+                        .leftGoesUp(focusManager, rtl, onDismiss)
+                        .focusRequester(focus)
+                        .onKeyEvent {
+                            val amount =
+                                when (it.key) {
+                                    Key.DirectionDown -> SCROLL
+                                    Key.DirectionUp -> -SCROLL
+                                    else -> return@onKeyEvent false
+                                }
+                            if (it.type != KeyEventType.KeyDown) return@onKeyEvent false
+                            scope.launch(ExceptionHandler()) { columnState.scrollBy(amount) }
+                            true
+                        }.focusable()
+                        .testTag("panel_text"),
+            )
+        }
+    }
+}
+
+/** As far as one press scrolls the current window */
+private const val SCROLL = 100f
+
+/** The frame of a window with its own content */
+@Composable
+fun PanelBasicDialog(
+    onDismiss: () -> Unit,
+    properties: DialogProperties,
+    content: @Composable () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = properties,
+    ) {
+        val focusManager = LocalFocusManager.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        CompositionLocalProvider(LocalContentColor provides PlayerTheme.Content) {
+            Box(
+                Modifier
+                    .panelFrame()
+                    .clip(PlayerTheme.PanelShape)
+                    .backGoesUp(onDismiss)
+                    .leftGoesUp(focusManager, rtl, onDismiss)
+                    .focusGroup()
+                    .testTag("panel_window"),
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+/** An error in the new style: what happened, why, and sending the logs */
+@Composable
+fun PanelErrorMessage(
+    message: String?,
+    exception: Throwable?,
+    onSendLogs: () -> Unit,
+    @StringRes title: Int,
+    @StringRes sendLogs: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            modifier
+                .padding(PlayerTheme.ScreenPadding, PlayerTheme.TopPadding)
+                .testTag("panel_error"),
+    ) {
+        Text(
+            text =
+                androidx.compose.ui.res
+                    .stringResource(title),
+            color = PlayerTheme.Content,
+            fontSize = PlayerTheme.TitleSize,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Start,
+        )
+        message?.let { Text(text = it, color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize) }
+        val causes =
+            generateSequence(exception) { it.cause }.mapNotNull { it.localizedMessage }.toList()
+        causes.forEach {
+            Text(text = it, color = PlayerTheme.ContentMuted, fontSize = PlayerTheme.BodySize)
+        }
+        com.github.damontecres.wholphin.ui.redesign.settings.PanelButton(
+            text =
+                androidx.compose.ui.res
+                    .stringResource(sendLogs),
+            onClick = onSendLogs,
+        )
+    }
+}
