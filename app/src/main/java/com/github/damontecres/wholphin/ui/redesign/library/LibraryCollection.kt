@@ -509,6 +509,15 @@ private fun FollowBackdrop(
     }
 }
 
+/** Reads which card has the focus: apart, so the rows are not composed again when it moves */
+@Composable
+private fun RowsBackdrop(
+    item: () -> BaseItem,
+    onBackdrop: (BaseItem) -> Unit,
+) {
+    FollowBackdrop(item(), onBackdrop)
+}
+
 private fun rowKey(type: BaseItemKind) = "type_${type.name}"
 
 /** The sizes of the cards of each type, the ones of the app's rows */
@@ -545,7 +554,7 @@ private fun CollectionRowsLayout(
         val type = types.firstOrNull { rowKey(it) == key } ?: return null
         return (state.separateItems[type] as? HomeRowLoadingState.Success)?.items?.getOrNull(index)
     }
-    FollowBackdrop(focusedItem() ?: collection, onBackdrop)
+    RowsBackdrop({ focusedItem() ?: collection }, onBackdrop)
 
     val fontScale = LocalDensity.current.fontScale
     val empty = stringResource(R.string.no_results)

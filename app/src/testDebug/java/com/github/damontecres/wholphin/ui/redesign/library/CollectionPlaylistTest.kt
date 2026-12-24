@@ -3,7 +3,10 @@ package com.github.damontecres.wholphin.ui.redesign.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -492,6 +495,71 @@ class CollectionPlaylistTest {
             assertFalse(onlyMusic(listOf(item(0, BaseItemKind.AUDIO), item(1, BaseItemKind.MOVIE))))
             assertFalse(onlyMusic(emptyList()))
         }
+
+    /** How many times the composables named [name] are composed during [block] */
+    @OptIn(InternalComposeTracingApi::class)
+    private fun composed(
+        name: String,
+        block: () -> Unit,
+    ): Int {
+        var times = 0
+        Composer.setTracer(
+            object : CompositionTracer {
+                override fun isTraceInProgress() = true
+
+                override fun traceEventStart(
+                    key: Int,
+                    dirty1: Int,
+                    dirty2: Int,
+                    info: String,
+                ) {
+                    if (".$name (" in info) times++
+                }
+
+                override fun traceEventEnd() = Unit
+            },
+        )
+        block()
+        Composer.setTracer(
+            object : CompositionTracer {
+                override fun isTraceInProgress() = false
+
+                override fun traceEventStart(
+                    key: Int,
+                    dirty1: Int,
+                    dirty2: Int,
+                    info: String,
+                ) = Unit
+
+                override fun traceEventEnd() = Unit
+            },
+        )
+        return times
+    }
+
+    @Test
+    fun movingInAPlaylistComposesNoRow() {
+        showPlaylist()
+        toRow(0)
+        press("down")
+        assertEquals(0, composed("PlaylistRow") { press("down", "down", "up", "up") })
+        // The tracer does see them
+        val changed =
+            composed("PlaylistRow") {
+                playlistState.value = playlistState.value.copy(canEdit = false)
+                settle()
+            }
+        assertTrue(changed > 0)
+    }
+
+    @Test
+    fun movingInARowOfACollectionComposesNoCard() {
+        showCollection()
+        press("down")
+        if (!isOn("card_type_MOVIE_0")) press("down")
+        press("right", "right", "right", "left", "left", "left")
+        assertEquals(0, composed("LibraryCard") { press("right", "right", "left", "left") })
+    }
 
     // With the new interface off the app's pages are shown
 

@@ -63,6 +63,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.ActionKeys
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.TabPadding
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import kotlinx.coroutines.delay
@@ -76,7 +77,6 @@ internal val TabMargin = 4.dp
 
 // As in FocusTabs
 private val TabGap = 8.dp
-private val TabPadding = 12.dp
 
 /** Where the focus is on a library page, kept when coming back from a title */
 internal class LibraryFocus {
