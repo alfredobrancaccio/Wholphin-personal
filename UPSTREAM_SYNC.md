@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia: ritocchi della scheda serie (nessuna nuova sync upstream)
+- Voce 9 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/ritocchi-serie.md`.
+- Controlli: test del redesign 129/0 falliti; ktlint 0; `assembleDefaultRelease` OK (APK eliminati); suite completa e lint non ripetuti. **Non verificato su TV.**
+
 ### 2026-12-24 — Redesign dell'interfaccia: librerie, blocco 1 (nessuna nuova sync upstream)
 - Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`. File upstream toccati: `ui/nav/DestinationContent.kt` e, con autorizzazione del proprietario, `ui/components/CollectionFolderView.kt`: in `CollectionFolderViewModel.loadResults` il `Job` è tenuto e annullato a ogni nuova richiesta, `CancellationException` è rilanciata e lo stato `Loading` è impostato prima di avviare la coroutine. Nessuna modifica di visibilità.
 - Alla prossima sync: se upstream annulla da sé la richiesta precedente, togliere la modifica locale.
