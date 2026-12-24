@@ -142,6 +142,8 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Rapporti di fase**: `personal/docs/app-ui/` (aggiunti con `git add -f`, perché `docs/` nel `.gitignore` di upstream copre anche quel percorso).
 - **Non verificato**: dati, immagini e logo da un server vero, tasto tenuto premuto su un telecomando, prestazioni, qualunque dispositivo reale. Dettaglio in `personal/docs/app-ui/fase2.md` e, per collezioni, focus e scheda serie, in `fase3.md` (con la tabella delle funzioni).
 - **Rimozione**: eliminare le cartelle e le icone elencate e annullare le modifiche ai file upstream; il campo proto 100 va lasciato riservato.
+- **Menu e margini (fase 4, 24 dicembre 2026)**: con "Nuova interfaccia" la colonna di icone non c'è più. `ui/redesign/menu/` (`MainMenuPage`, `MainMenuPanel`) usa `NavDrawerViewModel` e mostra le stesse voci in un pannello di 240 dp sopra la pagina, in una finestra propria: il focus della pagina resta dov'era. Si apre con ← dal bordo (mai tenendolo premuto), con Back in Home (il secondo esce) e dal nome della sezione (`ui/redesign/SectionName.kt`, comune anche alle librerie); si chiude con → o Back. Il contenuto ha tutto lo schermo: 48 dp nelle pagine di film e serie (`LocalStartMargin`), 32 per lato nelle librerie (che ne hanno 16 interni), 48 a sinistra e 16 a destra nelle altre.
+- **Ritocchi alla serie (fase 4)**: accanto alla stagione resta solo il cuore dei preferiti (niente numero dei non visti), il nome è sul margine della pagina e il cuore si aggiorna senza ricaricare gli episodi.
 
 ## 10. Redesign dell'interfaccia: librerie (fase 5, blocco 1)
 

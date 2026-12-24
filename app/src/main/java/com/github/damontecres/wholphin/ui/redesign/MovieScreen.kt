@@ -15,7 +15,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.github.damontecres.wholphin.preferences.UserPreferences
@@ -164,17 +163,14 @@ fun MovieScreen(
                         onClickDiscover = { viewModel.navigateTo(it.destination) },
                     )
                 }
-            // The app's menu is already at the side of this page
-            CompositionLocalProvider(LocalStartMargin provides 8.dp) {
-                MovieContent(
-                    movie = movie,
-                    state = state,
-                    showLogos = preferences.appPreferences.interfacePreferences.showLogos,
-                    actions = actions,
-                    modifier = modifier,
-                    collectionRows = collectionRows,
-                )
-            }
+            MovieContent(
+                movie = movie,
+                state = state,
+                showLogos = preferences.appPreferences.interfacePreferences.showLogos,
+                actions = actions,
+                modifier = modifier,
+                collectionRows = collectionRows,
+            )
         }
     }
     contextMenu?.let {

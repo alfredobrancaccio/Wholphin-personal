@@ -1,0 +1,267 @@
+package com.github.damontecres.wholphin.ui.redesign.menu
+
+import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Surface
+import com.github.damontecres.wholphin.services.NavDrawerItemState
+import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.nav.NavDrawerState
+import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
+import com.github.damontecres.wholphin.ui.redesign.SectionName
+import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import java.util.UUID
+
+/** How the menu of the new interface opens & closes, and where the focus is after */
+@OptIn(ExperimentalTestApi::class)
+@Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-mdpi")
+@RunWith(RobolectricTestRunner::class)
+class MainMenuTest {
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    private var destination by mutableStateOf<Destination>(Destination.Home())
+    private var items by mutableStateOf(NavDrawerItemState(items = libraries(2)))
+    private var state by mutableStateOf(NavDrawerState())
+    private val calls = mutableListOf<String>()
+
+    private fun libraries(count: Int) =
+        List(count) {
+            val id = UUID(0, it.toLong())
+            ServerNavDrawerItem(id, "Libreria ${it + 1}", Destination.MediaItem(id, BaseItemKind.FOLDER), CollectionType.MOVIES)
+        }
+
+    private fun show() {
+        composeTestRule.setContent {
+            WholphinTheme {
+                MainMenuScaffold(
+                    destination = destination,
+                    items = items,
+                    state = state,
+                    userName = "Anna",
+                    userImage = {},
+                    onProfile = { calls += "profile" },
+                    onNowPlaying = { calls += "now" },
+                    onSearch = { calls += "search" },
+                    onHome = { calls += "home" },
+                    onItem = { index, item ->
+                        calls += "item $index"
+                        if (item !is ServerNavDrawerItem) state = state.copy(moreExpanded = !state.moreExpanded)
+                    },
+                    onCollapse = { state = state.copy(moreExpanded = false) },
+                    onSettings = { calls += "settings" },
+                    showClock = false,
+                ) { modifier ->
+                    Column(modifier) {
+                        SectionName("Home", Modifier.testTag("section"))
+                        Row {
+                            repeat(3) {
+                                Surface(onClick = {}, modifier = Modifier.size(100.dp).testTag("card_$it")) {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("card_0").requestFocus()
+        settle()
+    }
+
+    private fun settle() {
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+    }
+
+    /** To the window on top: the menu's one, while it is open */
+    private fun press(vararg names: Any) =
+        names.flatMap { if (it is List<*>) it else listOf(it) }.forEach { key ->
+            val roots = composeTestRule.onAllNodes(isRoot())
+            val last = roots.fetchSemanticsNodes().lastIndex
+            roots[last].performKeyInput { pressKey(key as Key) }
+            settle()
+        }
+
+    private fun open() =
+        composeTestRule
+            .onAllNodes(
+                androidx.compose.ui.test
+                    .hasTestTag("main_menu"),
+            ).fetchSemanticsNodes()
+            .isNotEmpty()
+
+    private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    private fun back() {
+        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+    }
+
+    /** Back as the remote's one reaches the menu's window */
+    private fun backInMenu() {
+        composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        settle()
+    }
+
+    @Test
+    fun leftFromTheEdgeOpensOnTheSectionAndRightGoesBack() {
+        show()
+        press(Key.DirectionRight, Key.DirectionLeft)
+        focused("card_0")
+        assert(!open())
+        press(Key.DirectionLeft)
+        assert(open())
+        focused("menu_home")
+        composeTestRule.onNodeWithTag("menu_home").assertIsSelected()
+        press(Key.DirectionRight)
+        assert(!open())
+        focused("card_0")
+    }
+
+    @Test
+    fun aHeldLeftStopsOnTheFirstElement() {
+        show()
+        press(Key.DirectionRight, Key.DirectionRight)
+        composeTestRule.onAllNodes(isRoot())[0].performKeyInput {
+            keyDown(Key.DirectionLeft)
+            advanceEventTime(2000)
+            keyUp(Key.DirectionLeft)
+        }
+        settle()
+        assert(!open())
+        focused("card_0")
+        press(Key.DirectionLeft)
+        assert(open())
+    }
+
+    @Test
+    fun theNameOfTheSectionOpensItAndKeepsTheFocus() {
+        show()
+        press(Key.DirectionUp)
+        focused("section")
+        press(Key.DirectionCenter)
+        assert(open())
+        press(Key.DirectionRight)
+        focused("section")
+        press(Key.DirectionDown)
+        focused("card_0")
+    }
+
+    @Test
+    fun onAPageWithoutASectionNameItsPlaceIsKept() {
+        destination = Destination.MediaItem(UUID.randomUUID(), BaseItemKind.MOVIE)
+        show()
+        composeTestRule.onNodeWithTag("card_1").requestFocus()
+        press(Key.DirectionLeft, Key.DirectionLeft)
+        assert(open())
+        // Back closes it here, and does not leave
+        backInMenu()
+        assert(!open())
+        focused("card_0")
+        assert(!composeTestRule.activity.isFinishing)
+    }
+
+    @Test
+    fun onHomeBackOpensItAndASecondBackLeaves() {
+        show()
+        back()
+        assert(open())
+        backInMenu()
+        assert(!open())
+        assert(composeTestRule.activity.isFinishing)
+    }
+
+    @Test
+    fun backClosesTheRestFirst() {
+        items = NavDrawerItemState(items = libraries(2), moreItems = libraries(4).drop(2))
+        show()
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
+        assertEquals(true, state.moreExpanded)
+        press(Key.DirectionDown)
+        focused("menu_${libraries(4)[2].id}")
+        backInMenu()
+        assertEquals(false, state.moreExpanded)
+        assert(open())
+        focused("menu_a_more")
+        assert(!composeTestRule.activity.isFinishing)
+    }
+
+    @Test
+    fun choosingAnEntryClosesItAndTheFocusNeverLeavesIt() {
+        show()
+        press(Key.DirectionLeft)
+        press(Key.DirectionLeft)
+        focused("menu_home")
+        press(List(8) { Key.DirectionDown })
+        focused("menu_settings")
+        press(List(8) { Key.DirectionUp })
+        focused("menu_profile")
+        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
+        assertEquals(listOf("item 0"), calls)
+        assert(!open())
+        focused("card_0")
+    }
+
+    @Test
+    fun withoutLibrariesAndWithThirty() {
+        items = NavDrawerItemState()
+        show()
+        press(Key.DirectionLeft, Key.DirectionDown)
+        focused("menu_settings")
+        press(Key.DirectionRight)
+        items = NavDrawerItemState(items = libraries(30), nowPlayingEnabled = true, nowPlayingTitle = "Un brano")
+        state = NavDrawerState(selectedIndex = 27)
+        destination = Destination.Favorites
+        settle()
+        press(Key.DirectionLeft)
+        // Far down the list, and there already
+        focused("menu_${libraries(30)[27].id}")
+        composeTestRule.onNodeWithTag("menu_list").performScrollToNode(
+            androidx.compose.ui.test
+                .hasTestTag("menu_now_playing"),
+        )
+    }
+
+    @Test
+    fun thePageHasTheWholeScreenWithItsMargins() {
+        destination = Destination.MediaItem(UUID.randomUUID(), BaseItemKind.MOVIE)
+        show()
+        assertEquals(0.dp, composeTestRule.onNodeWithTag("card_0").getUnclippedBoundsInRoot().left)
+        destination = Destination.Favorites
+        settle()
+        assertEquals(32.dp, composeTestRule.onNodeWithTag("card_0").getUnclippedBoundsInRoot().left)
+        destination = Destination.Debug
+        settle()
+        assertEquals(48.dp, composeTestRule.onNodeWithTag("card_0").getUnclippedBoundsInRoot().left)
+    }
+}

@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia, fase 4: menu e nome della sezione (nessuna nuova sync upstream)
+- Voce 9 di `PERSONAL_CHANGES.md`. File upstream toccato: `ui/nav/ApplicationContent.kt`, un ramo in più che con "Nuova interfaccia" usa `MainMenuPage` al posto di `NavDrawer` (intatto).
+- Alla prossima sync: riportare in `ui/redesign/menu/` le novità di `NavDrawer.kt` (voci, condizioni, azioni) e, se cambiano, gli indici di `NavDrawerViewModel` (-1 Home, -2 Cerca, -3 In riproduzione) e i margini per destinazione (`pagePadding`) se compaiono pagine nuove.
+
 ### 2026-12-24 — Ritocchi alle librerie e tasto Sottotitoli (nessuna nuova sync upstream)
 - File upstream toccato: `ui/detail/CardGrid.kt`, solo il parametro `showFooter` (default `true`, comportamento invariato per chi non lo passa) al posto della costante locale con lo stesso nome. `PlaybackOverlay.kt` e `PlayerPanel.kt` sono già file del redesign del player.
 - Alla prossima sync: se `CardGrid` cambia il contatore o i salti di avanti e indietro rapido, allineare `ui/redesign/library/LibraryGrid.kt`.

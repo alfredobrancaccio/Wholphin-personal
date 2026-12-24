@@ -23,6 +23,7 @@ import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.redesign.ScreenBackdrop
 import com.github.damontecres.wholphin.ui.redesign.hasOwnBackdrop
+import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -88,6 +89,16 @@ fun ApplicationContent(
                         DestinationContent(
                             destination = key,
                             preferences = preferences,
+                            onClearBackdrop = viewModel::clearBackdrop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (user != null && server != null && preferences.appPreferences.interfacePreferences.newInterface) {
+                        // Wholphin-Personal: the new interface has its own menu, over the page
+                        MainMenuPage(
+                            destination = key,
+                            preferences = preferences,
+                            user = user,
+                            server = server,
                             onClearBackdrop = viewModel::clearBackdrop,
                             modifier = Modifier.fillMaxSize(),
                         )

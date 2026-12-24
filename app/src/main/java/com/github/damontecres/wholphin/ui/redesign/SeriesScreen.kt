@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.github.damontecres.wholphin.R
@@ -247,17 +246,14 @@ fun SeriesScreen(
                         },
                     )
                 }
-            // The app's menu is already at the side of this page
-            CompositionLocalProvider(LocalStartMargin provides 8.dp) {
-                SeriesContent(
-                    series = loading.data,
-                    state = state,
-                    showLogos = preferences.appPreferences.interfacePreferences.showLogos,
-                    actions = actions,
-                    modifier = modifier,
-                    collectionRows = collectionRows,
-                )
-            }
+            SeriesContent(
+                series = loading.data,
+                state = state,
+                showLogos = preferences.appPreferences.interfacePreferences.showLogos,
+                actions = actions,
+                modifier = modifier,
+                collectionRows = collectionRows,
+            )
             if (confirmWatched) {
                 val played =
                     loading.data.data.userData
