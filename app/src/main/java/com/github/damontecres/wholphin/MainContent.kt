@@ -35,6 +35,7 @@ import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.SetupDestination
 import com.github.damontecres.wholphin.ui.components.AppScreensaver
 import com.github.damontecres.wholphin.ui.nav.ApplicationContent
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.setup.NewServerScreen
 import com.github.damontecres.wholphin.ui.redesign.setup.NewUserScreen
 import com.github.damontecres.wholphin.ui.setup.SwitchServerContent
@@ -64,7 +65,10 @@ fun MainContent(
             remember(preferences.appPreferences) {
                 InterfaceCustomization.from(userPreferences.appPreferences)
             }
-        CompositionLocalProvider(LocalInterfaceCustomization provides interfaceCustomization) {
+        CompositionLocalProvider(
+            LocalInterfaceCustomization provides interfaceCustomization,
+            LocalPanelWindows provides preferences.appPreferences.interfacePreferences.newInterface,
+        ) {
             NavDisplay(
                 backStack = backStack,
                 onBack = { backStack.removeLastOrNull() },
