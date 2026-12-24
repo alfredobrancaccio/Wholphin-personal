@@ -172,8 +172,10 @@ fun CollectionPage(
     val actions =
         CollectionActions(
             navigateTo = viewModel::navigateTo,
-            playAll = { shuffle ->
+            playAll = playAll@{ shuffle ->
                 val current = viewModel.state.value
+                // While loading, a press would act on the old results with the new order
+                if (current.loadingState != LoadingState.Success) return@playAll
                 viewModel.navigateTo(
                     Destination.PlaybackList(
                         itemId = itemId,
@@ -365,20 +367,16 @@ private fun CollectionKeys(
     val keys =
         listOf(
             ActionKey(
-                icon = R.drawable.personal_ic_shuffle,
-                label = label(R.string.shuffle),
-                testTag = "key_shuffle",
-                modifier = memory.element("key_shuffle"),
-                onClick = { actions.playAll(true) },
-            ),
-            ActionKey(
-                icon = R.drawable.personal_ic_favorite,
-                label = label(if (favorite) R.string.remove_favorite else R.string.add_favorite),
-                testTag = "key_favorite",
-                modifier = memory.element("key_favorite"),
-                active = favorite,
-                activeIcon = R.drawable.personal_ic_favorite_filled,
-                onClick = actions.favorite,
+                icon = R.drawable.personal_ic_sort,
+                label = label(R.string.personal_key_sort),
+                testTag = "key_sort",
+                modifier =
+                    memory
+                        .element("key_sort")
+                        .focusRequester(requesters.getValue(LibraryPanel.SORT))
+                        .onHoldOk(heldSort) { onSort(state.sortAndDirection.flip()) },
+                open = panel == LibraryPanel.SORT,
+                onClick = { onPanel(LibraryPanel.SORT) },
             ),
             ActionKey(
                 icon = R.drawable.personal_ic_filter,
@@ -397,24 +395,28 @@ private fun CollectionKeys(
                 onClick = { onPanel(LibraryPanel.FILTER) },
             ),
             ActionKey(
-                icon = R.drawable.personal_ic_sort,
-                label = label(R.string.personal_key_sort),
-                testTag = "key_sort",
-                modifier =
-                    memory
-                        .element("key_sort")
-                        .focusRequester(requesters.getValue(LibraryPanel.SORT))
-                        .onHoldOk(heldSort) { onSort(state.sortAndDirection.flip()) },
-                open = panel == LibraryPanel.SORT,
-                onClick = { onPanel(LibraryPanel.SORT) },
-            ),
-            ActionKey(
                 icon = R.drawable.personal_ic_view,
                 label = label(R.string.personal_key_view),
                 testTag = "key_view",
                 modifier = memory.element("key_view").focusRequester(requesters.getValue(LibraryPanel.VIEW)),
                 open = panel == LibraryPanel.VIEW,
                 onClick = { onPanel(LibraryPanel.VIEW) },
+            ),
+            ActionKey(
+                icon = R.drawable.personal_ic_shuffle,
+                label = label(R.string.shuffle),
+                testTag = "key_shuffle",
+                modifier = memory.element("key_shuffle"),
+                onClick = { actions.playAll(true) },
+            ),
+            ActionKey(
+                icon = R.drawable.personal_ic_favorite,
+                label = label(if (favorite) R.string.remove_favorite else R.string.add_favorite),
+                testTag = "key_favorite",
+                modifier = memory.element("key_favorite"),
+                active = favorite,
+                activeIcon = R.drawable.personal_ic_favorite_filled,
+                onClick = actions.favorite,
             ),
             ActionKey(
                 icon = R.drawable.personal_ic_more,

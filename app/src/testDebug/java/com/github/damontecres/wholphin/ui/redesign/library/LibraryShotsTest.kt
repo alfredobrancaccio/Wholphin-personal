@@ -345,6 +345,7 @@ class LibraryShotsTest {
                 .fetchSemanticsNodes()
                 .any { it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false } }
         while (steps++ < 14 && !onKey()) press(Key.DirectionRight)
+        while (steps++ < 28 && !onKey()) press(Key.DirectionLeft)
         check(onKey())
     }
 

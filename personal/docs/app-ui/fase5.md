@@ -158,6 +158,13 @@ Raccolte e playlist prendevano ancora i margini delle pagine vecchie. In `ui/red
 
 Controlli: test di librerie e menu superati, ktlint 0. Le schermate `10`–`14` mostrano i margini nuovi.
 
+## Correzioni dalla prova su Fire TV
+
+- **Tasti che si restringevano cambiando ordine** (causa confermata dal test, prima della correzione): Riproduci tutto, Casuale, Sorprendimi e il numero dei titoli dipendevano dai risultati riusciti, che durante un ricaricamento tornano in caricamento. Ora, con ordine, filtri, «Azzera filtri» e inversione con OK tenuto, restano quelli dell'ultimo risultato; premuti in quel momento i tre tasti non fanno nulla. Al primo caricamento, con un errore e con un risultato vuoto è come prima. Nelle raccolte i tasti non dipendevano dall'elenco: Riproduci e Casuale ora sono ignorati finché i risultati non sono arrivati. Le schede a schermo durante il caricamento non sono cambiate: il tasto Play su una di esse agisce ancora (in una playlist parte dalla stessa posizione nel nuovo ordine).
+- **Ordine dei tasti**: Ordina, Filtri, Vista, poi gli altri. Nella raccolta il tasto grande Riproduci resta per primo, con il focus iniziale; seguono Ordina, Filtri, Vista, Casuale, Preferito, Altro. Dove valgono, le frasi sopra che elencano Filtri prima di Ordina descrivono l'ordine di prima.
+
+Controlli: test di librerie, raccolte e playlist 0 falliti, ktlint 0; schermate `1`–`16` rigenerate (i filmati mostrano l'ordine di prima).
+
 ## Non verificato
 
 Nulla è provato su Fire TV o su una TV: server vero, migliaia di titoli, fluidità, tasto tenuto premuto su un telecomando, tasto Home con un pannello aperto, menu laterale e orologio sopra le pagine nuove, lingue da destra a sinistra. Le schermate sono del banco di prova, con immagini finte e senza menu laterale.

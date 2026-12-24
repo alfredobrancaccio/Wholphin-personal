@@ -307,6 +307,94 @@ class LibraryTest {
         assertEquals("random", calls.last())
     }
 
+    private val allKeys =
+        listOf("key_sort", "key_filter", "key_view", "key_play_all", "key_shuffle", "key_surprise")
+
+    private fun keyBounds() =
+        allKeys.filter { count(it) == 1 }.associateWith { composeTestRule.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+
+    private fun stateText() =
+        composeTestRule
+            .onNodeWithTag("library_state")
+            .fetchSemanticsNode()
+            .config
+            .toString()
+
+    /** The answer to a new order or new filters which [loadingWhenChanged] held back */
+    private fun answer(items: List<BaseItem> = movies.toList()) {
+        state = state.copy(items = DataLoadingState.Success(items))
+        settle()
+    }
+
+    @Test
+    fun keysAndCountStayWhileTheResultsAreLoading() {
+        show()
+        val before = keyBounds()
+        assertEquals(allKeys.toSet(), before.keys)
+        loadingWhenChanged = true
+
+        fun check(step: String) {
+            assertEquals(step, before, keyBounds())
+            assertTrue("$step ${stateText()}", stateText().contains("60 film"))
+        }
+        focusKey("key_sort")
+        press("ok", "down", "ok")
+        assertTrue(calls.any { it.startsWith("sort") })
+        check("order, panel open")
+        press("back")
+        check("order")
+        answer()
+        focusKey("key_sort")
+        holdOk("key_sort")
+        check("reversed")
+        answer()
+        focusKey("key_filter")
+        press("ok", "down", "ok", "down", "ok")
+        assertTrue(calls.contains("filter"))
+        check("filter, panel open")
+        press("back", "back")
+        answer()
+        state = state.copy(filter = PlayedFilter.set(true, GetItemsFilter()))
+        settle()
+        focusKey("key_filter")
+        holdOk("key_filter")
+        assertEquals(GetItemsFilter(), state.filter)
+        assertTrue(state.items is DataLoadingState.Loading)
+        check("filters reset")
+        // Pressed now, they would act on the old results with the new order
+        val played = calls.count { it.startsWith("go") || it == "random" }
+        listOf("key_play_all", "key_shuffle", "key_surprise").forEach {
+            focusKey(it)
+            press("ok")
+        }
+        assertEquals(played, calls.count { it.startsWith("go") || it == "random" })
+        answer()
+        focusKey("key_play_all")
+        press("ok")
+        assertEquals("go PlaybackList", calls.last())
+    }
+
+    @Test
+    fun anEmptyResultHasNoKeysToPlay() {
+        show()
+        loadingWhenChanged = true
+        focusKey("key_sort")
+        holdOk("key_sort")
+        answer(emptyList())
+        assertEquals(0, count("key_play_all"))
+        assertEquals(0, count("key_surprise"))
+        // And nothing comes back while the next one is loading
+        holdOk("key_sort")
+        assertEquals(0, count("key_play_all"))
+    }
+
+    @Test
+    fun sortComesBeforeFilters() {
+        show()
+        val left = keyBounds().mapValues { it.value.left }
+        assertEquals(allKeys, left.entries.sortedBy { it.value }.map { it.key })
+    }
+
     @Test
     fun sortPanelOrdersAndReversesAndGoesBackToItsKey() {
         show()
@@ -692,7 +780,7 @@ class LibraryTest {
         assertTrue(!panelOpen())
         focused("key_sort")
         // The next press moves as usual
-        press("left")
+        press("right")
         focused("key_filter")
     }
 

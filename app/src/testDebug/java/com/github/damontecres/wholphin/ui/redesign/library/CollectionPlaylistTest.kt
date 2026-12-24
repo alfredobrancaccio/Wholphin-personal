@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -404,6 +405,25 @@ class CollectionPlaylistTest {
         restoration.emulateSavedInstanceStateRestore()
         settle()
         focused("card_2")
+    }
+
+    @Test
+    fun whileACollectionLoadsItsKeysStayAndPlayingIsIgnored() {
+        showCollection()
+        val tags = listOf("key_play", "key_sort", "key_filter", "key_view", "key_shuffle", "key_favorite", "key_more")
+
+        fun bounds() = tags.map { composeTestRule.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+        val before = bounds()
+        // Sort, filters, view, then the others
+        assertEquals(before.map { it.left }.sorted(), before.map { it.left })
+        collectionState.value = collectionState.value.copy(loadingState = LoadingState.Loading, separateItems = emptyMap())
+        settle()
+        assertEquals(before, bounds())
+        moveTo("key_play")
+        press("ok")
+        moveTo("key_shuffle")
+        press("ok")
+        assertTrue(destinations.isEmpty())
     }
 
     // Playlist
