@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
@@ -137,7 +138,7 @@ private fun PlainGrid(
             letterPosition = { -1 },
             focusRequester = focusRequester,
             showLetters = false,
-            initialPosition = position.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
+            initialPosition = Snapshot.withoutReadObservation { position.coerceIn(0, (items.size - 1).coerceAtLeast(0)) },
             onPosition = { _, index -> position = index },
             modifier = Modifier.padding(horizontal = 16.dp),
         ) { details, cell ->

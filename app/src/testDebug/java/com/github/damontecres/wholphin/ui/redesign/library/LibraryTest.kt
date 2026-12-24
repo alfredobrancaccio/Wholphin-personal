@@ -4,7 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -171,6 +174,7 @@ class LibraryTest {
         filterOptions: List<ItemFilterBy<*>> = DefaultFilterOptions,
         sortOptions: List<ItemSortBy> = MovieSortOptions,
         tabs: List<TabDetails> = emptyList(),
+        savedPosition: Int = 0,
     ) {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
@@ -198,7 +202,7 @@ class LibraryTest {
                                     filterOptions = filterOptions,
                                     playEnabled = playEnabled,
                                     defaultViewOptions = ViewOptionsPoster,
-                                    savedPosition = 0,
+                                    savedPosition = savedPosition,
                                     onPosition = {},
                                     onClickItem = { index, _ -> calls += "open $index" },
                                     countPlural = R.plurals.personal_count_movies,
@@ -532,6 +536,94 @@ class LibraryTest {
             press(names[random.nextInt(names.size)])
             assertTrue("focus lost at step $step", composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty())
         }
+    }
+
+    /** Moving the focus only draws: no card is composed again, and no grid */
+    @OptIn(InternalComposeTracingApi::class)
+    @Test
+    fun movingDoesNotComposeTheCardsAgain() {
+        show()
+        var cards = 0
+        var grids = 0
+        Composer.setTracer(
+            object : CompositionTracer {
+                override fun isTraceInProgress() = true
+
+                override fun traceEventStart(
+                    key: Int,
+                    dirty1: Int,
+                    dirty2: Int,
+                    info: String,
+                ) {
+                    if (".LibraryCard (" in info) cards++
+                    if (".LibraryGrid (" in info) grids++
+                }
+
+                override fun traceEventEnd() = Unit
+            },
+        )
+        repeat(4) { press("right", "right", "right", "right", "right", "left", "left", "left", "left", "left") }
+        assertEquals("cards composed over 40 moves", 0, cards)
+        assertEquals("grids composed over 40 moves", 0, grids)
+        // The tracer does see them
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(columns = 5))
+        settle()
+        assertTrue(cards > 0 && grids > 0)
+    }
+
+    @Test
+    fun scrollingFastAsksForOneBackdrop() {
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(showBackdrop = true))
+        show()
+        calls.clear()
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(6) {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.mainClock.advanceTimeBy(60)
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        assertEquals(listOf("backdrop"), calls.filter { it == "backdrop" })
+    }
+
+    @Test
+    fun theRememberedCardHasTheFocus() {
+        show(savedPosition = 31)
+        focused("card_31")
+    }
+
+    @Test
+    fun remoteKeysOfTheGrid() {
+        show()
+
+        fun key(key: Key) {
+            composeTestRule.onAllNodes(isFocused())[0].performKeyInput { pressKey(key) }
+            settle()
+        }
+        // Fast forward scrolls a page on, as the app's grid does: the focus itself stays where it was
+        val top =
+            composeTestRule
+                .onNodeWithTag("card_0")
+                .fetchSemanticsNode()
+                .positionInRoot.y
+        key(Key.MediaFastForward)
+        assertTrue(
+            composeTestRule
+                .onNodeWithTag("card_0")
+                .fetchSemanticsNode()
+                .positionInRoot.y < top,
+        )
+        key(Key.MediaRewind)
+        focused("card_0")
+        key(Key.MediaPlay)
+        assertEquals("go Playback", calls.last())
+        composeTestRule.onAllNodes(isFocused())[0].performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1500)
+            keyUp(Key.DirectionCenter)
+        }
+        settle()
+        assertEquals("menu", calls.last())
     }
 
     @Test

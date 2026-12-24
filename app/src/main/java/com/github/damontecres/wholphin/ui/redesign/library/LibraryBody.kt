@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -219,7 +220,8 @@ internal fun LibraryBody(
                             letterPosition = { model.actions.positionOfLetter(it) ?: -1 },
                             focusRequester = gridFocus,
                             showLetters = showLetters,
-                            initialPosition = position.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
+                            // Only where it starts: reading it here would compose the grid on every move
+                            initialPosition = Snapshot.withoutReadObservation { position.coerceIn(0, (items.size - 1).coerceAtLeast(0)) },
                             onPosition = onPosition,
                             modifier = Modifier.padding(horizontal = 16.dp),
                             card = card,
