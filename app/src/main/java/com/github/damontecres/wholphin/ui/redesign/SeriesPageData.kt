@@ -31,10 +31,11 @@ data class SeriesPageState(
     val seasons: List<BaseItem?> = emptyList(),
     /** The chosen season, in [seasons] */
     val season: Int = 0,
-    /** The episodes on screen: the ones of the previous season stay until the new ones arrive */
+    /** The episodes of the chosen season, empty places while [episodesLoading]: never another's */
     val episodes: List<BaseItem?> = emptyList(),
     val episodesSeason: UUID? = null,
     val episodesFailed: Boolean = false,
+    val episodesLoading: Boolean = false,
     val entry: SeriesEntry? = null,
     /** What "Resume" plays, null until known or if there is nothing */
     val nextUp: BaseItem? = null,
@@ -43,7 +44,8 @@ data class SeriesPageState(
     val seriesExtras: List<ExtrasItem> = emptyList(),
     val seasonExtras: List<ExtrasItem> = emptyList(),
     val seriesPeople: List<Person> = emptyList(),
-    val seasonPeople: List<Person> = emptyList(),
+    /** Null until a season has answered: the series' cast is not shown in the meantime */
+    val seasonPeople: List<Person>? = null,
     val episodePeople: EpisodePeople? = null,
     /** The tracks of an episode, by its id */
     val chosenStreams: Pair<UUID, ChosenStreams?>? = null,

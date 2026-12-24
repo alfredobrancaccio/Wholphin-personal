@@ -179,6 +179,7 @@ fun SeriesScreen(
                             )
                         },
                         onSeason = viewModel::selectSeason,
+                        onSeasonRested = viewModel::onSeasonRested,
                         onSeasonMenu = {
                             contextMenu =
                                 menu(

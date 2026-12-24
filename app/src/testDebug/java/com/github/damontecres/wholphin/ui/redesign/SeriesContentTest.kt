@@ -26,6 +26,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -88,6 +89,22 @@ class SeriesContentTest {
     val composeTestRule = createComposeRule()
 
     private var shots = false
+    private var seasonsOpen = false
+    private var slow = false
+
+    private fun arrived(
+        season: Int,
+        episode: Int = 2,
+    ) = state.copy(
+        season = season,
+        episodes = episodes(season + 1),
+        episodesSeason = seasons[season].id,
+        episodesLoading = false,
+        entry = SeriesEntry((state.entry?.id ?: 0) + 1, episode, focus = false),
+    )
+
+    private fun described(text: String) = composeTestRule.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+
     private var menu by mutableStateOf<ContextMenu?>(null)
 
     @Before
@@ -186,7 +203,7 @@ class SeriesContentTest {
     ) = (1..count).map { item("Episodio $season-$it", BaseItemKind.EPISODE, season, it) }
 
     private var series = item("Le maree", BaseItemKind.SERIES)
-    private val seasons =
+    private var seasons =
         listOf(
             item("Stagione 1", BaseItemKind.SEASON, number = 1, unwatched = 3),
             item("Stagione 2", BaseItemKind.SEASON, number = 2),
@@ -208,6 +225,7 @@ class SeriesContentTest {
             entry = SeriesEntry(1, 1, focus = false),
             nextUp = first[1],
             seriesPeople = listOf(person("Ada Riva"), person("Bruno Sala")),
+            seasonPeople = emptyList(),
         ),
     )
 
@@ -225,15 +243,19 @@ class SeriesContentTest {
             onTrailer = {},
             onSeason = {
                 calls += "season $it"
-                // The screenshots & the film: what the view model would do
-                if (shots) {
+                // What the view model does with a season whose episodes are ready, or not
+                if (seasonsOpen && it != state.season) {
                     state =
-                        state.copy(
-                            season = it,
-                            episodes = episodes(it + 1),
-                            episodesSeason = seasons[it].id,
-                            entry = SeriesEntry((state.entry?.id ?: 0) + 1, 0, focus = true),
-                        )
+                        if (slow) {
+                            state.copy(
+                                season = it,
+                                episodes = EpisodePlaces,
+                                episodesSeason = seasons[it].id,
+                                episodesLoading = true,
+                            )
+                        } else {
+                            arrived(it)
+                        }
                 }
             },
             onSeasonMenu = { calls += "menu ${it.name}" },
@@ -374,47 +396,95 @@ class SeriesContentTest {
     }
 
     @Test
-    fun theLabelOfResumeNeverMovesTheKeys() {
+    fun resumeIsAsWideAsItsLabel() {
         show()
         val at = left("control_shuffle")
         state = state.copy(nextUp = item("Iniziato", BaseItemKind.EPISODE, 2, 6, positionMinutes = 20))
         settle()
         assert(shown("Riprendi S2 E6"))
         assert(shown("30"))
-        assertEquals(at, left("control_shuffle"))
+        assert(left("control_shuffle") > at)
         state = state.copy(nextUp = null)
         settle()
         assert(shown("Riproduci"))
         assert(!shown("S2 E6"))
-        assertEquals(at, left("control_shuffle"))
+        assert(left("control_shuffle") < at)
+        // Focused, it stays within the page's margin
+        assertEquals(left("season_0"), left("resume_button"), 1f)
         press(Key.DirectionCenter)
         assertEquals(listOf("next"), calls)
     }
 
     @Test
-    fun aNewSeasonTakesTheFocusOnItsFirstEpisode() {
+    fun theFocusAloneOpensASeasonAndDownGoesToItsEpisode() {
+        seasonsOpen = true
         show()
         press(listOf(Key.DirectionDown, Key.DirectionRight))
         focused("season_1")
-        press(Key.DirectionCenter)
         assertEquals(listOf("season 1"), calls)
-        // While loading: the old episodes stay, the focus too
-        state = state.copy(season = 1)
-        settle()
+        assert(described("Episodio 2-3"))
+        assert(!described("Episodio 1-2"))
+        press(Key.DirectionDown)
+        focused("episode_2")
+        assertEquals("Episodio 2-3", storyTitle())
+        press(Key.DirectionUp)
         focused("season_1")
-        assert(exists("episode_1"))
-        state = state.copy(episodes = episodes(2), episodesSeason = seasons[1].id, entry = SeriesEntry(2, 0, focus = true))
-        settle()
+        press(Key.DirectionCenter)
+        focused("episode_2")
+        // Back on a season, it is as it was left
+        press(listOf(Key.DirectionRight, Key.DirectionUp, Key.DirectionLeft))
+        focused("season_0")
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        focused("episode_3")
+    }
+
+    @Test
+    fun aSlowSeasonShowsNoOldEpisode() {
+        seasonsOpen = true
+        slow = true
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionRight))
+        focused("season_1")
+        assert(!described("Episodio 1-2"))
+        assert(!exists("leaving_episode"))
+        // Its places take the focus, which stays there when the episodes arrive
+        press(Key.DirectionDown)
         focused("episode_0")
-        assertEquals("Episodio 2-1", storyTitle())
+        state = arrived(1)
+        settle()
+        focused("episode_2")
+        assertEquals("Episodio 2-3", storyTitle())
+    }
+
+    @Test
+    fun theOldEpisodesLeaveAndAFurtherChangeDoesNotAddUp() {
+        seasonsOpen = true
+        show()
+        press(Key.DirectionDown)
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        composeTestRule.mainClock.advanceTimeBy(60)
+        val leaving = composeTestRule.onAllNodesWithTag("leaving_episode").fetchSemanticsNodes().size
+        assert(leaving > 0) { "Nothing leaving" }
+        // Back before the new ones have shown: only one season's cards are ever leaving
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+        composeTestRule.mainClock.advanceTimeBy(60)
+        assert(composeTestRule.onAllNodesWithTag("leaving_episode").fetchSemanticsNodes().size <= leaving)
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        assert(!exists("leaving_episode"))
+        focused("season_0")
     }
 
     @Test
     fun aSeasonWhichArrivesLateDoesNotStealTheFocus() {
+        seasonsOpen = true
+        slow = true
         show()
-        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter, Key.DirectionUp))
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionUp))
         focused("resume_button")
-        state = state.copy(season = 1, episodes = episodes(2), episodesSeason = seasons[1].id, entry = SeriesEntry(2, 0, focus = true))
+        state = arrived(1)
         settle()
         focused("resume_button")
     }
@@ -422,7 +492,7 @@ class SeriesContentTest {
     @Test
     fun aSeasonWhichFailsShowsAMessage() {
         show()
-        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+        press(listOf(Key.DirectionDown, Key.DirectionRight))
         state = state.copy(season = 1, episodes = emptyList(), episodesSeason = seasons[1].id, episodesFailed = true)
         settle()
         focused("season_1")
@@ -432,6 +502,18 @@ class SeriesContentTest {
         focused("card_people_0")
         press(Key.DirectionUp)
         focused("season_1")
+    }
+
+    @Test
+    fun theSeriesSaysItsSeasonsAndNeverWhenItEnds() {
+        series = BaseItem(series.data.copy(productionYear = 2019, officialRating = "14+"))
+        state = state.copy(loading = DataLoadingState.Success(series))
+        show()
+        assert(shown("2 stagioni"))
+        assert(shown("2019"))
+        assert(shown("14+"))
+        assert(!shown("Termina"))
+        assert(!shown("50m"))
     }
 
     @Test
@@ -526,6 +608,16 @@ class SeriesContentTest {
 
     private fun prepareShots() {
         shots = true
+        seasonsOpen = true
+        seasons =
+            seasons +
+            listOf(
+                item("Stagione 3", BaseItemKind.SEASON, number = 3, unwatched = 8).let {
+                    BaseItem(it.data.copy(userData = it.data.userData!!.copy(isFavorite = true)))
+                },
+                item("Speciali", BaseItemKind.SEASON, number = 0),
+            )
+        state = state.copy(seasons = seasons)
         state =
             state.copy(
                 nextUp = item("Episodio 1-2", BaseItemKind.EPISODE, 1, 2, positionMinutes = 18),
@@ -577,19 +669,11 @@ class SeriesContentTest {
         if (System.getenv("REDESIGN_SHOTS") == null) return
         prepareShots()
         show()
-        shot("serie_01_apertura")
-        press(Key.DirectionDown)
-        shot("serie_02_stagioni")
-        press(Key.DirectionDown)
-        shot("serie_03_episodio")
-        press(Key.DirectionDown)
-        press(listOf(Key.DirectionRight, Key.DirectionRight))
-        shot("serie_04_ospiti")
-        press(listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionUp))
-        menu = menuOf(series, episode = false, extra = "Vai a Scopri")
-        panelShot("serie_07_altro_serie")
-        menu = menuOf(first[1], episode = true, extra = "Trama e informazioni")
-        panelShot("serie_08_altro_episodio")
+        shot("ritocchi_01_apertura")
+        press(listOf(Key.DirectionDown, Key.DirectionRight))
+        shot("ritocchi_02_stagione_con_focus")
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
+        shot("ritocchi_03_episodi")
     }
 
     @Test
@@ -614,7 +698,7 @@ class SeriesContentTest {
 
     @Test
     fun video() {
-        val dir = System.getenv("REDESIGN_FRAMES")?.let { File(it, "serie").apply { mkdirs() } } ?: return
+        val dir = System.getenv("REDESIGN_FRAMES")?.let { File(it, "ritocchi").apply { mkdirs() } } ?: return
         prepareShots()
         show()
         composeTestRule.mainClock.autoAdvance = false
@@ -626,23 +710,22 @@ class SeriesContentTest {
                 val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
                 File(dir, "%04d.png".format(frame++)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 90, it) }
             }
-        record(30)
+        record(15)
         with(Key) {
             listOf(
                 DirectionDown,
+                DirectionRight,
+                DirectionRight,
+                DirectionLeft,
                 DirectionDown,
                 DirectionRight,
                 DirectionRight,
-                DirectionUp,
-                DirectionRight,
-                DirectionCenter,
-                DirectionRight,
-                DirectionDown,
                 DirectionRight,
                 DirectionRight,
+                DirectionLeft,
+                DirectionLeft,
                 DirectionUp,
-                DirectionUp,
-                DirectionUp,
+                DirectionRight,
             )
         }.forEach { key ->
             composeTestRule.onRoot().performKeyInput { pressKey(key) }

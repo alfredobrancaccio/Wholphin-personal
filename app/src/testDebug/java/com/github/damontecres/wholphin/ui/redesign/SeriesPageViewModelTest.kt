@@ -11,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -38,56 +39,25 @@ import java.util.UUID
 /** Which season & episode the new series page opens on, and where it goes afterwards */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SeriesPageViewModelTest {
-    private fun uuid(name: String) = UUID.nameUUIDFromBytes(name.toByteArray())
+    private val fixture = SeriesFixture()
+    private val failing get() = fixture.failing
+    private var next
+        get() = fixture.next
+        set(value) {
+            fixture.next = value
+        }
 
-    private fun dto(
-        name: String,
-        type: BaseItemKind,
-        number: Int? = null,
-        season: Int? = null,
-        played: Boolean = false,
-    ) = BaseItemDto(
-        id = uuid(name),
-        type = type,
-        name = name,
-        indexNumber = number,
-        parentIndexNumber = season,
-        parentId = season?.let { uuid("S$it") },
-        seasonId = season?.let { uuid("S$it") },
-        userData =
-            UserItemDataDto(
-                playbackPositionTicks = 0,
-                playCount = 0,
-                isFavorite = false,
-                played = played,
-                key = name,
-                itemId = uuid(name),
-            ),
-    )
+    private fun uuid(name: String) = fixture.uuid(name)
 
-    private val seriesId = uuid("series")
-    private val seasons = (1..2).map { dto("S$it", BaseItemKind.SEASON, number = it) }
+    private fun episodes(season: Int) = fixture.episodes(season)
 
-    private fun episodes(season: Int) = (1..3).map { dto("S${season}E$it", BaseItemKind.EPISODE, it, season, played = it == 1) }
-
-    private var next = episodes(2)[1]
-    private var failing: UUID? = null
-
-    private fun <T> response(value: T) = mockk<Response<T>> { every { content } returns value }
-
-    private fun result(items: List<BaseItemDto>) = response(BaseItemDtoQueryResult(items, items.size, 0))
+    private fun viewModel(initial: SeasonEpisodeIds?) = fixture.viewModel(initial)
 
     @Before
     fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         WholphinDispatchers.IO = UnconfinedTestDispatcher()
-        mockkObject(GetItemsRequestHandler, GetEpisodesRequestHandler)
-        coEvery { GetItemsRequestHandler.execute(any(), any()) } answers { result(seasons) }
-        coEvery { GetEpisodesRequestHandler.execute(any(), any()) } answers {
-            val season = secondArg<GetEpisodesRequest>().seasonId
-            if (season == failing) error("offline")
-            result(episodes(seasons.indexOfFirst { it.id == season } + 1))
-        }
+        fixture.setup()
     }
 
     @After
@@ -95,38 +65,6 @@ class SeriesPageViewModelTest {
         unmockkAll()
         Dispatchers.resetMain()
         WholphinDispatchers.IO = Dispatchers.IO
-    }
-
-    private fun viewModel(initial: SeasonEpisodeIds?): SeriesPageViewModel {
-        val library = mockk<LibraryApi>(relaxed = true)
-        coEvery { library.getItem(any(), any()) } answers { response(dto("series", BaseItemKind.SERIES)) }
-        val shows = mockk<ShowApi>(relaxed = true)
-        coEvery { shows.getNextUp(any<org.jellyfin.sdk.model.api.request.GetNextUpRequest>()) } answers { result(listOf(next)) }
-        coEvery { shows.getNextUp(seriesId = any()) } answers { result(listOf(next)) }
-        val api = mockk<ApiClient>(relaxed = true)
-        every { api.libraryApi } returns library
-        every { api.showApi } returns shows
-        val seerr = mockk<SeerrService>(relaxed = true) { every { active } returns flowOf(false) }
-        return SeriesPageViewModel(
-            api = api,
-            context = mockk<Context>(relaxed = true),
-            serverRepository = mockk(relaxed = true),
-            navigationManager = mockk(relaxed = true),
-            itemPlaybackRepository = mockk(relaxed = true),
-            themeSongPlayer = mockk(relaxed = true),
-            favoriteWatchManager = mockk(relaxed = true),
-            peopleFavorites = mockk(relaxed = true),
-            trailerService = mockk(relaxed = true),
-            extrasService = mockk(relaxed = true),
-            streamChoiceService = mockk(relaxed = true),
-            serverReportService = mockk(relaxed = true),
-            userPreferencesService = mockk(relaxed = true),
-            backdropService = mockk(relaxed = true),
-            seerrService = seerr,
-            mediaManagementService = mockk(relaxed = true),
-            seriesId = seriesId,
-            initial = initial,
-        )
     }
 
     private fun SeriesPageViewModel.shown() = state.value.run { Triple(season, entry!!.episode, entry!!.focus) }
@@ -155,25 +93,99 @@ class SeriesPageViewModelTest {
     }
 
     @Test
-    fun anotherSeasonStartsFromItsFirstEpisode() {
+    fun aSeasonBesideIsReadyAndStartsFromItsFirstUnwatched() {
         val viewModel = viewModel(null)
+        // Asked ahead, once the focus was on the season beside
+        viewModel.onSeasonRested(1)
+        assertEquals(listOf("S2", "S1"), fixture.asked)
         viewModel.selectSeason(0)
-        assertEquals(Triple(0, 0, true), viewModel.shown())
+        assertEquals(Triple(0, 1, false), viewModel.shown())
         assertEquals(uuid("S1"), viewModel.state.value.episodesSeason)
+        assertEquals(false, viewModel.state.value.episodesLoading)
+        assertEquals(2, fixture.asked.size)
+    }
+
+    @Test
+    fun aSeasonNotReadyWaitsForTheFocusToRest() {
+        fixture.seasonCount = 4
+        val viewModel = viewModel(null)
+        fixture.asked.clear()
+        viewModel.selectSeason(3)
+        // Empty places, never the episodes of the season before
+        assertEquals(true, viewModel.state.value.episodesLoading)
+        assertEquals(EpisodePlaces, viewModel.state.value.episodes)
+        assertEquals(uuid("S4"), viewModel.state.value.episodesSeason)
+        assertEquals(emptyList<String>(), fixture.asked)
+        viewModel.onSeasonRested(3)
+        assertEquals("S4", fixture.asked.first())
+        assertEquals(false, viewModel.state.value.episodesLoading)
+        assertEquals(3, viewModel.state.value.episodes.size)
     }
 
     @Test
     fun aSeasonWhichFailsIsSaidSo() {
+        // Before the page, so that it is not already kept from asking ahead
+        fixture.failing = uuid("S1")
         val viewModel = viewModel(null)
-        failing = uuid("S1")
         viewModel.selectSeason(0)
+        viewModel.onSeasonRested(0)
         assertEquals(true, viewModel.state.value.episodesFailed)
         assertEquals(0, viewModel.state.value.episodes.size)
         // Choosing it again tries again
-        failing = null
+        fixture.failing = null
         viewModel.selectSeason(0)
+        viewModel.onSeasonRested(0)
         assertEquals(false, viewModel.state.value.episodesFailed)
         assertEquals(3, viewModel.state.value.episodes.size)
+    }
+
+    @Test
+    fun thePageIsShownBeforeSeasonsAndNextEpisode() {
+        val seasons = CompletableDeferred<Unit>()
+        val nextUp = CompletableDeferred<Unit>()
+        fixture.seasonsGate = seasons
+        fixture.nextGate = nextUp
+        val viewModel = viewModel(null)
+        assertEquals(
+            uuid("series"),
+            viewModel.state.value.series
+                ?.id,
+        )
+        assertEquals(true, viewModel.state.value.episodesLoading)
+        assertNull(viewModel.state.value.nextUp)
+        assertNull(viewModel.state.value.entry)
+        // Each arrives on its own
+        nextUp.complete(Unit)
+        assertEquals(
+            next.id,
+            viewModel.state.value.nextUp
+                ?.id,
+        )
+        seasons.complete(Unit)
+        assertEquals(Triple(1, 1, false), viewModel.shown())
+    }
+
+    @Test
+    fun thePeopleOfTheSeasonBeforeStayUntilTheNewOnesArrive() {
+        val people = CompletableDeferred<Unit>()
+        fixture.peopleGate = people
+        val viewModel = viewModel(null)
+        // Not known yet: the series' cast is not shown in their place
+        assertNull(viewModel.state.value.seasonPeople)
+        people.complete(Unit)
+        val first = viewModel.state.value.seasonPeople
+        assertEquals(listOf("Cast di S2"), first?.map { it.name })
+        val later = CompletableDeferred<Unit>()
+        fixture.peopleGate = later
+        viewModel.selectSeason(0)
+        viewModel.onSeasonRested(0)
+        assertEquals(first, viewModel.state.value.seasonPeople)
+        later.complete(Unit)
+        assertEquals(
+            listOf("Cast di S1"),
+            viewModel.state.value.seasonPeople
+                ?.map { it.name },
+        )
     }
 
     @Test
@@ -205,7 +217,7 @@ class SeriesPageViewModelTest {
 
     @Test
     fun withoutNextEpisodeNothingBreaks() {
-        coEvery { GetEpisodesRequestHandler.execute(any(), any()) } answers { result(emptyList()) }
+        fixture.empty = true
         val viewModel = viewModel(null)
         assertEquals(0, viewModel.state.value.episodes.size)
         assertNull(viewModel.state.value.chosenStreams)

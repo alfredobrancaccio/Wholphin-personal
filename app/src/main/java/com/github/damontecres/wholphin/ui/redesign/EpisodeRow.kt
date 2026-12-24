@@ -9,22 +9,28 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -41,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -56,22 +63,38 @@ import com.github.damontecres.wholphin.ui.cards.FavoriteIndicator
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.PlayedPercentBar
 import com.github.damontecres.wholphin.ui.cards.WatchedIcon
+import com.github.damontecres.wholphin.ui.formatSeasonNumber
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
 import org.jellyfin.sdk.model.api.ImageType
+import java.util.UUID
 
 /** The height of the episode cards, as in the episodes page */
 internal val EpisodeHeight = 120.dp
 
-private val ChipHeight = 26.dp
+/** Between the seasons and the outline of the episodes */
+private val SeasonGap = 12.dp
 
-/** As tall as a row with its title: the seasons take the title's place */
-@Composable
-fun episodeRowHeight(): Dp = mediaRowHeight(EpisodeHeight, false, LocalDensity.current.fontScale)
+val EpisodeHeaderHeight = TabHeight + SeasonGap
+
+/** The seasons take the place of the row's title, with more room below them */
+fun episodeRowHeight(): Dp = EpisodeHeaderHeight + EpisodeHeight + RedesignTokens.FocusOutline * 2
+
+/** The episodes last shown, to let them go when another season's take their place */
+private class ShownEpisodes {
+    var season: UUID? = null
+    var episodes: List<BaseItem?> = emptyList()
+    var motion: TabMotion? = null
+}
+
+private class Ghost(
+    val episode: BaseItem?,
+    val offset: Int,
+)
 
 /**
- * The seasons as chips and, below, the episodes of the chosen one. Entering the chips goes to the
+ * The seasons as tabs and, below, the episodes of the chosen one. Entering the tabs goes to the
  * chosen season, entering the episodes to [entryEpisode]
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
@@ -84,142 +107,159 @@ fun SeasonsAndEpisodes(
     entryEpisode: Int,
     target: FocusRequester,
     onSeason: (Int) -> Unit,
+    onSeasonConfirm: () -> Unit,
+    onSeasonRested: (Int) -> Unit,
     onSeasonMenu: (BaseItem) -> Unit,
     onEpisode: (BaseItem) -> Unit,
     onEpisodeMenu: (BaseItem) -> Unit,
     onEpisodeFocused: (Int) -> Unit,
 ) {
     val chosenSeason = remember { FocusRequester() }
-    Column {
-        LazyRow(
-            state = seasonList,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = LocalStartMargin.current),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(RedesignTokens.RowTitleHeight)
-                    .focusProperties { onEnter = { chosenSeason.requestFocus() } }
-                    .focusGroup(),
-        ) {
-            items(state.seasons.size) { index ->
-                val season = state.seasons[index]
-                SeasonChip(
-                    season = season,
-                    chosen = index == state.season,
-                    onClick = { onSeason(index) },
-                    onLongClick = { season?.let(onSeasonMenu) },
-                    modifier =
-                        (if (index == state.season) Modifier.focusRequester(chosenSeason) else Modifier)
-                            .then(memory.element("season:$index"))
-                            .testTag("season_$index"),
-                )
+    val tabs =
+        List(state.seasons.size) { index ->
+            val season = state.seasons[index]
+            FocusTab(
+                label = season?.name ?: season?.indexNumber?.let { formatSeasonNumber(it) }.orEmpty(),
+                detail =
+                    season
+                        ?.data
+                        ?.userData
+                        ?.unplayedItemCount
+                        ?.takeIf { it > 0 }
+                        ?.toString(),
+                favorite = season?.favorite == true,
+            )
+        }
+    val motion = rememberTabMotion(state.episodesSeason, state.season)
+    val scroll = rememberRowScroll(episodeList)
+    val shown = remember { ShownEpisodes() }
+    // Read before the row is laid out again: the cards of the previous season, where they are
+    val ghosts =
+        remember(state.episodesSeason) {
+            Snapshot.withoutReadObservation {
+                if (shown.season == null || shown.season == state.episodesSeason || shown.motion?.arrived == false) {
+                    emptyList()
+                } else {
+                    episodeList.layoutInfo.visibleItemsInfo.map { Ghost(shown.episodes.getOrNull(it.index), it.offset) }
+                }
             }
         }
-        val height = EpisodeHeight + RedesignTokens.FocusOutline * 2
-        if (state.episodesFailed) {
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier.height(height).padding(horizontal = LocalStartMargin.current),
-            ) {
-                Text(
-                    text = stringResource(R.string.personal_episodes_failed),
-                    color = PlayerTheme.ContentMuted,
-                    fontSize = PlayerTheme.BodySize,
-                    modifier = Modifier.testTag("episodes_failed"),
-                )
-            }
-        } else {
-            LazyRow(
-                state = episodeList,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding =
-                    PaddingValues(horizontal = LocalStartMargin.current, vertical = RedesignTokens.FocusOutline),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(height)
-                        .focusProperties { onEnter = { target.requestFocus() } }
-                        .focusGroup(),
-            ) {
-                items(state.episodes.size, key = { "${state.episodesSeason}:$it" }) { index ->
-                    val episode = state.episodes[index]
-                    EpisodeCard(
-                        episode = episode,
-                        onClick = { episode?.let(onEpisode) },
-                        onLongClick = { episode?.let(onEpisodeMenu) },
+    SideEffect {
+        shown.season = state.episodesSeason
+        shown.episodes = state.episodes
+        shown.motion = motion
+    }
+    val leaving by remember(motion) { derivedStateOf { motion.leaving } }
+    val margin = LocalStartMargin.current
+    val height = EpisodeHeight + RedesignTokens.FocusOutline * 2
+    Column {
+        FocusTabs(
+            tabs = tabs,
+            chosen = state.season,
+            onChoose = onSeason,
+            onConfirm = { onSeasonConfirm() },
+            onLongClick = { state.seasons[it]?.let(onSeasonMenu) },
+            onRest = onSeasonRested,
+            restKey = state.episodesLoading,
+            state = seasonList,
+            chosenRequester = chosenSeason,
+            tabModifier = { memory.element("season:$it").testTag("season_$it") },
+            modifier = Modifier.height(TabHeight),
+        )
+        Spacer(Modifier.height(SeasonGap))
+        Box(Modifier.height(height).fillMaxWidth()) {
+            when {
+                state.episodesFailed -> {
+                    Text(
+                        text = stringResource(R.string.personal_episodes_failed),
+                        color = PlayerTheme.ContentMuted,
+                        fontSize = PlayerTheme.BodySize,
                         modifier =
-                            (if (index == entryEpisode) Modifier.focusRequester(target) else Modifier)
-                                .then(memory.element("episode:$index"))
-                                .then(
-                                    Modifier.onKeyEvent {
-                                        if (episode != null && isPlayKeyUp(it)) {
-                                            onEpisode(episode)
-                                            true
-                                        } else {
-                                            false
-                                        }
-                                    },
-                                ).testTag("episode_$index"),
-                        onFocused = { onEpisodeFocused(index) },
+                            Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(horizontal = margin)
+                                .testTag("episodes_failed"),
                     )
+                }
+
+                // Before the seasons are known there is nothing to take the focus
+                state.seasons.isEmpty() -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.padding(start = margin, top = RedesignTokens.FocusOutline),
+                    ) {
+                        state.episodes.forEach { _ ->
+                            Box(
+                                Modifier
+                                    .size(EpisodeHeight * AspectRatios.WIDE, EpisodeHeight)
+                                    .background(
+                                        MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(RedesignTokens.ImageRadius),
+                                    ),
+                            )
+                        }
+                    }
+                }
+
+                else -> {
+                    FocusRow(
+                        scroll = scroll,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(horizontal = margin, vertical = RedesignTokens.FocusOutline),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .focusProperties { onEnter = { target.requestFocus() } }
+                                .focusGroup(),
+                    ) {
+                        items(state.episodes.size, key = { "${state.episodesSeason}:$it" }) { index ->
+                            val episode = state.episodes[index]
+                            EpisodeCard(
+                                episode = episode,
+                                onClick = { episode?.let(onEpisode) },
+                                onLongClick = { episode?.let(onEpisodeMenu) },
+                                modifier =
+                                    scroll
+                                        .element(index)
+                                        .then(motion.enter { index - episodeList.firstVisibleItemIndex })
+                                        .then(if (index == entryEpisode) Modifier.focusRequester(target) else Modifier)
+                                        .then(memory.element("episode:$index"))
+                                        .then(
+                                            Modifier.onKeyEvent {
+                                                if (episode != null && isPlayKeyUp(it)) {
+                                                    onEpisode(episode)
+                                                    true
+                                                } else {
+                                                    false
+                                                }
+                                            },
+                                        ).testTag("episode_$index"),
+                                onFocused = { onEpisodeFocused(index) },
+                            )
+                        }
+                    }
+                }
+            }
+            if (leaving) {
+                ghosts.forEach { ghost ->
+                    Box(
+                        Modifier
+                            .offset { IntOffset(margin.roundToPx() + ghost.offset, RedesignTokens.FocusOutline.roundToPx()) }
+                            .then(motion.exit())
+                            .size(episodeWidth(ghost.episode), EpisodeHeight)
+                            .clip(RoundedCornerShape(RedesignTokens.ImageRadius))
+                            .testTag("leaving_episode"),
+                    ) {
+                        EpisodeImage(ghost.episode)
+                    }
                 }
             }
         }
     }
 }
 
-/** A season: its name and how many episodes are left to watch. The chosen one is filled */
-@Composable
-private fun SeasonChip(
-    season: BaseItem?,
-    chosen: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val active = activeKeyColors(MaterialTheme.colorScheme.border)
-    Surface(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = if (chosen) active.first else PlayerTheme.ControlSurface,
-                contentColor = if (chosen) active.second else PlayerTheme.Content,
-                focusedContainerColor = PlayerTheme.FocusContainer,
-                focusedContentColor = PlayerTheme.FocusContent,
-                pressedContainerColor = PlayerTheme.FocusContainer,
-                pressedContentColor = PlayerTheme.FocusContent,
-            ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.height(ChipHeight).semantics { selected = chosen },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.height(ChipHeight).padding(horizontal = 12.dp),
-        ) {
-            Text(
-                text =
-                    season?.name ?: season
-                        ?.indexNumber
-                        ?.let {
-                            com.github.damontecres.wholphin.ui
-                                .formatSeasonNumber(it)
-                        }.orEmpty(),
-                fontSize = PlayerTheme.CaptionSize,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-            val unwatched = season?.data?.userData?.unplayedItemCount ?: 0
-            if (unwatched > 0) {
-                Text(text = unwatched.toString(), fontSize = PlayerTheme.CaptionSize, maxLines = 1)
-            }
-        }
-    }
-}
+private fun episodeWidth(episode: BaseItem?): Dp =
+    EpisodeHeight * (episode?.aspectRatio?.coerceAtLeast(AspectRatios.FOUR_THREE) ?: AspectRatios.WIDE)
 
 /** An episode, the image and marks of the episodes page's BannerCard */
 @Composable
@@ -230,9 +270,8 @@ private fun EpisodeCard(
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val aspect = episode?.aspectRatio?.coerceAtLeast(AspectRatios.FOUR_THREE) ?: AspectRatios.WIDE
     MediaCard(
-        width = EpisodeHeight * aspect,
+        width = episodeWidth(episode),
         height = EpisodeHeight,
         onClick = onClick,
         onLongClick = onLongClick,

@@ -3,6 +3,7 @@ package com.github.damontecres.wholphin.ui.redesign
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.ItemPlaybackRepository
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -41,11 +42,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.showApi
@@ -59,8 +63,12 @@ import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.jellyfin.sdk.model.api.request.GetSimilarItemsRequest
 import timber.log.Timber
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 private const val PEOPLE_CACHE = 25
+
+/** The places shown while a season's episodes are on their way */
+internal val EpisodePlaces = List<BaseItem?>(6) { null }
 
 /**
  * The data of the new series page, in place of the two pages of SeriesViewModel.kt: keep its actions
@@ -97,13 +105,22 @@ class SeriesPageViewModel
             ): SeriesPageViewModel
         }
 
-        private val _state = MutableStateFlow(SeriesPageState())
+        private val _state = MutableStateFlow(SeriesPageState(episodes = EpisodePlaces, episodesLoading = true))
         val state: StateFlow<SeriesPageState> = _state
 
         private var entries = 0
         private var seen = false
         private var seasonJob: Job? = null
         private var seasonDataJob: Job? = null
+        private var seasonDataFor: UUID? = null
+        private var prefetchJob: Job? = null
+
+        /** The season last asked for: an answer for another is only kept */
+        private var requested = 0
+        private var openingSeason: UUID? = null
+
+        /** The seasons already opened and the ones beside them, ready to be shown */
+        private val episodeCache = ConcurrentHashMap<UUID, List<BaseItem?>>()
         private val peopleCache = LinkedHashMap<UUID, List<Person>>()
         private var peopleJob: Job? = null
         private var tracksJob: Job? = null
@@ -116,44 +133,19 @@ class SeriesPageViewModel
         private fun load() =
             viewModelScope.launchIO {
                 try {
-                    val series = fetchSeries()
-                    val seasons = fetchSeasons()
-                    val nextUp = fetchNextUp()
-                    val season =
-                        seasonOf(
-                            seasons,
-                            initial?.seasonId ?: nextUp?.data?.seasonId,
-                            initial?.seasonNumber ?: nextUp?.data?.parentIndexNumber,
-                        )
-                    val seasonItem = seasons.getOrNull(season)
-                    var episodes: List<BaseItem?> = emptyList()
-                    var failed = false
-                    if (seasonItem != null) {
-                        try {
-                            episodes = fetchEpisodes(seasonItem.id)
-                        } catch (ex: CancellationException) {
-                            throw ex
-                        } catch (ex: Exception) {
-                            Timber.e(ex, "Error loading episodes of %s", seasonItem.id)
-                            failed = true
-                        }
+                    coroutineScope {
+                        // All at once: the page is shown as soon as the series is here
+                        val seriesRequest = async { fetchSeries() }
+                        val seasonsRequest = async { fetchSeasons() }
+                        val nextRequest = async { fetchNextUp() }
+                        val series = seriesRequest.await()
+                        _state.update { it.copy(loading = DataLoadingState.Success(series)) }
+                        launch { backdropService.submit(series) }
+                        loadRest(series)
+                        val nextUp = nextRequest.await()
+                        _state.update { it.copy(nextUp = nextUp) }
+                        openFirstSeason(seasonsRequest.await(), nextUp)
                     }
-                    val entry = firstEntry(episodes, seasonItem, nextUp)
-                    _state.update {
-                        it.copy(
-                            loading = DataLoadingState.Success(series),
-                            seasons = seasons,
-                            season = season,
-                            episodes = episodes,
-                            episodesSeason = seasonItem?.id,
-                            episodesFailed = failed,
-                            entry = entry,
-                            nextUp = nextUp,
-                        )
-                    }
-                    backdropService.submit(series)
-                    loadRest(series)
-                    seasonItem?.let { loadSeasonData(it.id) }
                 } catch (ex: CancellationException) {
                     throw ex
                 } catch (ex: Exception) {
@@ -161,6 +153,52 @@ class SeriesPageViewModel
                     _state.update { it.copy(loading = DataLoadingState.Error(ex)) }
                 }
             }
+
+        private suspend fun openFirstSeason(
+            seasons: List<BaseItem?>,
+            nextUp: BaseItem?,
+        ) {
+            val season =
+                seasonOf(
+                    seasons,
+                    initial?.seasonId ?: nextUp?.data?.seasonId,
+                    initial?.seasonNumber ?: nextUp?.data?.parentIndexNumber,
+                )
+            val seasonItem = seasons.getOrNull(season)
+            requested = season
+            openingSeason = seasonItem?.id
+            _state.update {
+                it.copy(
+                    seasons = seasons,
+                    season = season,
+                    episodes = if (seasonItem == null) emptyList() else EpisodePlaces,
+                    episodesSeason = seasonItem?.id,
+                    episodesLoading = seasonItem != null,
+                    seasonPeople = if (seasonItem == null) emptyList() else it.seasonPeople,
+                )
+            }
+            if (seasonItem == null) return
+            loadSeasonData(seasonItem.id)
+            var episodes: List<BaseItem?> = emptyList()
+            var failed = false
+            try {
+                episodes = fetchEpisodes(seasonItem.id)
+                episodeCache[seasonItem.id] = episodes
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.e(ex, "Error loading episodes of %s", seasonItem.id)
+                failed = true
+            }
+            val entry = firstEntry(episodes, seasonItem, nextUp)
+            openingSeason = null
+            // Meanwhile the focus may have opened another season
+            if (requested != season) return
+            _state.update {
+                it.copy(episodes = episodes, episodesLoading = false, episodesFailed = failed, entry = entry)
+            }
+            prefetch(season)
+        }
 
         /** An episode takes the focus, a season its first unwatched one, else the row is only placed */
         private suspend fun firstEntry(
@@ -362,57 +400,147 @@ class SeriesPageViewModel
         }
 
         private fun loadSeasonData(seasonId: UUID) {
+            seasonDataFor = seasonId
             seasonDataJob?.cancel()
+            // What is on screen stays until the new season has answered
             seasonDataJob =
                 viewModelScope.launchIO {
-                    safely("season extras") {
-                        val extras = extrasService.getExtras(seasonId)
-                        _state.update { it.copy(seasonExtras = extras) }
-                    }
+                    var extras = emptyList<ExtrasItem>()
+                    safely("season extras") { extras = extrasService.getExtras(seasonId) }
+                    _state.update { it.copy(seasonExtras = extras) }
+                    var people = emptyList<Person>()
                     safely("season people") {
-                        val people = peopleFavorites.getPeopleFor(BaseItem(api.libraryApi.getItem(seasonId).content))
-                        _state.update { it.copy(seasonPeople = people) }
+                        people = peopleFavorites.getPeopleFor(BaseItem(api.libraryApi.getItem(seasonId).content))
                     }
+                    _state.update { it.copy(seasonPeople = people) }
                 }
         }
 
         /**
-         * Chooses a season and moves to [episode], or to the first one
+         * Shows a season: at once if its episodes are ready, else with empty places until
+         * [onSeasonRested] asks for them
+         *
+         * @param episode the one to go to, with the focus
          */
         fun selectSeason(
             index: Int,
             episode: UUID? = null,
         ) {
             val current = state.value
-            val season = current.seasons.getOrNull(index) ?: return
-            if (season.id == current.episodesSeason && !current.episodesFailed && seasonJob?.isActive != true) {
-                _state.update { it.copy(season = index, entry = SeriesEntry(++entries, 0, focus = true)) }
+            val season = current.seasons.getOrNull(index)
+            if (season == null) {
+                // Not loaded yet, with very many seasons
+                val pager = current.seasons as? ApiRequestPager<*> ?: return
+                if (index !in pager.indices) return
+                viewModelScope.launchIO {
+                    if (pager.getBlocking(index) != null) selectSeason(index, episode)
+                }
+                return
+            }
+            if (index == requested && episode == null && !current.episodesFailed) return
+            requested = index
+            seasonJob?.cancel()
+            prefetchJob?.cancel()
+            val ready = episodeCache[season.id]
+            if (ready != null) {
+                seasonJob = viewModelScope.launch { show(index, season, ready, episode) }
                 return
             }
             _state.update {
-                it.copy(season = index, episodesFailed = false, seasonExtras = emptyList(), seasonPeople = emptyList())
+                it.copy(
+                    season = index,
+                    episodes = EpisodePlaces,
+                    episodesSeason = season.id,
+                    episodesLoading = true,
+                    episodesFailed = false,
+                )
             }
-            seasonJob?.cancel()
+            if (episode != null) fetchSeason(index, season, episode)
+        }
+
+        /** The focus is still on a season: now it is worth asking the server */
+        fun onSeasonRested(index: Int) {
+            val current = state.value
+            if (index != current.season) return
+            val season = current.seasons.getOrNull(index) ?: return
+            if (seasonDataFor != season.id) loadSeasonData(season.id)
+            if (!current.episodesLoading) {
+                prefetch(index)
+            } else if (season.id != openingSeason && seasonJob?.isActive != true) {
+                fetchSeason(index, season, null)
+            }
+        }
+
+        private fun fetchSeason(
+            index: Int,
+            season: BaseItem,
+            episode: UUID?,
+        ) {
             seasonJob =
                 viewModelScope.launchIO {
                     try {
                         val episodes = fetchEpisodes(season.id)
-                        val target = episode?.let { indexOfEpisode(episodes, it, null, season) } ?: 0
-                        _state.update {
-                            it.copy(
-                                episodes = episodes,
-                                episodesSeason = season.id,
-                                entry = SeriesEntry(++entries, target, focus = episodes.isNotEmpty()),
-                            )
-                        }
+                        episodeCache[season.id] = episodes
+                        show(index, season, episodes, episode)
+                        prefetch(index)
                     } catch (ex: CancellationException) {
                         throw ex
                     } catch (ex: Exception) {
                         Timber.e(ex, "Error loading episodes of %s", season.id)
-                        _state.update { it.copy(episodes = emptyList(), episodesSeason = season.id, episodesFailed = true) }
+                        if (requested == index) {
+                            _state.update { it.copy(episodes = emptyList(), episodesLoading = false, episodesFailed = true) }
+                        }
                     }
                 }
-            loadSeasonData(season.id)
+        }
+
+        /** Where a season's row starts: the next episode, the first unwatched one, else the first */
+        private suspend fun show(
+            index: Int,
+            season: BaseItem,
+            episodes: List<BaseItem?>,
+            episode: UUID?,
+        ) {
+            val nextUp = state.value.nextUp
+            val target =
+                when {
+                    episodes.isEmpty() -> 0
+                    episode != null -> indexOfEpisode(episodes, episode, null, season)
+                    nextUp?.data?.seasonId == season.id -> indexOfEpisode(episodes, nextUp.id, nextUp.indexNumber, season)
+                    else -> firstUnwatched(episodes)
+                }
+            if (requested != index) return
+            _state.update {
+                it.copy(
+                    season = index,
+                    episodes = episodes,
+                    episodesSeason = season.id,
+                    episodesLoading = false,
+                    episodesFailed = false,
+                    entry = SeriesEntry(++entries, target, focus = episode != null && episodes.isNotEmpty()),
+                )
+            }
+        }
+
+        /** The first page of the seasons beside this one */
+        private fun prefetch(index: Int) {
+            prefetchJob?.cancel()
+            val seasons = state.value.seasons
+            prefetchJob =
+                viewModelScope.launchIO {
+                    listOf(index + 1, index - 1).forEach { beside ->
+                        val season = seasons.getOrNull(beside) ?: return@forEach
+                        if (!episodeCache.containsKey(season.id)) {
+                            safely("episodes ahead") { episodeCache[season.id] = fetchEpisodes(season.id) }
+                        }
+                    }
+                }
+        }
+
+        /** Something changed: the seasons kept aside may be out of date */
+        private fun forgetOtherSeasons() {
+            val shown = state.value.episodesSeason
+            episodeCache.keys.retainAll { it == shown }
         }
 
         /** The people & tracks of an episode, asked for once the focus rests on it */
@@ -458,6 +586,7 @@ class SeriesPageViewModel
             }
             viewModelScope.launchIO {
                 val previous = state.value.nextUp
+                forgetOtherSeasons()
                 safely("refresh") {
                     refreshPage()
                     (state.value.episodes as? ApiRequestPager<*>)?.refresh()
@@ -473,7 +602,7 @@ class SeriesPageViewModel
             val current = state.value
             val season = seasonOf(current.seasons, episode.data.seasonId, episode.data.parentIndexNumber)
             val seasonItem = current.seasons.getOrNull(season) ?: return
-            if (seasonItem.id == current.episodesSeason) {
+            if (seasonItem.id == current.episodesSeason && !current.episodesLoading) {
                 val index = indexOfEpisode(current.episodes, episode.id, episode.indexNumber, seasonItem)
                 _state.update { it.copy(entry = SeriesEntry(++entries, index, focus = true)) }
             } else {
@@ -515,6 +644,7 @@ class SeriesPageViewModel
         /** Something of the page changed: the episode itself, then what counts it */
         private suspend fun changed(itemId: UUID) {
             val episodes = state.value.episodes
+            forgetOtherSeasons()
             // Looked for only if it can be an episode: the search goes through all their pages
             val container =
                 itemId == seriesId || state.value.seasons.let { list -> (0 until list.size).any { list[it]?.id == itemId } }
@@ -550,7 +680,7 @@ class SeriesPageViewModel
                 favoriteWatchManager.setFavorite(itemId, favorite)
                 val current = state.value
                 val people =
-                    current.seriesPeople + current.seasonPeople + current.episodePeople?.people.orEmpty()
+                    current.seriesPeople + current.seasonPeople.orEmpty() + current.episodePeople?.people.orEmpty()
                 if (people.any { it.id == itemId }) {
                     peopleCache.clear()
 
@@ -558,7 +688,7 @@ class SeriesPageViewModel
                     _state.update { state ->
                         state.copy(
                             seriesPeople = state.seriesPeople.marked(),
-                            seasonPeople = state.seasonPeople.marked(),
+                            seasonPeople = state.seasonPeople?.marked(),
                             episodePeople = state.episodePeople?.let { it.copy(people = it.people.marked()) },
                         )
                     }
@@ -594,9 +724,14 @@ class SeriesPageViewModel
                         val season = current.season.coerceAtMost(seasons.lastIndex)
                         val seasonItem = seasons.getBlocking(season)!!
                         val episodes = fetchEpisodes(seasonItem.id)
+                        episodeCache.clear()
+                        episodeCache[seasonItem.id] = episodes
+                        seasonJob?.cancel()
+                        requested = season
                         _state.update {
                             it.copy(
                                 seasons = seasons,
+                                episodesLoading = false,
                                 season = season,
                                 episodes = episodes,
                                 episodesSeason = seasonItem.id,

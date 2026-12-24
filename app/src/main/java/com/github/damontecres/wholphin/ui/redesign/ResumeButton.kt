@@ -79,7 +79,8 @@ fun ResumeButton(
                 pressedContainerColor = PlayerTheme.FocusContainer,
                 pressedContentColor = PlayerTheme.FocusContent,
             ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = RedesignTokens.FOCUS_SCALE),
+        // No growth: from the margin it would stick out of the page's left edge
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier =
             modifier
                 .height(PlayerTheme.CapsuleHeight)

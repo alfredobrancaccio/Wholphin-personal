@@ -1,8 +1,9 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +62,8 @@ data class SeriesActions(
     val onLongClickItem: (BaseItem) -> Unit,
     val onClickExtra: (ExtrasItem) -> Unit,
     val onClickDiscover: (DiscoverItem) -> Unit,
+    /** The focus is still on a season: its episodes are wanted */
+    val onSeasonRested: (Int) -> Unit = {},
 )
 
 private const val RESUME = "resume"
@@ -69,8 +72,8 @@ private const val PLOT = "plot"
 /** How long the focus rests on an episode before asking for its people */
 internal const val EPISODE_WAIT_MS = 250L
 
-/** Wide enough for every label of the main command: the keys beside it do not move */
-private val ResumeWidth = 300.dp
+/** How long the main command takes to fit a new label */
+private const val RESUME_RESIZE_MS = 150
 
 /**
  * The new series page, without its data source. The series and its episodes on one page
@@ -91,31 +94,49 @@ fun SeriesContent(
     val seasonList = rememberLazyListState()
     val episodeList = rememberLazyListState()
 
-    // The last episode which had the focus: entering the row goes back to it
+    // The last episode which had the focus in this season: entering the row goes back to it
     var lastEpisode by rememberSaveable(state.episodesSeason) { mutableIntStateOf(-1) }
+    // The same for every season seen
+    val visited = rememberSaveable { HashMap<String, Int>() }
+    // The last episode which had the focus at all: its people are the ones shown
+    var picked by remember { mutableStateOf<BaseItem?>(null) }
     var appliedEntry by rememberSaveable { mutableIntStateOf(0) }
     val entry = state.entry
-    val entryEpisode = lastEpisode.takeIf { it >= 0 } ?: entry?.episode ?: 0
+    val entryEpisode =
+        if (state.episodesLoading) 0 else lastEpisode.takeIf { it >= 0 } ?: entry?.episode ?: 0
 
     // What had the focus may be gone, e.g. a removed card: never leave the page without one
     LaunchedEffect(Unit) {
-        if (entry?.id == appliedEntry && !memory.restoreFocus()) resume.tryRequestFocus()
+        when {
+            appliedEntry == 0 -> resume.tryRequestFocus()
+            entry?.id == appliedEntry && !memory.restoreFocus() -> resume.tryRequestFocus()
+        }
     }
     val currentState by rememberUpdatedState(state)
+    LaunchedEffect(state.episodesSeason, state.episodesLoading) {
+        if (state.episodesLoading) episodeList.scrollToItem(0)
+    }
     LaunchedEffect(entry?.id) {
         if (entry == null || entry.id == appliedEntry) return@LaunchedEffect
         val first = appliedEntry == 0
+        // A season opened by the focus is found as it was left, everything else says where to go
+        val season = currentState.episodesSeason.toString()
+        val index = if (entry.focus || first) entry.episode else visited[season] ?: entry.episode
         // The card which [target] is on: composed before the focus is asked
-        lastEpisode = entry.episode
-        if (entry.episode < currentState.episodes.size) episodeList.scrollToItem(entry.episode)
-        if (currentState.season < currentState.seasons.size) seasonList.scrollToItem(currentState.season)
-        // A season's episodes take the focus only if it is still on the seasons
-        val wanted = entry.focus && (first || memory.focused.startsWith("season:") || memory.focused.startsWith("episode:"))
-        val requester = if (wanted) target else resume.takeIf { first }
-        if (requester != null) {
+        lastEpisode = index
+        if (index < currentState.episodes.size) episodeList.scrollToItem((index - 1).coerceAtLeast(0))
+        if ((entry.focus || first) && currentState.season < currentState.seasons.size) {
+            seasonList.scrollToItem((currentState.season - 1).coerceAtLeast(0))
+        }
+        // Nothing is taken from where the user has gone in the meantime
+        val focused = memory.focused
+        val wanted =
+            focused.startsWith("episode:") ||
+                (entry.focus && (focused.startsWith("season:") || (first && focused == RESUME)))
+        if (wanted) {
             withFrameNanos {}
             for (attempt in 0 until FOCUS_ATTEMPTS) {
-                if (requester.tryRequestFocus()) break
+                if (target.tryRequestFocus()) break
                 delay(FOCUS_RETRY_MS)
             }
         }
@@ -123,8 +144,7 @@ fun SeriesContent(
     }
 
     // The chosen episode: the last focused one, else the one "Resume" would play
-    val chosen =
-        state.episodes.takeIf { lastEpisode in it.indices }?.get(lastEpisode) ?: state.nextUp
+    val chosen = picked ?: state.nextUp
     val currentChosen by rememberUpdatedState(chosen)
     LaunchedEffect(chosen?.id) {
         delay(EPISODE_WAIT_MS)
@@ -146,22 +166,27 @@ fun SeriesContent(
     val episodeLabel = chosen?.data?.seasonEpisode
     val people =
         remember(state.seasonPeople, state.seriesPeople, episodePeople, episodeLabel) {
-            seriesCast(state.seasonPeople, state.seriesPeople, episodePeople, episodeLabel) {
-                when (it.type) {
-                    PersonKind.GUEST_STAR -> guest
-                    PersonKind.DIRECTOR -> director
-                    PersonKind.WRITER -> writer
-                    else -> it.role
-                }
-            }
+            // Nothing before the season has answered, else the series' actors would give way
+            state.seasonPeople
+                ?.let { seasonPeople ->
+                    seriesCast(seasonPeople, state.seriesPeople, episodePeople, episodeLabel) {
+                        when (it.type) {
+                            PersonKind.GUEST_STAR -> guest
+                            PersonKind.DIRECTOR -> director
+                            PersonKind.WRITER -> writer
+                            else -> it.role
+                        }
+                    }
+                }.orEmpty()
         }
     val extras = remember(state.seriesExtras, state.seasonExtras) { state.extras }
 
     val rows =
         buildList {
-            if (state.seasons.isNotEmpty()) {
+            // Its place is there while loading: nothing moves when the episodes arrive
+            if (state.seasons.isNotEmpty() || state.episodesLoading) {
                 add(
-                    LiftRow("episodes", episodeRowHeight()) {
+                    LiftRow("episodes", episodeRowHeight(), headerHeight = EpisodeHeaderHeight) {
                         SeasonsAndEpisodes(
                             state = state,
                             memory = memory,
@@ -170,10 +195,20 @@ fun SeriesContent(
                             entryEpisode = entryEpisode,
                             target = target,
                             onSeason = actions.onSeason,
+                            onSeasonConfirm = {
+                                if (state.episodes.isNotEmpty()) target.tryRequestFocus()
+                            },
+                            onSeasonRested = actions.onSeasonRested,
                             onSeasonMenu = actions.onSeasonMenu,
                             onEpisode = actions.onEpisode,
                             onEpisodeMenu = actions.onEpisodeMenu,
-                            onEpisodeFocused = { lastEpisode = it },
+                            onEpisodeFocused = { index ->
+                                currentState.episodes.getOrNull(index)?.let {
+                                    lastEpisode = index
+                                    visited[currentState.episodesSeason.toString()] = index
+                                    picked = it
+                                }
+                            },
                         )
                     },
                 )
@@ -247,7 +282,7 @@ fun SeriesContent(
                     onClickPlot = actions.onShowOverview,
                     plotModifier = memory.element(PLOT),
                     credits = credits,
-                    details = { ItemDetails(series) },
+                    details = { ItemDetails(series, state.seasons.size) },
                 )
             }
         },
@@ -280,7 +315,11 @@ fun SeriesContent(
                             0f
                         },
                     onClick = actions.onPlayNext,
-                    modifier = Modifier.width(ResumeWidth).focusRequester(resume).then(memory.element(RESUME)),
+                    modifier =
+                        Modifier
+                            .animateContentSize(tween(RESUME_RESIZE_MS))
+                            .focusRequester(resume)
+                            .then(memory.element(RESUME)),
                 )
                 val watched = series.data.userData?.played ?: false
                 ActionKeys(
@@ -396,7 +435,7 @@ private fun SeriesRowStory(
                     details = { ItemDetails(episode) },
                 )
             } else {
-                TitleStory(series, showLogos, emptyList(), level)
+                TitleStory(series, showLogos, emptyList(), level, state.seasons.size)
             }
         }
 
@@ -414,7 +453,7 @@ private fun SeriesRowStory(
 
         // Seasons & people do not change what is above
         else -> {
-            TitleStory(series, showLogos, emptyList(), level)
+            TitleStory(series, showLogos, emptyList(), level, state.seasons.size)
         }
     }
 }

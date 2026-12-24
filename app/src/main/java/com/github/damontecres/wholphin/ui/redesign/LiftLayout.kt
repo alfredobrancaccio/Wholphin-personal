@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -37,7 +38,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.util.ScrollToTopBringIntoViewSpec
 
 /** A row below the controls. [height] includes its title, cards and labels, see [mediaRowHeight] */
 data class LiftRow(
@@ -50,6 +50,8 @@ data class LiftRow(
     val hidesControls: Boolean = false,
     /** Rows built alike can share what they are made of */
     val contentType: Any = "media",
+    /** What is above the cards: a title, or the seasons with the room below them */
+    val headerHeight: Dp = RedesignTokens.RowTitleHeight,
     val content: @Composable () -> Unit,
 )
 
@@ -149,10 +151,10 @@ fun LiftLayout(
         }
 
         val defaultSpec = LocalBringIntoViewSpec.current
-        val titlePx = with(LocalDensity.current) { RedesignTokens.RowTitleHeight.toPx() }
-        CompositionLocalProvider(
-            LocalBringIntoViewSpec provides ScrollToTopBringIntoViewSpec(titlePx),
-        ) {
+        val density = LocalDensity.current
+        // Set as the focus enters a row, read when the column then scrolls to it
+        val header = remember(density) { FocusedHeader(with(density) { RedesignTokens.RowTitleHeight.toPx() }) }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides header) {
             LazyColumn(
                 // Room to scroll the last row to the top
                 contentPadding = PaddingValues(bottom = screenHeight),
@@ -171,7 +173,14 @@ fun LiftLayout(
                     Box(Modifier.height(extents[index])) {
                         // Rows scroll horizontally in the default way
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
-                            Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = row.key }) {
+                            Box(
+                                Modifier.onFocusChanged {
+                                    if (it.hasFocus) {
+                                        focusedRow = row.key
+                                        header.px = with(density) { row.headerHeight.toPx() }
+                                    }
+                                },
+                            ) {
                                 row.content()
                             }
                         }
@@ -180,4 +189,16 @@ fun LiftLayout(
             }
         }
     }
+}
+
+/** Puts the focused card at the top of the rows, with what its own row has above it */
+@OptIn(ExperimentalFoundationApi::class)
+private class FocusedHeader(
+    var px: Float,
+) : BringIntoViewSpec {
+    override fun calculateScrollDistance(
+        offset: Float,
+        size: Float,
+        containerSize: Float,
+    ): Float = offset - px
 }

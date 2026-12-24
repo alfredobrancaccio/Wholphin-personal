@@ -52,4 +52,8 @@
         <item quantity="one">%d filtro</item>
         <item quantity="other">%d filtri</item>
     </plurals>
+    <plurals name="personal_seasons">
+        <item quantity="one">%d stagione</item>
+        <item quantity="other">%d stagioni</item>
+    </plurals>
 </resources>
