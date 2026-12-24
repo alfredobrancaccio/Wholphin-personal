@@ -90,6 +90,7 @@ fun hasOwnBackdrop(
         (
             destination is Destination.Home ||
                 destination is Destination.SeriesOverview ||
+                destination == Destination.Discover ||
                 (destination is Destination.MediaItem && (destination.type in movieTypes || destination.type == BaseItemKind.SERIES)) ||
                 (destination is Destination.DiscoveredItem && destination.item.type in discoverTypes)
         )

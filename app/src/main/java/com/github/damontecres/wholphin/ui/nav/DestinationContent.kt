@@ -23,8 +23,6 @@ import com.github.damontecres.wholphin.ui.detail.music.AlbumDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.ArtistDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.NowPlayingPage
 import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
-import com.github.damontecres.wholphin.ui.discover.DiscoverPage
-import com.github.damontecres.wholphin.ui.discover.DiscoverRequestGrid
 import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsPage
 import com.github.damontecres.wholphin.ui.playback.PlayExternalPage
 import com.github.damontecres.wholphin.ui.playback.PlaybackPage
@@ -35,6 +33,8 @@ import com.github.damontecres.wholphin.ui.preferences.user.UserProfilePreference
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
 import com.github.damontecres.wholphin.ui.redesign.SeriesPage
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMainPage
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMorePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMoviePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverPeoplePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverSeriesPage
@@ -384,7 +384,7 @@ fun DestinationContent(
 
         Destination.Discover -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            DiscoverPage(
+            DiscoverMainPage(
                 preferences = preferences,
                 modifier = modifier,
             )
@@ -429,10 +429,9 @@ fun DestinationContent(
 
         is Destination.DiscoverMoreResult -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            DiscoverRequestGrid(
+            DiscoverMorePage(
+                preferences = preferences,
                 destination = destination,
-                showTitle = true,
-                positionCallback = { _, _ -> },
                 modifier = modifier,
             )
         }

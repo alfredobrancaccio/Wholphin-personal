@@ -11,6 +11,8 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverMovieDetails
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverPersonPage
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverSeriesDetails
+import com.github.damontecres.wholphin.ui.discover.DiscoverPage
+import com.github.damontecres.wholphin.ui.discover.DiscoverRequestGrid
 import com.github.damontecres.wholphin.ui.nav.Destination
 
 private val UserPreferences.newInterface get() = appPreferences.interfacePreferences.newInterface
@@ -52,5 +54,35 @@ fun DiscoverPeoplePage(
         DiscoverPersonScreen(person, startIndex, modifier)
     } else {
         DiscoverPersonPage(person = person, startIndex = startIndex, modifier = modifier)
+    }
+}
+
+@Composable
+fun DiscoverMainPage(
+    preferences: UserPreferences,
+    modifier: Modifier = Modifier,
+) {
+    if (preferences.newInterface) {
+        DiscoverMainScreen(preferences, modifier)
+    } else {
+        DiscoverPage(preferences = preferences, modifier = modifier)
+    }
+}
+
+@Composable
+fun DiscoverMorePage(
+    preferences: UserPreferences,
+    destination: Destination.DiscoverMoreResult,
+    modifier: Modifier = Modifier,
+) {
+    if (preferences.newInterface) {
+        DiscoverMoreScreen(destination, modifier)
+    } else {
+        DiscoverRequestGrid(
+            destination = destination,
+            showTitle = true,
+            positionCallback = { _, _ -> },
+            modifier = modifier,
+        )
     }
 }

@@ -49,6 +49,7 @@ import com.github.damontecres.wholphin.ui.redesign.hasOwnBackdrop
 import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
+import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
@@ -794,7 +795,8 @@ class DiscoverTest {
             assertFalse(hasOwnBackdrop(off, page))
             assertEquals(it != SeerrItemType.PERSON, hasOwnBackdrop(on, page))
         }
-        assertFalse(hasOwnBackdrop(on, Destination.Discover))
+        assertFalse(hasOwnBackdrop(off, Destination.Discover))
+        assertTrue(hasOwnBackdrop(on, Destination.Discover))
     }
 
     @Test
@@ -803,6 +805,8 @@ class DiscoverTest {
             val padding = pagePadding(Destination.DiscoveredItem(DiscoverFixture.title(1, "x", it)))
             assertEquals(PaddingValues(0.dp), padding)
         }
+        assertEquals(PaddingValues(0.dp), pagePadding(Destination.Discover))
+        assertEquals(PaddingValues(0.dp), pagePadding(Destination.DiscoverMoreResult(DiscoverRequestType.TRENDING)))
     }
 
     @Test
