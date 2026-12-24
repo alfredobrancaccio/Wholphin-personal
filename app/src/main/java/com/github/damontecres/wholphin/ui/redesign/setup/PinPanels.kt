@@ -26,6 +26,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -216,6 +217,7 @@ internal fun PinFlowPanel(
     imageUrl: String? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var step by remember {
         mutableStateOf(if (currentPin.isNullOrBlank()) PinFlowState.ENTER_PIN else PinFlowState.ENTER_PIN_TO_REMOVE)
     }
@@ -247,7 +249,7 @@ internal fun PinFlowPanel(
                                 pending = it
                                 step = PinFlowState.CONFIRM_PIN
                             } else {
-                                Toast.makeText(context, context.getString(R.string.pin_too_short), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, resources.getString(R.string.pin_too_short), Toast.LENGTH_SHORT).show()
                             }
                         },
                     )
@@ -264,7 +266,7 @@ internal fun PinFlowPanel(
                             if (it == pending) {
                                 onAddPin(pending)
                             } else {
-                                Toast.makeText(context, context.getString(R.string.incorrect), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, resources.getString(R.string.incorrect), Toast.LENGTH_SHORT).show()
                                 step = PinFlowState.ENTER_PIN
                             }
                         },
