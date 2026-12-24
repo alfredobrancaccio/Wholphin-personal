@@ -34,6 +34,7 @@ import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.ThemeSongPlayer
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.services.deleteItem
+import com.github.damontecres.wholphin.services.personal.GroupedSeriesList
 import com.github.damontecres.wholphin.ui.cards.GridCard
 import com.github.damontecres.wholphin.ui.components.ContextMenuProvider
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
@@ -169,6 +170,8 @@ class HomeRowGridViewModel
                 favoriteWatchManager.setWatched(itemId, played)
                 (state.value.loading as? HomeRowLoadingState.Success)?.let {
                     (it.items as? ApiRequestPager<*>)?.refreshItem(position, itemId)
+                    // Wholphin-Personal: a row with one card a series
+                    (it.items as? GroupedSeriesList)?.refreshItem(position, itemId)
                 }
             }
         }
@@ -182,6 +185,8 @@ class HomeRowGridViewModel
                 favoriteWatchManager.setFavorite(itemId, favorite)
                 (state.value.loading as? HomeRowLoadingState.Success)?.let {
                     (it.items as? ApiRequestPager<*>)?.refreshItem(position, itemId)
+                    // Wholphin-Personal: a row with one card a series
+                    (it.items as? GroupedSeriesList)?.refreshItem(position, itemId)
                 }
             }
         }

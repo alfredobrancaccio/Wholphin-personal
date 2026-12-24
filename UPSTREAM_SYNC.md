@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia, fase 4: mai episodi o stagioni sfusi (nessuna nuova sync upstream)
+- Voce 9 di `PERSONAL_CHANGES.md`; la logica è in `services/personal/SeriesGrouping.kt`. File upstream toccati: `services/HomeDataService.kt` (solo l'aggancio nelle righe, attivo con "Nuova interfaccia"; una dipendenza in più, `UserPreferencesService`) e `ui/detail/HomeRowGrid.kt` (dopo visto/preferito si aggiorna anche l'elenco raggruppato).
+- Alla prossima sync: se `fetchDataForRow` aggiunge un tipo di riga che può contenere episodi, agganciare anche quello.
+
 ### 2026-12-24 — Redesign dell'interfaccia, fase 4: menu e nome della sezione (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`. File upstream toccato: `ui/nav/ApplicationContent.kt`, un ramo in più che con "Nuova interfaccia" usa `MainMenuPage` al posto di `NavDrawer` (intatto).
 - Alla prossima sync: riportare in `ui/redesign/menu/` le novità di `NavDrawer.kt` (voci, condizioni, azioni) e, se cambiano, gli indici di `NavDrawerViewModel` (-1 Home, -2 Cerca, -3 In riproduzione) e i margini per destinazione (`pagePadding`) se compaiono pagine nuove.

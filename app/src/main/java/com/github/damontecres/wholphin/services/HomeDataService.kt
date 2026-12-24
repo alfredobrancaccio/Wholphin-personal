@@ -11,6 +11,8 @@ import com.github.damontecres.wholphin.data.model.createGenreDestination
 import com.github.damontecres.wholphin.data.model.createStudioDestination
 import com.github.damontecres.wholphin.preferences.HomePagePreferences
 import com.github.damontecres.wholphin.services.hilt.AuthOkHttpClient
+import com.github.damontecres.wholphin.services.personal.SeriesGrouping
+import com.github.damontecres.wholphin.services.personal.onePerSeries
 import com.github.damontecres.wholphin.ui.HomeItemFields
 import com.github.damontecres.wholphin.ui.ProgramItemFields
 import com.github.damontecres.wholphin.ui.components.getGenreImageMap
@@ -64,6 +66,7 @@ import org.jellyfin.sdk.model.api.request.GetRecordingsRequest
 import org.jellyfin.sdk.model.api.request.GetStudiosRequest
 import timber.log.Timber
 import java.time.LocalDateTime
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -78,7 +81,20 @@ class HomeDataService
         private val latestNextUpService: LatestNextUpService,
         private val imageUrlService: ImageUrlService,
         private val suggestionService: SuggestionService,
+        private val userPreferencesService: UserPreferencesService,
     ) {
+        /** Wholphin-Personal: with the new interface a series stands for its episodes & seasons */
+        private suspend fun seriesGrouping(
+            userId: UUID,
+            useSeriesForPrimary: Boolean,
+        ): SeriesGrouping? =
+            SeriesGrouping(api, userId, useSeriesForPrimary)
+                .takeIf {
+                    userPreferencesService
+                        .getCurrent()
+                        .appPreferences.interfacePreferences.newInterface
+                }
+
         /**
          * Fetch the data from the server for a given [HomeRowConfig]
          */
@@ -94,13 +110,16 @@ class HomeDataService
         ): HomeRowLoadingState =
             when (row) {
                 is HomeRowConfig.ContinueWatching -> {
+                    val grouped = seriesGrouping(userDto.id, row.viewOptions.useSeries) != null
                     val resume =
-                        latestNextUpService.getResume(
-                            userDto.id,
-                            limit,
-                            true,
-                            row.viewOptions.useSeries,
-                        )
+                        latestNextUpService
+                            .getResume(
+                                userDto.id,
+                                // Some are left out, one card a series
+                                if (grouped) limit * 2 else limit,
+                                true,
+                                row.viewOptions.useSeries,
+                            ).let { if (grouped) it.onePerSeries().take(limit) else it }
 
                     Success(
                         title = ResStringProvider(R.string.continue_watching),
@@ -113,14 +132,17 @@ class HomeDataService
 
                 is HomeRowConfig.NextUp -> {
                     val nextUp =
-                        latestNextUpService.getNextUp(
-                            userDto.id,
-                            limit,
-                            prefs.enableRewatchingNextUp,
-                            false,
-                            prefs.maxDaysNextUp,
-                            row.viewOptions.useSeries,
-                        )
+                        latestNextUpService
+                            .getNextUp(
+                                userDto.id,
+                                limit,
+                                prefs.enableRewatchingNextUp,
+                                false,
+                                prefs.maxDaysNextUp,
+                                row.viewOptions.useSeries,
+                            ).let {
+                                if (seriesGrouping(userDto.id, row.viewOptions.useSeries) != null) it.onePerSeries() else it
+                            }
 
                     Success(
                         title = ResStringProvider(R.string.next_up),
@@ -132,6 +154,7 @@ class HomeDataService
                 }
 
                 is HomeRowConfig.ContinueWatchingCombined -> {
+                    val grouped = seriesGrouping(userDto.id, row.viewOptions.useSeries) != null
                     val resume =
                         latestNextUpService.getResume(
                             userDto.id,
@@ -148,7 +171,10 @@ class HomeDataService
                             prefs.maxDaysNextUp,
                             row.viewOptions.useSeries,
                         )
-                    val combined = latestNextUpService.buildCombined(resume, nextUp)
+                    val combined =
+                        latestNextUpService
+                            .buildCombined(resume, nextUp)
+                            .let { if (grouped) it.onePerSeries() else it }
 
                     Success(
                         title = ResStringProvider(R.string.continue_watching),
@@ -279,21 +305,23 @@ class HomeDataService
                             limit = limit,
                             isPlayed = null, // Server will handle user's preference
                         )
-                    val latest =
-                        api.libraryApi
-                            .getLatestMedia(request)
-                            .content
-                            .map { BaseItem(it, row.viewOptions.useSeries) }
-                            .let {
-                                Success(
-                                    title,
-                                    it,
-                                    row.viewOptions,
-                                    rowType = row,
-                                    showViewMore = it.size >= limit,
-                                )
-                            }
-                    latest
+                    val latest = api.libraryApi.getLatestMedia(request).content
+                    val grouped =
+                        seriesGrouping(userDto.id, row.viewOptions.useSeries)?.row(latest, limit) { start, count ->
+                            // This request has no start: it is asked for longer
+                            api.libraryApi
+                                .getLatestMedia(request.copy(limit = start + count))
+                                .content
+                                .drop(start)
+                        }
+                    val items = grouped?.first ?: latest.map { BaseItem(it, row.viewOptions.useSeries) }
+                    Success(
+                        title,
+                        items,
+                        row.viewOptions,
+                        rowType = row,
+                        showViewMore = items.size >= limit || grouped?.second == true,
+                    )
                 }
 
                 is HomeRowConfig.RecentlyReleased -> {
@@ -323,26 +351,40 @@ class HomeDataService
                             maxPremiereDate = LocalDateTime.now(),
                             isUnaired = false,
                         )
-                    if (usePaging) {
-                        ApiRequestPager(
-                            api,
-                            request,
-                            GetItemsRequestHandler,
-                            scope,
-                            useSeriesForPrimary = row.viewOptions.useSeries,
-                        ).init()
-                    } else {
-                        GetItemsRequestHandler
-                            .execute(api, request)
-                            .content.items
-                            .map { BaseItem(it, row.viewOptions.useSeries) }
+                    val grouping = seriesGrouping(userDto.id, row.viewOptions.useSeries)
+                    var hasMore = false
+                    when {
+                        grouping != null && usePaging -> {
+                            grouping.paged(request, scope)
+                        }
+
+                        grouping != null -> {
+                            grouping.row(request, limit).also { hasMore = it.second }.first
+                        }
+
+                        usePaging -> {
+                            ApiRequestPager(
+                                api,
+                                request,
+                                GetItemsRequestHandler,
+                                scope,
+                                useSeriesForPrimary = row.viewOptions.useSeries,
+                            ).init()
+                        }
+
+                        else -> {
+                            GetItemsRequestHandler
+                                .execute(api, request)
+                                .content.items
+                                .map { BaseItem(it, row.viewOptions.useSeries) }
+                        }
                     }.let {
                         Success(
                             title,
                             it,
                             row.viewOptions,
                             rowType = row,
-                            showViewMore = it.size >= limit,
+                            showViewMore = it.size >= limit || hasMore,
                         )
                     }
                 }
@@ -365,26 +407,40 @@ class HomeDataService
                             limit = limit,
                             fields = HomeItemFieldsBoxSets,
                         )
-                    if (usePaging) {
-                        ApiRequestPager(
-                            api,
-                            request,
-                            GetItemsRequestHandler,
-                            scope,
-                            useSeriesForPrimary = row.viewOptions.useSeries,
-                        ).init()
-                    } else {
-                        GetItemsRequestHandler
-                            .execute(api, request)
-                            .content.items
-                            .map { BaseItem(it, row.viewOptions.useSeries) }
+                    val grouping = seriesGrouping(userDto.id, row.viewOptions.useSeries)
+                    var hasMore = false
+                    when {
+                        grouping != null && usePaging -> {
+                            grouping.paged(request, scope)
+                        }
+
+                        grouping != null -> {
+                            grouping.row(request, limit).also { hasMore = it.second }.first
+                        }
+
+                        usePaging -> {
+                            ApiRequestPager(
+                                api,
+                                request,
+                                GetItemsRequestHandler,
+                                scope,
+                                useSeriesForPrimary = row.viewOptions.useSeries,
+                            ).init()
+                        }
+
+                        else -> {
+                            GetItemsRequestHandler
+                                .execute(api, request)
+                                .content.items
+                                .map { BaseItem(it, row.viewOptions.useSeries) }
+                        }
                     }.let {
                         Success(
                             StringStringProvider(row.title),
                             it,
                             row.viewOptions,
                             rowType = row,
-                            showViewMore = it.size >= limit,
+                            showViewMore = it.size >= limit || hasMore,
                         )
                     }
                 }
@@ -591,6 +647,7 @@ class HomeDataService
                             suggestionService
                                 .getSuggestionsFlow(row.parentId, itemKind)
                                 .firstOrNull()
+                        val grouping = seriesGrouping(userDto.id, row.viewOptions.useSeries)
                         when (suggestions) {
                             SuggestionsResource.Empty -> {
                                 Success(
@@ -602,9 +659,11 @@ class HomeDataService
                             }
 
                             is SuggestionsResource.Success -> {
+                                val items =
+                                    grouping?.row(suggestions.items.map { it.data }, limit)?.first ?: suggestions.items
                                 Success(
                                     title,
-                                    suggestions.items,
+                                    items,
                                     row.viewOptions,
                                     rowType = row,
                                     showViewMore = suggestions.items.size >= limit,
@@ -628,9 +687,10 @@ class HomeDataService
                 is HomeRowConfig.CustomEndpoint -> {
                     val title = StringStringProvider(row.title)
                     try {
+                        val found = fetchCustomEndpointItems(row)
                         val items =
-                            fetchCustomEndpointItems(row)
-                                .map { BaseItem(it, row.viewOptions.useSeries) }
+                            seriesGrouping(userDto.id, row.viewOptions.useSeries)?.row(found, found.size)?.first
+                                ?: found.map { BaseItem(it, row.viewOptions.useSeries) }
                         Success(title, items, row.viewOptions, rowType = row)
                     } catch (ex: Exception) {
                         Timber.w(ex, "Custom endpoint %s failed", row.endpoint)
@@ -724,6 +784,7 @@ class HomeDataService
                     }
                 }
 
+            var hasMore = false
             val items =
                 when (row.filter.override) {
                     GetItemsFilterOverride.NONE -> {
@@ -739,19 +800,39 @@ class HomeDataService
                                     fields = library.itemFields,
                                 ),
                             )
-                        if (usePaging) {
-                            ApiRequestPager(
-                                api,
-                                request,
-                                GetItemsRequestHandler,
-                                scope,
-                                useSeriesForPrimary = row.viewOptions.useSeries,
-                            ).init()
-                        } else {
-                            GetItemsRequestHandler
-                                .execute(api, request)
-                                .content.items
-                                .map { BaseItem(it, row.viewOptions.useSeries) }
+                        // What is in a playlist, and in which order, is the user's choice
+                        val grouping =
+                            seriesGrouping(userDto.id, row.viewOptions.useSeries)
+                                ?.takeUnless {
+                                    api.libraryApi
+                                        .getItem(userId = userDto.id, itemId = row.parentId)
+                                        .content.type == BaseItemKind.PLAYLIST
+                                }
+                        when {
+                            grouping != null && usePaging -> {
+                                grouping.paged(request, scope)
+                            }
+
+                            grouping != null -> {
+                                grouping.row(request, limit).also { hasMore = it.second }.first
+                            }
+
+                            usePaging -> {
+                                ApiRequestPager(
+                                    api,
+                                    request,
+                                    GetItemsRequestHandler,
+                                    scope,
+                                    useSeriesForPrimary = row.viewOptions.useSeries,
+                                ).init()
+                            }
+
+                            else -> {
+                                GetItemsRequestHandler
+                                    .execute(api, request)
+                                    .content.items
+                                    .map { BaseItem(it, row.viewOptions.useSeries) }
+                            }
                         }
                     }
 
@@ -827,7 +908,7 @@ class HomeDataService
                 items,
                 row.viewOptions,
                 rowType = row,
-                showViewMore = items.size >= limit,
+                showViewMore = items.size >= limit || hasMore,
             )
         }
     }
