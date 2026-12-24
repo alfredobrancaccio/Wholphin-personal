@@ -49,6 +49,13 @@ Sempre le tre linee (`personal_ic_menu`), 18 dp, testo 14 sp, stesso spazio visi
 - Ai campi richiesti dalle righe della Home è stato aggiunto il genere (`UiConstants.kt`), per la riga dei dati: nessuna richiesta in più.
 - Test: `FeaturedTest` (scelta dei titoli), `HomeRowsTest` (posizione, tasti, ritorno, cambio automatico).
 
+## Transizione del menu (dopo l'approvazione)
+- Apertura 320 ms da fuori schermo, sfondo scurito in 280 ms; chiusura 200 ms, sfondo insieme. Tempi e curve in `ui/redesign/Motion.kt`.
+- Alla chiusura la finestra (`Dialog`) viene tolta subito, così focus e tasti sono della pagina. A uscire è una copia solo disegnata del pannello, senza focus, già presente sotto la finestra da quando il menu è aperto. Vale con Back, → e scegliendo una voce.
+- Riaperto mentre esce, riparte da dove si trova. Con le animazioni di sistema disattivate è tutto immediato. Si ridisegna soltanto, senza ricomporre a ogni fotogramma.
+- Per questo la lista del menu è una colonna che scorre, non più una `LazyColumn` (le voci sono poche).
+- Test in `MainMenuTest`: apertura, chiusura con Back, con →, scegliendo una voce, riapertura durante l'uscita, animazioni disattivate. Il percorso vero dei tasti tra finestre si vede solo sulla TV.
+
 ## Verifiche
 - Test di nuova interfaccia, servizi, Home e preferenze: 613, 0 falliti. ktlint: 0.
 - Build `assembleDefaultRelease`: riuscita (APK cancellati, nessuno preparato). Dopo la build è cambiata solo l'interlinea della fascia, ricontrollata con i test della Home e ktlint.
