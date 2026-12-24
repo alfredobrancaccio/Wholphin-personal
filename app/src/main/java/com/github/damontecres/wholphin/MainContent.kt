@@ -35,6 +35,8 @@ import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.SetupDestination
 import com.github.damontecres.wholphin.ui.components.AppScreensaver
 import com.github.damontecres.wholphin.ui.nav.ApplicationContent
+import com.github.damontecres.wholphin.ui.redesign.setup.NewServerScreen
+import com.github.damontecres.wholphin.ui.redesign.setup.NewUserScreen
 import com.github.damontecres.wholphin.ui.setup.SwitchServerContent
 import com.github.damontecres.wholphin.ui.setup.SwitchUserContent
 import com.github.damontecres.wholphin.ui.util.InterfaceCustomization
@@ -88,14 +90,22 @@ fun MainContent(
                             }
 
                             SetupDestination.ServerList -> {
-                                SwitchServerContent(Modifier.fillMaxSize())
+                                if (preferences.appPreferences.interfacePreferences.newInterface) {
+                                    NewServerScreen(Modifier.fillMaxSize())
+                                } else {
+                                    SwitchServerContent(Modifier.fillMaxSize())
+                                }
                             }
 
                             is SetupDestination.UserList -> {
-                                SwitchUserContent(
-                                    server = key.server,
-                                    Modifier.fillMaxSize(),
-                                )
+                                if (preferences.appPreferences.interfacePreferences.newInterface) {
+                                    NewUserScreen(server = key.server, Modifier.fillMaxSize())
+                                } else {
+                                    SwitchUserContent(
+                                        server = key.server,
+                                        Modifier.fillMaxSize(),
+                                    )
+                                }
                             }
 
                             is SetupDestination.AppContent -> {
