@@ -1,0 +1,42 @@
+package com.github.damontecres.wholphin.ui.redesign
+
+/*
+ * Wholphin-Personal redesign: the timings of tabs, rows and of what moves with them, all here
+ */
+
+import androidx.compose.ui.unit.dp
+
+object Motion {
+    /** A held key moves along the tabs one step at most every */
+    const val TAB_REPEAT_MS = 300L
+
+    /** A held key moves along the cards of a row one step at most every */
+    const val CARD_REPEAT_MS = 150L
+
+    /** The row of tabs moving under the focus */
+    const val TAB_SCROLL_MS = 300
+
+    /** A row of cards moving under the focus */
+    const val ROW_SCROLL_MS = 250
+
+    /** How long the focus rests on a tab, keys released, before its contents are asked for */
+    const val TAB_WAIT_MS = 120L
+
+    /** The contents of the previous tab leaving */
+    const val OLD_EXIT_MS = 180
+
+    /** When the new contents start to come in */
+    const val NEW_ENTER_DELAY_MS = 160
+
+    /** How long each new card takes to come in */
+    const val NEW_ENTER_MS = 380
+
+    /** Between one new card and the next */
+    const val NEW_STAGGER_MS = 28
+
+    /** How far the old contents go, away from the side the focus moved to */
+    val ExitDistance = 260.dp
+
+    /** How far from their place the new ones start, on the side the focus moved to */
+    val EnterDistance = 210.dp
+}
