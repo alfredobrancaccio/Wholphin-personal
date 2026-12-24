@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia, fase 4: la Home (nessuna nuova sync upstream)
+- Voce 9 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase4.md`. File upstream toccati: `ui/nav/DestinationContent.kt` (la Home passa da `HomeRoute`) e `app/src/main/baseline-prof.txt` (file personale in una posizione upstream). `HomePage.kt` e `HomeViewModel.kt` sono intatti.
+- Alla prossima sync: riportare in `ui/redesign/home/` le novità di `HomePage.kt` (tasti, menu Altro, testata, indicatori delle schede, tipi di riga).
+
 ### 2026-12-24 — Redesign dell'interfaccia, fase 6: ricerca e persone (nessuna nuova sync upstream)
 - Voce 11 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase6-ricerca.md`. File upstream toccati: `ui/search/SearchViewModel.kt` (annullamento delle ricerche superate, errore Seerr), `ui/nav/DestinationContent.kt`, `ui/components/VoiceSearchButton.kt` (solo visibilità).
 - Alla prossima sync: riportare in `ui/redesign/search/` e `person/` le novità di `SearchPage` e `PersonPage`.
