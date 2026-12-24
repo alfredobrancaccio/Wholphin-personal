@@ -45,6 +45,7 @@ import io.mockk.mockk
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,9 +71,15 @@ class DiscoverShotsTest {
     private val frames = System.getenv("REDESIGN_FRAMES")
     private var frame = 0
 
+    companion object {
+        /** Before any screen is made: without a folder to write to, the class does not run at all */
+        @BeforeClass
+        @JvmStatic
+        fun onlyWhenAsked() = assumeTrue(System.getenv("REDESIGN_SHOTS") != null || System.getenv("REDESIGN_FRAMES") != null)
+    }
+
     @Before
     fun images() {
-        assumeTrue(shots != null || frames != null)
         SingletonImageLoader.setUnsafe(
             ImageLoader
                 .Builder(ApplicationProvider.getApplicationContext())
@@ -125,7 +132,8 @@ class DiscoverShotsTest {
         canCancel = canCancel,
         canManageBlocklist = canManage,
         plot = DiscoverFixture.movie().overview,
-        details = AnnotatedString(if (series) "14 set 2023  ·  48m  ·  Dramma" else "1 mar 2024  ·  1h 58m  ·  Avventura, Dramma"),
+        credits = if (series) "Dramma" else "Avventura, Dramma  ·  Diretto da Elena Costa",
+        details = AnnotatedString(if (series) "2023-09-14  ·  48m" else "2024-03-01  ·  1h 58m"),
         people = DiscoverFixture.people,
         similar = DiscoverFixture.similar,
         recommended = DiscoverFixture.recommended,

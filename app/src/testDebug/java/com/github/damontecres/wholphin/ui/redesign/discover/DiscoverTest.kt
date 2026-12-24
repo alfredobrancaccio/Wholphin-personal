@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign.discover
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,14 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.SuccessResult
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.api.seerr.model.MovieDetails
 import com.github.damontecres.wholphin.api.seerr.model.TvDetails
@@ -50,10 +59,12 @@ import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +74,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.random.Random
 
 /** The Discover pages of the new interface with the remote control, on sample data */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 @Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
@@ -76,6 +87,26 @@ class DiscoverTest {
     private lateinit var movieModel: DiscoverMovieViewModel
     private lateinit var seriesModel: DiscoverSeriesViewModel
     private var shown by mutableStateOf(true)
+
+    /** No image is ever asked to a server: they all arrive at once, blank */
+    @Before
+    fun images() {
+        SingletonImageLoader.setUnsafe(
+            ImageLoader
+                .Builder(ApplicationProvider.getApplicationContext())
+                .components {
+                    add(
+                        Interceptor { chain ->
+                            val blank = Bitmap.createBitmap(2, 3, Bitmap.Config.ARGB_8888)
+                            SuccessResult(blank.asImage(), chain.request, DataSource.MEMORY)
+                        },
+                    )
+                }.build(),
+        )
+    }
+
+    @After
+    fun reset() = SingletonImageLoader.reset()
 
     private fun showMovie(
         movie: MovieDetails = DiscoverFixture.movie(),
