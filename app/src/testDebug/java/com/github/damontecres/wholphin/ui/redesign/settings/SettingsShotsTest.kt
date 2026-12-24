@@ -136,4 +136,31 @@ class SettingsShotsTest {
         show(PreferenceScreenOption.BASIC, AppThemeColors.OLED_BLACK)
         picture("impostazioni-oled")
     }
+
+    /** One picture after each press, for the video */
+    @Test
+    fun walk() {
+        show(PreferenceScreenOption.BASIC)
+        var frame = 0
+
+        fun shot() = picture("video-%03d".format(frame++))
+
+        fun walk(
+            key: Key,
+            times: Int = 1,
+        ) = repeat(times) {
+            key(key)
+            shot()
+        }
+        shot()
+        walk(Key.DirectionDown, 5)
+        walk(Key.DirectionCenter)
+        walk(Key.DirectionDown, 2)
+        walk(Key.Back)
+        walk(Key.DirectionLeft)
+        walk(Key.DirectionDown, 3)
+        walk(Key.DirectionUp, 2)
+        walk(Key.DirectionRight)
+        walk(Key.DirectionDown, 2)
+    }
 }
