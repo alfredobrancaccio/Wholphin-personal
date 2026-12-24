@@ -191,13 +191,14 @@ fun StoryPlot(
     compact: Boolean,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    lines: Int = if (compact) RedesignTokens.PLOT_LINES_COMPACT else RedesignTokens.PLOT_LINES,
 ) {
     val content: @Composable () -> Unit = {
         Text(
             text = text,
             fontSize = PlayerTheme.BodySize,
             lineHeight = 20.sp,
-            maxLines = if (compact) RedesignTokens.PLOT_LINES_COMPACT else RedesignTokens.PLOT_LINES,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
@@ -267,6 +268,8 @@ fun Story(
     tagline: String? = null,
     credits: String? = null,
     plotModifier: Modifier = Modifier,
+    subtitle: String? = null,
+    plotLines: Int? = null,
     details: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -288,6 +291,18 @@ fun Story(
             )
         }
         StoryTitle(title = title, compact = compact, logoUrl = logoUrl)
+        if (subtitle != null && level != StoryLevel.TITLE_ONLY) {
+            Text(
+                text = subtitle,
+                color = PlayerTheme.Content,
+                fontSize = PlayerTheme.BodySize,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = TitleMaxWidth).testTag("story_subtitle"),
+            )
+        }
         if (level == StoryLevel.FULL) {
             if (!compact && !tagline.isNullOrBlank()) {
                 StoryLine(tagline, fontStyle = FontStyle.Italic)
@@ -297,6 +312,7 @@ fun Story(
                     text = plot,
                     compact = compact,
                     onClick = onClickPlot,
+                    lines = plotLines ?: if (compact) RedesignTokens.PLOT_LINES_COMPACT else RedesignTokens.PLOT_LINES,
                     // At rest the plot takes what the other lines leave
                     modifier = if (compact) plotModifier else plotModifier.weight(1f, fill = false),
                 )

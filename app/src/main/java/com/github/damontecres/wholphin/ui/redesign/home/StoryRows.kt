@@ -1,0 +1,405 @@
+package com.github.damontecres.wholphin.ui.redesign.home
+
+/*
+ * Rows of cards with the story of the focused one above them: Home, and any page with the same rows.
+ * It takes what HomePageContent takes
+ */
+
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.ui.components.CircularProgress
+import com.github.damontecres.wholphin.ui.data.RowColumn
+import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.Motion
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
+import com.github.damontecres.wholphin.ui.redesign.StayingSpec
+import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
+import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.util.HomeRowLoadingState
+import com.github.damontecres.wholphin.util.LoadingState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+
+private const val ROW_MOVE_MS = 280
+
+/** How long the focus rests before the backdrop is asked for: longer than a held key's pace */
+internal const val BACKDROP_REST_MS = 180L
+
+/** Each row's card. One state for each row, so a move is seen only by who looks at that row */
+private class Columns {
+    private val rows = mutableMapOf<Int, MutableIntState>()
+
+    fun of(row: Int) = rows.getOrPut(row) { mutableIntStateOf(0) }
+
+    operator fun get(row: Int): Int = of(row).intValue
+
+    operator fun set(
+        row: Int,
+        column: Int,
+    ) {
+        of(row).intValue = column
+    }
+
+    companion object {
+        /** Kept while another page is open */
+        val Saver =
+            listSaver<Columns, Int>(
+                save = { columns -> columns.rows.flatMap { listOf(it.key, it.value.intValue) } },
+                restore = { list -> Columns().also { columns -> list.chunked(2).forEach { columns[it[0]] = it[1] } } },
+            )
+    }
+}
+
+/** Where the focus is & what it remembers, kept between recompositions */
+private class RowsFocus(
+    val columns: Columns,
+    private val focused: MutableState<String?>,
+) {
+    val entries = mutableMapOf<Int, FocusRequester>()
+    val lists = mutableMapOf<Int, LazyListState>()
+    var inRows by mutableStateOf(false)
+    var focusedId: String?
+        get() = Snapshot.withoutReadObservation { focused.value }
+        set(value) {
+            focused.value = value
+        }
+    var started = false
+    var lastStep = 0L
+
+    fun entry(row: Int) = entries.getOrPut(row) { FocusRequester() }
+}
+
+private val HomeRowLoadingState.isEmptySuccess get() = this is HomeRowLoadingState.Success && items.isEmpty()
+
+/**
+ * @param header the name of the section, above the story. It takes the modifier, so ↑ from the first
+ * row reaches it & ↓ comes back. Without it ↑ leaves the rows as usual
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun StoryRows(
+    homeRows: List<HomeRowLoadingState>,
+    position: RowColumn,
+    onFocusPosition: (RowColumn) -> Unit,
+    onClickItem: (RowColumn, BaseItem) -> Unit,
+    onLongClickItem: (RowColumn, BaseItem) -> Unit,
+    onClickPlay: (RowColumn, BaseItem) -> Unit,
+    showClock: Boolean,
+    onUpdateBackdrop: (BaseItem) -> Unit,
+    showLogo: Boolean,
+    showViewMore: Boolean,
+    modifier: Modifier = Modifier,
+    loadingState: LoadingState? = null,
+    listState: LazyListState = rememberLazyListState(),
+    takeFocus: Boolean = true,
+    showEmptyRows: Boolean = false,
+    onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit = { _, _ -> },
+    header: (@Composable (Modifier) -> Unit)? = null,
+) {
+    val columns = rememberSaveable(saver = Columns.Saver) { Columns() }
+    val focused = rememberSaveable { mutableStateOf<String?>(null) }
+    val focus = remember { RowsFocus(columns, focused) }
+    val scope = rememberCoroutineScope()
+    val headerRequester = remember { FocusRequester() }
+    // The rows on screen, by their place in the page's ones
+    val shown =
+        remember(homeRows, showEmptyRows) {
+            homeRows.indices.filter { showEmptyRows || !homeRows[it].isEmptySuccess }
+        }
+    var active by rememberSaveable { mutableIntStateOf(position.row) }
+    var column by rememberSaveable { mutableIntStateOf(position.column.coerceAtLeast(0)) }
+    // Not observed: a move must not recompose all the rows
+    Snapshot.withoutReadObservation {
+        if (active !in shown && shown.isNotEmpty()) {
+            // Its row is gone, or none has been chosen yet
+            active = shown.firstOrNull { it >= active.coerceAtLeast(0) } ?: shown.last()
+            column = focus.columns[active]
+        }
+        if (active >= 0) focus.columns[active] = column
+    }
+
+    fun count(row: Int): Int =
+        (homeRows.getOrNull(row) as? HomeRowLoadingState.Success)?.let {
+            it.items.size + if (showViewMore && it.showViewMore && it.items.isNotEmpty()) 1 else 0
+        } ?: 1
+
+    fun moveTo(row: Int) {
+        active = row
+        scope.launch {
+            val index = shown.indexOf(row)
+            if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                listState.scrollToItem(index)
+                withFrameNanos {}
+            }
+            // Its card has to be there to take the focus
+            val list = focus.lists[row]
+            val at = focus.columns[row]
+            // A row loading or in error has no list to scroll
+            val cards = list?.layoutInfo?.visibleItemsInfo.orEmpty()
+            if (list != null && cards.isNotEmpty() && cards.none { it.index == at }) {
+                list.scrollToItem((at - 1).coerceAtLeast(0))
+                withFrameNanos {}
+            }
+            focus.entry(row).tryRequestFocus()
+        }
+    }
+
+    val currentRows by rememberUpdatedState(homeRows)
+    val currentShown by rememberUpdatedState(shown)
+
+    // The active row goes to its height
+    LaunchedEffect(listState) {
+        var placed = false
+        snapshotFlow { currentShown.indexOf(active) }.collectLatest { index ->
+            if (index < 0) return@collectLatest
+            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+            if (info == null || !placed) {
+                listState.scrollToItem(index)
+                placed = true
+            } else if (info.offset != 0) {
+                listState.animateScrollBy(info.offset.toFloat(), tween(ROW_MOVE_MS, easing = LinearOutSlowInEasing))
+            }
+        }
+    }
+
+    // Read before the rows change: a card which goes takes the focus with it
+    val hadFocus = remember(homeRows) { Snapshot.withoutReadObservation { focus.inRows } }
+    LaunchedEffect(homeRows) {
+        if (takeFocus && !focus.started) {
+            // The kept place, or the first card of the first row with something
+            val waiting = homeRows.any { it is HomeRowLoadingState.Pending || it is HomeRowLoadingState.Loading }
+            val content = shown.firstOrNull { (homeRows[it] as? HomeRowLoadingState.Success)?.items?.isNotEmpty() == true }
+            val row = if (position.row >= 0) active else content ?: shown.firstOrNull()?.takeIf { !waiting }
+            if (row != null && row in shown) {
+                focus.started = true
+                // Back to the page: the same card if it is still there, else the closest one
+                val items = (homeRows[row] as? HomeRowLoadingState.Success)?.items
+                column =
+                    if (position.row < 0) {
+                        0
+                    } else {
+                        focus.focusedId
+                            ?.let { id -> items?.indexOfFirst { it?.id?.toString() == id } }
+                            ?.takeIf { it >= 0 }
+                            ?: column.coerceIn(0, (count(row) - 1).coerceAtLeast(0))
+                    }
+                focus.columns[row] = column
+                moveTo(row)
+            }
+        } else if (hadFocus && active in shown) {
+            // Refreshed: the same card if it is still there, else the closest one
+            val items = (homeRows[active] as? HomeRowLoadingState.Success)?.items
+            val kept =
+                focus.focusedId
+                    ?.let { id -> items?.indexOfFirst { it?.id?.toString() == id } }
+                    ?.takeIf { it >= 0 }
+            val target = kept ?: column.coerceIn(0, (count(active) - 1).coerceAtLeast(0))
+            withFrameNanos {}
+            if (target != column || !focus.inRows) {
+                column = target
+                focus.columns[active] = target
+                focus.lists[active]?.scrollToItem((target - 1).coerceAtLeast(0))
+                withFrameNanos {}
+                focus.entry(active).tryRequestFocus()
+            }
+        }
+    }
+
+    val fontScale = LocalDensity.current.fontScale
+    val margin = LocalStartMargin.current
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val tallest =
+            homeRows
+                .filterIsInstance<HomeRowLoadingState.Success>()
+                .filter { it.items.isNotEmpty() }
+                .maxOfOrNull { mediaRowHeight(it.viewOptions.heightDp.dp, it.viewOptions.showTitles, fontScale) }
+                ?: mediaRowHeight(com.github.damontecres.wholphin.ui.Cards.height2x3, false, fontScale)
+        val metrics = storyRowsMetrics(maxHeight, tallest, fontScale)
+
+        ToldStory(
+            homeRows = homeRows,
+            active = { active },
+            column = { column },
+            room = metrics.storyRoom,
+            showLogo = showLogo,
+            onUpdateBackdrop = onUpdateBackdrop,
+            modifier = Modifier.padding(start = margin, top = StoryTop).height(metrics.storyRoom),
+        )
+
+        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(top = metrics.rowTop, bottom = maxHeight - metrics.rowTop),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .testTag("story_rows")
+                        .onFocusChanged { focus.inRows = it.hasFocus }
+                        .onPreviewKeyEvent {
+                            val up = it.key == Key.DirectionUp
+                            if ((!up && it.key != Key.DirectionDown) || it.type != KeyEventType.KeyDown) {
+                                return@onPreviewKeyEvent false
+                            }
+                            val event = it.nativeKeyEvent
+                            if (event.repeatCount > 0 && event.eventTime - focus.lastStep < Motion.CARD_REPEAT_MS) {
+                                return@onPreviewKeyEvent true
+                            }
+                            focus.lastStep = event.eventTime
+                            val next = currentShown.getOrNull(currentShown.indexOf(active) + if (up) -1 else 1)
+                            when {
+                                next != null -> {
+                                    column = focus.columns[next]
+                                    focus.columns[next] = column
+                                    moveTo(next)
+                                    true
+                                }
+
+                                up && header != null -> {
+                                    headerRequester.tryRequestFocus()
+                                    true
+                                }
+
+                                // Nothing further down
+                                else -> {
+                                    !up
+                                }
+                            }
+                        },
+            ) {
+                itemsIndexed(shown, key = { _, row -> row }) { index, row ->
+                    val state = currentRows.getOrNull(row) ?: return@itemsIndexed
+                    val rowList = rememberLazyListState()
+                    focus.lists[row] = rowList
+                    StoryRow(
+                        row = row,
+                        state = state,
+                        listState = rowList,
+                        entry = focus.entry(row),
+                        entryColumn = { (focus.columns[row]).coerceIn(0, (count(row) - 1).coerceAtLeast(0)) },
+                        showViewMore = showViewMore,
+                        showLogo = showLogo,
+                        onFocus = { at, id ->
+                            active = row
+                            column = at
+                            focus.columns[row] = at
+                            focus.focusedId = id?.toString()
+                            onFocusPosition(RowColumn(row, at))
+                        },
+                        onClickItem = onClickItem,
+                        onLongClickItem = onLongClickItem,
+                        onClickPlay = onClickPlay,
+                        onClickViewMore = onClickViewMore,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = RedesignTokens.RowGap)
+                                // A row left behind fades away as it goes up
+                                .graphicsLayer {
+                                    val offset =
+                                        listState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.index == index }
+                                            ?.offset ?: 0
+                                    alpha = if (offset >= 0) 1f else (1f + offset / (size.height / 2)).coerceIn(0f, 1f)
+                                },
+                    )
+                }
+            }
+        }
+
+        header?.let {
+            Box(Modifier.padding(start = margin - SectionNamePadding, top = 12.dp)) {
+                it(
+                    Modifier
+                        .focusProperties { down = focus.entry(active.coerceAtLeast(0)) }
+                        .focusRequester(headerRequester),
+                )
+            }
+        }
+
+        if (loadingState == LoadingState.Pending || loadingState == LoadingState.Loading) {
+            // Beside the clock
+            CircularProgress(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 18.dp, end = if (showClock) 104.dp else 24.dp)
+                    .size(18.dp)
+                    .testTag("home_refreshing"),
+            )
+        }
+    }
+}
+
+/** The story & the backdrop of the focused card: only they follow every move */
+@Composable
+private fun ToldStory(
+    homeRows: List<HomeRowLoadingState>,
+    active: () -> Int,
+    column: () -> Int,
+    room: Dp,
+    showLogo: Boolean,
+    onUpdateBackdrop: (BaseItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val row = homeRows.getOrNull(active())
+    val at = column()
+    val focusedItem = (row as? HomeRowLoadingState.Success)?.items?.getOrNull(at)
+    val currentOnUpdateBackdrop by rememberUpdatedState(onUpdateBackdrop)
+    LaunchedEffect(focusedItem?.id) {
+        focusedItem?.let {
+            delay(BACKDROP_REST_MS)
+            currentOnUpdateBackdrop(it)
+        }
+    }
+    FocusedStory(row = row, column = at, room = room, showLogo = showLogo, modifier = modifier)
+}

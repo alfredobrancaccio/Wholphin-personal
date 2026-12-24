@@ -148,14 +148,15 @@ internal fun pagePadding(destination: Destination): PaddingValues =
         else -> PaddingValues(start = PlayerTheme.ScreenPadding, end = 16.dp)
     }
 
-/** The details, the search & the people: their rows reach the edge of the screen */
+/** The Home, the details, the search & the people: their rows reach the edge of the screen */
 private fun isWholeScreen(destination: Destination): Boolean =
     isDetailsPage(destination) ||
         destination is Destination.Search ||
         (destination is Destination.MediaItem && destination.type == BaseItemKind.PERSON)
 
 private fun isDetailsPage(destination: Destination): Boolean =
-    destination is Destination.SeriesOverview ||
+    destination is Destination.Home ||
+        destination is Destination.SeriesOverview ||
         (
             destination is Destination.MediaItem &&
                 destination.type in
@@ -296,11 +297,9 @@ internal fun MainMenuScaffold(
         CompositionLocalProvider(LocalMainMenu provides menu) {
             val padding = pagePadding(destination)
             val pageModifier = Modifier.fillMaxSize().padding(padding)
-            if (isWholeScreen(destination)) {
-                CompositionLocalProvider(LocalStartMargin provides PlayerTheme.ScreenPadding) { content(pageModifier) }
-            } else {
-                content(pageModifier)
-            }
+            // One place for both kinds of page, so that changing kind does not build the page anew
+            val margin = if (isWholeScreen(destination)) PlayerTheme.ScreenPadding else LocalStartMargin.current
+            CompositionLocalProvider(LocalStartMargin provides margin) { content(pageModifier) }
         }
         if (showClock) {
             TimeDisplay()

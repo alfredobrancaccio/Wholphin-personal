@@ -122,7 +122,7 @@ fun rememberRowScroll(
 
 /** The row itself never scrolls for the focus: [RowScroll] does */
 @OptIn(ExperimentalFoundationApi::class)
-private object StayingSpec : BringIntoViewSpec {
+internal object StayingSpec : BringIntoViewSpec {
     override fun calculateScrollDistance(
         offset: Float,
         size: Float,

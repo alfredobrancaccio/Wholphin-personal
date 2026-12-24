@@ -1,0 +1,583 @@
+package com.github.damontecres.wholphin.ui.redesign.home
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.tv.material3.MaterialTheme
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.SuccessResult
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.HomeRowConfig
+import com.github.damontecres.wholphin.data.model.HomeRowViewOptions
+import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.preferences.BackdropStyle
+import com.github.damontecres.wholphin.services.BackdropResult
+import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.data.RowColumn
+import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.RedesignBackdrop
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.SectionName
+import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.ui.util.StringStringProvider
+import com.github.damontecres.wholphin.util.HomeRowLoadingState
+import io.mockk.every
+import io.mockk.mockk
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.UserItemDataDto
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.UUID
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.minutes
+
+/** The rows of the new Home. Set REDESIGN_SHOTS or REDESIGN_FRAMES to a folder to save images */
+@OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
+@Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@RunWith(RobolectricTestRunner::class)
+class HomeRowsTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private var rows by mutableStateOf(emptyList<HomeRowLoadingState>())
+    private var position = RowColumn(-1, -1)
+    private var visible by mutableStateOf(true)
+    private val backdrops = mutableListOf<String>()
+    private var backdrop by mutableStateOf<BaseItem?>(null)
+    private val calls = mutableListOf<String>()
+
+    @Before
+    fun images() {
+        SingletonImageLoader.setUnsafe(
+            ImageLoader
+                .Builder(ApplicationProvider.getApplicationContext())
+                .components {
+                    add(
+                        Interceptor { chain ->
+                            SuccessResult(artwork(chain.request.data.toString()).asImage(), chain.request, DataSource.MEMORY)
+                        },
+                    )
+                }.build(),
+        )
+    }
+
+    @After
+    fun reset() {
+        SingletonImageLoader.reset()
+    }
+
+    private fun artwork(url: String): Bitmap {
+        val (width, height) =
+            when {
+                url.startsWith("Backdrop") -> 960 to 540
+                url.startsWith("Logo") -> 400 to 100
+                url.startsWith("Thumb") -> 320 to 180
+                else -> 200 to 300
+            }
+        val colors = listOf(0xFF2B5876, 0xFF4E4376, 0xFF134E5E, 0xFF71B280, 0xFF603813, 0xFFB29F94)
+        val start = (url.hashCode().mod(3)) * 2
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawPaint(
+                Paint().apply {
+                    shader =
+                        LinearGradient(
+                            0f,
+                            0f,
+                            width.toFloat(),
+                            height.toFloat(),
+                            colors[start].toInt(),
+                            colors[start + 1].toInt(),
+                            Shader.TileMode.CLAMP,
+                        )
+                },
+            )
+        }
+    }
+
+    private val imageUrlService =
+        mockk<ImageUrlService> {
+            every { getItemImageUrl(any<BaseItem>(), any(), any(), any(), any()) } answers {
+                "${secondArg<ImageType>().serialName}/${firstArg<BaseItem>().id}"
+            }
+            every {
+                getItemImageUrl(
+                    itemId = any<UUID>(),
+                    imageType = any(),
+                    maxWidth = anyNullable(),
+                    maxHeight = anyNullable(),
+                    width = anyNullable(),
+                    height = anyNullable(),
+                    quality = anyNullable(),
+                    fillWidth = anyNullable(),
+                    fillHeight = anyNullable(),
+                    tag = anyNullable(),
+                    format = anyNullable(),
+                    percentPlayed = anyNullable(),
+                    unplayedCount = anyNullable(),
+                )
+            } answers { "${secondArg<ImageType>().serialName}/${firstArg<UUID>()}" }
+        }
+
+    private fun item(
+        name: String,
+        type: BaseItemKind = BaseItemKind.MOVIE,
+        series: String? = null,
+        logo: Boolean = false,
+    ): BaseItem {
+        val id = UUID.nameUUIDFromBytes(name.toByteArray())
+        return BaseItem(
+            BaseItemDto(
+                id = id,
+                type = type,
+                name = name,
+                seriesName = series,
+                seriesId = series?.let { UUID.nameUUIDFromBytes(it.toByteArray()) },
+                parentLogoImageTag = "logo".takeIf { logo && series != null },
+                imageTags = mapOf(ImageType.LOGO to "logo").takeIf { logo && series == null },
+                parentIndexNumber = 2.takeIf { type == BaseItemKind.EPISODE },
+                indexNumber = 4.takeIf { type == BaseItemKind.EPISODE },
+                overview =
+                    "Trama di «$name»: il racconto in alto segue la scheda con il focus, e dice di cosa parla il titolo " +
+                        "scelto prima di aprirlo, su non più di tre righe.",
+                productionYear = 2024,
+                runTimeTicks = 52.minutes.inWholeMilliseconds * 10_000,
+                officialRating = "14+",
+                userData =
+                    UserItemDataDto(
+                        playbackPositionTicks = 0,
+                        playCount = 0,
+                        isFavorite = name.endsWith("2"),
+                        played = name.endsWith("3"),
+                        key = name,
+                        itemId = id,
+                        playedPercentage = if (name.endsWith("1")) 40.0 else 0.0,
+                    ),
+            ),
+        )
+    }
+
+    private val landscape =
+        HomeRowViewOptions(
+            heightDp = 112,
+            aspectRatio = com.github.damontecres.wholphin.ui.AspectRatio.WIDE,
+            episodeAspectRatio = com.github.damontecres.wholphin.ui.AspectRatio.WIDE,
+            showTitles = true,
+        )
+
+    private fun row(
+        title: String,
+        items: List<BaseItem>,
+        options: HomeRowViewOptions = HomeRowViewOptions(),
+        type: HomeRowConfig? = null,
+        viewMore: Boolean = false,
+    ) = HomeRowLoadingState.Success(StringStringProvider(title), items, options, type, viewMore)
+
+    private fun films(
+        prefix: String,
+        count: Int,
+    ) = List(count) { item("$prefix ${it + 1}") }
+
+    private val episodes =
+        List(6) { item("Puntata ${it + 1}", BaseItemKind.EPISODE, series = "Le maree", logo = it % 2 == 0) }
+
+    private fun standard() =
+        listOf(
+            row("Continua a guardare", episodes, landscape, HomeRowConfig.ContinueWatchingCombined()),
+            row("Film aggiunti di recente", films("Film", 12), viewMore = true),
+            row("Consigliati", films("Consiglio", 8)),
+        )
+
+    private fun show() {
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+                WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
+                    val colors = MaterialTheme.colorScheme
+                    CompositionLocalProvider(
+                        androidx.tv.material3.LocalContentColor provides colors.onSurface,
+                        LocalContentColor provides colors.onSurface,
+                        LocalStartMargin provides 48.dp,
+                    ) {
+                        Box(Modifier.fillMaxSize().background(colors.background)) {
+                            RedesignBackdrop(
+                                BackdropResult("b", backdrop?.let { "Backdrop/${it.id}" }),
+                                BackdropStyle.BACKDROP_DYNAMIC_COLOR,
+                            )
+                            // As the app's navigation does: the page is removed and its state kept
+                            val holder = rememberSaveableStateHolder()
+                            if (visible) {
+                                holder.SaveableStateProvider("home") {
+                                    StoryRows(
+                                        homeRows = rows,
+                                        position = position,
+                                        onFocusPosition = { position = it },
+                                        onClickItem = { at, item -> calls += "click ${at.row}:${at.column} ${item.name}" },
+                                        onLongClickItem = { at, item -> calls += "long ${at.row}:${at.column} ${item.name}" },
+                                        onClickPlay = { at, item -> calls += "play ${at.row}:${at.column} ${item.name}" },
+                                        showClock = false,
+                                        onUpdateBackdrop = {
+                                            backdrops += it.name.orEmpty()
+                                            backdrop = it
+                                        },
+                                        showLogo = true,
+                                        showViewMore = true,
+                                        onClickViewMore = { at, row -> calls += "more ${at.row}:${at.column}" },
+                                        header = { SectionName("Home", it.testTag("section_name")) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        settle()
+    }
+
+    private fun settle() {
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(800)
+        composeTestRule.waitForIdle()
+    }
+
+    private fun press(
+        key: Key,
+        times: Int = 1,
+    ) = repeat(times) {
+        composeTestRule.onRoot().performKeyInput { pressKey(key) }
+        settle()
+    }
+
+    private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    private fun exists(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun bounds(tag: String) =
+        composeTestRule
+            .onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .let { it.copy(it.left / 2, it.top / 2, it.right / 2, it.bottom / 2) }
+
+    /** The focus is on one thing, on screen */
+    private fun focusVisible() {
+        val focused = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes()
+        val nodes = focused.filter { node -> focused.none { it.parent?.id == node.id } }
+        assertEquals(1, nodes.size)
+        val bounds = nodes[0].boundsInRoot
+        assertTrue("$bounds", bounds.top >= 0 && bounds.bottom <= 1080 && bounds.left >= 0 && bounds.right <= 1920)
+    }
+
+    @Test
+    fun itOpensOnTheFirstRowWithSomething() {
+        rows = listOf(row("Vuota", emptyList()), row("Film", films("Film", 5)))
+        show()
+        focused("card_1_0")
+        assert(!exists("row_0"))
+    }
+
+    @Test
+    fun emptyLoadingAndErrorRows() {
+        rows =
+            listOf(
+                HomeRowLoadingState.Loading(StringStringProvider("In arrivo")),
+                HomeRowLoadingState.Error(StringStringProvider("Rotta"), "Il server non risponde"),
+            )
+        show()
+        // Nothing to show yet: it waits for the content
+        rows = listOf(rows[0], rows[1], row("Film", films("Film", 5)))
+        settle()
+        focused("card_2_0")
+        press(Key.DirectionUp)
+        focused("card_1_0")
+        shot("home_05_riga_in_errore")
+        press(Key.DirectionUp)
+        focused("card_0_0")
+        press(Key.DirectionDown, 2)
+        focused("card_2_0")
+    }
+
+    @Test
+    fun theRowsKeepTheirPlaceAndColumn() {
+        rows = standard()
+        show()
+        focused("card_0_0")
+        val top = bounds("row_0").top
+        assertEquals(286f, top, 30f)
+        press(Key.DirectionRight, 2)
+        press(Key.DirectionDown)
+        focused("card_1_0")
+        assertEquals(top, bounds("row_1").top, 1f)
+        press(Key.DirectionRight, 3)
+        press(Key.DirectionDown)
+        press(Key.DirectionUp)
+        focused("card_1_3")
+        press(Key.DirectionUp)
+        focused("card_0_2")
+        // Above the first row there is the name of the section
+        press(Key.DirectionUp)
+        composeTestRule.onNodeWithTag("section_name").assertIsFocused()
+        press(Key.DirectionDown)
+        focused("card_0_2")
+    }
+
+    @Test
+    fun whatTheKeysDo() {
+        rows = listOf(row("Film", films("Film", 2), viewMore = true))
+        show()
+        press(Key.DirectionCenter)
+        press(Key.MediaPlay)
+        press(Key.DirectionRight, 2)
+        focused("card_0_2")
+        press(Key.DirectionCenter)
+        assertEquals(listOf("click 0:0 Film 1", "play 0:0 Film 1", "more 0:2"), calls)
+    }
+
+    @Test
+    fun anUpdateKeepsTheFocusOnTheSameCard() {
+        rows = standard()
+        show()
+        press(Key.DirectionDown)
+        press(Key.DirectionRight, 3)
+        focused("card_1_3")
+        // The order changes: the focus follows the title
+        val films = (rows[1] as HomeRowLoadingState.Success).items.filterNotNull()
+        rows = rows.toMutableList().also { it[1] = row("Film aggiunti di recente", films.reversed(), viewMore = true) }
+        settle()
+        focused("card_1_8")
+        focusVisible()
+        // The card goes: the closest one
+        rows = rows.toMutableList().also { it[1] = row("Film aggiunti di recente", films.reversed() - films[3], viewMore = true) }
+        settle()
+        focused("card_1_8")
+        focusVisible()
+        // The row empties: the closest row
+        rows = rows.toMutableList().also { it[1] = row("Film aggiunti di recente", emptyList()) }
+        settle()
+        focusVisible()
+        focused("card_2_0")
+    }
+
+    @Test
+    fun backFromAnotherPage() {
+        rows = standard()
+        show()
+        press(Key.DirectionRight, 4)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight, 9)
+
+        fun leaveAndReturn(change: () -> Unit) {
+            visible = false
+            settle()
+            change()
+            visible = true
+            settle()
+            focusVisible()
+        }
+        leaveAndReturn { }
+        focused("card_1_9")
+        // The other row remembers its card too
+        press(Key.DirectionUp)
+        focused("card_0_4")
+        // The card went while the page was away: the closest one
+        leaveAndReturn { rows = rows.toMutableList().also { it[0] = row("Continua", episodes.take(3), landscape) } }
+        focused("card_0_2")
+    }
+
+    @Test
+    fun theLastCardOfARowGoes() {
+        rows = listOf(row("Film", films("Film", 3)), row("Altri", films("Altro", 3)))
+        show()
+        press(Key.DirectionRight, 2)
+        rows = listOf(row("Film", films("Film", 2)), rows[1])
+        settle()
+        focused("card_0_1")
+        focusVisible()
+    }
+
+    @Test
+    fun tallLandscapeCardsStayWhole() {
+        val tall = landscape.copy(heightDp = 236)
+        rows = listOf(row("Grandi", episodes, tall), row("Film", films("Film", 5)))
+        show()
+        val card = bounds("card_0_0")
+        assertTrue("$card", card.height >= 236f)
+        assert(card.bottom < 540f) { "$card" }
+        assertTrue(bounds("home_story").bottom <= bounds("row_0").top)
+    }
+
+    @Test
+    fun oneBackdropForAFastRun() {
+        rows = standard()
+        show()
+        backdrops.clear()
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(6) {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            composeTestRule.mainClock.advanceTimeBy(100)
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        assertEquals(1, backdrops.size)
+        backdrops.clear()
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(2) {
+            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+            composeTestRule.mainClock.advanceTimeBy(100)
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        assertEquals(1, backdrops.size)
+    }
+
+    @Test
+    fun randomKeysNeverLoseTheFocus() {
+        rows =
+            standard() +
+            HomeRowLoadingState.Error(StringStringProvider("Rotta"), "Errore") +
+            row("Grandi", episodes, landscape.copy(heightDp = 200), viewMore = true) +
+            HomeRowLoadingState.Loading(StringStringProvider("In arrivo"))
+        show()
+        val random = Random(1234)
+        val keys = listOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+        repeat(200) {
+            press(keys[random.nextInt(keys.size)])
+            focusVisible()
+        }
+    }
+
+    private fun shot(name: String) {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().captureToImage()
+        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        composeTestRule.mainClock.advanceTimeBy(100)
+        composeTestRule.waitForIdle()
+        val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Only for the report: nothing is checked */
+    @Test
+    fun screenshots() {
+        if (System.getenv("REDESIGN_SHOTS") == null) return
+        rows = listOf(standard()[1], standard()[0], standard()[2])
+        show()
+        shot("home_01_riposo")
+        press(Key.DirectionDown)
+        shot("home_02_seconda_riga_episodio_con_logo")
+        press(Key.DirectionRight)
+        shot("home_03_episodio_senza_logo")
+        rows = listOf(row("Panoramiche con titoli", episodes, landscape.copy(heightDp = 200)), standard()[1])
+        settle()
+        press(Key.DirectionUp)
+        shot("home_04_panoramiche_con_titoli")
+    }
+
+    @Test
+    fun video() {
+        val dir = System.getenv("REDESIGN_FRAMES")?.let { File(it, "home").apply { mkdirs() } } ?: return
+        rows = standard()
+        show()
+        composeTestRule.mainClock.autoAdvance = false
+        var frame = 0
+
+        fun record(count: Int) =
+            repeat(count) {
+                composeTestRule.mainClock.advanceTimeBy(33)
+                val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+                File(dir, "%04d.png".format(frame++)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            }
+        record(20)
+        with(Key) {
+            listOf(
+                DirectionRight,
+                DirectionRight,
+                DirectionRight,
+                DirectionDown,
+                DirectionRight,
+                DirectionRight,
+                DirectionRight,
+                DirectionRight,
+                DirectionDown,
+                DirectionRight,
+                DirectionUp,
+                DirectionUp,
+                DirectionUp,
+                DirectionDown,
+            )
+        }.forEach {
+            composeTestRule.onRoot().performKeyInput { pressKey(it) }
+            record(18)
+        }
+    }
+
+    @Test
+    fun whatClickAndMenuDo() {
+        val film = item("Film 1")
+        val watching = row("c", listOf(film), type = HomeRowConfig.ContinueWatching())
+        val other = row("o", listOf(film))
+        assertEquals(Destination.Playback(film), homeClick(film, watching, true))
+        assertEquals(film.destination(), homeClick(film, watching, false))
+        assertEquals(film.destination(), homeClick(film, other, true))
+        assertEquals(true to false, homeRemovals(watching))
+        assertEquals(false to true, homeRemovals(row("n", emptyList(), type = HomeRowConfig.NextUp())))
+        assertEquals(true to true, homeRemovals(row("x", emptyList(), type = HomeRowConfig.ContinueWatchingCombined())))
+        assertEquals(false to false, homeRemovals(other))
+    }
+
+    @Test
+    fun theStoryGivesWayToTheCards() {
+        val usual = storyRowsMetrics(540.dp, 182.dp)
+        assertEquals(286.dp, usual.rowTop)
+        assertEquals(3, storyFit(usual.storyRoom, false).plotLines)
+        val tall = storyRowsMetrics(540.dp, 300.dp)
+        assert(tall.rowTop < 286.dp)
+        assert(storyFit(tall.storyRoom, false).plotLines < 3)
+    }
+}

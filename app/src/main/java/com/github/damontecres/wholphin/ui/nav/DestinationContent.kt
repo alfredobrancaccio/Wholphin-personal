@@ -25,7 +25,6 @@ import com.github.damontecres.wholphin.ui.detail.music.NowPlayingPage
 import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
 import com.github.damontecres.wholphin.ui.discover.DiscoverPage
 import com.github.damontecres.wholphin.ui.discover.DiscoverRequestGrid
-import com.github.damontecres.wholphin.ui.main.HomePage
 import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsPage
 import com.github.damontecres.wholphin.ui.playback.PlayExternalPage
 import com.github.damontecres.wholphin.ui.playback.PlaybackPage
@@ -39,6 +38,7 @@ import com.github.damontecres.wholphin.ui.redesign.SeriesPage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMoviePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverPeoplePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverSeriesPage
+import com.github.damontecres.wholphin.ui.redesign.home.HomeRoute
 import com.github.damontecres.wholphin.ui.redesign.library.AllItems
 import com.github.damontecres.wholphin.ui.redesign.library.CollectionRoute
 import com.github.damontecres.wholphin.ui.redesign.library.Favorites
@@ -71,7 +71,7 @@ fun DestinationContent(
     }
     when (destination) {
         is Destination.Home -> {
-            HomePage(
+            HomeRoute(
                 preferences = preferences,
                 modifier = modifier,
             )
