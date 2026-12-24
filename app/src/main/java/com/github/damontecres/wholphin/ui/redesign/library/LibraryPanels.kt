@@ -7,6 +7,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
  */
 
 import android.view.Gravity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -79,6 +81,7 @@ import org.jellyfin.sdk.model.api.SortOrder
 import kotlin.coroutines.cancellation.CancellationException
 
 private val PanelWidth = 340.dp
+private val PanelBacking = Color.Black.copy(alpha = .7f)
 
 internal enum class LibraryPanel { FILTER, SORT, VIEW }
 
@@ -117,8 +120,9 @@ private fun PanelWindow(
                 title = title,
                 width = PanelWidth,
                 onBack = onBack,
+                // The player's surface is meant for a video: over posters it needs more behind it
                 modifier =
-                    Modifier.onPreviewKeyEvent {
+                    Modifier.background(PanelBacking, PlayerTheme.PanelShape).onPreviewKeyEvent {
                         if (!leftIsBack || it.key != towardsStart) return@onPreviewKeyEvent false
                         if (it.type == KeyEventType.KeyDown) onBack()
                         true
@@ -441,7 +445,7 @@ private fun ViewRow(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                containerColor = Color.Transparent,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = PlayerTheme.FocusContainer,
                 focusedContentColor = PlayerTheme.FocusContent,

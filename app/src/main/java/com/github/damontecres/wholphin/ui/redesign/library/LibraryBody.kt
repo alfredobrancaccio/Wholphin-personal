@@ -25,6 +25,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -69,6 +70,12 @@ private const val FOCUS_RETRY_MS = 30L
 
 /** The app's menu, which needs the app around it: tests replace it */
 internal val ShowContextMenu: @Composable (ContextMenuUtils) -> Unit = { it.Compose() }
+
+/** Where the focus is, without composing anything when it moves */
+private class FocusHolder {
+    var inside = false
+    var restore = false
+}
 
 /** Plays the whole grid, in its order & with its filters */
 internal fun playAllAction(model: LibraryModel): (Boolean) -> Unit =
@@ -140,8 +147,28 @@ internal fun LibraryBody(
     val gridFocus = remember { FocusRequester() }
     // The grid already there stays until the new one arrives
     var shown by remember { mutableStateOf<List<BaseItem?>?>(null) }
-    (state.items as? DataLoadingState.Success)?.let { shown = it.data }
+    val focus = remember { FocusHolder() }
+    (state.items as? DataLoadingState.Success)?.let {
+        val before = Snapshot.withoutReadObservation { shown }
+        if (before !== it.data) {
+            if (before != null) {
+                // New results start from the first one, and keep the focus if they had it
+                position = 0
+                focus.restore = focus.inside
+            }
+            shown = it.data
+        }
+    }
     val items = shown
+    LaunchedEffect(items) {
+        if (!focus.restore) return@LaunchedEffect
+        focus.restore = false
+        val target = if (items.isNullOrEmpty()) emptyFocus else gridFocus
+        repeat(FOCUS_RETRIES) {
+            delay(FOCUS_RETRY_MS)
+            if (target.tryRequestFocus()) return@LaunchedEffect
+        }
+    }
 
     // Only when the page is entered: changing filters or order leaves the focus where it is
     var entered by remember { mutableStateOf(false) }
@@ -158,7 +185,7 @@ internal fun LibraryBody(
         }
     }
 
-    Box(modifier) {
+    Box(modifier.onFocusChanged { focus.inside = it.hasFocus }) {
         val item = state.item
         if (item is DataLoadingState.Error) {
             ErrorMessage(item, Modifier.fillMaxSize())

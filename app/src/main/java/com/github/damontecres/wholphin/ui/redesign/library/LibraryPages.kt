@@ -386,7 +386,7 @@ private fun rememberCategoryWidth(): Int {
 }
 
 @Composable
-private fun <T : CardGridItem> CategoryGrid(
+internal fun <T : CardGridItem> CategoryGrid(
     items: List<T>,
     letterPosition: suspend (Char) -> Int,
     initialPosition: Int,

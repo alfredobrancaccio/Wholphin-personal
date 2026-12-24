@@ -1,7 +1,5 @@
 package com.github.damontecres.wholphin.ui.redesign.library
 
-import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composer
@@ -12,21 +10,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
@@ -67,11 +61,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 import java.util.UUID
 import kotlin.random.Random
 
-/** The new library pages, with the remote. Set LIBRARY_SHOTS to a folder to save screenshots */
+/** The new library pages, with the remote */
 @OptIn(ExperimentalTestApi::class)
 @Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -627,6 +620,22 @@ class LibraryTest {
     }
 
     @Test
+    fun newResultsArrivingWithTheFocusOnTheGridKeepItThere() {
+        show()
+        press("down", "right")
+        state = state.copy(items = DataLoadingState.Loading)
+        settle()
+        focused("card_7")
+        state = state.copy(items = DataLoadingState.Success(movies.drop(1)))
+        settle()
+        focused("card_0")
+        // Nothing left: the focus goes to the keys
+        state = state.copy(items = DataLoadingState.Success(emptyList()))
+        settle()
+        focused("key_filter")
+    }
+
+    @Test
     fun randomPresses() {
         show()
         val random = Random(20261224)
@@ -635,29 +644,5 @@ class LibraryTest {
             press(names[random.nextInt(names.size)])
             assertTrue("focus lost at step $step", composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty())
         }
-    }
-
-    @Test
-    fun screenshots() {
-        val dir = System.getenv("LIBRARY_SHOTS") ?: return
-        show()
-
-        fun shot(name: String) {
-            composeTestRule.waitForIdle()
-            val roots =
-                composeTestRule.onAllNodes(
-                    androidx.compose.ui.test
-                        .isRoot(),
-                )
-            repeat(roots.fetchSemanticsNodes().size) {
-                val image = roots[it].captureToImage().asAndroidBitmap()
-                File(dir, "$name$it.png").outputStream().use { out -> image.compress(Bitmap.CompressFormat.PNG, 100, out) }
-            }
-        }
-        shot("grid")
-        focusKey("key_filter")
-        shot("keys")
-        press("ok")
-        shot("filter")
     }
 }
