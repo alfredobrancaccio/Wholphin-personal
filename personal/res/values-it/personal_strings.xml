@@ -88,4 +88,14 @@
     <string name="personal_delete_confirm">Sarà rimosso da questo dispositivo</string>
     <string name="personal_menu_libraries">Librerie</string>
     <string name="personal_home_featured">Contenuti in evidenza</string>
+    <string name="personal_login_cause">Causa: %1$s</string>
+    <string name="personal_login_invalid">Nome utente o password non validi</string>
+    <string name="personal_login_failed">Errore durante l\'accesso</string>
+    <string name="personal_login_quick_connect_failed">Errore di Connessione rapida</string>
+    <string name="personal_login_enter">Inserisci nome utente e password per accedere a %1$s</string>
+    <string name="personal_login_trouble">Problemi ad accedere?</string>
+    <string name="personal_login_waiting">In attesa del codice di Connessione rapida…</string>
+    <string name="personal_login_use_quick_connect">Usa la Connessione rapida sul tuo dispositivo per autenticarti su %1$s</string>
+    <string name="personal_login_error">Errore: %1$s</string>
+    <string name="personal_login_server_failed">Si è verificato un errore</string>
 </resources>

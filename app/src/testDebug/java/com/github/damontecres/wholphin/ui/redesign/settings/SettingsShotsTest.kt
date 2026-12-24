@@ -21,6 +21,7 @@ import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
@@ -56,7 +57,11 @@ class SettingsShotsTest {
         composeTestRule.setContent {
             models.Provide {
                 WholphinTheme(appThemeColors = theme) {
-                    CompositionLocalProvider(LocalMainMenu provides MainMenu()) {
+                    // As in the app, where the panels hide what is behind them
+                    CompositionLocalProvider(
+                        LocalMainMenu provides MainMenu(),
+                        LocalPanelWindows provides true,
+                    ) {
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                             AppSettingsPage(
                                 models.prefs,
@@ -126,7 +131,7 @@ class SettingsShotsTest {
     @Test
     fun advanced() {
         show(PreferenceScreenOption.ADVANCED)
-        key(Key.DirectionDown, 2)
+        key(Key.DirectionDown, 3)
         key(Key.DirectionCenter)
         picture("impostazioni-scelta")
     }

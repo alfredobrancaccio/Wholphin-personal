@@ -83,7 +83,7 @@ private val selectKeys =
     setOf(Key.DirectionCenter.nativeKeyCode, Key.Enter.nativeKeyCode, Key.NumPadEnter.nativeKeyCode)
 
 private fun Modifier.panelFrame(): Modifier =
-    background(PlayerTheme.Surface, PlayerTheme.PanelShape)
+    background(PlayerTheme.SurfaceSolid, PlayerTheme.PanelShape)
         .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
 
 /**

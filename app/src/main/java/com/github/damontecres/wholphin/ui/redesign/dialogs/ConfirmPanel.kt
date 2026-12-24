@@ -64,7 +64,7 @@ fun ConfirmPanel(
             modifier =
                 Modifier
                     .width(400.dp)
-                    .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
+                    .background(PlayerTheme.SurfaceSolid, PlayerTheme.PanelShape)
                     .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                     .backGoesUp(onCancel)
                     .leftGoesUp(focusManager, rtl, onCancel)

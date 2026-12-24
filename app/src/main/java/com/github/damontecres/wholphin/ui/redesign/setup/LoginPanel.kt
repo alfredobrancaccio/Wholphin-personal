@@ -54,14 +54,22 @@ private fun PanelText(text: String) {
 @Composable
 internal fun PanelError(state: LoadingState) {
     if (state !is LoadingState.Error) return
+    // The view model writes these in English only
+    val message =
+        when (state.message) {
+            "Invalid username or password" -> stringResource(R.string.personal_login_invalid)
+            "Error during login" -> stringResource(R.string.personal_login_failed)
+            "Error with Quick Connect" -> stringResource(R.string.personal_login_quick_connect_failed)
+            else -> state.message
+        }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         listOfNotNull(
-            state.message,
+            message,
             state.exception?.localizedMessage,
             state.exception
                 ?.cause
                 ?.localizedMessage
-                ?.let { "Cause: $it" },
+                ?.let { stringResource(R.string.personal_login_cause, it) },
         ).forEach {
             Text(text = it, color = MaterialTheme.colorScheme.error, fontSize = PlayerTheme.BodySize)
         }
@@ -97,7 +105,7 @@ internal fun LoginPanel(
                 if (username.isBlank()) user.tryRequestFocus() else secret.tryRequestFocus()
             }
             LaunchedEffect(password) { onPasswordChange() }
-            PanelText("Enter username/password to login to $serverName")
+            PanelText(stringResource(R.string.personal_login_enter, serverName))
             PanelError(state.switchUserState)
             LabelledField(
                 label = stringResource(R.string.username),
@@ -127,7 +135,7 @@ internal fun LoginPanel(
             )
         }
         if (state.loginAttempts > 2) {
-            PanelText("Trouble logging in?")
+            PanelText(stringResource(R.string.personal_login_trouble))
             PanelButton(stringResource(R.string.show_debug_info), onDebugInfo)
         }
     }
@@ -149,13 +157,13 @@ private fun QuickConnect(
         ) {
             CircularProgress(Modifier.size(20.dp))
             Text(
-                text = "Waiting for Quick Connect code...",
+                text = stringResource(R.string.personal_login_waiting),
                 color = PlayerTheme.Content,
                 fontSize = PlayerTheme.BodySize,
             )
         }
     } else if (status != null) {
-        PanelText("Use Quick Connect on your device to authenticate to $serverName")
+        PanelText(stringResource(R.string.personal_login_use_quick_connect, serverName))
         Text(
             text = status.code,
             color = PlayerTheme.Content,

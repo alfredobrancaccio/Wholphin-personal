@@ -176,6 +176,7 @@ class SetupTest {
         press(Key.DirectionCenter)
         // The name is known already: the password has the focus
         composeTestRule.onNodeWithTag("login_password").assertIsFocused()
+        composeTestRule.onNodeWithText("Inserisci nome utente e password per accedere a Server di prova").assertExists()
         composeTestRule.onNodeWithTag("login_password").performTextInput("inventata")
         composeTestRule.waitForIdle()
         // Go on the keyboard; the arrows leave a field only with the events of a real remote
@@ -213,7 +214,7 @@ class SetupTest {
         showUsers()
         composeTestRule.onNodeWithTag("add_user").assertIsFocused()
         press(Key.DirectionCenter)
-        composeTestRule.onNodeWithText("Trouble logging in?").assertExists()
+        composeTestRule.onNodeWithText("Problemi ad accedere?").assertExists()
     }
 
     @Test

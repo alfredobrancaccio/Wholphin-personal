@@ -241,7 +241,7 @@ fun PlaylistDialog(
     // Wholphin-Personal: the new interface's frame
     val panel = LocalPanelWindows.current
     val elevatedContainerColor =
-        if (panel) PlayerTheme.Surface else MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
+        if (panel) PlayerTheme.SurfaceSolid else MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
     val shape = if (panel) PlayerTheme.PanelShape else RoundedCornerShape(24.0.dp)
 
     val placeholderFocusRequester = remember { FocusRequester() }

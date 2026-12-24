@@ -58,7 +58,7 @@ fun CenterPanel(
                 modifier =
                     modifier
                         .width(width)
-                        .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
+                        .background(PlayerTheme.SurfaceSolid, PlayerTheme.PanelShape)
                         .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                         .backGoesUp(onDismiss)
                         .focusGroup()

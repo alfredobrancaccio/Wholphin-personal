@@ -24,6 +24,9 @@ object PlayerTheme {
     val PlayButtonSize = 46.dp
 
     val Surface = Color(0xE6141317)
+
+    /** The panels of the new interface's pages hide what is behind them */
+    val SurfaceSolid = Color(0xFF141317)
     val SurfaceSoft = Color(0x99141317)
     val Hairline = Color(0x1FFFFFFF)
 

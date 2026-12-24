@@ -360,7 +360,7 @@ private fun AddServerPanel(
             )
             if (add is LoadingState.Error) {
                 Text(
-                    text = add.message ?: add.exception?.localizedMessage ?: "An error occurred",
+                    text = add.message ?: add.exception?.localizedMessage ?: stringResource(R.string.personal_login_server_failed),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = PlayerTheme.BodySize,
                 )

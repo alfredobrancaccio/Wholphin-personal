@@ -135,6 +135,7 @@ fun NewUserScreen(
         ),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { viewModel.init() }
     val state by viewModel.state.collectAsState()
@@ -179,8 +180,11 @@ fun NewUserScreen(
         val s = state.switchUserState
         if (!showLogin && s is LoadingState.Error) {
             Toast
-                .makeText(context, "Error: ${s.message ?: s.exception?.localizedMessage}", Toast.LENGTH_LONG)
-                .show()
+                .makeText(
+                    context,
+                    resources.getString(R.string.personal_login_error, s.message ?: s.exception?.localizedMessage),
+                    Toast.LENGTH_LONG,
+                ).show()
         }
     }
 
@@ -257,7 +261,6 @@ fun NewUserScreen(
                         Modifier.testTag("switch_server"),
                     )
                 }
-                val resources = LocalResources.current
                 SwitchErrorMessage(
                     remember(resources, state.serverVersionSupported) {
                         resources.serverSupportedMessage(state.serverVersionSupported, state.serverVersion)

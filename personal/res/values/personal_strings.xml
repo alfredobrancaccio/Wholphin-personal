@@ -79,4 +79,14 @@
     <string name="personal_delete_confirm">It will be removed from this device</string>
     <string name="personal_menu_libraries">Libraries</string>
     <string name="personal_home_featured">Featured content</string>
+    <string name="personal_login_cause">Cause: %1$s</string>
+    <string name="personal_login_invalid">Invalid username or password</string>
+    <string name="personal_login_failed">Error during login</string>
+    <string name="personal_login_quick_connect_failed">Error with Quick Connect</string>
+    <string name="personal_login_enter">Enter username/password to login to %1$s</string>
+    <string name="personal_login_trouble">Trouble logging in?</string>
+    <string name="personal_login_waiting">Waiting for Quick Connect code…</string>
+    <string name="personal_login_use_quick_connect">Use Quick Connect on your device to authenticate to %1$s</string>
+    <string name="personal_login_error">Error: %1$s</string>
+    <string name="personal_login_server_failed">An error occurred</string>
 </resources>

@@ -61,6 +61,7 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
 
@@ -110,8 +111,11 @@ fun PlayerPanel(
         modifier =
             modifier
                 .width(width)
-                .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
-                .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
+                .background(
+                    // False in the player, which keeps its own
+                    if (LocalPanelWindows.current) PlayerTheme.SurfaceSolid else PlayerTheme.Surface,
+                    PlayerTheme.PanelShape,
+                ).border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                 .focusProperties {
                     onExit = {
                         // Only the D-pad is kept inside, closing the panel moves the focus out
