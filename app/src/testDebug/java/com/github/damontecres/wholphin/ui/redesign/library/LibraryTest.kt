@@ -40,11 +40,14 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.CollectionFolderState
 import com.github.damontecres.wholphin.ui.components.CollectionFolderViewActions
 import com.github.damontecres.wholphin.ui.components.ContextMenuProvider
+import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.components.ViewOptions
 import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
+import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.mockk
@@ -101,6 +104,7 @@ class LibraryTest {
     )
 
     private val calls = mutableListOf<String>()
+    private var openTab by mutableStateOf(1)
     private var valuesFail = false
     private var emptyWhenFiltered = false
     private var loadingWhenChanged = false
@@ -166,6 +170,7 @@ class LibraryTest {
         playEnabled: Boolean = true,
         filterOptions: List<ItemFilterBy<*>> = DefaultFilterOptions,
         sortOptions: List<ItemSortBy> = MovieSortOptions,
+        tabs: List<TabDetails> = emptyList(),
     ) {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
@@ -175,6 +180,12 @@ class LibraryTest {
                         LibraryScaffold(
                             preferences = preferences,
                             title = "Film",
+                            tabs =
+                                if (tabs.isEmpty()) {
+                                    null
+                                } else {
+                                    { LibraryTabRow(tabs, openTab) { openTab = it } }
+                                },
                             model =
                                 LibraryModel(
                                     key = "test",
@@ -234,7 +245,7 @@ class LibraryTest {
 
     /** From the first card up to the keys, then right to [tag] */
     private fun focusKey(tag: String) {
-        press("up")
+        press("up", "up")
         repeat(8) { press("left") }
         var steps = 0
         while (steps++ < 8 && runCatching { focused(tag) }.isFailure) press("right")
@@ -480,6 +491,47 @@ class LibraryTest {
         assertEquals(0, composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().count { it.config.toString().contains("card_") })
         press("left")
         focused("card_5")
+    }
+
+    @Test
+    fun tabsOpenWithOkAsInTheApp() {
+        show(tabs = listOf("Consigliati", "Libreria", "Collezioni").map { TabDetails(StringStringProvider(it)) })
+        // Up from the first card: the open tab
+        press("up")
+        focused("tab_1")
+        press("right")
+        focused("tab_2")
+        assertEquals(1, openTab)
+        press("ok")
+        assertEquals(2, openTab)
+        // From below, the row is entered on the open tab
+        press("down", "up")
+        focused("tab_2")
+    }
+
+    @Test
+    fun listLayoutKeepsItsPanels() {
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(type = ViewOptionsType.LIST))
+        show()
+        focused("card_0")
+        press("down", "ok")
+        assertEquals("open 1", calls.last())
+        focusKey("key_view")
+        press("ok")
+        assertEquals(1, count("view_0"))
+        press("back")
+        focused("key_view")
+    }
+
+    @Test
+    fun randomPressesWithTabs() {
+        show(tabs = listOf("Consigliati", "Libreria").map { TabDetails(StringStringProvider(it)) })
+        val random = Random(2412)
+        val names = listOf("ok", "up", "down", "left", "right", "back")
+        repeat(200) { step ->
+            press(names[random.nextInt(names.size)])
+            assertTrue("focus lost at step $step", composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty())
+        }
     }
 
     @Test

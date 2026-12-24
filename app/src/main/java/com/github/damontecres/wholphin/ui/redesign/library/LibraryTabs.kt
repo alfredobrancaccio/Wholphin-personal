@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -37,12 +39,10 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.ui.OneTimeLaunchedEffect
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
-import com.github.damontecres.wholphin.ui.components.KeyedTabRow
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.RecommendedMovie
 import com.github.damontecres.wholphin.ui.components.RecommendedTvShow
 import com.github.damontecres.wholphin.ui.components.TabDetails
-import com.github.damontecres.wholphin.ui.components.TabRow
 import com.github.damontecres.wholphin.ui.components.TabViewModel
 import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
 import com.github.damontecres.wholphin.ui.components.defaultViewOptions
@@ -55,6 +55,9 @@ import com.github.damontecres.wholphin.ui.detail.FavoritesViewModel
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.FocusTab
+import com.github.damontecres.wholphin.ui.redesign.FocusTabs
+import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.toServerString
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import dagger.assisted.Assisted
@@ -69,6 +72,8 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import timber.log.Timber
 import java.util.UUID
+
+private val SideRoom = 16.dp
 
 /** The library's name, known before any tab has loaded, and where its titles lead */
 @HiltViewModel(assistedFactory = LibraryPageViewModel.Factory::class)
@@ -100,6 +105,25 @@ class LibraryPageViewModel
             }
         }
     }
+
+/** The tabs, looking & moving like the seasons of a series. They open with OK, as in the app */
+@Composable
+internal fun LibraryTabRow(
+    tabs: List<TabDetails>,
+    selected: Int,
+    onOpen: (Int) -> Unit,
+) {
+    CompositionLocalProvider(LocalStartMargin provides SideRoom) {
+        FocusTabs(
+            tabs = tabs.map { FocusTab(it.title.getString()) },
+            chosen = selected,
+            // The focus alone opens nothing here
+            onChoose = {},
+            onConfirm = onOpen,
+            tabModifier = { Modifier.focusRequester(tabs[it].tabFocusRequester).testTag("tab_$it") },
+        )
+    }
+}
 
 @Composable
 private fun rememberTab(
@@ -179,7 +203,7 @@ fun MovieLibraryPage(
         title = name,
         model = model,
         modifier = modifier,
-        tabs = { TabRow(selected, tabs, select, Modifier.padding(start = 4.dp)) },
+        tabs = { LibraryTabRow(tabs, selected, select) },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
     ) {
@@ -249,7 +273,7 @@ fun TvLibraryPage(
         title = name,
         model = model,
         modifier = modifier,
-        tabs = { TabRow(selected, tabs, select, Modifier.padding(start = 4.dp)) },
+        tabs = { LibraryTabRow(tabs, selected, select) },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
     ) {
@@ -365,11 +389,11 @@ fun FavoritesLibraryPage(
                 model = model,
                 modifier = modifier,
                 tabs = {
-                    KeyedTabRow(
-                        selectedTabKey = type,
-                        tabs = state.tabs,
-                        onClick = viewModel::updateSelectedTabKey,
-                        modifier = Modifier.padding(start = 4.dp),
+                    val kinds = state.tabs.keys.toList()
+                    LibraryTabRow(
+                        tabs = state.tabs.values.toList(),
+                        selected = kinds.indexOf(type),
+                        onOpen = { viewModel.updateSelectedTabKey(kinds[it]) },
                     )
                 },
                 emptyFocus = tab?.tabFocusRequester,
