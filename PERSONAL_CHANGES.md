@@ -17,6 +17,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 10 | Redesign dell'interfaccia: librerie (fase 5, blocco 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 12 | Redesign dell'interfaccia: Scopri (fase 6) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 13 | Redesign dell'interfaccia: Consigliati nelle librerie di film e serie | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
+| 14 | Redesign dell'interfaccia: impostazioni, accesso e finestre (fase 7) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 
 ---
 
@@ -189,6 +190,15 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Da tenere allineato**: `RecommendedScreen` ricalca `RecommendedContent`.
 - **Dettagli**: `personal/docs/app-ui/consigliati.md`.
 - **Rimozione**: eliminare i file nuovi e annullare le righe nei file esistenti.
+
+## 14. Redesign dell'interfaccia: impostazioni, accesso e finestre (fase 7)
+
+- **Scopo**: impostazioni, scelta di server e utente, PIN, accesso e finestre comuni nello stile nuovo, con le stesse voci e funzioni.
+- **Stato**: con «Nuova interfaccia»; spenta, restano le schermate di prima. Musica, Live TV, foto e player tengono le loro finestre.
+- **File**: nuovi in `ui/redesign/{settings,setup,dialogs}/` con i test. Di esistenti: `ui/nav/DestinationContent.kt`, `MainContent.kt`, `ui/redesign/menu/MainMenuScaffold.kt`, un ramo in testa alle finestre di `ui/components/{Dialogs,ErrorMessage}.kt` e `ui/detail/PlaylistList.kt`, il menu musicale di `ContextMenu.kt` (resta com'è).
+- **Da tenere allineato**: le pagine nuove ricalcano `PreferencesContent` e le pagine collegate, `SwitchUserContent`, `SwitchServerContent`, `SetPinFlow` e `SeerrDialog`.
+- **Dettagli e non verificato**: `personal/docs/app-ui/fase7-impostazioni.md`.
+- **Rimozione**: eliminare i file nuovi e annullare i rami e le righe nei file esistenti.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
