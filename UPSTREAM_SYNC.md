@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia: Consigliati nelle librerie (nessuna nuova sync upstream)
+- Voce 13 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/consigliati.md`. File upstream toccati: `ui/components/{RecommendedContent,RecommendedMovie,RecommendedTvShow,ItemGrid}.kt`; il raggruppamento per serie è attivo solo con "Nuova interfaccia".
+- Alla prossima sync: se cambiano le righe consigliate, controllare `services/personal/RecommendedSeries.kt` (riconosce le righe dal tipo di richiesta) e `ui/redesign/recommended/`.
+- Controlli: Suite completa, build e lint in corso: esito da scrivere.
+
 ### 2026-12-24 — Playlist: OK apre la scheda, come nell'app (nessuna nuova sync upstream)
 - Voce 10 di `PERSONAL_CHANGES.md`; nessun file upstream toccato.
 - Controlli: test di raccolte e playlist 27/0, ktlint 0; schermate `10`–`14` rigenerate. **Non verificato su TV.**

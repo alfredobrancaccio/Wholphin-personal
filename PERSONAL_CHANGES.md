@@ -16,6 +16,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 9 | Redesign dell'interfaccia: base comune e scheda film (fasi 1 e 2) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 10 | Redesign dell'interfaccia: librerie (fase 5, blocco 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 12 | Redesign dell'interfaccia: Scopri (fase 6) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
+| 13 | Redesign dell'interfaccia: Consigliati nelle librerie di film e serie | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 
 ---
 
@@ -177,6 +178,15 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Da tenere allineato**: `DiscoverStatus`, `DiscoverScreens` e `DiscoverPanels` ricalcano `ExpandableDiscoverButtons`, `DiscoverMovieDetails`, `DiscoverSeriesDetails`, `DiscoverPersonPage`, `RequestMovie` e `RequestSeasons`; `DiscoverMain`, `DiscoverRowsTab`, `DiscoverGrid` e `DiscoverFilterPanels` ricalcano `ui/discover/`, la Home nuova e i pannelli delle librerie.
 - **Dettagli, scelte da confermare e non verificato**: `personal/docs/app-ui/fase6-scopri.md`.
 - **Rimozione**: eliminare i file nuovi e annullare le righe nei file esistenti; le correzioni si tolgono quando upstream fa lo stesso.
+
+## 13. Redesign dell'interfaccia: Consigliati nelle librerie di film e serie
+
+- **Scopo**: la scheda Consigliati con l'aspetto della Home (`StoryRows`), sotto le schede della libreria, con le stesse righe, «Vedi altro», menu e Play.
+- **Stato**: con «Nuova interfaccia»; spenta, nulla cambia. Fondale a tutto schermo solo in questa scheda. Nelle serie mai episodi sfusi: aggiunti e usciti di recente mostrano la serie una volta sola (`SeriesGrouping`), anche in «Vedi altro»; Continua a guardare e Prossimi episodi tengono l'episodio, una scheda per serie.
+- **File**: nuovi `ui/redesign/recommended/RecommendedScreen.kt`, `services/personal/RecommendedSeries.kt` e i loro test. Di upstream: `ui/components/RecommendedContent.kt` (aggancio del raggruppamento), `RecommendedMovie.kt` e `RecommendedTvShow.kt` (righe accessibili), `ItemGrid.kt` (`ItemGridViewModel`: raggruppamento in «Vedi altro», una dipendenza in più). Del redesign: `LibraryTabs.kt` (solo la scelta del contenuto), `NewInterface.kt` (`ownBackdropTabs`).
+- **Da tenere allineato**: `RecommendedScreen` ricalca `RecommendedContent`.
+- **Dettagli**: `personal/docs/app-ui/consigliati.md`.
+- **Rimozione**: eliminare i file nuovi e annullare le righe nei file esistenti.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

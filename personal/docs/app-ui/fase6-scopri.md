@@ -136,7 +136,7 @@ Letto da `ui/discover/`. Cinque schede (Scopri, Richiedi, Cerca, Film, Serie TV)
 
 - `StoryRows` accetta solo `BaseItem`: le righe sono in `DiscoverRowsTab`, con le misure di `StoryRowsMetrics`, i tempi e lo scorrimento della Home e il suo `FocusRow`. File di A non modificati, salvo `MainMenuScaffold`.
 - I generi sono tessere senza immagine, con il solo nome; le immagini dei generi non erano mostrate come manifesti e restano solo per il fondale.
-- Le etichette delle schede sono quelle dell'app («Richiedi», «Cerca»).
+- Le etichette delle schede sono quelle dell'app, tranne «Richieste» («Requests»): «Richiedi» in italiano è l'azione, non l'elenco.
 - Nella pagina di un genere il genere resta applicato, non è offerto tra i filtri e non viene salvato tra i filtri della scheda.
 - Seerr lento o irraggiungibile: messaggio al posto della riga o della griglia; schede, menu e Indietro restano.
 
