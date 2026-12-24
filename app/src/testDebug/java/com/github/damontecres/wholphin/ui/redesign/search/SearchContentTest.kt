@@ -22,12 +22,14 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -314,6 +316,31 @@ class SearchContentTest {
     private fun shown(text: String) = composeTestRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun exists(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun `the margins are 48 dp and the options open under their key`() {
+        body = combined
+        query.value = "a"
+        options = options.copy(combined = true)
+        show()
+
+        val screen = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val key = bounds("options")
+        assertEquals(48f, (screen.right - key.right).value, 1f)
+        assertEquals(48f, bounds("card_grid_0").left.value, 1f)
+        val tab = composeTestRule.onNodeWithText("Libreria", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(48f, tab.left.value, 1f)
+
+        press(Key.DirectionRight)
+        focused("options")
+        press(Key.DirectionCenter)
+        val panel = bounds("player_panel")
+        // The tag is inside the panel's own padding
+        assertEquals(key.right.value, (panel.right + 8.dp).value, 1f)
+        assertEquals((key.bottom + 8.dp).value, (panel.top - 8.dp).value, 1f)
+    }
+
+    private fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
     @Test
     fun `the field opens the keyboard on OK only and it closes after the search`() {

@@ -27,6 +27,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -65,6 +66,8 @@ fun SearchOptionsPanel(
     options: SearchOptions,
     actions: SearchOptionsActions,
     onDismiss: () -> Unit,
+    top: Dp,
+    end: Dp,
 ) {
     var types by remember { mutableStateOf(false) }
     // Coming back from the types the focus is on their row
@@ -79,7 +82,7 @@ fun SearchOptionsPanel(
             window.setDimAmount(0f)
         }
         val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
-        Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.fillMaxSize().padding(top = top, end = end, bottom = 16.dp)) {
             PlayerPanel(
                 title = stringResource(if (types) R.string.include_types else R.string.personal_search_options),
                 width = 340.dp,

@@ -18,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -233,6 +235,25 @@ class PersonContentTest {
     private fun shown(text: String) = composeTestRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun exists(tag: String) = composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun `the key is beside the photo, under the data, and its label keeps clear of the rows`() {
+        show()
+        val photo = bounds("person_photo")
+        val key = bounds("favorite")
+        val text = bounds("person_text")
+
+        assertEquals(48f, photo.left.value, 1f)
+        assertEquals(text.left.value, key.left.value, 1f)
+        assertEquals(text.top.value, photo.top.value, 1f)
+        assertEquals(key.bottom.value, photo.bottom.value, 1f)
+        assert(key.top >= text.bottom)
+        val label = composeTestRule.onNodeWithText("Preferito", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = composeTestRule.onNodeWithText("Film (8)", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assert(title.top - label.bottom >= 12.dp) { "label ${label.bottom}, title ${title.top}" }
+    }
+
+    private fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
     @Test
     fun `starts on favorite, up to the biography which opens it`() {

@@ -5,18 +5,23 @@ package com.github.damontecres.wholphin.ui.redesign.person
  * rows & what they do are the ones of PersonPage.kt
  */
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -48,6 +53,7 @@ import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MediaRow
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.Story
+import com.github.damontecres.wholphin.ui.redesign.StoryGap
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 import com.github.damontecres.wholphin.ui.redesign.StoryPlot
 import com.github.damontecres.wholphin.ui.redesign.StoryTitle
@@ -87,6 +93,15 @@ data class PersonActions(
 
 internal val PersonPhotoWidth = 180.dp
 internal val PersonPhotoHeight = 270.dp
+private val PhotoGap = 28.dp
+
+// LiftLayout puts the commands under the story: here they are moved up a little, so that the label of
+// a key keeps clear of the first row, and to the right of the photo, which is as high as the two
+private val KeyLift = 12.dp
+private val KeyTop = RedesignTokens.ControlsTop - KeyLift
+private val PhotoTop = KeyTop + PlayerTheme.CapsuleHeight - PersonPhotoHeight
+private val KeyGapAbove = 12.dp
+private val PersonTextHeight = KeyTop - KeyGapAbove - PhotoTop
 
 private const val FAVORITE = "favorite"
 private const val BIOGRAPHY = "bio"
@@ -124,9 +139,29 @@ fun PersonContent(
             discovered.takeIf { it.isNotEmpty() }?.let { discoverRow(it, viewMore, memory, actions) },
         )
 
+    // With the focus on a row the photo leaves its place to the story of the card
+    val onRows by remember { derivedStateOf { ':' in memory.focused } }
+
     LiftLayout(
         rows = rows,
         modifier = modifier,
+        backdrop = {
+            AnimatedVisibility(
+                visible = !onRows,
+                enter = fadeIn(tween(RedesignTokens.MOVE_MS)),
+                exit = fadeOut(tween(RedesignTokens.FADE_MS)),
+                modifier = Modifier.padding(start = LocalStartMargin.current, top = PhotoTop),
+            ) {
+                Box(
+                    Modifier
+                        .size(PersonPhotoWidth, PersonPhotoHeight)
+                        .clip(RoundedCornerShape(RedesignTokens.ImageRadius))
+                        .testTag("person_photo"),
+                ) {
+                    Picture(person.imageUrl, person.name)
+                }
+            }
+        },
         story = { lifted, level ->
             if (lifted) {
                 RowStory(person, movies, series, discovered, memory.focused, showLogos, level)
@@ -144,67 +179,64 @@ fun PersonContent(
         },
         controls = {
             ActionKeys(
-                listOf(
-                    ActionKey(
-                        icon = R.drawable.personal_ic_favorite,
-                        activeIcon = R.drawable.personal_ic_favorite_filled,
-                        label = stringResource(if (person.favorite) R.string.remove_favorite else R.string.add_favorite),
-                        testTag = FAVORITE,
-                        active = person.favorite,
-                        modifier =
-                            Modifier
-                                .focusRequester(favorite)
-                                // The biography is above, but off to the side
-                                .focusProperties { if (hasBiography) up = biography }
-                                .then(memory.element(FAVORITE)),
-                        onClick = actions.onFavorite,
+                modifier = Modifier.offset(y = -KeyLift).padding(start = PersonPhotoWidth + PhotoGap),
+                keys =
+                    listOf(
+                        ActionKey(
+                            icon = R.drawable.personal_ic_favorite,
+                            activeIcon = R.drawable.personal_ic_favorite_filled,
+                            label = stringResource(if (person.favorite) R.string.remove_favorite else R.string.add_favorite),
+                            testTag = FAVORITE,
+                            active = person.favorite,
+                            modifier =
+                                Modifier
+                                    .focusRequester(favorite)
+                                    // The biography is above, but off to the side
+                                    .focusProperties { if (hasBiography) up = biography }
+                                    .then(memory.element(FAVORITE)),
+                            onClick = actions.onFavorite,
+                        ),
                     ),
-                ),
             )
         },
     )
 }
 
-/** Photo, name, biography & dates, as long as the commands have the focus */
+/** Name, biography & dates, beside the photo, as long as the commands have the focus */
 @Composable
 private fun PersonStory(
     person: PersonInfo,
     onShowOverview: () -> Unit,
     plotModifier: Modifier,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Box(
+    // Its top is the photo's one
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier =
             Modifier
-                .size(PersonPhotoWidth, PersonPhotoHeight)
-                .clip(RoundedCornerShape(RedesignTokens.ImageRadius))
-                .testTag("person_photo"),
-        ) {
-            Picture(person.imageUrl, person.name)
+                .padding(start = PersonPhotoWidth + PhotoGap, bottom = RedesignTokens.ControlsTop - StoryGap - KeyTop + KeyGapAbove)
+                .height(PersonTextHeight)
+                .testTag("person_text"),
+    ) {
+        StoryTitle(title = person.name, compact = false)
+        person.overview?.takeIf { it.isNotBlank() }?.let {
+            StoryPlot(
+                text = it,
+                compact = false,
+                onClick = onShowOverview,
+                modifier = plotModifier.weight(1f, fill = false),
+            )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StoryTitle(title = person.name, compact = false)
-            person.overview?.takeIf { it.isNotBlank() }?.let {
-                StoryPlot(
-                    text = it,
-                    compact = false,
-                    onClick = onShowOverview,
-                    modifier = plotModifier.weight(1f, fill = false),
-                )
-            }
-            person.birthDate?.let { born ->
-                val age = if (person.deathDate == null) born.until(LocalDate.now()).years else null
-                DetailLine(stringResource(R.string.born) + ": ${formatDate(born)}" + years(age))
-            }
-            person.birthPlace?.takeIf { it.isNotBlank() }?.let {
-                DetailLine(stringResource(R.string.birthplace) + ": $it")
-            }
-            person.deathDate?.let { died ->
-                val age = person.birthDate?.until(died)?.years
-                DetailLine(stringResource(R.string.died) + ": ${formatDate(died)}" + years(age))
-            }
+        person.birthDate?.let { born ->
+            val age = if (person.deathDate == null) born.until(LocalDate.now()).years else null
+            DetailLine(stringResource(R.string.born) + ": ${formatDate(born)}" + years(age))
+        }
+        person.birthPlace?.takeIf { it.isNotBlank() }?.let {
+            DetailLine(stringResource(R.string.birthplace) + ": $it")
+        }
+        person.deathDate?.let { died ->
+            val age = person.birthDate?.until(died)?.years
+            DetailLine(stringResource(R.string.died) + ": ${formatDate(died)}" + years(age))
         }
     }
 }

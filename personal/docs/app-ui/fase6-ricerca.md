@@ -47,9 +47,15 @@ Non ho riusato `services/personal/SeriesGrouping.kt` (Home): lavora su righe con
 - `ui/components/VoiceSearchButton.kt`: `VoiceSearchOverlay` da private a internal.
 - `ui/nav/DestinationContent.kt`: le righe di Search e PERSON.
 
+## Ritocchi dopo l'approvazione
+
+- Persona: Preferito sotto biografia e dati, allineato al testo; foto 180×270 dp con il bordo basso su quello del tasto; 12 dp o più tra l'etichetta del tasto e la prima riga. `LiftLayout` non è modificato: la foto è disegnata dietro (`backdrop`) e i comandi sono spostati a destra e di 12 dp in alto. Il blocco ha altezza fissa: con poca biografia o pochi dati resta più spazio sopra il tasto.
+- Margini: ricerca e persona hanno tutto lo schermo (`MainMenuScaffold`, commit separato), 48 dp ai lati, righe fino al bordo.
+- Pannello Opzioni sotto il suo tasto, allineato a destra; con il pannello aperto il tasto non ha etichetta.
+- Combinati: «Libreria» sul margine.
+
 ## Cosa serve dai componenti comuni
 
-- `pagePadding`: ricerca e persona sono pagine con righe a tutta larghezza; oggi prendono 48 dp a sinistra più 4 miei (52), e le righe finiscono al margine destro della pagina invece che al bordo.
 - Un componente comune per la riga Scopri con «Vedi altro» e per il tasto voce squadrato (ora ne ho di miei).
 
 ## Schermate e video
@@ -62,4 +68,4 @@ In `fase6-ricerca/`: otto schermate 1920×1080 e `navigazione.mp4`, con dati di 
 - Prestazioni: non misurati i ricomponimenti su 20 spostamenti né il caso di 30 righe da 100 elementi. Le righe sono pigre, ma non è una misura.
 - L'interruttore tra schermata vecchia e nuova non ha un test proprio: è una condizione in `SearchRoute` e `PersonRoute`.
 - Nel campo di testo le frecce sono gestite esplicitamente quando la tastiera è chiusa: va provato col telecomando.
-- Il disegno citato nell'incarico non mi è arrivato: la disposizione segue il testo del mandato.
+- Il disegno è arrivato a lavoro pubblicato: ne ho applicato i quattro ritocchi richiesti. Restano diversi, perché non richiesti: nascita e luogo su due righe (nel disegno una) e il tasto «Preferito» (nel disegno «Aggiungi ai preferiti»).

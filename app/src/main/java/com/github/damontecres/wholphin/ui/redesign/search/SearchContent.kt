@@ -38,11 +38,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
@@ -58,8 +63,10 @@ import com.github.damontecres.wholphin.ui.redesign.MediaRow
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
+import com.github.damontecres.wholphin.ui.redesign.TabPadding
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryGrid
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
+import com.github.damontecres.wholphin.ui.redesign.library.TabMargin
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.titleStringRes
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -126,6 +133,11 @@ fun SearchContent(
     var libraryPosition by rememberSaveable { mutableIntStateOf(0) }
     var discoverPosition by rememberSaveable { mutableIntStateOf(0) }
     val list = rememberLazyListState()
+    // In pixels, as measured: where the options panel opens
+    var panelTop by remember { mutableIntStateOf(0) }
+    var panelEnd by remember { mutableIntStateOf(0) }
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = LocalDensity.current
     val chosenTab = if (body.discover == null) 0 else tab
 
     LaunchedEffect(Unit) {
@@ -220,23 +232,37 @@ fun SearchContent(
                     modifier = Modifier.weight(1f).focusRequester(field).then(memory.element(FIELD)),
                 )
                 ActionKeys(
-                    listOf(
-                        ActionKey(
-                            icon = R.drawable.personal_ic_view,
-                            label = stringResource(R.string.personal_search_options),
-                            testTag = OPTIONS,
-                            open = showOptions,
-                            modifier = Modifier.focusRequester(optionsKey).then(memory.element(OPTIONS)),
-                            onClick = { showOptions = true },
+                    modifier =
+                        Modifier.onGloballyPositioned {
+                            val start = it.positionInWindow().x
+                            val screen = it.findRootCoordinates().size.width
+                            panelTop = (it.positionInWindow().y + it.size.height).toInt()
+                            panelEnd = if (rightToLeft) start.toInt() else screen - (start + it.size.width).toInt()
+                        },
+                    keys =
+                        listOf(
+                            ActionKey(
+                                icon = R.drawable.personal_ic_view,
+                                // With the panel open the key has no label: the panel has its title
+                                label = if (showOptions) "" else stringResource(R.string.personal_search_options),
+                                testTag = OPTIONS,
+                                open = showOptions,
+                                modifier = Modifier.focusRequester(optionsKey).then(memory.element(OPTIONS)),
+                                onClick = { showOptions = true },
+                            ),
                         ),
-                    ),
                 )
             }
         }
         if (body.combined != null) {
             if (body.discover != null && gridAtTop) {
                 val tabs = remember { listOf(TabDetails(R.string.library), TabDetails(R.string.discover)) }
-                Column(Modifier.onFocusChanged { if (it.hasFocus) area = AREA_HEADER }) {
+                Column(
+                    Modifier
+                        // Their text is on the margin, as in the libraries
+                        .padding(start = margin - TabPadding - TabMargin)
+                        .onFocusChanged { if (it.hasFocus) area = AREA_HEADER },
+                ) {
                     LibraryTabRow(tabs = tabs, selected = chosenTab, onOpen = { tab = it })
                 }
             }
@@ -305,7 +331,13 @@ fun SearchContent(
     }
 
     if (showOptions) {
-        SearchOptionsPanel(options, optionsActions, onDismiss = { showOptions = false })
+        SearchOptionsPanel(
+            options = options,
+            actions = optionsActions,
+            onDismiss = { showOptions = false },
+            top = with(density) { panelTop.toDp() } + PlayerTheme.PanelGap,
+            end = with(density) { panelEnd.toDp() },
+        )
     }
 }
 
@@ -341,7 +373,7 @@ private fun <T : com.github.damontecres.wholphin.ui.detail.CardGridItem> Grid(
                 showLetters = false,
                 initialPosition = initialPosition.coerceIn(0, found.items.lastIndex),
                 onPosition = onPosition,
-                modifier = Modifier.padding(start = margin),
+                modifier = Modifier.padding(horizontal = margin),
                 card = card,
             )
         }
