@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia, fase 6: Scopri, schede e richieste (nessuna nuova sync upstream)
+- Voce 12 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase6-scopri.md`. File upstream toccato: `ui/nav/DestinationContent.kt` (solo le righe di `DiscoveredItem`).
+- Alla prossima sync: riportare in `ui/redesign/discover/` le novità di `ui/detail/discover/` (stati e condizioni dei tasti, finestre di richiesta, pagina persona).
+- Controlli: `testDefaultDebugUnitTest` 914/0 falliti (11 saltati); ktlint 0; `assembleDefaultDebug` e `assembleDefaultRelease` OK (APK eliminati); `lintDefaultRelease` 252 errori / 114 avvisi (nessuno nei file di questa fase). **Non verificato su TV.**
+
 ### 2026-12-24 — Redesign dell'interfaccia, fase 4: la Home (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase4.md`. File upstream toccati: `ui/nav/DestinationContent.kt` (la Home passa da `HomeRoute`) e `app/src/main/baseline-prof.txt` (file personale in una posizione upstream). `HomePage.kt` e `HomeViewModel.kt` sono intatti.
 - Alla prossima sync: riportare in `ui/redesign/home/` le novità di `HomePage.kt` (tasti, menu Altro, testata, indicatori delle schede, tipi di riga).

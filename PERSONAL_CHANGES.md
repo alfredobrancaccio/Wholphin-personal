@@ -15,6 +15,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 8 | Overlay di riproduzione, scrubbing e Up Next in stile Netflix | `feature/playback-ui-redesign` | non ancora committato | — (solo privato) |
 | 9 | Redesign dell'interfaccia: base comune e scheda film (fasi 1 e 2) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 10 | Redesign dell'interfaccia: librerie (fase 5, blocco 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
+| 12 | Redesign dell'interfaccia: Scopri, schede e richieste (fase 6, parte 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 
 ---
 
@@ -165,6 +166,15 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Da tenere allineato**: `SearchModel` e `SearchContent` ricalcano `SearchPage`, `PersonContent` ricalca `PersonPage`: a ogni sync riportare le novità (tipi cercati, opzioni, righe, condizioni).
 - **Dettagli e non verificato**: `personal/docs/app-ui/fase6-ricerca.md`.
 - **Rimozione**: eliminare i file nuovi e annullare le righe nei file upstream; la correzione di `SearchViewModel` è indipendente.
+
+## 12. Redesign dell'interfaccia: Scopri, schede e richieste (fase 6, parte 1)
+
+- **Scopo**: scheda film, scheda serie, pagina persona di Scopri e richiesta nello stile nuovo, con le stesse funzioni e condizioni.
+- **Stato**: con «Nuova interfaccia»; spenta, restano le schermate di `ui/detail/discover/`, non modificate. La pagina principale di Scopri è quella di prima. Differenze volute da Wholphin: un tasto principale con testo secondo lo stato; per le serie richieste o in arrivo il tasto apre il pannello; la richiesta è un pannello a destra; Annulla ed Escludi chiedono conferma.
+- **File**: nuovi in `ui/redesign/discover/`, test in `app/src/testDebug/.../ui/redesign/discover/`, icone `personal_ic_{request,pending,open,excluded,cancel_request}.xml`, testi `personal_discover_*`. Di esistenti: `ui/nav/DestinationContent.kt` (righe di `DiscoveredItem`) e `ui/redesign/NewInterface.kt` (`hasOwnBackdrop`).
+- **Da tenere allineato**: `DiscoverStatus`, `DiscoverScreens` e `DiscoverPanels` ricalcano `ExpandableDiscoverButtons`, `DiscoverMovieDetails`, `DiscoverSeriesDetails`, `DiscoverPersonPage`, `RequestMovie` e `RequestSeasons`.
+- **Dettagli, scelte da confermare e non verificato**: `personal/docs/app-ui/fase6-scopri.md`.
+- **Rimozione**: eliminare i file nuovi e annullare le righe nei due file esistenti.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
