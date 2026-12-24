@@ -73,7 +73,7 @@ import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 
 private val PanelWidth = 340.dp
-private val PanelBacking = Color.Black.copy(alpha = .7f)
+private val PanelBacking = Color.Black.copy(alpha = .9f)
 
 /**
  * The window of a panel, at the end of the screen. Back & left go one level up, a held press only one

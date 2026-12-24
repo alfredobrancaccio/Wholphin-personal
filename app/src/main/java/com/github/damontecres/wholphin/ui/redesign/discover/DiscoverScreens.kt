@@ -49,6 +49,7 @@ import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverMovieViewModel
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverSeriesViewModel
+import com.github.damontecres.wholphin.ui.formatDate
 import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.listToDotString
@@ -62,6 +63,7 @@ import com.github.damontecres.wholphin.util.DataLoadingState
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
+import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
@@ -123,7 +125,7 @@ fun DiscoverMovieScreen(
                         }
                     listToDotString(
                         listOfNotNull(
-                            movie.releaseDate?.takeIf { it.isNotBlank() },
+                            movie.releaseDate?.takeIf { it.isNotBlank() }?.let(::localDate),
                             movie.runtime
                                 ?.toDouble()
                                 ?.minutes
@@ -248,7 +250,7 @@ fun DiscoverSeriesScreen(
                 remember(series, rating, resources) {
                     listToDotString(
                         listOfNotNull(
-                            series.firstAirDate?.takeIf { it.isNotBlank() },
+                            series.firstAirDate?.takeIf { it.isNotBlank() }?.let(::localDate),
                             series.episodeRunTime
                                 ?.average()
                                 ?.takeIf { !it.isNaN() && it > 0 }
@@ -347,6 +349,9 @@ private fun credits(
     listOfNotNull(genres?.takeIf { it.isNotEmpty() }?.joinToString(", "), directedBy)
         .joinToString("  ·  ")
         .takeIf { it.isNotEmpty() }
+
+/** Seerr's "2024-03-01" in the user's language. What cannot be read stays as it is */
+internal fun localDate(date: String): String = runCatching { formatDate(LocalDate.parse(date)) }.getOrDefault(date)
 
 /** A logo exists only for a title which is in the library, asked at the size it is shown */
 @Composable

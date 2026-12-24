@@ -1,17 +1,13 @@
 package com.github.damontecres.wholphin.ui.redesign.discover
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isFocused
@@ -23,6 +19,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -801,24 +798,17 @@ class DiscoverTest {
     }
 
     @Test
-    fun thePageTakesTheWholeScreenFromTheMenusContainer() {
-        val destination = Destination.DiscoveredItem(DiscoverFixture.title(1, "x"))
-        composeTestRule.setContent {
-            Box(Modifier.fillMaxSize().testTag("screen")) {
-                val padding = pagePadding(destination)
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .wholeScreen(padding)
-                        .testTag("page"),
-                )
-            }
+    fun theMenusContainerLeavesTheWholeScreenToTheDiscoverPages() {
+        SeerrItemType.entries.forEach {
+            val padding = pagePadding(Destination.DiscoveredItem(DiscoverFixture.title(1, "x", it)))
+            assertEquals(PaddingValues(0.dp), padding)
         }
-        val screen = composeTestRule.onNodeWithTag("screen").fetchSemanticsNode()
-        val page = composeTestRule.onNodeWithTag("page").fetchSemanticsNode()
-        assertEquals(screen.positionInRoot, page.positionInRoot)
-        assertEquals(screen.size, page.size)
+    }
+
+    @Test
+    fun datesAreInTheUsersLanguageOrAsTheyCome() {
+        assertEquals("1 mar 2024", localDate("2024-03-01"))
+        assertEquals("primavera 2024", localDate("primavera 2024"))
     }
 
     @Test
