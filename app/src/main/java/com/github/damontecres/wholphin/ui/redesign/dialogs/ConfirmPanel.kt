@@ -21,6 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +33,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.settings.PanelButton
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -41,6 +46,7 @@ fun ConfirmPanel(
     onConfirm: () -> Unit,
     cancelLabel: String = stringResource(R.string.cancel),
     confirmLabel: String = stringResource(R.string.confirm),
+    bodyColor: Color = PlayerTheme.ContentMuted,
 ) {
     Dialog(
         onDismissRequest = onCancel,
@@ -55,6 +61,7 @@ fun ConfirmPanel(
                     .width(400.dp)
                     .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
                     .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
+                    .backGoesUp(onCancel)
                     .focusGroup()
                     .padding(20.dp)
                     .testTag("confirm_panel"),
@@ -65,7 +72,7 @@ fun ConfirmPanel(
                 fontSize = PlayerTheme.TitleSize,
                 fontWeight = FontWeight.SemiBold,
             )
-            body?.let { Text(text = it, color = PlayerTheme.ContentMuted, fontSize = PlayerTheme.BodySize) }
+            body?.let { Text(text = it, color = bodyColor, fontSize = PlayerTheme.BodySize) }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 modifier = Modifier.fillMaxWidth(),

@@ -84,4 +84,6 @@
     <string name="personal_discover_no_requests">Nessuna richiesta</string>
     <string name="personal_move_up">Sposta su</string>
     <string name="personal_move_down">Sposta giù</string>
+    <string name="personal_who_is_watching">Chi guarda?</string>
+    <string name="personal_delete_confirm">Sarà rimosso da questo dispositivo</string>
 </resources>

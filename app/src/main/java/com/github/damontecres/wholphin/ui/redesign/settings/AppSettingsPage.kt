@@ -43,6 +43,7 @@ import com.github.damontecres.wholphin.preferences.updatePlaybackOverrides
 import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
 import com.github.damontecres.wholphin.services.SeerrConnectionStatus
 import com.github.damontecres.wholphin.services.UpdateChecker
+import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.ScrollableDialog
@@ -53,13 +54,14 @@ import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.preferences.PreferenceValidation
 import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
 import com.github.damontecres.wholphin.ui.preferences.ProfileProtection
-import com.github.damontecres.wholphin.ui.preferences.SetPinFlow
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
+import com.github.damontecres.wholphin.ui.redesign.setup.PinFlowPanel
+import com.github.damontecres.wholphin.ui.redesign.setup.SeerrPanels
 import com.github.damontecres.wholphin.ui.serverSupportedMessage
 import com.github.damontecres.wholphin.ui.setup.ReleaseNotes
 import com.github.damontecres.wholphin.ui.setup.UpdateViewModel
-import com.github.damontecres.wholphin.ui.setup.seerr.SeerrDialog
+import com.github.damontecres.wholphin.ui.setup.rememberIdColor
 import com.github.damontecres.wholphin.ui.setup.seerr.SeerrDialogMode
 import com.github.damontecres.wholphin.ui.setup.seerr.SwitchSeerrViewModel
 import com.github.damontecres.wholphin.ui.showToast
@@ -490,8 +492,12 @@ fun AppSettingsPage(
     }
 
     currentUser?.takeIf { showPinFlow }?.let { user ->
-        SetPinFlow(
+        val images = LocalImageUrlService.current
+        PinFlowPanel(
             currentPin = user.pin,
+            name = user.name ?: user.id.toString(),
+            color = rememberIdColor(user.id),
+            imageUrl = remember(user.id) { images.getUserImageUrl(user.id) },
             onAddPin = {
                 viewModel.setPin(user, it)
                 showPinFlow = false
@@ -500,14 +506,14 @@ fun AppSettingsPage(
                 viewModel.setPin(user, null)
                 showPinFlow = false
             },
-            onDismissRequest = { showPinFlow = false },
+            onDismiss = { showPinFlow = false },
         )
     }
 
-    SeerrDialog(
-        seerrDialogMode = seerrDialogMode,
-        seerrConnection = seerrConnection,
-        onDismissRequest = { seerrDialogMode = SeerrDialogMode.None },
+    SeerrPanels(
+        mode = seerrDialogMode,
+        connection = seerrConnection,
+        onDismiss = { seerrDialogMode = SeerrDialogMode.None },
         seerrVm = seerrVm,
     )
 

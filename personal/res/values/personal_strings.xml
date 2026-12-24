@@ -75,4 +75,6 @@
     <string name="personal_discover_no_requests">No requests</string>
     <string name="personal_move_up">Move up</string>
     <string name="personal_move_down">Move down</string>
+    <string name="personal_who_is_watching">Who\'s watching?</string>
+    <string name="personal_delete_confirm">It will be removed from this device</string>
 </resources>
