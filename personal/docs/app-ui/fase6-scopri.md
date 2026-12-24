@@ -165,4 +165,11 @@ In [`fase6-parte2/`](fase6-parte2/), con immagini sfumate: `1_scopri`, `2_generi
 
 ## Controlli
 
-Suite completa, build debug e release e lint in corso: esito da scrivere.
+Sul ramo fino a `a4a853b8`, una sola suite completa:
+
+| Controllo | Esito |
+|---|---|
+| `testDefaultDebugUnitTest` | 964 test, 0 falliti, 11 saltati (di Scopri: 77 eseguiti) |
+| `assembleDefaultDebug`, `assembleDefaultRelease` | riuscite; APK eliminati |
+| `lintDefaultRelease` | 252 errori (quelli di Wholphin), 114 avvisi, 2 suggerimenti. Nei file di Scopri nessun errore; un suggerimento (`DiscoverRowsTab`, `mutableIntStateOf`) e un avviso `MissingQuantity` sul plurale italiano delle stagioni, della parte 1 |
+| `ktlint` 1.8.0 sui file di questa parte | 0 |

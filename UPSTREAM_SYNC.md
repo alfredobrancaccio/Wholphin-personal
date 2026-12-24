@@ -7,7 +7,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ### 2026-12-24 — Redesign dell'interfaccia, fase 6: pagina principale di Scopri (nessuna nuova sync upstream)
 - Voce 12 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase6-scopri.md`. File upstream toccati: `ui/nav/DestinationContent.kt` (righe `Discover` e `DiscoverMoreResult`), `ui/discover/DiscoverRequestGrid.kt` (il genere di «Mostra altro» non è sostituito né salvato dai filtri; una scelta nuova annulla la precedente anche durante l'aggiornamento delle impostazioni), `ui/discover/DiscoverSearchPage.kt` (una ricerca nuova annulla la precedente). Le correzioni valgono anche con "Nuova interfaccia" spenta.
 - Alla prossima sync: riportare in `ui/redesign/discover/` le novità di `ui/discover/`; se upstream corregge gli stessi difetti, tenere la sua versione.
-- Controlli: Suite completa, build debug e release e lint in corso: esito da scrivere.
+- Controlli: `testDefaultDebugUnitTest` 964/0 falliti (11 saltati); ktlint 0; `assembleDefaultDebug` e `assembleDefaultRelease` OK (APK eliminati); `lintDefaultRelease` 252 errori / 114 avvisi / 2 suggerimenti (nessun errore nei file di questa parte). **Non verificato su TV.**
 
 ### 2026-12-24 — Correzione: esclusi di Seerr con il tipo giusto (file upstream)
 - `ui/detail/discover/DiscoverUtils.kt`: `toggleBlocklist` mandava sempre «serie», anche per i film. TMDB numera film e serie separatamente, quindi escludendo un film si poteva escludere una serie diversa. Ora ha il parametro `series`, passato da `DiscoverMovieViewModel` e `DiscoverSeriesViewModel`, per escludere e per togliere. Vale anche con "Nuova interfaccia" spenta. Test `BlocklistTest`.
