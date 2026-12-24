@@ -115,9 +115,12 @@ fun MainMenuPage(
         },
         onItem = viewModel::onClickDrawerItem,
         onSettings = {
-            viewModel.navigationManager.navigateTo(
-                Destination.Settings(PreferenceScreenOption.BASIC),
-            )
+            // Already there: the menu closes, no second page
+            if (destination !is Destination.Settings) {
+                viewModel.navigationManager.navigateTo(
+                    Destination.Settings(PreferenceScreenOption.BASIC),
+                )
+            }
         },
         showClock = preferences.appPreferences.interfacePreferences.showClock,
         modifier = modifier,
