@@ -51,4 +51,24 @@
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>
     </plurals>
+    <!-- Discover pages of the new interface -->
+    <string name="personal_discover_not_available">Not available</string>
+    <string name="personal_discover_requested">Requested</string>
+    <string name="personal_discover_coming">Coming soon</string>
+    <string name="personal_discover_go_to">Go to page</string>
+    <string name="personal_discover_gone">No longer available</string>
+    <string name="personal_discover_excluded">Excluded</string>
+    <string name="personal_discover_unblock">Remove from excluded</string>
+    <string name="personal_discover_exclude">Exclude</string>
+    <string name="personal_discover_cancel_request">Cancel request</string>
+    <string name="personal_discover_request_title">Request %1$s</string>
+    <string name="personal_discover_send">Send request</string>
+    <string name="personal_discover_all_seasons">All seasons</string>
+    <string name="personal_discover_status_available">Available</string>
+    <string name="personal_discover_status_partial">Partially available</string>
+    <string name="personal_discover_cancel_title">Cancel the request?</string>
+    <string name="personal_discover_cancel_keep">Keep the request</string>
+    <string name="personal_discover_exclude_title">Exclude this title?</string>
+    <string name="personal_discover_exclude_keep">Do not exclude</string>
+    <string name="personal_discover_slow">Seerr is taking longer than usual. Press Back to leave.</string>
 </resources>

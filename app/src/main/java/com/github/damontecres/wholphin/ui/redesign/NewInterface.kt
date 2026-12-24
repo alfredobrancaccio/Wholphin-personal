@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.AppSwitchPreference
 import com.github.damontecres.wholphin.preferences.BackdropStyle
@@ -33,6 +34,8 @@ val NewInterfacePreference =
         summaryOn = R.string.enabled,
         summaryOff = R.string.disabled,
     )
+
+private val discoverTypes = setOf(SeerrItemType.MOVIE, SeerrItemType.TV)
 
 private val movieTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO)
 
@@ -86,7 +89,8 @@ fun hasOwnBackdrop(
     preferences.appPreferences.interfacePreferences.newInterface &&
         (
             destination is Destination.SeriesOverview ||
-                (destination is Destination.MediaItem && (destination.type in movieTypes || destination.type == BaseItemKind.SERIES))
+                (destination is Destination.MediaItem && (destination.type in movieTypes || destination.type == BaseItemKind.SERIES)) ||
+                (destination is Destination.DiscoveredItem && destination.item.type in discoverTypes)
         )
 
 @Composable

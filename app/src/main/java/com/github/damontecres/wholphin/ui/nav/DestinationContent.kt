@@ -21,9 +21,6 @@ import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.detail.DebugPage
 import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
 import com.github.damontecres.wholphin.ui.detail.collection.CollectionDetails
-import com.github.damontecres.wholphin.ui.detail.discover.DiscoverMovieDetails
-import com.github.damontecres.wholphin.ui.detail.discover.DiscoverPersonPage
-import com.github.damontecres.wholphin.ui.detail.discover.DiscoverSeriesDetails
 import com.github.damontecres.wholphin.ui.detail.episode.EpisodeDetails
 import com.github.damontecres.wholphin.ui.detail.music.AlbumDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.ArtistDetailsPage
@@ -42,6 +39,9 @@ import com.github.damontecres.wholphin.ui.preferences.user.UserProfilePreference
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
 import com.github.damontecres.wholphin.ui.redesign.SeriesPage
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMoviePage
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverPeoplePage
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverSeriesPage
 import com.github.damontecres.wholphin.ui.redesign.library.AllItems
 import com.github.damontecres.wholphin.ui.redesign.library.Favorites
 import com.github.damontecres.wholphin.ui.redesign.library.FilteredLibrary
@@ -393,7 +393,7 @@ fun DestinationContent(
         is Destination.DiscoveredItem -> {
             when (destination.item.type) {
                 SeerrItemType.MOVIE -> {
-                    DiscoverMovieDetails(
+                    DiscoverMoviePage(
                         preferences = preferences,
                         destination = destination,
                         modifier = modifier,
@@ -401,7 +401,7 @@ fun DestinationContent(
                 }
 
                 SeerrItemType.TV -> {
-                    DiscoverSeriesDetails(
+                    DiscoverSeriesPage(
                         preferences = preferences,
                         destination = destination,
                         modifier = modifier,
@@ -410,7 +410,8 @@ fun DestinationContent(
 
                 SeerrItemType.PERSON -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    DiscoverPersonPage(
+                    DiscoverPeoplePage(
+                        preferences = preferences,
                         person = destination.item,
                         startIndex = destination.startIndex,
                         modifier = modifier,

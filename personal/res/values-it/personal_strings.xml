@@ -60,4 +60,24 @@
         <item quantity="one">%d stagione</item>
         <item quantity="other">%d stagioni</item>
     </plurals>
+    <!-- Discover pages of the new interface -->
+    <string name="personal_discover_not_available">Non disponibile</string>
+    <string name="personal_discover_requested">Richiesto</string>
+    <string name="personal_discover_coming">In arrivo</string>
+    <string name="personal_discover_go_to">Vai alla scheda</string>
+    <string name="personal_discover_gone">Non più disponibile</string>
+    <string name="personal_discover_excluded">Escluso</string>
+    <string name="personal_discover_unblock">Togli dagli esclusi</string>
+    <string name="personal_discover_exclude">Escludi</string>
+    <string name="personal_discover_cancel_request">Annulla richiesta</string>
+    <string name="personal_discover_request_title">Richiedi %1$s</string>
+    <string name="personal_discover_send">Invia richiesta</string>
+    <string name="personal_discover_all_seasons">Tutte le stagioni</string>
+    <string name="personal_discover_status_available">Disponibile</string>
+    <string name="personal_discover_status_partial">Disponibile in parte</string>
+    <string name="personal_discover_cancel_title">Annullare la richiesta?</string>
+    <string name="personal_discover_cancel_keep">Mantieni la richiesta</string>
+    <string name="personal_discover_exclude_title">Escludere il titolo?</string>
+    <string name="personal_discover_exclude_keep">Non escludere</string>
+    <string name="personal_discover_slow">Seerr sta impiegando più del solito. Premi Indietro per uscire.</string>
 </resources>
