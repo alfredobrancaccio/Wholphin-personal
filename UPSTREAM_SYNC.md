@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia: librerie, blocco 1 (nessuna nuova sync upstream)
+- Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`. File upstream toccato: solo `ui/nav/DestinationContent.kt`; nessuna modifica di visibilità.
+- Alla prossima sync: riportare in `ui/redesign/library/` le novità delle schermate di libreria elencate nella voce 10 e le modifiche alle firme di `CardGrid`, `CollectionFolderList`, `CollectionFolderViewActions` e `ViewOptions`.
+- Controlli: test delle librerie superati e ktlint 0; suite completa, build e lint in corso al momento di questo commit. **Non verificato su TV.**
+
 ### 2026-12-24 — Redesign dell'interfaccia: collezioni, focus delle schede e scheda serie (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase3.md`.
 - Alla prossima sync: riportare in `ui/redesign/Series*.kt` e `EpisodeRow.kt` le novità di `SeriesDetails.kt`, `SeriesOverview*.kt`, `SeriesViewModel.kt` e `BannerCard`; `ContextMenu.ForBaseItem` ha in più `extraItems`.

@@ -1,0 +1,72 @@
+# Fase 5, blocco 1: le librerie nella nuova interfaccia
+
+Attivo solo con **Avanzate, Interfaccia, Nuova interfaccia** (spenta di default). Spenta, restano le schermate di prima. Stessi ViewModel, stessi dati, stesse impostazioni salvate e stessi predefiniti: cambia la presentazione.
+
+## Schermate coperte
+
+Libreria film (schede Libreria, Collezioni, Generi) e serie (Libreria, Generi, Studi), librerie generiche e filtrate, raccolte di raccolte, Preferiti, Vedi altro, elenco completo (`ItemGrid`), pannelli Filtri, Ordina, Vista. La scheda Consigliati è quella di prima, dentro le schede nuove.
+
+Non toccate (blocco 2 o fasi successive): pagina di una raccolta, playlist, musica, foto, Live TV, registrazioni, ricerca, Scopri.
+
+## Inventario: prima e dopo
+
+### Libreria (film, serie, generiche, filtrate)
+
+| Funzione | Prima | Dopo |
+|---|---|---|
+| Schede, scheda ricordata, apertura con OK | `TabRow` | linguette comuni di A (`FocusTabs`), si aprono con OK come prima |
+| Nome della libreria | sopra le schede o nell'intestazione | in alto a sinistra |
+| Ordinamento, direzione; OK lungo inverte | pulsante | tasto Ordina e pannello; OK sull'ordine già scelto inverte; Casuale senza direzione; OK lungo sul tasto inverte |
+| Filtri (quelli della schermata), valori dal server, scelta singola o multipla, rimuovi tutti | menu a tendina | tasto Filtri (colore d'accento se attivo) e pannello |
+| Opzioni di vista (tutte le voci, Ripristina, salvataggio) | finestra | tasto Vista e pannello; scelte con OK, numeri con ← → |
+| Riproduci tutto, Casuale (mescola), elemento a caso | pulsanti | tasti Riproduci tutto, Casuale, Sorprendimi, con le stesse condizioni |
+| Stato (ordine, filtri, numero) | ordine e filtri nei pulsanti | testo tenue prima dei tasti |
+| Griglia: colonne, spazio, proporzioni, immagine, scala, titoli | `ViewOptions` | invariati |
+| Elenco e elenco fitto | `CollectionFolderList` | lo stesso, con il focus bianco |
+| Dettagli in alto, fondale | `showDetails`, `showBackdrop` | gli stessi: racconto compatto, fondale dopo 250 ms di focus fermo |
+| Indicatori: visto, progresso, non visti, preferito, versioni | `ItemCardImage` | lo stesso componente |
+| Focus | scheda che si ingrandisce | contorno bianco di 3 dp, nessun ingrandimento |
+| Riga con il focus | al centro | in cima, la griglia scorre sotto (250 ms) |
+| OK, OK lungo (menu Altro), Play | come prima | invariati; il menu è il pannello usato nelle schede film e serie |
+| Indietro in cima, Indietro lungo, avanti e indietro rapido, lettere da tastiera, barra delle lettere, posizione ricordata, contatore | `CardGrid` | lo stesso `CardGrid` |
+| Nessun risultato | messaggio | messaggio; i tasti restano raggiungibili |
+
+### Preferiti
+
+Schede per tipo (con il tipo ricordato), Filtri, Ordina, Vista, Sorprendimi, menu contestuale e apertura come prima. Messaggi «Nessun preferito», caricamento ed errore invariati. Riproduci tutto e Casuale non c'erano e non ci sono.
+
+### Generi e Studi
+
+Quattro colonne, lettere, nome sul genere, immagine dello studio (nome se manca), OK apre l'elenco filtrato. Cambia solo il focus.
+
+### Vedi altro ed elenco completo
+
+Titolo, griglia (colonne, spazio, proporzioni della riga di origine), menu contestuale, Play nell'elenco completo (nel «Vedi altro» Play non faceva nulla e non fa nulla). Nessun tasto: non ce n'erano.
+
+## Scelte e differenze da segnalare
+
+- **Linguette**: `FocusTabs` di A apre la scheda al solo focus; per lasciare il comportamento di prima gli è passato `onChoose` vuoto, e apre OK (`onConfirm`). Per aprirle al focus, come le stagioni, basta una riga.
+- **OK lungo su Ordina**: `ActionKey` non ha la pressione lunga; è gestita in `LibraryScaffold`. Se A aggiunge `onLongClick` ad `ActionKey`, conviene usarlo.
+- **Pannelli**: dietro la superficie del player, pensata per un video, è aggiunto un fondo scuro al 70%, altrimenti sopra le locandine si legge male.
+- **Avanti e indietro rapido**: la griglia scorre ma il focus resta sulla scheda di partenza. È il comportamento di `CardGrid`, uguale nelle schermate di prima: non modificato.
+- **Chiavi delle liste**: `CardGrid` (upstream) non assegna `key` e `contentType` agli elementi. Non modificato; aggiungerli richiede di toccare quel file.
+- **Risultati nuovi**: la griglia precedente resta finché arrivano; se il focus era sulla griglia va sulla prima scheda, o sui tasti se non c'è nulla.
+- **Numero nello stato**: «film» nella libreria film, «serie» in quella serie, «elementi» altrove.
+
+## File
+
+Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, `LibraryTabs`, `LibraryPages`, `LibraryScaffold`, `LibraryBody`, `LibraryGrid`, `LibraryCards`, `LibraryPanels`, `LibraryModel`), cinque icone e stringhe in `personal/res/`. Di upstream è toccato solo `ui/nav/DestinationContent.kt`, nelle righe di queste destinazioni. `ui/redesign/` e `ui/playback/` non sono modificati. Il profilo di avvio copre già `ui/redesign/**`.
+
+## Test
+
+`app/src/testDebug/.../ui/redesign/library/LibraryTest.kt`: tasti presenti e assenti, uscita dai pannelli (anche griglia vuota, caricamento, errore dei valori), filtri singoli e multipli, ordine, voci di Vista, vista salvata, riga in cima, lettere, ritorno in cima, posizione ricordata, tasti del telecomando, schede, vista a elenco, risultati nuovi col focus, nessuna ricomposizione delle schede in 40 spostamenti, una sola richiesta di fondale scorrendo veloce, 200 pressioni casuali (con e senza schede). `LibraryShotsTest.kt`: schermate e filmato con `LIBRARY_SHOTS=<cartella>`.
+
+**Non coperto da test automatici**: la scelta fra schermate vecchie e nuove (un `if` per destinazione in `LibraryRoutes`; le schermate richiedono Hilt) e le pagine che usano i ViewModel veri.
+
+## Controlli
+
+Suite completa, build debug e release e lint: in corso al momento di questo commit; i risultati saranno scritti qui.
+
+## Non verificato
+
+Nulla è provato su Fire TV o su una TV: server vero, migliaia di titoli, fluidità, tasto tenuto premuto su un telecomando, tasto Home con un pannello aperto, menu laterale e orologio sopra le pagine nuove, lingue da destra a sinistra. Le schermate sono del banco di prova, con immagini finte e senza menu laterale.
