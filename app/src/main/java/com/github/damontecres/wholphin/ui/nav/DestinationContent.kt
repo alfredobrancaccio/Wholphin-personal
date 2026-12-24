@@ -29,6 +29,7 @@ import com.github.damontecres.wholphin.ui.playback.PlaybackPage
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
 import com.github.damontecres.wholphin.ui.redesign.SeriesPage
+import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelWindowsFor
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMainPage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMorePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMoviePage
@@ -58,6 +59,17 @@ import timber.log.Timber
  */
 @Composable
 fun DestinationContent(
+    destination: Destination,
+    preferences: UserPreferences,
+    onClearBackdrop: () -> Unit,
+    modifier: Modifier = Modifier,
+) = PanelWindowsFor(destination) {
+    // Wholphin-Personal: music, live TV, photos & the player keep their windows
+    DestinationPage(destination, preferences, onClearBackdrop, modifier)
+}
+
+@Composable
+private fun DestinationPage(
     destination: Destination,
     preferences: UserPreferences,
     onClearBackdrop: () -> Unit,
