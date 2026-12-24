@@ -60,6 +60,16 @@ Titolo, griglia (colonne, spazio, proporzioni della riga di origine), menu conte
 - **Riga in alto**: le linguette restano intere; lo stato ha lo spazio che resta e perde prima il numero, poi i filtri. Verso e ordine restano. Caso provato: libreria film con quattro schede, sei tasti, menu laterale chiuso, ordine «Valutazione della critica» (la voce più lunga) e due filtri, in italiano e in inglese: resta «↓» con il nome intero dell'ordine.
 - **Deciso dal proprietario**: le schede si aprono con OK; `CardGrid` non va toccato; il fondo scuro dei pannelli va bene.
 
+## Ritocchi dopo l'approvazione del blocco 1
+
+- **Etichetta dei tasti**: con un pannello aperto non si mostra.
+- **Fondo dei pannelli delle librerie**: al 99% (quello del player non cambia). Era già al 97% misurato sui pixel (3% di un titolo bianco dietro) e si leggeva ancora, quindi si è saliti oltre il valore richiesto.
+- **Bordo destro**: il pannello finisce dove finisce l'ultimo tasto, misurato sulla schermata.
+- **Contatore**: etichetta in basso a destra, visibile mentre ci si sposta e per 1,5 secondi. `CardGrid` ha il solo parametro nuovo `showFooter`. L'elenco non aveva un contatore e non ne ha. Con avanti e indietro rapido, che spostano la griglia senza muovere il focus, il numero è calcolato come in `CardGrid`.
+- **Spunta della voce scelta**: ha il colore del testo della riga, in tutti i pannelli, player compreso.
+- **Azzera filtri**: prima voce, solo con filtri scelti dall'utente, con icona a fine riga (il testo resta allineato alle altre voci). Il focus parte sul primo filtro. OK tenuto premuto sul tasto Filtri azzera senza aprire il pannello. Restano i filtri che definiscono la pagina (`baseFilter`); ordine e vista non cambiano.
+- **Tasto Sottotitoli del player**: non cambia mai colore.
+
 ## File
 
 Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, `LibraryTabs`, `LibraryPages`, `LibraryScaffold`, `LibraryBody`, `LibraryGrid`, `LibraryCards`, `LibraryPanels`, `LibraryModel`), cinque icone e stringhe in `personal/res/`. Di upstream sono toccati `ui/nav/DestinationContent.kt`, nelle righe di queste destinazioni, e `ui/components/CollectionFolderView.kt`, solo per annullare la richiesta superata. `ui/redesign/` e `ui/playback/` non sono modificati. Il profilo di avvio copre già `ui/redesign/**`.

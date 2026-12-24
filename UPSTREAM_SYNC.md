@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Ritocchi alle librerie e tasto Sottotitoli (nessuna nuova sync upstream)
+- File upstream toccato: `ui/detail/CardGrid.kt`, solo il parametro `showFooter` (default `true`, comportamento invariato per chi non lo passa) al posto della costante locale con lo stesso nome. `PlaybackOverlay.kt` e `PlayerPanel.kt` sono già file del redesign del player.
+- Alla prossima sync: se `CardGrid` cambia il contatore o i salti di avanti e indietro rapido, allineare `ui/redesign/library/LibraryGrid.kt`.
+- Controlli: test di librerie, player e `CollectionFolderViewModel` superati; ktlint 0. Suite completa, build e lint a fine blocco 2. **Non verificato su TV.**
+
 ### 2026-12-24 — Redesign dell'interfaccia: ritocchi della scheda serie (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/ritocchi-serie.md`.
 - Controlli: test del redesign 129/0 falliti; ktlint 0; `assembleDefaultRelease` OK (APK eliminati); suite completa e lint non ripetuti. **Non verificato su TV.**

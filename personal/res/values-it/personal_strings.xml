@@ -34,7 +34,7 @@
     <string name="personal_key_shuffle">Casuale</string>
     <string name="personal_key_surprise">Sorprendimi</string>
     <string name="personal_filter_all">Tutti</string>
-    <string name="personal_filter_remove_all">Rimuovi tutti i filtri</string>
+    <string name="personal_filter_reset">Azzera filtri</string>
     <string name="personal_filter_failed">Impossibile caricare i valori</string>
     <plurals name="personal_count_movies">
         <item quantity="one">%d film</item>

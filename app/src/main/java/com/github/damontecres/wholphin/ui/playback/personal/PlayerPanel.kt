@@ -4,6 +4,7 @@ package com.github.damontecres.wholphin.ui.playback.personal
  * The contextual popover panel shared by audio, subtitles, chapters, queue & settings, see personal/docs/DESIGN_SYSTEM.md
  */
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -83,6 +84,8 @@ data class PanelRow(
     val testTag: String? = null,
     /** Thumbnail or poster */
     val image: (@Composable () -> Unit)? = null,
+    /** For rows which are an action: the text lines up with the other rows */
+    @param:DrawableRes val endIcon: Int? = null,
     val onClick: () -> Unit,
 )
 
@@ -235,13 +238,14 @@ private fun PanelRowItem(
         ) {
             if (row.image != null) {
                 row.image.invoke()
-            } else if (row.checked == null && !row.submenu) {
+            } else if (row.checked == null && !row.submenu && row.endIcon == null) {
                 Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
                     if (row.selected) {
                         Icon(
                             painter = painterResource(R.drawable.personal_ic_check),
                             contentDescription = null,
-                            tint = accent,
+                            // The color of the row's text, readable on the focused row too
+                            tint = LocalContentColor.current,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -290,6 +294,9 @@ private fun PanelRowItem(
                 Text(text = it, color = LocalContentColor.current.copy(alpha = .65f), fontSize = PlayerTheme.CaptionSize)
             }
             row.checked?.let { SwitchIndicator(it) }
+            row.endIcon?.let {
+                Icon(painter = painterResource(it), contentDescription = null, modifier = Modifier.size(16.dp))
+            }
             if (row.submenu) {
                 Icon(
                     painter = painterResource(R.drawable.personal_ic_chevron),

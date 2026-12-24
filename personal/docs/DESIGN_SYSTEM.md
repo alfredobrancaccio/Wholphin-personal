@@ -32,7 +32,7 @@ Ricavato dal codice il 23 dicembre 2026 (`ui/playback/personal/PlayerTheme.kt`, 
 | Salta | testo, altezza dal contenuto | `ControlSurface` |
 
 - **Focus**: fondo bianco pieno, icona scura, ingrandimento massimo 1,04; etichetta sotto il tasto, senza spostare nulla (Play/Pausa e Salta non ne hanno).
-- **Funzione attiva** (per esempio sottotitoli accesi): tasto pieno nel colore di accento, nessun punto; l'icona resta a contorno, bianca o scura secondo il contrasto. Con un accento quasi bianco il tasto è bianco al 28%.
+- **Funzione attiva** (per esempio Preferito, Visto o un filtro in uso): tasto pieno nel colore di accento, nessun punto; l'icona resta a contorno, bianca o scura secondo il contrasto. Con un accento quasi bianco il tasto è bianco al 28%.
 - **Pannello aperto**: il suo tasto resta riconoscibile (`Hairline` sopra `ControlSurface`), se non è già attivo.
 - Non ci sono tasti disattivati: ciò che non è disponibile non compare.
 
@@ -48,7 +48,7 @@ Ricavato dal codice il 23 dicembre 2026 (`ui/playback/personal/PlayerTheme.kt`, 
 
 ## Pannelli
 
-Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capitoli 420; coda 470; ricerca sottotitoli 480. Riga con focus bianca, senza ingrandimento. La scelta in uso ha la spunta nell'accento (un punto se la riga ha un'immagine), indipendente dal focus.
+Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capitoli 420; coda 470; ricerca sottotitoli 480. Riga con focus bianca, senza ingrandimento. La scelta in uso ha la spunta nel colore del testo della riga (bianca, scura sulla riga con il focus), indipendente dal focus; se la riga ha un'immagine, un punto nell'accento. Il tasto Sottotitoli non cambia mai colore, né con i sottotitoli accesi né con quelli forzati.
 
 ## Animazioni
 

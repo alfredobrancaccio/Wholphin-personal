@@ -179,6 +179,7 @@ class LibraryTest {
         tabs: List<TabDetails> = emptyList(),
         savedPosition: Int = 0,
         besideTheMenu: Boolean = false,
+        baseFilter: GetItemsFilter = GetItemsFilter(),
     ) {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
@@ -213,6 +214,7 @@ class LibraryTest {
                                     onPosition = {},
                                     onClickItem = { index, _ -> calls += "open $index" },
                                     countPlural = R.plurals.personal_count_movies,
+                                    baseFilter = baseFilter,
                                 ),
                             menu = { if (it.isShowing) calls += "menu" },
                         )
@@ -339,7 +341,7 @@ class LibraryTest {
     }
 
     @Test
-    fun singleAndMultipleFiltersAndRemoveAll() {
+    fun singleAndMultipleFiltersAndReset() {
         show()
         focusKey("key_filter")
         press("ok")
@@ -358,8 +360,8 @@ class LibraryTest {
         press("back")
         focused("filter_$genre")
         assertTrue(shown("Azione, Commedia"))
-        repeat(DefaultFilterOptions.size - genre) { press("down") }
-        focused("filter_remove_all")
+        repeat(genre + 1) { press("up") }
+        focused("filter_reset")
         press("ok")
         assertEquals(GetItemsFilter(), state.filter)
         press("back")
@@ -738,7 +740,6 @@ class LibraryTest {
                 .fetchSemanticsNode()
                 .config[SemanticsProperties.Text]
                 .joinToString()
-        println("STATE $text ${stateBounds.right - stateBounds.left}")
         val sort = context.getString(R.string.critic_rating)
         assertTrue(text, text.startsWith("↓") && sort.take(5) in text)
         // The number goes before the filters
@@ -751,6 +752,180 @@ class LibraryTest {
     @Test
     @Config(sdk = [34], qualifiers = "en-w960dp-h540dp-land-xhdpi")
     fun theWidestHeaderInEnglish() = checkTheWidestHeader()
+
+    private fun holdOk(tag: String) {
+        composeTestRule.onNodeWithTag(tag).performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1500)
+            keyUp(Key.DirectionCenter)
+        }
+        settle()
+    }
+
+    private val watched = PlayedFilter.set(true, GetItemsFilter())
+
+    @Test
+    fun resetIsFirstAndTheFocusStartsBelowIt() {
+        state = state.copy(filter = watched)
+        show()
+        focusKey("key_filter")
+        press("ok")
+        focused("filter_0")
+
+        fun top(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+        assertTrue(top("filter_reset") < top("filter_0"))
+        assertTrue(shown("Azzera filtri"))
+        val order = state.sortAndDirection
+        val view = state.viewOptions
+        press("up")
+        focused("filter_reset")
+        press("ok")
+        assertEquals(GetItemsFilter(), state.filter)
+        assertEquals(order, state.sortAndDirection)
+        assertEquals(view, state.viewOptions)
+        // The panel stays, on the first filter, and there is nothing left to reset
+        assertTrue(panelOpen())
+        focused("filter_0")
+        assertEquals(0, count("filter_reset"))
+    }
+
+    @Test
+    fun resetKeepsWhatDefinesThePage() {
+        val genrePage = GenreFilter.set(listOf(UUID(2, 1)), GetItemsFilter())
+        state = state.copy(filter = genrePage)
+        show(baseFilter = genrePage)
+        focusKey("key_filter")
+        press("ok")
+        // Nothing chosen by the user yet
+        assertEquals(0, count("filter_reset"))
+        press("back")
+        calls.clear()
+        holdOk("key_filter")
+        assertTrue(calls.none { it == "filter" })
+        state = state.copy(filter = PlayedFilter.set(true, genrePage))
+        settle()
+        holdOk("key_filter")
+        assertEquals(genrePage, state.filter)
+    }
+
+    @Test
+    fun holdingOkOnFiltersResetsWithoutThePanel() {
+        show()
+        focusKey("key_filter")
+        holdOk("key_filter")
+        // Nothing to reset: nothing happens, the release opens nothing
+        assertTrue(!panelOpen())
+        assertTrue(calls.none { it == "filter" })
+        state = state.copy(filter = watched)
+        settle()
+        holdOk("key_filter")
+        assertTrue(!panelOpen())
+        assertEquals(GetItemsFilter(), state.filter)
+        focused("key_filter")
+        press("ok")
+        assertTrue(panelOpen())
+    }
+
+    @Test
+    fun resettingBringsBackAnEmptyGrid() {
+        emptyWhenFiltered = true
+        state = state.copy(filter = watched, items = DataLoadingState.Success(emptyList()))
+        show()
+        assertTrue(shown("Nessun risultato"))
+        press("ok", "up", "ok")
+        assertEquals(GetItemsFilter(), state.filter)
+        assertTrue(count("card_0") == 1)
+        press("back")
+        focused("key_filter")
+
+        state = state.copy(filter = watched, items = DataLoadingState.Success(emptyList()))
+        settle()
+        holdOk("key_filter")
+        assertTrue(count("card_0") == 1)
+        focused("key_filter")
+    }
+
+    @Test
+    fun noKeyLabelWhileItsPanelIsOpen() {
+        show()
+        listOf("key_filter" to "Filtri", "key_sort" to "Ordina", "key_view" to "Vista").forEach { (key, label) ->
+            focusKey(key)
+            assertEquals(label, 1, composeTestRule.onAllNodesWithText(label).fetchSemanticsNodes().size)
+            press("ok")
+            // Only the title of the panel
+            assertEquals(label, 1, composeTestRule.onAllNodesWithText(label).fetchSemanticsNodes().size)
+            press("back")
+        }
+    }
+
+    private fun checkThePanelsEndWithTheKeys(besideTheMenu: Boolean) {
+        show(besideTheMenu = besideTheMenu)
+        val end = composeTestRule.onNodeWithTag("key_surprise").getUnclippedBoundsInRoot().right
+        listOf("key_filter", "key_sort", "key_view").forEach {
+            focusKey(it)
+            press("ok")
+            val panel = composeTestRule.onNodeWithTag("player_panel").getUnclippedBoundsInRoot().right
+            // The tag is inside the panel's own padding
+            assertEquals(it, end.value, panel.value + 8f, 1f)
+            press("back")
+        }
+    }
+
+    @Test
+    fun thePanelsEndWhereTheKeysDo() = checkThePanelsEndWithTheKeys(false)
+
+    @Test
+    fun thePanelsFollowTheMargins() = checkThePanelsEndWithTheKeys(true)
+
+    private fun counter(): String? =
+        composeTestRule
+            .onAllNodesWithTag("library_counter")
+            .fetchSemanticsNodes()
+            .firstOrNull()
+            ?.config
+            ?.get(SemanticsProperties.Text)
+            ?.joinToString()
+
+    @Test
+    fun theCounterShowsWhileMovingAndGoes() {
+        show()
+        assertEquals(null, counter())
+        assertTrue(!shown("1 / 60"))
+        press("right")
+        assertEquals("2 / 60", counter())
+        composeTestRule.mainClock.advanceTimeBy(1500)
+        composeTestRule.waitForIdle()
+        assertEquals(null, counter())
+        press("down")
+        assertEquals("8 / 60", counter())
+    }
+
+    /** The first card of the top row on screen */
+    private fun topCard(): Int {
+        val grid = composeTestRule.onNodeWithTag("card_grid_area").getUnclippedBoundsInRoot().top
+        return (0 until 60).first {
+            count("card_$it") == 1 && composeTestRule.onNodeWithTag("card_$it").getUnclippedBoundsInRoot().bottom > grid
+        }
+    }
+
+    /** The jumps scroll without moving the focus: the counter follows the grid */
+    @Test
+    fun theCounterFollowsTheJumps() {
+        show()
+
+        fun jump(key: Key) {
+            composeTestRule.onAllNodes(isFocused())[0].performKeyInput { pressKey(key) }
+            settle()
+        }
+        jump(Key.MediaFastForward)
+        assertEquals("37 / 60", counter())
+        jump(Key.MediaFastForward)
+        assertEquals("60 / 60", counter())
+        // From the end, where the grid cannot put the last row at the top
+        val first = topCard()
+        jump(Key.MediaRewind)
+        assertEquals("${(first - 36).coerceAtLeast(0) + 1} / 60", counter())
+    }
 
     @Test
     fun randomPresses() {

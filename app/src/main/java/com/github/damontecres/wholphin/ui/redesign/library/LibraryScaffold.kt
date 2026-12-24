@@ -38,6 +38,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -143,6 +144,9 @@ internal fun LibraryScaffold(
     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     var clickedSurprise by rememberSaveable { mutableStateOf(false) }
     var panelTop by remember { mutableIntStateOf(0) }
+    // How far the last key ends from the edge of the screen: the panels end there too
+    var panelEnd by remember { mutableIntStateOf(0) }
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
     val showHeader =
         if (model == null) {
@@ -221,7 +225,14 @@ internal fun LibraryScaffold(
                             val keysWidth = RedesignTokens.KeyWidth * keys.size + RedesignTokens.KeyGap * (keys.size - 1)
                             // The tabs are whole: the state takes what they & the keys leave
                             LibraryState(model, room - libraryTabsWidth(tabLabels) - keysWidth - RowGap * 2)
-                            ActionKeys(keys)
+                            ActionKeys(
+                                keys,
+                                Modifier.onGloballyPositioned {
+                                    val start = it.positionInWindow().x
+                                    val screen = it.findRootCoordinates().size.width
+                                    panelEnd = if (rightToLeft) start.toInt() else screen - (start + it.size.width).toInt()
+                                },
+                            )
                         }
                     }
                 }
@@ -247,14 +258,17 @@ internal fun LibraryScaffold(
     }
     if (model != null) {
         val top = with(density) { panelTop.toDp() } + PlayerTheme.PanelGap
+        val end = with(density) { panelEnd.toDp() }
         val state = model.state
         when (panel) {
             LibraryPanel.FILTER -> {
                 FilterPanel(
                     left = left,
                     top = top,
+                    end = end,
                     filterOptions = model.filterOptions,
                     current = state.filter,
+                    cleared = model.clearedFilter(),
                     values = model.actions::getFilterOptionValues,
                     onChange = { model.actions.onFilterChange(it, model.recursive) },
                     onDismissRequest = { panel = null },
@@ -265,6 +279,7 @@ internal fun LibraryScaffold(
                 SortPanel(
                     left = left,
                     top = top,
+                    end = end,
                     sortOptions = model.sortOptions,
                     current = state.sortAndDirection,
                     onChange = { model.actions.onSortChange(it, model.recursive, state.filter) },
@@ -276,6 +291,7 @@ internal fun LibraryScaffold(
                 ViewPanel(
                     left = left,
                     top = top,
+                    end = end,
                     viewOptions = state.viewOptions,
                     defaultViewOptions = model.defaultViewOptions,
                     showArtistSource = state.filter.override == com.github.damontecres.wholphin.data.model.GetItemsFilterOverride.ARTIST,
@@ -360,20 +376,30 @@ private fun libraryKeys(
     val state = model.state
     val hasItems = (state.items as? DataLoadingState.Success)?.data?.isNotEmpty() == true
     val held = remember { mutableStateOf(false) }
+    val heldFilter = remember { mutableStateOf(false) }
     val play = playAllAction(model)
+
+    // With a panel open the key has no label: the panel has its title
+    @Composable
+    fun label(id: Int) = if (openPanel == null) stringResource(id) else ""
     return listOfNotNull(
         ActionKey(
             icon = R.drawable.personal_ic_filter,
-            label = stringResource(R.string.personal_key_filter),
+            label = label(R.string.personal_key_filter),
             testTag = "key_filter",
-            modifier = Modifier.focusRequester(focus.filter),
+            modifier =
+                Modifier
+                    .focusRequester(focus.filter)
+                    .onHoldOk(heldFilter) {
+                        if (model.hasChosenFilters()) model.actions.onFilterChange(model.clearedFilter(), model.recursive)
+                    },
             active = state.filter.countFilters(model.filterOptions) > 0,
             open = openPanel == LibraryPanel.FILTER,
             onClick = { onPanel(LibraryPanel.FILTER) },
         ).takeIf { model.filterOptions.isNotEmpty() },
         ActionKey(
             icon = R.drawable.personal_ic_sort,
-            label = stringResource(R.string.personal_key_sort),
+            label = label(R.string.personal_key_sort),
             testTag = "key_sort",
             modifier =
                 Modifier
@@ -386,7 +412,7 @@ private fun libraryKeys(
         ).takeIf { model.sortOptions.isNotEmpty() },
         ActionKey(
             icon = R.drawable.personal_ic_view,
-            label = stringResource(R.string.personal_key_view),
+            label = label(R.string.personal_key_view),
             testTag = "key_view",
             modifier = Modifier.focusRequester(focus.view),
             open = openPanel == LibraryPanel.VIEW,
@@ -394,21 +420,21 @@ private fun libraryKeys(
         ),
         ActionKey(
             icon = R.drawable.personal_ic_play_all,
-            label = stringResource(R.string.personal_key_play_all),
+            label = label(R.string.personal_key_play_all),
             testTag = "key_play_all",
             modifier = Modifier.focusRequester(focus.playAll),
             onClick = { play(false) },
         ).takeIf { model.playEnabled && hasItems },
         ActionKey(
             icon = R.drawable.personal_ic_shuffle,
-            label = stringResource(R.string.personal_key_shuffle),
+            label = label(R.string.personal_key_shuffle),
             testTag = "key_shuffle",
             modifier = Modifier.focusRequester(focus.shuffle),
             onClick = { play(true) },
         ).takeIf { model.playEnabled && hasItems },
         ActionKey(
             icon = R.drawable.personal_ic_surprise,
-            label = stringResource(R.string.personal_key_surprise),
+            label = label(R.string.personal_key_surprise),
             testTag = "key_surprise",
             modifier = Modifier.focusRequester(focus.surprise),
             onClick = onSurprise,

@@ -586,7 +586,6 @@ private fun ControllerContent(
                             panelKeys(
                                 chapters = chapters,
                                 hasQueue = hasQueue,
-                                currentPlayback = currentPlayback,
                                 currentMediaInfo = currentMediaInfo,
                                 openPanel = openPanel,
                                 focus = focus,
@@ -747,7 +746,6 @@ private fun TitleInfo(
 private fun panelKeys(
     chapters: List<Chapter>,
     hasQueue: Boolean,
-    currentPlayback: CurrentPlayback?,
     currentMediaInfo: CurrentMediaInfo,
     openPanel: PlaybackDialogType?,
     focus: OverlayFocus,
@@ -761,13 +759,11 @@ private fun panelKeys(
         icon: Int,
         label: Int,
         testTag: String,
-        active: Boolean = false,
     ) = ActionKey(
         icon = icon,
         label = stringResource(label),
         testTag = testTag,
         modifier = up.focusRequester(focus.forPanel(type)),
-        active = active,
         open = openPanel != null && focus.forPanel(openPanel) === focus.forPanel(type),
         onClick = { openDialog(type) },
     )
@@ -782,7 +778,6 @@ private fun panelKeys(
                 R.drawable.personal_ic_subtitles,
                 R.string.subtitles,
                 "overlay_subtitles",
-                active = currentPlayback?.subtitleIndexEnabled == true,
             ),
         )
         if (chapters.isNotEmpty()) {

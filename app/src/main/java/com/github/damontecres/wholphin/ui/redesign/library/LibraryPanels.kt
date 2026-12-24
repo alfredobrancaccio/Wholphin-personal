@@ -82,7 +82,9 @@ import org.jellyfin.sdk.model.api.SortOrder
 import kotlin.coroutines.cancellation.CancellationException
 
 private val PanelWidth = 340.dp
-private val PanelBacking = Color.Black.copy(alpha = .7f)
+
+// Over the player's surface it makes 99% of black: at 97% titles could still be read through
+private val PanelBacking = Color.Black.copy(alpha = .9f)
 
 internal enum class LibraryPanel { FILTER, SORT, VIEW }
 
@@ -114,6 +116,7 @@ internal class LeftPress {
 private fun PanelWindow(
     title: String,
     top: Dp,
+    end: Dp,
     onBack: () -> Unit,
     onDismissRequest: () -> Unit,
     left: LeftPress,
@@ -135,7 +138,7 @@ private fun PanelWindow(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = top, end = PlayerTheme.ScreenPadding, bottom = 16.dp),
+                    .padding(top = top, end = end, bottom = 16.dp),
         ) {
             PlayerPanel(
                 title = title,
@@ -207,8 +210,10 @@ private fun FilterValueOption.label(filter: ItemFilterBy<*>) = if (filter == Com
 @Composable
 internal fun FilterPanel(
     top: Dp,
+    end: Dp,
     filterOptions: List<ItemFilterBy<*>>,
     current: GetItemsFilter,
+    cleared: GetItemsFilter,
     values: suspend (ItemFilterBy<*>) -> List<FilterValueOption>,
     onChange: (GetItemsFilter) -> Unit,
     onDismissRequest: () -> Unit,
@@ -221,6 +226,7 @@ internal fun FilterPanel(
     PanelWindow(
         title = stringResource(filter?.stringRes ?: R.string.personal_key_filter),
         top = top,
+        end = end,
         onBack = { if (open != null) open = null else onDismissRequest() },
         onDismissRequest = onDismissRequest,
         left = left,
@@ -239,19 +245,24 @@ internal fun FilterPanel(
                         open = option
                     }
                 }
-            val remove =
-                if (current.countFilters(filterOptions) > 0) {
+            val reset =
+                if (cleared != current) {
                     PanelRow(
-                        title = stringResource(R.string.personal_filter_remove_all),
-                        testTag = "filter_remove_all",
+                        title = stringResource(R.string.personal_filter_reset),
+                        endIcon = R.drawable.personal_ic_filter_reset,
+                        testTag = "filter_reset",
                     ) {
                         last = 0
-                        onChange(current.delete(filterOptions))
+                        onChange(cleared)
                     }
                 } else {
                     null
                 }
-            key("filters") { PanelList(rows + listOfNotNull(remove), initialIndex = last) }
+            // The reset comes first, the focus starts below it: it cannot be chosen by mistake.
+            // A new list when it goes, so the focus lands on the first filter
+            key(reset != null) {
+                PanelList(listOfNotNull(reset) + rows, initialIndex = last + if (reset != null) 1 else 0)
+            }
         } else {
             key(filter) { FilterValues(filter, current, values, onChange) { open = null } }
         }
@@ -323,6 +334,7 @@ private fun FilterValues(
 @Composable
 internal fun SortPanel(
     top: Dp,
+    end: Dp,
     sortOptions: List<ItemSortBy>,
     current: SortAndDirection,
     onChange: (SortAndDirection) -> Unit,
@@ -332,6 +344,7 @@ internal fun SortPanel(
     PanelWindow(
         title = stringResource(R.string.personal_key_sort),
         top = top,
+        end = end,
         onBack = onDismissRequest,
         onDismissRequest = onDismissRequest,
         left = left,
@@ -368,6 +381,7 @@ internal fun SortAndDirection.arrow(): String? =
 @Composable
 internal fun ViewPanel(
     top: Dp,
+    end: Dp,
     viewOptions: ViewOptions,
     defaultViewOptions: ViewOptions,
     showArtistSource: Boolean,
@@ -383,6 +397,7 @@ internal fun ViewPanel(
     PanelWindow(
         title = stringResource(R.string.personal_key_view),
         top = top,
+        end = end,
         onBack = onDismissRequest,
         onDismissRequest = onDismissRequest,
         left = left,

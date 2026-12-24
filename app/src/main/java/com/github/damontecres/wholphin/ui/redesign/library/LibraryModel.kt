@@ -17,6 +17,7 @@ import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
+import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.ui.components.CollectionFolderState
 import com.github.damontecres.wholphin.ui.components.CollectionFolderViewActions
 import com.github.damontecres.wholphin.ui.components.CollectionFolderViewModel
@@ -45,7 +46,19 @@ data class LibraryModel(
     val onClickItem: (Int, BaseItem) -> Unit,
     /** How the titles are counted in the state line, such as "%d movies" */
     @param:PluralsRes val countPlural: Int = R.plurals.personal_count_items,
+    /** The filters which define the page, such as the genre it shows: resetting goes back to them */
+    val baseFilter: GetItemsFilter = GetItemsFilter(),
 )
+
+/** The filters without what the user chose */
+@Suppress("UNCHECKED_CAST")
+internal fun LibraryModel.clearedFilter(): GetItemsFilter =
+    filterOptions.fold(state.filter) { filter, option ->
+        option as ItemFilterBy<Any>
+        option.set(option.get(baseFilter), filter)
+    }
+
+internal fun LibraryModel.hasChosenFilters(): Boolean = clearedFilter() != state.filter
 
 /** A [LibraryModel] on the view model of the app's library pages, with the same key & arguments */
 @Composable
@@ -96,5 +109,6 @@ fun folderModel(
         onPosition = { viewModel.position = it },
         onClickItem = onClickItem,
         countPlural = countPlural,
+        baseFilter = initialFilter.filter,
     )
 }
