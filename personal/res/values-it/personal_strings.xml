@@ -87,4 +87,5 @@
     <string name="personal_who_is_watching">Chi guarda?</string>
     <string name="personal_delete_confirm">Sarà rimosso da questo dispositivo</string>
     <string name="personal_menu_libraries">Librerie</string>
+    <string name="personal_home_featured">Contenuti in evidenza</string>
 </resources>

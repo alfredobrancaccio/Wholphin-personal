@@ -6,6 +6,7 @@ package com.github.damontecres.wholphin.ui.redesign.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +65,25 @@ fun HomeScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val homeRows = state.homeRows
+    val featuredOn = !preferences.appPreferences.interfacePreferences.homeFeaturedHidden
+    // Without "Recently added" rows they are asked for, & the page waits: nothing jumps after
+    val asked = featuredOn && state.loadingState == LoadingState.Success && needsFeaturedRequest(homeRows)
+    val featured: List<BaseItem>? =
+        when {
+            !featuredOn -> {
+                emptyList()
+            }
+
+            asked -> {
+                val model: FeaturedViewModel = hiltViewModel()
+                LaunchedEffect(Unit) { model.load() }
+                model.items.collectAsStateWithLifecycle().value
+            }
+
+            else -> {
+                remember(homeRows) { featuredFromRows(homeRows) }
+            }
+        }
 
     when (val loading = state.loadingState) {
         is LoadingState.Error -> {
@@ -77,6 +97,10 @@ fun HomeScreen(
         }
 
         LoadingState.Success -> {
+            if (featured == null) {
+                LoadingPage(modifier)
+                return
+            }
             var contextMenu by remember { mutableStateOf<ContextMenu?>(null) }
             val playlistDialog = rememberAddToPlaylistDialog()
             var overviewDialog by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
@@ -157,6 +181,14 @@ fun HomeScreen(
                 onClickViewMore = onClickViewMore,
                 loadingState = state.refreshState,
                 header = { SectionName(title, it) },
+                featured = featured,
+                featuredActions =
+                    FeaturedActions(
+                        open = { viewModel.navigationManager.navigateTo(it.destination()) },
+                        play = { viewModel.navigationManager.navigateTo(Destination.Playback(it)) },
+                        // With its place in its row, so that what the menu does changes that row
+                        menu = { onLongClickItem(placeOf(currentRows, it), it) },
+                    ),
                 modifier = modifier,
             )
             overviewDialog?.let { info ->
@@ -189,4 +221,15 @@ internal fun homeRemovals(row: HomeRowLoadingState?): Pair<Boolean, Boolean> {
     val type = (row as? HomeRowLoadingState.Success)?.rowType
     val combined = type is HomeRowConfig.ContinueWatchingCombined
     return (type is HomeRowConfig.ContinueWatching || combined) to (type is HomeRowConfig.NextUp || combined)
+}
+
+private fun placeOf(
+    rows: List<HomeRowLoadingState>,
+    item: BaseItem,
+): RowColumn {
+    rows.forEachIndexed { row, state ->
+        val at = (state as? HomeRowLoadingState.Success)?.items?.indexOfFirst { it?.id == item.id } ?: -1
+        if (at >= 0) return RowColumn(row, at)
+    }
+    return RowColumn(-1, -1)
 }

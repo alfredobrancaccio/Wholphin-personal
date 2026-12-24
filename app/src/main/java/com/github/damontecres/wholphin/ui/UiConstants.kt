@@ -78,6 +78,8 @@ val ItemRowFields = SlimItemFields + ItemFields.PRIMARY_IMAGE_ASPECT_RATIO
 val HomeItemFields =
     listOf(
         ItemFields.OVERVIEW,
+        // Wholphin-Personal: for the featured titles of the Home
+        ItemFields.GENRES,
         ItemFields.CAN_DELETE,
     )
 

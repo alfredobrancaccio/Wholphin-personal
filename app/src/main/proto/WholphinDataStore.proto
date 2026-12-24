@@ -223,6 +223,8 @@ message InterfacePreferences {
 
   // Wholphin-Personal: the redesigned pages, off by default. Number far from upstream's
   bool new_interface = 100;
+  // Wholphin-Personal: inverted, so that it is on by default
+  bool home_featured_hidden = 101;
 }
 
 message CardInterfacePreferences {

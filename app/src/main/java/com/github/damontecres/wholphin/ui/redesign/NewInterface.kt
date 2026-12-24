@@ -37,6 +37,19 @@ val NewInterfacePreference =
         summaryOff = R.string.disabled,
     )
 
+/** The titles at the top of the Home of the new interface. On by default */
+val HomeFeaturedPreference =
+    AppSwitchPreference<AppPreferences>(
+        title = R.string.personal_home_featured,
+        defaultValue = true,
+        getter = { !it.interfacePreferences.homeFeaturedHidden },
+        setter = { prefs, value ->
+            prefs.updateInterfacePreferences { homeFeaturedHidden = !value }
+        },
+        summaryOn = R.string.enabled,
+        summaryOff = R.string.disabled,
+    )
+
 /** The page of a movie or video */
 @Composable
 fun MoviePage(

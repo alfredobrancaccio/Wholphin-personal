@@ -78,4 +78,5 @@
     <string name="personal_who_is_watching">Who\'s watching?</string>
     <string name="personal_delete_confirm">It will be removed from this device</string>
     <string name="personal_menu_libraries">Libraries</string>
+    <string name="personal_home_featured">Featured content</string>
 </resources>

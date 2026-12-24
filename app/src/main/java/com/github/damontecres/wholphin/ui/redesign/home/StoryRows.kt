@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.home
  */
 
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -141,12 +142,24 @@ fun StoryRows(
     showEmptyRows: Boolean = false,
     onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit = { _, _ -> },
     header: (@Composable (Modifier) -> Unit)? = null,
+    featured: List<BaseItem> = emptyList(),
+    featuredActions: FeaturedActions? = null,
 ) {
     val columns = rememberSaveable(saver = Columns.Saver) { Columns() }
     val focused = rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { RowsFocus(columns, focused) }
     val scope = rememberCoroutineScope()
     val headerRequester = remember { FocusRequester() }
+    // The featured titles, the first row of the page: where it starts
+    val hasBand = featured.isNotEmpty() && featuredActions != null
+    val bandRequester = remember { FocusRequester() }
+    var onBand by rememberSaveable { mutableStateOf(hasBand && position.row < 0) }
+    var bandItem by rememberSaveable { mutableStateOf<String?>(null) }
+    var bandAt by rememberSaveable { mutableIntStateOf(0) }
+    val bandIndex =
+        featured.indexOfFirst { it.id.toString() == bandItem }.takeIf { it >= 0 }
+            ?: bandAt.coerceIn(0, (featured.size - 1).coerceAtLeast(0))
+    val lift by animateFloatAsState(if (onBand) 1f else 0f, tween(ROW_MOVE_MS), label = "featured")
     // The rows on screen, by their place in the page's ones
     val shown =
         remember(homeRows, showEmptyRows) {
@@ -211,6 +224,15 @@ fun StoryRows(
     // Read before the rows change: a card which goes takes the focus with it
     val hadFocus = remember(homeRows) { Snapshot.withoutReadObservation { focus.inRows } }
     LaunchedEffect(homeRows) {
+        if (hasBand && onBand) {
+            if (takeFocus && !focus.started) {
+                focus.started = true
+                withFrameNanos {}
+                bandRequester.tryRequestFocus()
+            }
+            return@LaunchedEffect
+        }
+        if (onBand) onBand = false
         if (takeFocus && !focus.started) {
             // The kept place, or the first card of the first row with something
             val waiting = homeRows.any { it is HomeRowLoadingState.Pending || it is HomeRowLoadingState.Loading }
@@ -261,16 +283,50 @@ fun StoryRows(
                 .maxOfOrNull { mediaRowHeight(it.viewOptions.heightDp.dp, it.viewOptions.showTitles, fontScale) }
                 ?: mediaRowHeight(com.github.damontecres.wholphin.ui.Cards.height2x3, false, fontScale)
         val metrics = storyRowsMetrics(maxHeight, tallest, fontScale)
+        // Under the band the rows are lower: the first title & the top of its cards are seen
+        val bandRowTop = FeaturedHeight - RedesignTokens.RowTitleHeight
+        val bandDrop = with(LocalDensity.current) { (bandRowTop - metrics.rowTop).toPx() }
 
-        ToldStory(
-            homeRows = homeRows,
-            active = { active },
-            column = { column },
-            room = metrics.storyRoom,
-            showLogo = showLogo,
-            onUpdateBackdrop = onUpdateBackdrop,
-            modifier = Modifier.padding(start = margin, top = StoryTop).height(metrics.storyRoom),
-        )
+        if (hasBand) {
+            FeaturedBand(
+                items = featured,
+                index = bandIndex,
+                onIndex = {
+                    bandAt = it
+                    bandItem = featured[it].id.toString()
+                },
+                actions = featuredActions!!,
+                showLogo = showLogo,
+                rowTop = bandRowTop,
+                requester = bandRequester,
+                canFocus = { onBand },
+                onUp = { if (header != null) headerRequester.tryRequestFocus() },
+                onDown = {
+                    shown.firstOrNull()?.let {
+                        onBand = false
+                        column = focus.columns[it]
+                        moveTo(it)
+                    }
+                },
+                modifier = Modifier.graphicsLayer { alpha = lift },
+            )
+        }
+
+        if (!onBand) {
+            ToldStory(
+                homeRows = homeRows,
+                active = { active },
+                column = { column },
+                room = metrics.storyRoom,
+                showLogo = showLogo,
+                onUpdateBackdrop = onUpdateBackdrop,
+                modifier =
+                    Modifier
+                        .graphicsLayer { alpha = 1f - lift }
+                        .padding(start = margin, top = StoryTop)
+                        .height(metrics.storyRoom),
+            )
+        }
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec) {
             LazyColumn(
@@ -279,6 +335,7 @@ fun StoryRows(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .graphicsLayer { translationY = lift * bandDrop }
                         .testTag("story_rows")
                         .onFocusChanged { focus.inRows = it.hasFocus }
                         .onPreviewKeyEvent {
@@ -297,6 +354,15 @@ fun StoryRows(
                                     column = focus.columns[next]
                                     focus.columns[next] = column
                                     moveTo(next)
+                                    true
+                                }
+
+                                up && hasBand -> {
+                                    onBand = true
+                                    scope.launch {
+                                        withFrameNanos {}
+                                        bandRequester.tryRequestFocus()
+                                    }
                                     true
                                 }
 
@@ -356,7 +422,7 @@ fun StoryRows(
             Box(Modifier.padding(start = margin - SectionNamePadding, top = 12.dp)) {
                 it(
                     Modifier
-                        .focusProperties { down = focus.entry(active.coerceAtLeast(0)) }
+                        .focusProperties { down = if (onBand) bandRequester else focus.entry(active.coerceAtLeast(0)) }
                         .focusRequester(headerRequester),
                 )
             }

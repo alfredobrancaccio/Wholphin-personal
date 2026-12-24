@@ -22,10 +22,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -51,7 +54,9 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.nav.NavDrawerItem
 import com.github.damontecres.wholphin.ui.nav.NavDrawerState
+import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
@@ -64,6 +69,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.junit.After
@@ -95,6 +101,9 @@ class HomeRowsTest {
     private var position = RowColumn(-1, -1)
     private var visible by mutableStateOf(true)
     private var inMenu = false
+    private var drawer = NavDrawerItemState()
+    private var drawerState = NavDrawerState()
+    private var featured by mutableStateOf(emptyList<BaseItem>())
     private val menu = MainMenu()
     private val backdrops = mutableListOf<String>()
     private var backdrop by mutableStateOf<BaseItem?>(null)
@@ -260,9 +269,9 @@ class HomeRowsTest {
                             if (inMenu) {
                                 MainMenuScaffold(
                                     destination = Destination.Home(),
-                                    items = NavDrawerItemState(),
-                                    state = NavDrawerState(),
-                                    userName = "Anna",
+                                    items = drawer,
+                                    state = drawerState,
+                                    userName = "Marco",
                                     userImage = {},
                                     onProfile = {},
                                     onNowPlaying = {},
@@ -307,6 +316,13 @@ class HomeRowsTest {
                     showViewMore = true,
                     onClickViewMore = { at, row -> calls += "more ${at.row}:${at.column}" },
                     header = { SectionName("Home", it.testTag("section_name")) },
+                    featured = featured,
+                    featuredActions =
+                        FeaturedActions(
+                            open = { calls += "open ${it.name}" },
+                            play = { calls += "watch ${it.name}" },
+                            menu = { calls += "menu ${it.name}" },
+                        ),
                 )
             }
         }
@@ -499,6 +515,122 @@ class HomeRowsTest {
         }
     }
 
+    private fun titles(vararg names: String) = names.map { item(it) }
+
+    /** The band moves on by itself: the clock of these tests is only moved by hand */
+    private fun showBand(vararg names: String = arrayOf("Uno", "Due", "Quattro")) {
+        composeTestRule.mainClock.autoAdvance = false
+        inMenu = true
+        featured = titles(*names)
+        rows = standard()
+        show()
+    }
+
+    private fun elapse(ms: Long) {
+        composeTestRule.mainClock.advanceTimeBy(ms)
+        composeTestRule.waitForIdle()
+    }
+
+    private fun shownTitle(name: String) = composeTestRule.onNodeWithText(name).assertExists()
+
+    @Test
+    fun theBandIsWhereTheHomeStarts() {
+        showBand()
+        focused("featured_focus")
+        shownTitle("Uno")
+        // The whole width, from the very top, & the first row under it
+        val band = bounds("featured_image")
+        assertEquals(0f, band.left, 0f)
+        assertEquals(0f, band.top, 0f)
+        assertEquals(960f, band.right, 0f)
+        assertEquals(465f, band.bottom, 1f)
+        assertEquals(434f, bounds("row_0").top, 1f)
+        assertTrue(bounds("featured_data").bottom <= bounds("row_0").top - 30)
+
+        press(Key.DirectionDown)
+        focused("card_0_0")
+        assertTrue(exists("home_story"))
+        assertTrue(bounds("row_0").top < 300)
+        press(Key.DirectionUp)
+        focused("featured_focus")
+        press(Key.DirectionUp)
+        focused("section_name")
+        press(Key.DirectionDown)
+        focused("featured_focus")
+    }
+
+    @Test
+    fun leftAndRightChangeTheTitle() {
+        showBand()
+        press(Key.DirectionRight)
+        shownTitle("Due")
+        press(Key.DirectionRight, 2)
+        shownTitle("Uno")
+        assertTrue(!menu.isOpen)
+        press(Key.DirectionRight)
+        press(Key.DirectionLeft)
+        shownTitle("Uno")
+        assertTrue(!menu.isOpen)
+        // On the first one, the menu; closed, the band again
+        press(Key.DirectionLeft)
+        assertTrue(menu.isOpen)
+        backInMenu()
+        focused("featured_focus")
+        shownTitle("Uno")
+    }
+
+    @Test
+    fun whatTheKeysDoOnATitle() {
+        showBand()
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        press(Key.MediaPlay)
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1000)
+            keyUp(Key.DirectionCenter)
+        }
+        settle()
+        assertEquals(listOf("open Due", "watch Due", "menu Due"), calls)
+        // Back from the title: the same one, with the focus
+        visible = false
+        settle()
+        visible = true
+        settle()
+        focused("featured_focus")
+        shownTitle("Due")
+    }
+
+    @Test
+    fun itMovesOnByItselfOnlyWhileLookedAt() {
+        showBand()
+        elapse(8000)
+        shownTitle("Due")
+        // A press starts the eight seconds again
+        elapse(5000)
+        press(Key.DirectionRight)
+        shownTitle("Quattro")
+        elapse(5000)
+        shownTitle("Quattro")
+        elapse(3000)
+        shownTitle("Uno")
+        // Still with the menu open
+        press(Key.DirectionLeft)
+        assertTrue(menu.isOpen)
+        elapse(20_000)
+        backInMenu()
+        shownTitle("Uno")
+        // Still with the focus elsewhere
+        press(Key.DirectionUp)
+        elapse(20_000)
+        shownTitle("Uno")
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        elapse(20_000)
+        press(Key.DirectionUp)
+        shownTitle("Uno")
+    }
+
     @Test
     fun randomKeysNeverLoseTheFocus() {
         rows =
@@ -541,6 +673,58 @@ class HomeRowsTest {
         settle()
         press(Key.DirectionUp)
         shot("home_04_panoramiche_con_titoli")
+    }
+
+    /** Only for the report: nothing is checked */
+    @Test
+    fun screenshotsOfTheCorrections() {
+        if (System.getenv("REDESIGN_SHOTS") == null) return
+        drawer =
+            NavDrawerItemState(
+                items =
+                    listOf(NavDrawerItem.Favorites, NavDrawerItem.Discover) +
+                        listOf("Film", "Film 4K", "Serie TV", "Anime", "Documentari", "Collezioni").map { library(it) },
+                moreItems = listOf(library("Musica", CollectionType.MUSIC)),
+                nowPlayingEnabled = false,
+            )
+        drawerState = NavDrawerState(selectedIndex = -1)
+        showBand("Interstellar", "Due", "Quattro", "Cinque", "Sette")
+        elapse(2000)
+        shot("evidenza")
+        press(Key.DirectionDown)
+        shot("evidenza_dopo_giu")
+        press(Key.DirectionUp, 2)
+        shot("nome_con_focus")
+        press(Key.DirectionDown)
+        shot("nome_a_riposo")
+        press(Key.DirectionLeft)
+        settle()
+        val page = composeTestRule.onAllNodes(isRoot())
+        val menuShot = composeTestRule.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        val pageShot =
+            (0..1)
+                .map { page[it].captureToImage().asAndroidBitmap() }
+                .firstOrNull { !it.sameAs(menuShot) }
+                ?: menuShot
+        val both = pageShot.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(both).drawBitmap(menuShot, 0f, 0f, null)
+        save(both, "menu")
+    }
+
+    private fun library(
+        name: String,
+        type: CollectionType = CollectionType.MOVIES,
+    ): ServerNavDrawerItem {
+        val id = UUID.nameUUIDFromBytes(name.toByteArray())
+        return ServerNavDrawerItem(id, name, Destination.MediaItem(id, BaseItemKind.FOLDER), type)
+    }
+
+    private fun save(
+        bitmap: Bitmap,
+        name: String,
+    ) {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
