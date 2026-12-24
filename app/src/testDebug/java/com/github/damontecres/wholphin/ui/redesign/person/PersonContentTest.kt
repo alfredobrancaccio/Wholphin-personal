@@ -8,7 +8,6 @@ import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -45,9 +44,7 @@ import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.search.Grouped
-import com.github.damontecres.wholphin.ui.redesign.search.PageInset
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.mockk
@@ -185,13 +182,11 @@ class PersonContentTest {
             WholphinTheme(true, AppThemeColors.PURPLE) {
                 CompositionLocalProvider(
                     LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true),
-                    // As under the app's menu, see pagePadding()
-                    LocalStartMargin provides PageInset,
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 ) {
                     val holder = rememberSaveableStateHolder()
-                    val page = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                    Box(page.padding(start = 48.dp, end = 16.dp)) {
+                    // The whole screen, as under the app's menu: see pagePadding()
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         if (visible) {
                             holder.SaveableStateProvider("person") {
                                 Page(person, movieState, seriesState(), discover, viewMore)

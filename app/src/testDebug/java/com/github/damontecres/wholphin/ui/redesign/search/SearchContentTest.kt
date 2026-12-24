@@ -10,7 +10,6 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,7 +52,6 @@ import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.mockk
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -234,15 +232,13 @@ class SearchContentTest {
             WholphinTheme(true, AppThemeColors.PURPLE) {
                 CompositionLocalProvider(
                     LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true),
-                    // As under the app's menu, see pagePadding()
-                    LocalStartMargin provides PageInset,
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                     LocalSoftwareKeyboardController provides keyboard,
                 ) {
                     dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
                     val holder = rememberSaveableStateHolder()
-                    val page = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                    Box(page.padding(start = 48.dp, end = 16.dp)) {
+                    // The whole screen, as under the app's menu: see pagePadding()
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         if (visible) {
                             holder.SaveableStateProvider("search") {
                                 SearchContent(

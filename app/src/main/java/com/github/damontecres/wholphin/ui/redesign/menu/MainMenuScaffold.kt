@@ -143,10 +143,16 @@ fun MainMenuPage(
  */
 internal fun pagePadding(destination: Destination): PaddingValues =
     when {
-        isDetailsPage(destination) -> PaddingValues(0.dp)
+        isWholeScreen(destination) -> PaddingValues(0.dp)
         isLibraryPage(destination) -> PaddingValues(horizontal = PlayerTheme.ScreenPadding - 16.dp)
         else -> PaddingValues(start = PlayerTheme.ScreenPadding, end = 16.dp)
     }
+
+/** The details, the search & the people: their rows reach the edge of the screen */
+private fun isWholeScreen(destination: Destination): Boolean =
+    isDetailsPage(destination) ||
+        destination is Destination.Search ||
+        (destination is Destination.MediaItem && destination.type == BaseItemKind.PERSON)
 
 private fun isDetailsPage(destination: Destination): Boolean =
     destination is Destination.SeriesOverview ||
@@ -290,7 +296,7 @@ internal fun MainMenuScaffold(
         CompositionLocalProvider(LocalMainMenu provides menu) {
             val padding = pagePadding(destination)
             val pageModifier = Modifier.fillMaxSize().padding(padding)
-            if (isDetailsPage(destination)) {
+            if (isWholeScreen(destination)) {
                 CompositionLocalProvider(LocalStartMargin provides PlayerTheme.ScreenPadding) { content(pageModifier) }
             } else {
                 content(pageModifier)

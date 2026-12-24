@@ -63,12 +63,6 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import java.time.OffsetDateTime
 
-/**
- * The side margin inside the search & person pages: the menu already leaves the page's margin, see
- * pagePadding(). This is only the room for the outline of a card
- */
-internal val PageInset = 4.dp
-
 /** The size of the image of a card */
 data class CardShape(
     val width: Dp,

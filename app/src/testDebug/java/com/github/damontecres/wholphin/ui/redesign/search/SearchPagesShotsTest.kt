@@ -8,7 +8,6 @@ import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +41,6 @@ import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.person.PersonActions
 import com.github.damontecres.wholphin.ui.redesign.person.PersonContent
 import com.github.damontecres.wholphin.ui.redesign.person.PersonInfo
@@ -181,11 +179,9 @@ class SearchPagesShotsTest {
                 CompositionLocalProvider(
                     LocalImageUrlService provides imageUrlService,
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-                    LocalStartMargin provides PageInset,
                 ) {
-                    // As under the app's menu, see pagePadding()
-                    val page = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                    Box(page.padding(start = 48.dp, end = 16.dp)) {
+                    // The whole screen, as under the app's menu: see pagePadding()
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         if (person) Person() else Search()
                     }
                 }

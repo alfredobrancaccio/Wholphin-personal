@@ -6,7 +6,6 @@ package com.github.damontecres.wholphin.ui.redesign.person
  */
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +26,6 @@ import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.detail.PersonPage
 import com.github.damontecres.wholphin.ui.detail.PersonViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
-import com.github.damontecres.wholphin.ui.redesign.search.PageInset
 import com.github.damontecres.wholphin.util.DataLoadingState
 import org.jellyfin.sdk.model.api.ImageType
 
@@ -92,39 +89,37 @@ fun PersonScreen(
             val maxItems = preferences.appPreferences.homePagePreferences.maxItemsPerRow
             val discovered = remember(state.discovered, maxItems) { state.discovered.take(maxItems) }
             // The menu already leaves the page's margin at the start: only the room for the outline
-            CompositionLocalProvider(LocalStartMargin provides PageInset) {
-                PersonContent(
-                    person =
-                        PersonInfo(
-                            name = name,
-                            overview = person.data.overview,
-                            imageUrl = imageUrl,
-                            birthDate = person.data.premiereDate?.toLocalDate(),
-                            deathDate = person.data.endDate?.toLocalDate(),
-                            birthPlace = person.data.productionLocations?.firstOrNull(),
-                            favorite = person.favorite,
-                        ),
-                    movies = state.movies,
-                    series = seriesViewModel.series.state,
-                    discovered = discovered,
-                    viewMore = state.discovered.size > discovered.size,
-                    showLogos = preferences.appPreferences.interfacePreferences.showLogos,
-                    actions =
-                        PersonActions(
-                            onShowOverview = { showOverview = true },
-                            onFavorite = { viewModel.setFavorite(!person.favorite) },
-                            onClickItem = { viewModel.navigationManager.navigateTo(it.destination()) },
-                            onClickSeries = { viewModel.navigationManager.navigateTo(it.destination()) },
-                            onClickDiscover = { viewModel.navigationManager.navigateTo(it.destination) },
-                            onClickViewMore = {
-                                state.discoverPerson?.let {
-                                    viewModel.navigationManager.navigateTo(Destination.DiscoveredItem(it, maxItems))
-                                }
-                            },
-                        ),
-                    modifier = modifier,
-                )
-            }
+            PersonContent(
+                person =
+                    PersonInfo(
+                        name = name,
+                        overview = person.data.overview,
+                        imageUrl = imageUrl,
+                        birthDate = person.data.premiereDate?.toLocalDate(),
+                        deathDate = person.data.endDate?.toLocalDate(),
+                        birthPlace = person.data.productionLocations?.firstOrNull(),
+                        favorite = person.favorite,
+                    ),
+                movies = state.movies,
+                series = seriesViewModel.series.state,
+                discovered = discovered,
+                viewMore = state.discovered.size > discovered.size,
+                showLogos = preferences.appPreferences.interfacePreferences.showLogos,
+                actions =
+                    PersonActions(
+                        onShowOverview = { showOverview = true },
+                        onFavorite = { viewModel.setFavorite(!person.favorite) },
+                        onClickItem = { viewModel.navigationManager.navigateTo(it.destination()) },
+                        onClickSeries = { viewModel.navigationManager.navigateTo(it.destination()) },
+                        onClickDiscover = { viewModel.navigationManager.navigateTo(it.destination) },
+                        onClickViewMore = {
+                            state.discoverPerson?.let {
+                                viewModel.navigationManager.navigateTo(Destination.DiscoveredItem(it, maxItems))
+                            }
+                        },
+                    ),
+                modifier = modifier,
+            )
             if (showOverview) {
                 ItemDetailsDialog(
                     info =

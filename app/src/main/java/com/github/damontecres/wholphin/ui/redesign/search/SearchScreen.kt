@@ -28,7 +28,6 @@ import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.detail.livetv.ProgramDialog
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
-import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.search.SearchPage
 import com.github.damontecres.wholphin.ui.search.SearchResult
 import com.github.damontecres.wholphin.ui.search.SearchViewModel
@@ -182,11 +181,7 @@ fun SearchScreen(
             )
         }
 
-    CompositionLocalProvider(
-        // The menu already leaves the page's margin at the start: only the room for the outline
-        LocalStartMargin provides PageInset,
-        LocalContextMenuAsPanel provides true,
-    ) {
+    CompositionLocalProvider(LocalContextMenuAsPanel provides true) {
         SearchContent(
             query = query,
             searches = searches,
