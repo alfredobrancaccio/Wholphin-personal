@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia: raccolte e playlist, fase 5 blocco 2 (nessuna nuova sync upstream)
+- Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`. File upstream toccato: solo `ui/nav/DestinationContent.kt` (tre destinazioni). Nessuna modifica di visibilità.
+- Alla prossima sync: riportare in `LibraryCollection.kt` e `LibraryPlaylist.kt` le novità di `detail/collection/`, `CollectionFolderPlaylist.kt` e `PlaylistDetails.kt`.
+- Controlli: `testDefaultDebugUnitTest` 918/0 falliti (15 saltati, fra cui i generatori di schermate), eseguito da solo con 3 GB per il processo di test; `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 109 avvisi, nessuno in `ui/redesign/library/`; ktlint 0. **Non verificato su TV.**
+
 ### 2026-12-24 — Redesign dell'interfaccia, fase 6: pagina principale di Scopri (nessuna nuova sync upstream)
 - Voce 12 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase6-scopri.md`. File upstream toccati: `ui/nav/DestinationContent.kt` (righe `Discover` e `DiscoverMoreResult`), `ui/discover/DiscoverRequestGrid.kt` (il genere di «Mostra altro» non è sostituito né salvato dai filtri; una scelta nuova annulla la precedente anche durante l'aggiornamento delle impostazioni), `ui/discover/DiscoverSearchPage.kt` (una ricerca nuova annulla la precedente). Le correzioni valgono anche con "Nuova interfaccia" spenta.
 - Alla prossima sync: riportare in `ui/redesign/discover/` le novità di `ui/discover/`; se upstream corregge gli stessi difetti, tenere la sua versione.

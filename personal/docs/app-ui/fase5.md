@@ -70,7 +70,9 @@ Titolo, griglia (colonne, spazio, proporzioni della riga di origine), menu conte
 - **Azzera filtri**: prima voce, solo con filtri scelti dall'utente, con icona a fine riga (il testo resta allineato alle altre voci). Il focus parte sul primo filtro. OK tenuto premuto sul tasto Filtri azzera senza aprire il pannello. Restano i filtri che definiscono la pagina (`baseFilter`); ordine e vista non cambiano.
 - **Tasto Sottotitoli del player**: non cambia mai colore.
 
-## Blocco 2: raccolte e playlist (inventario)
+## Blocco 2: raccolte e playlist
+
+Prima l'inventario, poi le scelte.
 
 Tutto attivo solo con "Nuova interfaccia"; spenta, restano le schermate attuali. Nessuna funzione è rimasta senza posto.
 
@@ -99,13 +101,31 @@ Tutto attivo solo con "Nuova interfaccia"; spenta, restano le schermate attuali.
 | **Playlist musicali** | Schermata attuale |
 | Episodi e stagioni in raccolte e playlist | Come oggi |
 
+### Come è fatto
+
+- **Raccolta** (`LibraryCollection.kt`): con «Tipi separati» è `LiftLayout` con una riga per tipo; spento, è il racconto con i comandi sopra la griglia delle librerie. Scendendo nella griglia i comandi lasciano il posto e ↑ dalla prima riga li riporta. I risultati già a schermo restano finché arrivano quelli nuovi (il ViewModel intanto li svuota), così un pannello aperto non si chiude.
+- **Playlist** (`LibraryPlaylist.kt`): la barra, i pannelli e le regole di uscita sono quelli delle librerie (`LibraryScaffold`). Le righe sono identificate dalla posizione, come nell'app: dopo uno spostamento il focus è sul posto in cui la voce arriva. Finché un server lento non ha risposto, un secondo spostamento è ignorato (al massimo per 5 s), altrimenti sposterebbe la voce sbagliata. Muovendosi non si ricompone nessuna riga.
+- **Playlist musicale**: se il server dice `Audio`, oppure non lo dice e le voci (fino a 50) sono tutte brani, si apre la schermata di prima.
+
+### Differenze da segnalare
+
+- **OK su una voce di playlist riproduce da quell'elemento**, come chiede il mandato. Il mandato dice «come oggi», ma oggi OK apre la scheda del titolo: nella schermata nuova la scheda resta in «Vai a» del menu. Se si voleva il comportamento di oggi, è una riga in `LibraryPlaylist.kt` (`onClickItem`).
+- ▶ sul telecomando riproduce da quell'elemento anche in elenco (nell'app funziona solo nella vista a griglia).
+- «Elimina» della raccolta è nel menu Altro, non ha più un tasto proprio.
+- Nella raccolta la riga con un errore di caricamento mostra il nome del tipo e il messaggio.
+- Da upstream, invariato: con un filtro o un ordine diverso da quello della playlist, Su e Giù usano la posizione nell'elenco mostrato.
+
 ## File
 
-Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, `LibraryTabs`, `LibraryPages`, `LibraryScaffold`, `LibraryBody`, `LibraryGrid`, `LibraryCards`, `LibraryPanels`, `LibraryModel`), cinque icone e stringhe in `personal/res/`. Di upstream sono toccati `ui/nav/DestinationContent.kt`, nelle righe di queste destinazioni, e `ui/components/CollectionFolderView.kt`, solo per annullare la richiesta superata. `ui/redesign/` e `ui/playback/` non sono modificati. Il profilo di avvio copre già `ui/redesign/**`.
+Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, `LibraryTabs`, `LibraryPages`, `LibraryScaffold`, `LibraryBody`, `LibraryGrid`, `LibraryCards`, `LibraryPanels`, `LibraryModel`, `LibraryCollection`, `LibraryPlaylist`), cinque icone e stringhe in `personal/res/`. Di upstream sono toccati `ui/nav/DestinationContent.kt`, nelle righe di queste destinazioni, e `ui/components/CollectionFolderView.kt`, solo per annullare la richiesta superata. `ui/redesign/` e `ui/playback/` non sono modificati. Il profilo di avvio copre già `ui/redesign/**`.
 
 ## Test
 
 `app/src/testDebug/.../ui/redesign/library/LibraryTest.kt`: tasti presenti e assenti, uscita dai pannelli (anche griglia vuota, caricamento, errore dei valori), filtri singoli e multipli, ordine, voci di Vista, vista salvata, riga in cima, lettere, ritorno in cima, posizione ricordata, tasti del telecomando, schede, vista a elenco, risultati nuovi col focus, nessuna ricomposizione delle schede in 40 spostamenti, una sola richiesta di fondale scorrendo veloce, 200 pressioni casuali (con e senza schede). Il caso della richiesta più lenta che risponde per ultima è in `app/src/test/.../ui/components/CollectionFolderViewModelTest.kt`. `LibraryShotsTest.kt`: schermate e filmato con `LIBRARY_SHOTS=<cartella>`.
+
+Blocco 2, `CollectionPlaylistTest.kt`: righe e griglia, tutti i comandi, uscita dai pannelli (anche mentre i risultati cambiano), «Tipi separati» dal pannello, raccolta vuota (nei due modi) e con un solo elemento, ritorno allo stesso elemento, spostamento con il primo e l'ultimo, permesso mancante, tipo sconosciuto, playlist musicale, nessuna ricomposizione muovendosi, interfaccia nuova spenta (la scelta delle tre destinazioni), pressioni casuali. `CollectionPlaylistShotsTest.kt`: schermate e filmato. Il dialogo «Riproduci come…» dell'app è sostituito nel test: sotto Robolectric non smette di misurarsi.
+
+Schermate e filmati in `fase5/`: `1`–`9` e `blocco1_pannelli.mp4` (librerie), `10`–`16` e `blocco2_playlist.mp4` (raccolta e playlist).
 
 **Non coperto da test automatici**: la scelta fra schermate vecchie e nuove (un `if` per destinazione in `LibraryRoutes`; le schermate richiedono Hilt) e le pagine che usano i ViewModel veri.
 
@@ -119,6 +139,17 @@ Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, 
 | ktlint sui file modificati | 0 violazioni |
 
 La suite completa, le build e il lint sono girati insieme (10 min 22 s). Il lint aveva trovato cinque avvisi e un suggerimento nei file delle librerie (plurali italiani senza `many`, `screenWidthDp`, `mutableStateOf` per un intero): corretti, poi ripetuti solo lint, compilazione, test delle librerie e del ViewModel (5 min 12 s).
+
+### Controlli a fine blocco 2
+
+| Controllo | Esito |
+|---|---|
+| `testDefaultDebugUnitTest` | 918 test, 0 falliti, 15 saltati (4 min 50 s) |
+| `assembleDefaultDebug`, `assembleDefaultRelease` | riusciti (APK eliminati); dopo è cambiato solo l'ordine di due parametri in `LibraryCollection.kt` |
+| `lintDefaultRelease` | 252 errori (come il riferimento upstream), 109 avvisi; nessuno in `ui/redesign/library/` (4 min 10 s). Fallisce come su upstream |
+| ktlint sui file modificati | 0 violazioni |
+
+Test, build e lint lanciati insieme hanno esaurito la memoria del processo di test, che è rimasto appeso; anche da solo, con la memoria predefinita, la suite intera non finisce in questo ambiente. È passata dando 3 GB al processo di test con uno script di inizializzazione temporaneo, senza modificare il progetto. Se succede anche in CI, andrà impostato `maxHeapSize` (file di upstream: non toccato).
 
 ## Non verificato
 

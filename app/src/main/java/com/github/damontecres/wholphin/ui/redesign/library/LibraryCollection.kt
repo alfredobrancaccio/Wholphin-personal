@@ -443,9 +443,9 @@ private fun CollectionStory(
     collection: BaseItem,
     showLogos: Boolean,
     onClickPlot: () -> Unit,
-    plotModifier: Modifier,
     level: StoryLevel,
     modifier: Modifier = Modifier,
+    plotModifier: Modifier = Modifier,
 ) {
     Story(
         title = collection.name.orEmpty(),
@@ -597,7 +597,7 @@ private fun CollectionRowsLayout(
             when {
                 item != null -> ItemStory(item, showLogos, rememberRested(memory.focused), level)
                 lifted -> TitleStory(collection, showLogos, emptyList(), level)
-                else -> CollectionStory(collection, showLogos, actions.overview, memory.element("plot"), level)
+                else -> CollectionStory(collection, showLogos, actions.overview, level, plotModifier = memory.element("plot"))
             }
         },
         controls = keys,
@@ -720,7 +720,7 @@ private fun CollectionGridLayout(
             ) {
                 FollowBackdrop(collection, onBackdrop)
                 Box(Modifier.height(FullStoryHeight).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-                    CollectionStory(collection, showLogos, actions.overview, memory.element("plot"), StoryLevel.FULL)
+                    CollectionStory(collection, showLogos, actions.overview, StoryLevel.FULL, plotModifier = memory.element("plot"))
                 }
                 Box(Modifier.focusRestorer(play).focusGroup()) {
                     keys()
