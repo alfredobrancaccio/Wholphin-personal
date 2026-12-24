@@ -869,6 +869,51 @@ class MovieContentTest {
         assertEquals(1, composeTestRule.onAllNodesWithTag("controls_hidden").fetchSemanticsNodes().size)
     }
 
+    /** Only for the report: nothing is checked */
+    @Test
+    fun screenshotOfTwoCollections() {
+        if (System.getenv("REDESIGN_SHOTS") == null) return
+        val sagas = listOf("La saga del faro", "Storie di mare").map { item(it, BaseItemKind.BOX_SET) }
+        val rows =
+            object : CollectionRows {
+                override fun get(collection: UUID) =
+                    listOf("$collection 1", "$collection 2", "$collection 3").mapIndexed { index, _ ->
+                        item(listOf("Il faro, parte seconda", "Il ritorno", "L'ultima luce")[index])
+                    }
+
+                override fun request(
+                    collection: BaseItem,
+                    openTitle: UUID,
+                ) = Unit
+            }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+                WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
+                    Page {
+                        CompositionLocalProvider(LocalStartMargin provides 48.dp) {
+                            MovieContent(
+                                movie = movie,
+                                state = state.copy(people = emptyList(), chapters = emptyList(), collections = sagas),
+                                showLogos = false,
+                                actions = actions(),
+                                backdrop = {
+                                    RedesignBackdrop(
+                                        BackdropResult("backdrop", "backdrop/${movie.id}"),
+                                        BackdropStyle.BACKDROP_DYNAMIC_COLOR,
+                                    )
+                                },
+                                collectionRows = rows,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        settle()
+        press(Key.DirectionDown)
+        shot("film_due_collezioni")
+    }
+
     @Test
     fun video() {
         val dir = System.getenv("REDESIGN_FRAMES")?.let { File(it, "film").apply { mkdirs() } } ?: return

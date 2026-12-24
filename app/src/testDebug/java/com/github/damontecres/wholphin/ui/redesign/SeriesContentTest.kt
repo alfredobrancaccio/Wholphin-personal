@@ -8,6 +8,8 @@ import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +22,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -41,12 +44,16 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.preferences.BackdropStyle
 import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.components.ContextMenu
+import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
+import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
@@ -81,6 +88,7 @@ class SeriesContentTest {
     val composeTestRule = createComposeRule()
 
     private var shots = false
+    private var menu by mutableStateOf<ContextMenu?>(null)
 
     @Before
     fun images() {
@@ -177,7 +185,7 @@ class SeriesContentTest {
         count: Int = 6,
     ) = (1..count).map { item("Episodio $season-$it", BaseItemKind.EPISODE, season, it) }
 
-    private val series = item("Le maree", BaseItemKind.SERIES)
+    private var series = item("Le maree", BaseItemKind.SERIES)
     private val seasons =
         listOf(
             item("Stagione 1", BaseItemKind.SEASON, number = 1, unwatched = 3),
@@ -215,7 +223,19 @@ class SeriesContentTest {
             onFavorite = { calls += "favorite" },
             onMore = { calls += "more" },
             onTrailer = {},
-            onSeason = { calls += "season $it" },
+            onSeason = {
+                calls += "season $it"
+                // The screenshots & the film: what the view model would do
+                if (shots) {
+                    state =
+                        state.copy(
+                            season = it,
+                            episodes = episodes(it + 1),
+                            episodesSeason = seasons[it].id,
+                            entry = SeriesEntry((state.entry?.id ?: 0) + 1, 0, focus = true),
+                        )
+                }
+            },
             onSeasonMenu = { calls += "menu ${it.name}" },
             onEpisode = { calls += "play ${it.name}" },
             onEpisodeMenu = { calls += "menu ${it.name}" },
@@ -238,6 +258,16 @@ class SeriesContentTest {
             WholphinTheme {
                 val colors = MaterialTheme.colorScheme
                 CompositionLocalProvider(LocalContentColor provides colors.onSurface, LocalStartMargin provides 48.dp) {
+                    menu?.let {
+                        CompositionLocalProvider(LocalContextMenuAsPanel provides true) {
+                            ContextMenuDialog(
+                                onDismissRequest = { menu = null },
+                                getMediaSource = null,
+                                preferredSubtitleLanguage = null,
+                                contextMenu = it,
+                            )
+                        }
+                    }
                     Box(Modifier.fillMaxSize().background(colors.background)) {
                         SeriesContent(
                             series,
@@ -494,28 +524,130 @@ class SeriesContentTest {
         }
     }
 
-    /** Only for the report: nothing is checked */
-    @Test
-    fun screenshots() {
-        if (System.getenv("REDESIGN_SHOTS") == null) return
+    private fun prepareShots() {
         shots = true
-        state = state.copy(nextUp = item("Episodio 1-2", BaseItemKind.EPISODE, 1, 2, positionMinutes = 18))
-        show()
-        shot("serie_01_apertura")
-        press(Key.DirectionDown)
-        shot("serie_02_stagioni")
-        press(Key.DirectionDown)
-        shot("serie_03_episodio")
         state =
             state.copy(
+                nextUp = item("Episodio 1-2", BaseItemKind.EPISODE, 1, 2, positionMinutes = 18),
                 episodePeople =
                     EpisodePeople(
                         first[1].id,
                         listOf(person("Carla Neri", PersonKind.GUEST_STAR), person("Dino Serra", PersonKind.DIRECTOR)),
                     ),
             )
+    }
+
+    private fun menuOf(
+        item: BaseItem,
+        episode: Boolean,
+        extra: String?,
+    ) = ContextMenu.ForBaseItem(
+        fromLongClick = episode,
+        item = item,
+        chosenStreams = null,
+        showGoTo = false,
+        showStreamChoices = episode,
+        canDelete = true,
+        canRemoveContinueWatching = false,
+        canRemoveNextUp = false,
+        actions = mockk(relaxed = true),
+        extraItems =
+            listOfNotNull(
+                extra?.let {
+                    if (episode) {
+                        DialogItem(it, Icons.Default.Info) {}
+                    } else {
+                        DialogItem(it, R.string.fa_magnifying_glass_plus) {}
+                    }
+                },
+            ),
+    )
+
+    /** The menu is another window: saved by itself */
+    private fun panelShot(name: String) {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+        settle()
+        val bitmap = composeTestRule.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Only for the report: nothing is checked */
+    @Test
+    fun screenshots() {
+        if (System.getenv("REDESIGN_SHOTS") == null) return
+        prepareShots()
+        show()
+        shot("serie_01_apertura")
         press(Key.DirectionDown)
-        shot("serie_04_persone")
+        shot("serie_02_stagioni")
+        press(Key.DirectionDown)
+        shot("serie_03_episodio")
+        press(Key.DirectionDown)
+        press(listOf(Key.DirectionRight, Key.DirectionRight))
+        shot("serie_04_ospiti")
+        press(listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionUp))
+        menu = menuOf(series, episode = false, extra = "Vai a Scopri")
+        panelShot("serie_07_altro_serie")
+        menu = menuOf(first[1], episode = true, extra = "Trama e informazioni")
+        panelShot("serie_08_altro_episodio")
+    }
+
+    @Test
+    fun screenshotsOfAPoorSeries() {
+        if (System.getenv("REDESIGN_SHOTS") == null) return
+        shots = true
+        series =
+            BaseItem(
+                series.data.copy(overview = null, name = "Una serie senza logo né trama, con un titolo molto lungo"),
+            )
+        state =
+            state.copy(
+                loading = DataLoadingState.Success(series),
+                seasons = seasons.take(1),
+                nextUp = first[0],
+                entry = SeriesEntry(1, 0, focus = false),
+                seriesPeople = emptyList(),
+            )
+        show()
+        shot("serie_05_senza_trama_una_stagione")
+    }
+
+    @Test
+    fun video() {
+        val dir = System.getenv("REDESIGN_FRAMES")?.let { File(it, "serie").apply { mkdirs() } } ?: return
+        prepareShots()
+        show()
+        composeTestRule.mainClock.autoAdvance = false
+        var frame = 0
+
+        fun record(count: Int) =
+            repeat(count) {
+                composeTestRule.mainClock.advanceTimeBy(33)
+                val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+                File(dir, "%04d.png".format(frame++)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            }
+        record(30)
+        with(Key) {
+            listOf(
+                DirectionDown,
+                DirectionDown,
+                DirectionRight,
+                DirectionRight,
+                DirectionUp,
+                DirectionRight,
+                DirectionCenter,
+                DirectionRight,
+                DirectionDown,
+                DirectionRight,
+                DirectionRight,
+                DirectionUp,
+                DirectionUp,
+                DirectionUp,
+            )
+        }.forEach { key ->
+            composeTestRule.onRoot().performKeyInput { pressKey(key) }
+            record(24)
+        }
     }
 
     @Test
