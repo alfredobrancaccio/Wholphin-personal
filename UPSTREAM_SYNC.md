@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Redesign dell'interfaccia: collezioni, focus delle schede e scheda serie (nessuna nuova sync upstream)
+- Voce 9 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase3.md`.
+- Alla prossima sync: riportare in `ui/redesign/Series*.kt` e `EpisodeRow.kt` le novità di `SeriesDetails.kt`, `SeriesOverview*.kt`, `SeriesViewModel.kt` e `BannerCard`; `ContextMenu.ForBaseItem` ha in più `extraItems`.
+- Controlli: `testDefaultDebugUnitTest` 719/0 falliti; ktlint 0; `assembleDefaultDebug` e `assembleDefaultRelease` OK (APK eliminati); `lintDefaultRelease` 252 errori / 103 avvisi. **Non verificato su TV.**
+
 ### 2026-12-23 — Elementi del player nel nostro stile (file upstream)
 - `ui/playback/PlaybackPage.kt` usa `PlayerError`, `PlayerLoading`, `PauseBadge`, `SkipSeconds` e `overlay/PlaybackOverlay.kt` usa `PlayerDebugInfo` (tutti in `ui/playback/personal/`). `LoadingPage`, `ErrorMessage`, `PauseIndicator`, `SkipIndicator`, `PlaybackDebugOverlay` non sono modificati.
 - Alla prossima sync: riportare nei componenti personali le novità di quei cinque file (dati di debug, testi e azioni dell'errore, quando compare la pausa).
