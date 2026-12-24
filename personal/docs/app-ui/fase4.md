@@ -45,7 +45,20 @@ Decisione del proprietario, diversa da Wholphin: nelle righe di aggiunti e uscit
 
 ## Controlli
 
-Controlli finali in corso: questo paragrafo sarà aggiornato alla consegna.
+- Suite completa, build debug, build release e lint: eseguiti dall'agente C sul ramo con tutto il codice di Home e menu (`ac1606bf`): 964 test, 0 falliti.
+- `assembleDefaultRelease` con il profilo di avvio per la Home: riuscita (APK poi eliminati).
+- ktlint sui file della fase: 0.
+- La mia esecuzione della suite completa non è stata portata a termine: la prima si è bloccata per memoria esaurita nei test di Discover (poi corretti), la seconda è stata interrotta.
+
+## Difetto aperto
+
+In Home, ← dalla prima scheda di una riga apre il menu, ma sposta anche il focus sul nome «Home»: alla chiusura il focus resta lì invece di tornare alla scheda (↓ riporta alla scheda). Il mandato chiede che torni dov'era. Riprodotto nei test, non corretto. I test del menu non lo vedono perché nel loro contenuto di prova il nome non sporge a sinistra delle schede.
+
+## Schermate (`fase4/`)
+
+1. Home a riposo. 2. Seconda riga, episodio con logo. 3. Episodio senza logo. 4. Panoramiche con titoli, racconto ridotto. 5. Riga in errore. 6. Menu aperto. 7. «Altro» espanso. 8. Pagina non ridisegnata con i nuovi margini.
+
+Il filmato breve chiesto dal mandato non è stato prodotto.
 
 **Non verificato su TV né con un server reale.** Le immagini sono prodotte dai test con contenuti di prova.
 
@@ -54,7 +67,7 @@ Controlli finali in corso: questo paragrafo sarà aggiornato alla consegna.
 1. Home: scorri una riga e cambia riga, anche tenendo premuto; il racconto e il fondale seguono senza scatti.
 2. Continua a guardare: riproduci per un minuto e torna; la Home non si svuota e il focus resta al suo posto.
 3. OK tenuto su una scheda: segna come visto; il focus non si perde.
-4. Menu: aprilo con ←, dal nome «Home» e con Back; chiudilo con → e controlla di tornare dov'eri. Un secondo Back in Home esce.
+4. Menu: aprilo con ←, dal nome «Home» e con Back; chiudilo con → e controlla di tornare dov'eri (con ← dalla prima scheda è atteso il difetto descritto sopra). Un secondo Back in Home esce.
 5. Menu da una scheda film e da una pagina non ridisegnata (es. la libreria musicale): niente finisce sotto il bordo.
 6. Aggiunti di recente per le serie: compaiono le serie, non gli episodi.
 7. Serie: cambio stagione fluido, persone della stagione stabili, tasti tenuti premuti nelle righe, tasto Riprendi all'apertura.
