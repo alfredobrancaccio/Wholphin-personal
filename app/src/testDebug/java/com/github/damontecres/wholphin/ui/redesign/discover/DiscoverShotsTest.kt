@@ -41,8 +41,8 @@ import com.github.damontecres.wholphin.preferences.BackdropStyle
 import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.redesign.RedesignBackdrop
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.search.SearchResult
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -198,7 +198,7 @@ class DiscoverShotsTest {
                     }
                 },
                 backdrop = {
-                    RedesignBackdrop(BackdropResult("backdrop", "backdrop/1"), BackdropStyle.BACKDROP_DYNAMIC_COLOR)
+                    Backdrop(BackdropResult("backdrop", "backdrop/1"), false, BackdropStyle.BACKDROP_DYNAMIC_COLOR)
                 },
             )
         }
@@ -245,7 +245,7 @@ class DiscoverShotsTest {
         composeTestRule.waitForIdle()
         // The backdrop's fade starts when it is first drawn and follows the real clock, not the test's one
         capture()
-        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        Thread.sleep(900L)
         composeTestRule.mainClock.advanceTimeBy(100)
         composeTestRule.waitForIdle()
         save(File(dir, "$name.png"), capture())
@@ -291,7 +291,7 @@ class DiscoverShotsTest {
     private fun showMain(tab: Int) {
         main.tab.value = tab
         show {
-            RedesignBackdrop(BackdropResult("backdrop", "backdrop/1"), BackdropStyle.BACKDROP_DYNAMIC_COLOR)
+            Backdrop(BackdropResult("backdrop", "backdrop/1"), false, BackdropStyle.BACKDROP_DYNAMIC_COLOR)
             main.Page()
         }
     }
@@ -347,7 +347,7 @@ class DiscoverShotsTest {
         val dir = frames?.let { File(it).apply { mkdirs() } } ?: return
         showMain(0)
         capture()
-        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        Thread.sleep(900L)
         composeTestRule.mainClock.autoAdvance = false
 
         fun record(count: Int) =
@@ -386,7 +386,7 @@ class DiscoverShotsTest {
         val dir = frames?.let { File(it).apply { mkdirs() } } ?: return
         showDetail(page())
         capture()
-        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        Thread.sleep(900L)
         composeTestRule.mainClock.autoAdvance = false
 
         fun record(count: Int) =

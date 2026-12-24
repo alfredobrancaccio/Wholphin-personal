@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +53,6 @@ import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.home.StoryRows
 import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
-import com.github.damontecres.wholphin.ui.redesign.ownBackdropTabs
 import com.github.damontecres.wholphin.ui.rememberPosition
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -109,11 +107,6 @@ internal fun RecommendedScreen(
     modifier: Modifier = Modifier,
     playlists: @Composable (AddToPlaylistDialog) -> Unit = { it.Compose() },
 ) {
-    // The full screen backdrop, for as long as this tab is shown
-    DisposableEffect(Unit) {
-        ownBackdropTabs++
-        onDispose { ownBackdropTabs-- }
-    }
     OneTimeLaunchedEffect { viewModel.init() }
     val state by viewModel.state.collectAsState()
 

@@ -276,28 +276,4 @@ class MovieScreenTest {
         val card = composeTestRule.onNodeWithTag("card_similar_0").fetchSemanticsNode()
         assertTrue(card.size.height / 2 == 128 + 40)
     }
-
-    @Test
-    fun theSettingIsOffAndChoosesThePage() {
-        val off = UserPreferences(AppPreferences.getDefaultInstance(), null)
-        val on =
-            UserPreferences(
-                off.appPreferences
-                    .toBuilder()
-                    .apply { interfacePreferences = interfacePreferences.toBuilder().setNewInterface(true).build() }
-                    .build(),
-                null,
-            )
-        listOf(BaseItemKind.MOVIE, BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO).forEach {
-            val page = Destination.MediaItem(movie.id, it)
-            assertFalse(hasOwnBackdrop(off, page))
-            assertTrue(hasOwnBackdrop(on, page))
-        }
-        listOf(Destination.MediaItem(movie.id, BaseItemKind.SERIES), Destination.SeriesOverview(movie.id, BaseItemKind.SERIES))
-            .forEach {
-                assertFalse(hasOwnBackdrop(off, it))
-                assertTrue(hasOwnBackdrop(on, it))
-            }
-        assertFalse(hasOwnBackdrop(on, Destination.MediaItem(movie.id, BaseItemKind.PERSON)))
-    }
 }

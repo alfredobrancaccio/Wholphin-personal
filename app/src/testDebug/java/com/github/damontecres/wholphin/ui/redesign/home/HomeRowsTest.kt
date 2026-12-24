@@ -49,11 +49,11 @@ import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.data.RowColumn
+import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.nav.NavDrawerState
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
-import com.github.damontecres.wholphin.ui.redesign.RedesignBackdrop
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuScaffold
@@ -252,8 +252,9 @@ class HomeRowsTest {
                         LocalStartMargin provides 48.dp,
                     ) {
                         Box(Modifier.fillMaxSize().background(colors.background)) {
-                            RedesignBackdrop(
+                            Backdrop(
                                 BackdropResult("b", backdrop?.let { "Backdrop/${it.id}" }),
+                                false,
                                 BackdropStyle.BACKDROP_DYNAMIC_COLOR,
                             )
                             if (inMenu) {
@@ -484,28 +485,19 @@ class HomeRowsTest {
         assertTrue(bounds("home_story").bottom <= bounds("row_0").top)
     }
 
+    /** As the app's own Home: the backdrop is told of every move, without waiting */
     @Test
-    fun oneBackdropForAFastRun() {
+    fun theBackdropIsToldAtEveryMove() {
         rows = standard()
         show()
         backdrops.clear()
         composeTestRule.mainClock.autoAdvance = false
-        repeat(6) {
+        repeat(5) {
             composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
-            composeTestRule.mainClock.advanceTimeBy(100)
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.mainClock.advanceTimeByFrame()
+            assertEquals(it + 1, backdrops.size)
         }
-        composeTestRule.mainClock.autoAdvance = true
-        settle()
-        assertEquals(1, backdrops.size)
-        backdrops.clear()
-        composeTestRule.mainClock.autoAdvance = false
-        repeat(2) {
-            composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-            composeTestRule.mainClock.advanceTimeBy(100)
-        }
-        composeTestRule.mainClock.autoAdvance = true
-        settle()
-        assertEquals(1, backdrops.size)
     }
 
     @Test
@@ -528,7 +520,7 @@ class HomeRowsTest {
         val dir = System.getenv("REDESIGN_SHOTS") ?: return
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().captureToImage()
-        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        Thread.sleep(900L)
         composeTestRule.mainClock.advanceTimeBy(100)
         composeTestRule.waitForIdle()
         val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()

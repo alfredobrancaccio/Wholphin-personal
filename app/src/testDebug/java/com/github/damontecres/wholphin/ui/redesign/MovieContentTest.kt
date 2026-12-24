@@ -71,6 +71,7 @@ import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.detail.movie.MovieState
+import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
@@ -349,8 +350,9 @@ class MovieContentTest {
                                         showLogos = true,
                                         actions = actions(),
                                         backdrop = {
-                                            RedesignBackdrop(
+                                            Backdrop(
                                                 BackdropResult("backdrop", "backdrop/${shownMovie.id}".takeIf { withBackdrop }),
+                                                false,
                                                 BackdropStyle.BACKDROP_DYNAMIC_COLOR,
                                             )
                                         },
@@ -385,7 +387,7 @@ class MovieContentTest {
         composeTestRule.waitForIdle()
         // The backdrop's fade starts when it is first drawn and follows the real clock, not the test's one
         composeTestRule.onRoot().captureToImage()
-        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        Thread.sleep(900L)
         composeTestRule.mainClock.advanceTimeBy(100)
         composeTestRule.waitForIdle()
         val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
@@ -894,8 +896,9 @@ class MovieContentTest {
                                 showLogos = false,
                                 actions = actions(),
                                 backdrop = {
-                                    RedesignBackdrop(
+                                    Backdrop(
                                         BackdropResult("backdrop", "backdrop/${movie.id}"),
+                                        false,
                                         BackdropStyle.BACKDROP_DYNAMIC_COLOR,
                                     )
                                 },

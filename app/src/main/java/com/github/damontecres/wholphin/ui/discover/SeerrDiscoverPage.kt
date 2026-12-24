@@ -60,6 +60,7 @@ import com.github.damontecres.wholphin.util.successValue
 import com.google.common.cache.CacheBuilder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.jellyfin.sdk.model.UUID
@@ -233,17 +234,22 @@ class SeerrDiscoverViewModel
             }
         }
 
+        /** Wholphin-Personal: nor is the rating of a title only passed by asked for */
+        private var focusJob: Job? = null
+
         fun updateBackdrop(item: DiscoverFocusedItem?) {
-            viewModelScope.launchIO {
-                if (item != null) {
-                    backdropService.submit("discover_${item.id}", item.backDropUrl)
-                    if (item is DiscoverFocusedItem.Item) {
-                        fetchRating(item.id, item.item.type)
+            focusJob?.cancel()
+            focusJob =
+                viewModelScope.launchIO {
+                    if (item != null) {
+                        backdropService.submit("discover_${item.id}", item.backDropUrl)
+                        if (item is DiscoverFocusedItem.Item) {
+                            fetchRating(item.id, item.item.type)
+                        }
+                    } else {
+                        backdropService.clearBackdrop()
                     }
-                } else {
-                    backdropService.clearBackdrop()
                 }
-            }
         }
 
         private val ratingCache =

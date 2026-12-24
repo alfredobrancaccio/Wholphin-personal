@@ -136,46 +136,6 @@ class PerformanceTest {
     }
 
     @Test
-    fun fastScrollingRequestsOneBackdrop() {
-        val requests = mutableListOf<String>()
-        SingletonImageLoader.setUnsafe(
-            ImageLoader
-                .Builder(ApplicationProvider.getApplicationContext())
-                .components {
-                    add(
-                        Interceptor { chain ->
-                            requests.add(chain.request.data.toString())
-                            val image = Bitmap.createBitmap(96, 54, Bitmap.Config.ARGB_8888).asImage()
-                            SuccessResult(image, chain.request, DataSource.MEMORY)
-                        },
-                    )
-                }.build(),
-        )
-        var url by mutableStateOf<String?>(null)
-        composeTestRule.setContent {
-            WholphinTheme {
-                Box(Modifier.size(960.dp, 540.dp)) {
-                    RedesignBackdrop(BackdropResult(url, url), BackdropStyle.BACKDROP_IMAGE_ONLY)
-                }
-            }
-        }
-        composeTestRule.mainClock.autoAdvance = false
-        repeat(20) {
-            url = "backdrop/$it"
-            composeTestRule.mainClock.advanceTimeBy(50)
-            composeTestRule.waitForIdle()
-        }
-        assertEquals(emptyList<String>(), requests)
-        // Only the one where it stopped, and soon
-        composeTestRule.mainClock.advanceTimeBy(350)
-        composeTestRule.waitForIdle()
-        assertEquals(listOf("backdrop/19"), requests)
-        composeTestRule.mainClock.advanceTimeBy(1500)
-        composeTestRule.waitForIdle()
-        assertEquals(1, requests.size)
-    }
-
-    @Test
     fun keysAndInitials() {
         assertEquals(listOf("a", "b", "a#2", "a#3"), uniqueKeys(listOf("a", "b", "a", "a")))
         assertEquals("AR", initials("Anna de Rossi"))

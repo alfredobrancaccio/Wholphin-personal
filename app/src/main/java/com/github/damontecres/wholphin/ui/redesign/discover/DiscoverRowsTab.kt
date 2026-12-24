@@ -103,7 +103,6 @@ import com.github.damontecres.wholphin.ui.redesign.Motion
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.StayingSpec
 import com.github.damontecres.wholphin.ui.redesign.Story
-import com.github.damontecres.wholphin.ui.redesign.home.BACKDROP_REST_MS
 import com.github.damontecres.wholphin.ui.redesign.home.StoryTop
 import com.github.damontecres.wholphin.ui.redesign.home.storyFit
 import com.github.damontecres.wholphin.ui.redesign.home.storyRowsMetrics
@@ -115,7 +114,6 @@ import com.github.damontecres.wholphin.ui.redesign.uniqueKeys
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.DiscoverRequestType
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -671,12 +669,9 @@ private fun ToldStory(
                 }
             }
         }
-    // The backdrop & the ratings are asked once the focus rests
+    // Told at every move: the old backdrop leaves at once
     LaunchedEffect(entry?.key) {
-        focused?.let {
-            delay(BACKDROP_REST_MS)
-            viewModel.updateBackdrop(it)
-        }
+        focused?.let { viewModel.updateBackdrop(it) }
     }
     Box(modifier.testTag("discover_story")) {
         when (entry) {

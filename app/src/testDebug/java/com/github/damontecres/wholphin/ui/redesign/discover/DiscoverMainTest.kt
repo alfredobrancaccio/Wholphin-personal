@@ -294,7 +294,7 @@ class DiscoverMainTest {
     }
 
     @Test
-    fun fastMovesAskOnce() {
+    fun everyMoveIsTold() {
         show()
         clearMocks(sample.rowsModel, answers = false)
         composeTestRule.mainClock.autoAdvance = false
@@ -308,8 +308,8 @@ class DiscoverMainTest {
         }
         composeTestRule.mainClock.autoAdvance = true
         settle()
-        // The backdrop & the ratings: only for where the focus rests
-        verify(exactly = 1) { sample.rowsModel.updateBackdrop(any()) }
+        // The backdrop is told of every move: the service and the model cancel what was passed by
+        verify(atLeast = 4) { sample.rowsModel.updateBackdrop(any()) }
     }
 
     @Test

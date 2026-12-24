@@ -20,15 +20,21 @@ import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.BackdropStyle
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -50,6 +56,9 @@ class BackdropService
 
         private val _backdropFlow = MutableStateFlow<BackdropResult>(BackdropResult.NONE)
         val backdropFlow = _backdropFlow
+
+        /** The request being prepared: a newer one cancels it */
+        private val pending = AtomicReference<Job?>(null)
 
         /**
          * Update the backdrop to use the specified item
@@ -84,7 +93,12 @@ class BackdropService
                         imageUrl = null,
                     )
                 }
-                extractColors(itemId, imageUrl)
+                // Wholphin-Personal: nothing is downloaded for a title only passed by
+                coroutineScope {
+                    val request = launch(start = CoroutineStart.LAZY) { extractColors(itemId, imageUrl) }
+                    pending.getAndSet(request)?.cancel()
+                    request.start()
+                }
             }
         }
 
@@ -92,6 +106,7 @@ class BackdropService
          * Remove the backdrop, such as when switching pages
          */
         suspend fun clearBackdrop() {
+            pending.getAndSet(null)?.cancel()
             _backdropFlow.update {
                 BackdropResult.NONE
             }
@@ -160,6 +175,8 @@ class BackdropService
                     } else {
                         ExtractedColors.DEFAULT
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Error extracting colors from URL: $imageUrl")
                     ExtractedColors.DEFAULT

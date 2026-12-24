@@ -37,10 +37,6 @@ val NewInterfacePreference =
         summaryOff = R.string.disabled,
     )
 
-private val discoverTypes = setOf(SeerrItemType.MOVIE, SeerrItemType.TV)
-
-private val movieTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO)
-
 /** The page of a movie or video */
 @Composable
 fun MoviePage(
@@ -81,33 +77,4 @@ fun SeriesEpisodesPage(
     } else {
         SeriesOverview(preferences, destination, destination.seasonEpisode, modifier)
     }
-}
-
-private val folderTypes = setOf(BaseItemKind.COLLECTION_FOLDER, BaseItemKind.USER_VIEW)
-
-/** How many pages with tabs are showing the one tab which wants the full screen backdrop */
-internal var ownBackdropTabs by mutableIntStateOf(0)
-
-/** Whether the page draws its full screen backdrop in place of the app's one */
-fun hasOwnBackdrop(
-    preferences: UserPreferences,
-    destination: Destination?,
-): Boolean =
-    preferences.appPreferences.interfacePreferences.newInterface &&
-        (
-            destination is Destination.Home ||
-                destination is Destination.SeriesOverview ||
-                destination == Destination.Discover ||
-                (destination is Destination.MediaItem && (destination.type in movieTypes || destination.type == BaseItemKind.SERIES)) ||
-                (destination is Destination.DiscoveredItem && destination.item.type in discoverTypes) ||
-                (ownBackdropTabs > 0 && destination is Destination.MediaItem && destination.type in folderTypes)
-        )
-
-@Composable
-fun ScreenBackdrop(
-    backdropService: BackdropService,
-    style: BackdropStyle,
-) {
-    val backdrop by backdropService.backdropFlow.collectAsStateWithLifecycle()
-    RedesignBackdrop(backdrop, style)
 }

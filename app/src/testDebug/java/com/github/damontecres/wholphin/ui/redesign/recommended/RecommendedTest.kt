@@ -52,11 +52,10 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.RecommendedState
 import com.github.damontecres.wholphin.ui.components.RecommendedViewModel
 import com.github.damontecres.wholphin.ui.components.TabDetails
+import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.redesign.RedesignBackdrop
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
-import com.github.damontecres.wholphin.ui.redesign.hasOwnBackdrop
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryScaffold
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -192,7 +191,7 @@ class RecommendedTest {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         if (shots != null) {
                             // The app draws it behind the page
-                            RedesignBackdrop(BackdropResult("b", "backdrop/1"), BackdropStyle.BACKDROP_DYNAMIC_COLOR)
+                            Backdrop(BackdropResult("b", "backdrop/1"), false, BackdropStyle.BACKDROP_DYNAMIC_COLOR)
                         }
                         if (shown) {
                             holder.SaveableStateProvider("page") {
@@ -318,27 +317,6 @@ class RecommendedTest {
     }
 
     @Test
-    fun theBackdropIsTheWholeScreenOnlyOnThisTab() {
-        val on =
-            AppPreferences
-                .getDefaultInstance()
-                .toBuilder()
-                .apply { interfacePreferences = interfacePreferences.toBuilder().setNewInterface(true).build() }
-                .build()
-        val library =
-            Destination.MediaItem(
-                BaseItem(BaseItemDto(id = UUID(9, 9), type = BaseItemKind.COLLECTION_FOLDER, collectionType = CollectionType.MOVIES)),
-            )
-        assertFalse(hasOwnBackdrop(UserPreferences(on, null), library))
-        show()
-        assertTrue(hasOwnBackdrop(UserPreferences(on, null), library))
-        assertFalse(hasOwnBackdrop(UserPreferences(AppPreferences.getDefaultInstance(), null), library))
-        shown = false
-        settle()
-        assertFalse(hasOwnBackdrop(UserPreferences(on, null), library))
-    }
-
-    @Test
     fun randomKeysNeverLoseTheFocus() {
         show()
         val random = Random(20261224)
@@ -362,7 +340,7 @@ class RecommendedTest {
                     .captureToImage()
                     .asAndroidBitmap()
             capture()
-            Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+            Thread.sleep(900L)
             composeTestRule.mainClock.advanceTimeBy(100)
             composeTestRule.waitForIdle()
             File(dir, "$name.png").outputStream().use { capture().compress(Bitmap.CompressFormat.PNG, 100, it) }

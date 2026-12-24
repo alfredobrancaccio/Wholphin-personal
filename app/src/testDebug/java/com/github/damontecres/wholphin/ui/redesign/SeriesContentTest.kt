@@ -57,6 +57,7 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
+import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
@@ -162,7 +163,7 @@ class SeriesContentTest {
         composeTestRule.waitForIdle()
         // The backdrop's fade starts when it is first drawn and follows the real clock, not the test's one
         composeTestRule.onRoot().captureToImage()
-        Thread.sleep(RedesignTokens.BACKDROP_MS + 100L)
+        Thread.sleep(900L)
         composeTestRule.mainClock.advanceTimeBy(100)
         composeTestRule.waitForIdle()
         val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
@@ -300,10 +301,7 @@ class SeriesContentTest {
                             actions,
                             backdrop = {
                                 if (shots) {
-                                    RedesignBackdrop(
-                                        BackdropResult("backdrop", "backdrop/series"),
-                                        BackdropStyle.BACKDROP_DYNAMIC_COLOR,
-                                    )
+                                    Backdrop(BackdropResult("backdrop", "backdrop/series"), false, BackdropStyle.BACKDROP_DYNAMIC_COLOR)
                                 }
                             },
                         )

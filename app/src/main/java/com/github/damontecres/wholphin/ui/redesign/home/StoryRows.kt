@@ -1,5 +1,4 @@
 package com.github.damontecres.wholphin.ui.redesign.home
-
 /*
  * Rows of cards with the story of the focused one above them: Home, and any page with the same rows.
  * It takes what HomePageContent takes
@@ -67,14 +66,10 @@ import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private const val ROW_MOVE_MS = 280
-
-/** How long the focus rests before the backdrop is asked for: longer than a held key's pace */
-internal const val BACKDROP_REST_MS = 180L
 
 /** Each row's card. One state for each row, so a move is seen only by who looks at that row */
 private class Columns {
@@ -396,10 +391,7 @@ private fun ToldStory(
     val focusedItem = (row as? HomeRowLoadingState.Success)?.items?.getOrNull(at)
     val currentOnUpdateBackdrop by rememberUpdatedState(onUpdateBackdrop)
     LaunchedEffect(focusedItem?.id) {
-        focusedItem?.let {
-            delay(BACKDROP_REST_MS)
-            currentOnUpdateBackdrop(it)
-        }
+        focusedItem?.let { currentOnUpdateBackdrop(it) }
     }
     FocusedStory(row = row, column = at, room = room, showLogo = showLogo, modifier = modifier)
 }

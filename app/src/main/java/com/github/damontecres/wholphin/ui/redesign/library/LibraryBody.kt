@@ -65,7 +65,6 @@ import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 /** The story above the grid keeps its height, so the grid does not move with the text's length */
 private val StoryHeight = 190.dp
 
-private const val BACKDROP_WAIT_MS = 250L
 private const val FOCUS_RETRIES = 10
 private const val FOCUS_RETRY_MS = 30L
 
@@ -391,7 +390,7 @@ private fun FocusedStory(
     )
 }
 
-/** The app's backdrop of the focused card, asked only once the focus rests */
+/** The app's backdrop of the focused card, told at every move */
 @Composable
 private fun Backdrop(
     items: List<BaseItem?>,
@@ -400,7 +399,6 @@ private fun Backdrop(
 ) {
     val item = items.getOrNull(position())
     LaunchedEffect(item?.id) {
-        delay(BACKDROP_WAIT_MS)
         item?.let(model.actions::updateBackdrop)
     }
 }

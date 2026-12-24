@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.preferences.BackdropStyle
+import com.github.damontecres.wholphin.services.BackdropResult
+import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 
@@ -130,17 +133,21 @@ fun RedesignPreview(
 
         LiftLayout(
             backdrop = {
-                // Stands for RedesignBackdrop, which needs a server's image
+                // The colors of Wholphin's backdrop: the image needs a server
+                Box(Modifier.fillMaxSize().background(androidx.tv.material3.MaterialTheme.colorScheme.background))
                 if (content.hasBackdrop) {
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.linearGradient(listOf(Color(0xFF1F4057), Color(0xFF8A5A6E), Color(0xFFD99A6C))),
+                    Backdrop(
+                        BackdropResult(
+                            "preview",
+                            null,
+                            primaryColor = Color(0x661F4057),
+                            secondaryColor = Color(0x668A5A6E),
+                            tertiaryColor = Color(0x59D99A6C),
                         ),
+                        false,
+                        BackdropStyle.BACKDROP_DYNAMIC_COLOR,
                     )
-                } else {
-                    Box(Modifier.fillMaxSize().background(androidx.tv.material3.MaterialTheme.colorScheme.background))
                 }
-                BackdropScrim()
             },
             story = { lifted, level ->
                 val item = focusedItem.takeIf { lifted }

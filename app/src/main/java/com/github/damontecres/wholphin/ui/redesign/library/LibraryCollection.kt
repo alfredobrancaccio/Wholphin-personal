@@ -106,7 +106,6 @@ import org.jellyfin.sdk.model.api.ItemSortBy
 import java.util.UUID
 
 private const val PLAY = "collection_play"
-private const val BACKDROP_WAIT_MS = 250L
 private const val FOCUS_RETRIES = 20
 private const val FOCUS_RETRY_MS = 30L
 
@@ -501,14 +500,13 @@ internal fun CollectionContent(
     }
 }
 
-/** The backdrop follows what is told, once the focus rests */
+/** The backdrop follows what is told, at every move */
 @Composable
 private fun FollowBackdrop(
     item: BaseItem?,
     onBackdrop: (BaseItem) -> Unit,
 ) {
     LaunchedEffect(item?.id) {
-        delay(BACKDROP_WAIT_MS)
         item?.let(onBackdrop)
     }
 }

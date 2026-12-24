@@ -765,7 +765,7 @@ class LibraryTest {
     }
 
     @Test
-    fun scrollingFastAsksForOneBackdrop() {
+    fun theBackdropIsToldAtEveryMove() {
         state = state.copy(viewOptions = ViewOptionsPoster.copy(showBackdrop = true))
         show()
         calls.clear()
@@ -776,7 +776,8 @@ class LibraryTest {
         }
         composeTestRule.mainClock.autoAdvance = true
         settle()
-        assertEquals(listOf("backdrop"), calls.filter { it == "backdrop" })
+        // The service cancels what was passed by
+        assertEquals(6, calls.count { it == "backdrop" })
     }
 
     @Test

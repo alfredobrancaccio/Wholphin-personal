@@ -45,17 +45,10 @@ object RedesignTokens {
 
     const val MOVE_MS = 270
     const val FADE_MS = 150
-    const val BACKDROP_MS = 400
-
-    /** How long a backdrop must be wanted before it is requested */
-    const val BACKDROP_WAIT_MS = 250L
 
     /** How long the focus must rest on a card before the story tells more than its title */
     const val STORY_WAIT_MS = 120L
 
     /** How long a logo can be late before its title is shown as text */
     const val LOGO_TIMEOUT_MS = 1500L
-
-    /** How long a missing backdrop must last before the previous one is removed */
-    const val BACKDROP_HOLD_MS = 1000L
 }

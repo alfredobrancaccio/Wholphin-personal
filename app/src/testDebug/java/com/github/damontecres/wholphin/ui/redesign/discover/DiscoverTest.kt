@@ -45,7 +45,6 @@ import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
 import com.github.damontecres.wholphin.ui.detail.discover.SeerrRequestData
 import com.github.damontecres.wholphin.ui.detail.discover.TvRequest
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.redesign.hasOwnBackdrop
 import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -777,26 +776,6 @@ class DiscoverTest {
             if (exists("player_panel")) panels++
         }
         assertTrue("The panel was never open", panels > 0)
-    }
-
-    @Test
-    fun theSettingIsOffByDefaultAndTheBackdropFollowsIt() {
-        val off = DiscoverFixture.preferences
-        val on =
-            UserPreferences(
-                off.appPreferences
-                    .toBuilder()
-                    .apply { interfacePreferences = interfacePreferences.toBuilder().setNewInterface(true).build() }
-                    .build(),
-                null,
-            )
-        listOf(SeerrItemType.MOVIE, SeerrItemType.TV, SeerrItemType.PERSON).forEach {
-            val page = Destination.DiscoveredItem(DiscoverFixture.title(1, "x", it))
-            assertFalse(hasOwnBackdrop(off, page))
-            assertEquals(it != SeerrItemType.PERSON, hasOwnBackdrop(on, page))
-        }
-        assertFalse(hasOwnBackdrop(off, Destination.Discover))
-        assertTrue(hasOwnBackdrop(on, Destination.Discover))
     }
 
     @Test

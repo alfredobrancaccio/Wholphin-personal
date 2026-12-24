@@ -21,8 +21,6 @@ import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.launchIO
-import com.github.damontecres.wholphin.ui.redesign.ScreenBackdrop
-import com.github.damontecres.wholphin.ui.redesign.hasOwnBackdrop
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -62,16 +60,12 @@ fun ApplicationContent(
         modifier = modifier,
     ) {
         val backdropStyle = preferences.appPreferences.interfacePreferences.backdropStyle
-        if (hasOwnBackdrop(preferences, navigationManager.backStack.lastOrNull())) {
-            ScreenBackdrop(viewModel.backdropService, backdropStyle)
-        } else {
-            Backdrop(
-                drawerIsOpen = drawerState.isOpen,
-                backdropStyle = backdropStyle,
-                enableTopScrim = enableTopScrim,
-                viewModel = viewModel,
-            )
-        }
+        Backdrop(
+            drawerIsOpen = drawerState.isOpen,
+            backdropStyle = backdropStyle,
+            enableTopScrim = enableTopScrim,
+            viewModel = viewModel,
+        )
         val navDrawerListState = rememberLazyListState()
         NavDisplay(
             backStack = navigationManager.backStack,
