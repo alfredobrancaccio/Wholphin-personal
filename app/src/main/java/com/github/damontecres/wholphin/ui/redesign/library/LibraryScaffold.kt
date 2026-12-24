@@ -89,7 +89,7 @@ internal class LibraryFocus {
 }
 
 /** Holding OK on the key does [onLongPress] instead of its action */
-private fun Modifier.onHoldOk(
+internal fun Modifier.onHoldOk(
     held: androidx.compose.runtime.MutableState<Boolean>,
     onLongPress: () -> Unit,
 ): Modifier =
@@ -377,7 +377,7 @@ private fun libraryKeys(
     val hasItems = (state.items as? DataLoadingState.Success)?.data?.isNotEmpty() == true
     val held = remember { mutableStateOf(false) }
     val heldFilter = remember { mutableStateOf(false) }
-    val play = playAllAction(model)
+    val play = model.playAll ?: playAllAction(model)
 
     // With a panel open the key has no label: the panel has its title
     @Composable

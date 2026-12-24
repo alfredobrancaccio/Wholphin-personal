@@ -113,6 +113,7 @@ private fun playItem(
     index: Int,
     item: BaseItem,
 ) {
+    model.playItem?.let { return it(index, item) }
     model.actions.navigateTo(
         if (item.type == BaseItemKind.PHOTO_ALBUM) {
             Destination.Slideshow(
@@ -201,7 +202,7 @@ internal fun LibraryBody(
             }
             val onLongClick: (Int, BaseItem) -> Unit = { index, clicked ->
                 position = index
-                contextMenu.showContextMenu(index, clicked)
+                model.longClick?.invoke(index, clicked) ?: contextMenu.showContextMenu(index, clicked)
             }
             val onPosition: (Int, Int) -> Unit = { columns, index ->
                 position = index
@@ -254,6 +255,18 @@ internal fun LibraryBody(
                             card = card,
                         )
                     }
+                } else if (model.list != null) {
+                    model.list.invoke(
+                        LibraryListContent(
+                            items = items,
+                            position = { position },
+                            focusRequester = gridFocus,
+                            onClick = onClick,
+                            onLongClick = onLongClick,
+                            onPlay = { index, played -> playItem(model, index, played) },
+                            onPosition = onPosition,
+                        ),
+                    )
                 } else {
                     LibraryList(
                         preferences = preferences,

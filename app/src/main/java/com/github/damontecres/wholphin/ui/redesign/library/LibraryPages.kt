@@ -77,6 +77,9 @@ fun FilteredLibraryPage(
     filter: CollectionFolderFilter = CollectionFolderFilter(),
     filterOptions: List<ItemFilterBy<*>> = DefaultFilterOptions,
     sortOptions: List<ItemSortBy> = VideoSortOptions,
+    defaultViewOptions: ViewOptions = if (usePosters) ViewOptionsPoster else ViewOptionsWide,
+    /** False where the app opens a title without its place in the list */
+    passIndex: Boolean = true,
     preferencesViewModel: PreferencesViewModel = hiltViewModel(),
 ) {
     val model =
@@ -87,8 +90,10 @@ fun FilteredLibraryPage(
             sortOptions = sortOptions,
             filterOptions = filterOptions,
             playEnabled = playEnabled,
-            defaultViewOptions = if (usePosters) ViewOptionsPoster else ViewOptionsWide,
-            onClickItem = { index, item -> preferencesViewModel.navigationManager.navigateTo(item.destination(index)) },
+            defaultViewOptions = defaultViewOptions,
+            onClickItem = { index, item ->
+                preferencesViewModel.navigationManager.navigateTo(item.destination(index.takeIf { passIndex }))
+            },
         )
     val item = (model.state.item as? DataLoadingState.Success)?.data
     LibraryScaffold(

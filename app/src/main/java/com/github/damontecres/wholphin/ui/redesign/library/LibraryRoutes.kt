@@ -12,12 +12,17 @@ import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.components.ItemGrid
+import com.github.damontecres.wholphin.ui.components.ViewOptionsSquare
+import com.github.damontecres.wholphin.ui.data.PlaylistSortOptions
 import com.github.damontecres.wholphin.ui.data.VideoSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderGeneric
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMovie
+import com.github.damontecres.wholphin.ui.detail.CollectionFolderPlaylist
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderTv
 import com.github.damontecres.wholphin.ui.detail.FavoritesPage
 import com.github.damontecres.wholphin.ui.detail.HomeRowGrid
+import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
+import com.github.damontecres.wholphin.ui.detail.collection.CollectionDetails
 import com.github.damontecres.wholphin.ui.nav.Destination
 import org.jellyfin.sdk.model.api.ItemSortBy
 import java.util.UUID
@@ -125,4 +130,54 @@ fun AllItems(
     } else {
         ItemGrid(preferences, destination, modifier)
     }
+}
+
+// The two sides of each route are parameters for the tests, which cannot build the pages' view models
+
+@Composable
+fun CollectionRoute(
+    preferences: UserPreferences,
+    itemId: UUID,
+    modifier: Modifier = Modifier,
+    new: @Composable () -> Unit = { CollectionPage(preferences, itemId, modifier) },
+    old: @Composable () -> Unit = { CollectionDetails(preferences = preferences, itemId = itemId, modifier = modifier) },
+) {
+    if (preferences.newInterface) new() else old()
+}
+
+@Composable
+fun PlaylistRoute(
+    preferences: UserPreferences,
+    destination: Destination.MediaItem,
+    modifier: Modifier = Modifier,
+    new: @Composable () -> Unit = { PlaylistPage(preferences, destination, modifier) },
+    old: @Composable () -> Unit = {
+        PlaylistDetails(preferences = preferences, destination = destination, modifier = modifier)
+    },
+) {
+    if (preferences.newInterface) new() else old()
+}
+
+/** The library of the playlists, a grid as the other libraries */
+@Composable
+fun PlaylistLibrary(
+    preferences: UserPreferences,
+    itemId: UUID,
+    modifier: Modifier = Modifier,
+    new: @Composable () -> Unit = {
+        FilteredLibraryPage(
+            preferences = preferences,
+            itemId = itemId,
+            usePosters = false,
+            recursive = true,
+            playEnabled = false,
+            modifier = modifier,
+            sortOptions = PlaylistSortOptions,
+            defaultViewOptions = ViewOptionsSquare,
+            passIndex = false,
+        )
+    },
+    old: @Composable () -> Unit = { CollectionFolderPlaylist(preferences, itemId, true, modifier) },
+) {
+    if (preferences.newInterface) new() else old()
 }

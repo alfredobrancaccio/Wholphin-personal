@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.github.damontecres.wholphin.R
@@ -48,6 +49,26 @@ data class LibraryModel(
     @param:PluralsRes val countPlural: Int = R.plurals.personal_count_items,
     /** The filters which define the page, such as the genre it shows: resetting goes back to them */
     val baseFilter: GetItemsFilter = GetItemsFilter(),
+    /** In place of playing everything in order */
+    val playAll: ((shuffle: Boolean) -> Unit)? = null,
+    /** In place of the play key on an item */
+    val playItem: ((Int, BaseItem) -> Unit)? = null,
+    /** In place of the app's menu of an item */
+    val longClick: ((Int, BaseItem) -> Unit)? = null,
+    /** In place of the app's list layout, when the view options ask for a list */
+    val list: (@Composable (LibraryListContent) -> Unit)? = null,
+)
+
+/** What a list of its own needs from the page */
+data class LibraryListContent(
+    val items: List<BaseItem?>,
+    /** The focused item, to be read only where it is shown: rows are not composed when it moves */
+    val position: () -> Int,
+    val focusRequester: FocusRequester,
+    val onClick: (Int, BaseItem) -> Unit,
+    val onLongClick: (Int, BaseItem) -> Unit,
+    val onPlay: (Int, BaseItem) -> Unit,
+    val onPosition: (columns: Int, position: Int) -> Unit,
 )
 
 /** The filters without what the user chose */

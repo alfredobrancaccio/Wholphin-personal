@@ -16,11 +16,8 @@ import com.github.damontecres.wholphin.ui.data.rememberSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderLiveTv
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMusic
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderPhotoAlbum
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderPlaylist
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.detail.DebugPage
-import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
-import com.github.damontecres.wholphin.ui.detail.collection.CollectionDetails
 import com.github.damontecres.wholphin.ui.detail.episode.EpisodeDetails
 import com.github.damontecres.wholphin.ui.detail.music.AlbumDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.ArtistDetailsPage
@@ -43,10 +40,13 @@ import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverMoviePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverPeoplePage
 import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverSeriesPage
 import com.github.damontecres.wholphin.ui.redesign.library.AllItems
+import com.github.damontecres.wholphin.ui.redesign.library.CollectionRoute
 import com.github.damontecres.wholphin.ui.redesign.library.Favorites
 import com.github.damontecres.wholphin.ui.redesign.library.FilteredLibrary
 import com.github.damontecres.wholphin.ui.redesign.library.MoreHomeRow
 import com.github.damontecres.wholphin.ui.redesign.library.MovieLibrary
+import com.github.damontecres.wholphin.ui.redesign.library.PlaylistLibrary
+import com.github.damontecres.wholphin.ui.redesign.library.PlaylistRoute
 import com.github.damontecres.wholphin.ui.redesign.library.TvLibrary
 import com.github.damontecres.wholphin.ui.redesign.person.PersonRoute
 import com.github.damontecres.wholphin.ui.redesign.search.SearchRoute
@@ -189,7 +189,7 @@ fun DestinationContent(
 
                 BaseItemKind.BOX_SET -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    CollectionDetails(
+                    CollectionRoute(
                         preferences = preferences,
                         itemId = destination.itemId,
                         modifier = modifier,
@@ -198,7 +198,7 @@ fun DestinationContent(
 
                 BaseItemKind.PLAYLIST -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    PlaylistDetails(
+                    PlaylistRoute(
                         preferences = preferences,
                         destination = destination,
                         modifier = modifier,
@@ -478,10 +478,9 @@ fun CollectionFolder(
         }
 
         CollectionType.PLAYLISTS -> {
-            CollectionFolderPlaylist(
+            PlaylistLibrary(
                 preferences,
                 destination.itemId,
-                true,
                 modifier,
             )
         }

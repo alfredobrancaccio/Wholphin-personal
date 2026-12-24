@@ -7,6 +7,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
  */
 
 import android.view.Gravity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -388,9 +389,15 @@ internal fun ViewPanel(
     onChange: (ViewOptions) -> Unit,
     onDismissRequest: () -> Unit,
     left: LeftPress,
+    /** The entries of a page whose dialog is not the libraries' one */
+    options: List<AppPreference<ViewOptions, *>>? = null,
+    /** A switch of the page, above the view options */
+    pageSwitch: ViewSwitch? = null,
+    /** In place of going back to [defaultViewOptions] */
+    onReset: (() -> Unit)? = null,
 ) {
     val entries =
-        when (viewOptions.type) {
+        options ?: when (viewOptions.type) {
             ViewOptionsType.GRID -> ViewOptions.buildGridOptions(showArtistSource)
             ViewOptionsType.LIST, ViewOptionsType.DENSE_LIST -> ViewOptions.buildListOptions(showArtistSource)
         }
@@ -411,6 +418,25 @@ internal fun ViewPanel(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(2.dp),
         ) {
+            pageSwitch?.let { switch ->
+                ViewRow(
+                    title = stringResource(switch.title),
+                    value = stringResource(if (switch.checked) R.string.enabled else R.string.disabled),
+                    stepper = false,
+                    onClick = { switch.onChange(!switch.checked) },
+                    modifier =
+                        Modifier
+                            .focusRequester(first)
+                            .onPreviewKeyEvent {
+                                if (it.key != Key.DirectionLeft && it.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                                if (it.type == KeyEventType.KeyDown && it.key == towardsStart && it.nativeKeyEvent.repeatCount == 0) {
+                                    left.use()
+                                    onDismissRequest()
+                                }
+                                true
+                            }.testTag("view_switch"),
+                )
+            }
             entries.forEachIndexed { index, entry ->
                 val preference = entry as AppPreference<ViewOptions, Any>
                 key(preference.title) {
@@ -443,7 +469,7 @@ internal fun ViewPanel(
 
                         is AppClickablePreference<*> -> {
                             text = null
-                            onClick = { onChange(defaultViewOptions) }
+                            onClick = { onReset?.invoke() ?: onChange(defaultViewOptions) }
                         }
 
                         else -> {
@@ -457,7 +483,7 @@ internal fun ViewPanel(
                         onClick = onClick,
                         modifier =
                             Modifier
-                                .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
+                                .then(if (index == 0 && pageSwitch == null) Modifier.focusRequester(first) else Modifier)
                                 .onPreviewKeyEvent {
                                     if (it.key != Key.DirectionLeft && it.key != Key.DirectionRight) return@onPreviewKeyEvent false
                                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
@@ -477,6 +503,13 @@ internal fun ViewPanel(
         }
     }
 }
+
+/** An option of the page itself, shown with the view options */
+internal class ViewSwitch(
+    @param:StringRes val title: Int,
+    val checked: Boolean,
+    val onChange: (Boolean) -> Unit,
+)
 
 /** A row of the view panel, looking like the panel's ones */
 @Composable
