@@ -19,6 +19,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -143,6 +144,9 @@ internal fun LibraryBody(
     menu: @Composable (ContextMenuUtils) -> Unit = ShowContextMenu,
 ) {
     val state = model.state
+    // The old results stay on screen while the new ones load: a press on one of their places would
+    // act on the new order, so it is ignored
+    val ready = rememberUpdatedState(state.items is DataLoadingState.Success)
     val contextMenu = rememberContextMenu(preferences, model.provider)
     var position by rememberSaveable { mutableIntStateOf(model.savedPosition) }
     val gridFocus = remember { FocusRequester() }
@@ -197,12 +201,22 @@ internal fun LibraryBody(
         } else {
             val collectionType = (item as? DataLoadingState.Success)?.data?.data?.collectionType
             val onClick: (Int, BaseItem) -> Unit = { index, clicked ->
-                position = index
-                model.onClickItem(index, clicked)
+                if (ready.value) {
+                    position = index
+                    model.onClickItem(index, clicked)
+                }
             }
             val onLongClick: (Int, BaseItem) -> Unit = { index, clicked ->
-                position = index
-                model.longClick?.invoke(index, clicked) ?: contextMenu.showContextMenu(index, clicked)
+                if (ready.value) {
+                    position = index
+                    model.longClick?.invoke(index, clicked) ?: contextMenu.showContextMenu(index, clicked)
+                }
+            }
+            val onPlay: (Int, BaseItem) -> Unit = { index, played ->
+                if (ready.value) playItem(model, index, played)
+            }
+            val letterPosition: suspend (Char) -> Int = {
+                if (ready.value) model.actions.positionOfLetter(it) ?: -1 else -1
             }
             val onPosition: (Int, Int) -> Unit = { columns, index ->
                 position = index
@@ -244,8 +258,8 @@ internal fun LibraryBody(
                             aspectRatio = viewOptions.aspectRatio.ratio,
                             onClickItem = onClick,
                             onLongClickItem = onLongClick,
-                            onClickPlay = { index, played -> playItem(model, index, played) },
-                            letterPosition = { model.actions.positionOfLetter(it) ?: -1 },
+                            onClickPlay = onPlay,
+                            letterPosition = letterPosition,
                             focusRequester = gridFocus,
                             showLetters = showLetters,
                             // Only where it starts: reading it here would compose the grid on every move
@@ -263,7 +277,7 @@ internal fun LibraryBody(
                             focusRequester = gridFocus,
                             onClick = onClick,
                             onLongClick = onLongClick,
-                            onPlay = { index, played -> playItem(model, index, played) },
+                            onPlay = onPlay,
                             onPosition = onPosition,
                         ),
                     )
@@ -278,6 +292,8 @@ internal fun LibraryBody(
                         onClick = onClick,
                         onLongClick = onLongClick,
                         onPosition = onPosition,
+                        onPlay = onPlay,
+                        letterPosition = letterPosition,
                     )
                 }
             }
@@ -303,6 +319,8 @@ private fun LibraryList(
     onClick: (Int, BaseItem) -> Unit,
     onLongClick: (Int, BaseItem) -> Unit,
     onPosition: (Int, Int) -> Unit,
+    onPlay: (Int, BaseItem) -> Unit,
+    letterPosition: suspend (Char) -> Int,
 ) {
     val state = model.state
     val scope =
@@ -327,8 +345,8 @@ private fun LibraryList(
             sortAndDirection = state.sortAndDirection,
             onClickItem = onClick,
             onLongClickItem = onLongClick,
-            letterPosition = { model.actions.positionOfLetter(it) ?: -1 },
-            onClickPlay = { index, item -> playItem(model, index, item) },
+            letterPosition = letterPosition,
+            onClickPlay = onPlay,
             initialPosition = position,
             gridFocusRequester = focusRequester,
             positionCallback = onPosition,

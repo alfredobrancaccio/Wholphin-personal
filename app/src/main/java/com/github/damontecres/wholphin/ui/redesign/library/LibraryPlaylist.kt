@@ -347,8 +347,11 @@ internal fun VideoPlaylistPage(
                     canMove = playlistState.canEdit,
                     playingId = music.currentItemId,
                     queuedIds = music.queuedIds,
+                    ready = { collectionViewModel.state.value.items is DataLoadingState.Success },
                     onMove = viewModel::onMoveItem,
-                    onMore = { index, item -> showMenu(index, item, false) },
+                    onMore = { index, item ->
+                        if (collectionViewModel.state.value.items is DataLoadingState.Success) showMenu(index, item, false)
+                    },
                 )
             },
         )
@@ -401,6 +404,7 @@ private fun PlaylistRows(
     canMove: Boolean,
     playingId: UUID?,
     queuedIds: Set<UUID>,
+    ready: () -> Boolean,
     onMove: (Int, UUID, MoveDirection) -> Unit,
     onMore: (Int, BaseItem) -> Unit,
 ) {
@@ -461,7 +465,7 @@ private fun PlaylistRows(
                     onLongClick = { item?.let { content.onLongClick(index, it) } },
                     onPlay = { item?.let { content.onPlay(index, it) } },
                     onMove = onMove@{ direction ->
-                        if (item == null || pending.isWaiting(items)) return@onMove
+                        if (item == null || !ready() || pending.isWaiting(items)) return@onMove
                         val up = direction == MoveDirection.UP
                         if (if (up) index == 0 else index == items.lastIndex) return@onMove
                         pending.target = index + if (up) -1 else 1

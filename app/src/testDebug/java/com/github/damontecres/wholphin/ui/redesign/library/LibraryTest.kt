@@ -53,6 +53,9 @@ import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
 import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -110,6 +113,7 @@ class LibraryTest {
     )
 
     private val calls = mutableListOf<String>()
+    private val mainMenu = MainMenu()
     private var openTab by mutableStateOf(1)
     private var valuesFail = false
     private var emptyWhenFiltered = false
@@ -180,10 +184,14 @@ class LibraryTest {
         savedPosition: Int = 0,
         besideTheMenu: Boolean = false,
         baseFilter: GetItemsFilter = GetItemsFilter(),
+        section: () -> Boolean = { false },
     ) {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true)) {
+            CompositionLocalProvider(
+                LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true),
+                LocalMainMenu provides mainMenu,
+            ) {
                 WholphinTheme {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
                         LibraryScaffold(
@@ -191,6 +199,7 @@ class LibraryTest {
                             modifier = if (besideTheMenu) Modifier.padding(start = 72.dp, end = 16.dp) else Modifier,
                             preferences = preferences,
                             title = "Film",
+                            section = section(),
                             tabLabels = tabs.map { it.title.getString() },
                             tabs =
                                 if (tabs.isEmpty()) {
@@ -386,6 +395,93 @@ class LibraryTest {
         // And nothing comes back while the next one is loading
         holdOk("key_sort")
         assertEquals(0, count("key_play_all"))
+    }
+
+    @Test
+    fun pressesOnThePlacesOfAGridWaitForTheResults() {
+        show()
+        loadingWhenChanged = true
+        focusKey("key_sort")
+        holdOk("key_sort")
+        press("down")
+        focused("card_0")
+        val before = calls.filter { it != "backdrop" }
+        press("ok")
+        holdOk("card_0")
+        composeTestRule.onNodeWithTag("card_0").performKeyInput { pressKey(Key.MediaPlay) }
+        settle()
+        assertEquals(before, calls.filter { it != "backdrop" })
+        answer()
+        focused("card_0")
+        press("ok")
+        assertEquals("open 0", calls.last())
+    }
+
+    private val tabs = listOf("Consigliati", "Libreria").map { TabDetails(StringStringProvider(it)) }
+
+    private fun top(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
+
+    @Test
+    fun theNameOfASectionOpensTheMenuAndDownGoesBack() {
+        show(tabs = tabs, section = { true })
+        // As without it
+        focused("card_0")
+        press("up")
+        repeat(6) { if (runCatching { focused("key_view") }.isFailure) press("right") }
+        focused("key_view")
+        press("up")
+        focused("library_title")
+        press("ok")
+        assertTrue(mainMenu.isOpen)
+        mainMenu.close()
+        settle()
+        press("down")
+        focused("key_view")
+        // And back to the tab, if that was left
+        press("left", "left")
+        press("left")
+        val left =
+            composeTestRule
+                .onAllNodes(isFocused())
+                .fetchSemanticsNodes()
+                .last()
+                .id
+        press("up")
+        focused("library_title")
+        press("down")
+        assertEquals(
+            left,
+            composeTestRule
+                .onAllNodes(isFocused())
+                .fetchSemanticsNodes()
+                .last()
+                .id,
+        )
+    }
+
+    @Test
+    fun upFromAGridGoesToTheKeysNotToTheName() {
+        show(section = { true })
+        focused("card_0")
+        press("up")
+        assertTrue(runCatching { focused("library_title") }.isFailure)
+        press("up")
+        focused("library_title")
+    }
+
+    @Test
+    fun theNameMovesNothingAndLinesUpWithThePage() {
+        var section by mutableStateOf(false)
+        show(tabs = tabs, section = { section })
+        val card = top("card_0")
+        val key = top("key_view")
+        val text = composeTestRule.onNodeWithTag("library_title").getUnclippedBoundsInRoot().left
+        section = true
+        settle()
+        assertEquals(card, top("card_0"))
+        assertEquals(key, top("key_view"))
+        // What the white base sticks out by is before the margin, so the icon is on it
+        assertEquals(text - SectionNamePadding, composeTestRule.onNodeWithTag("library_title").getUnclippedBoundsInRoot().left)
     }
 
     @Test

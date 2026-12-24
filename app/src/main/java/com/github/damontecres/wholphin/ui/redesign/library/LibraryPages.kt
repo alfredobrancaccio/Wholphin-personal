@@ -105,6 +105,8 @@ fun FilteredLibraryPage(
                 ?: stringResource(R.string.collection).takeIf { model.state.item is DataLoadingState.Success },
         model = model,
         modifier = modifier,
+        // A library of the menu, not a filtered one nor a folder inside one
+        section = filter == CollectionFolderFilter() && item != null && item.type != BaseItemKind.FOLDER,
     )
 }
 

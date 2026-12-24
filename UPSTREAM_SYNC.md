@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Librerie: pressioni durante i ricaricamenti e nome della sezione (nessuna nuova sync upstream)
+- Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`; nessun file upstream toccato.
+- Controlli: compilazione, test di librerie, raccolte e playlist, ktlint 0. **Non verificato su TV.**
+
 ### 2026-12-24 — Librerie: tasti fermi durante i ricaricamenti, Ordina prima di Filtri (nessuna nuova sync upstream)
 - Voce 10 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase5.md`; nessun file upstream toccato.
 - Controlli: compilazione, test di librerie, raccolte e playlist, ktlint 0. **Non verificato su TV** dopo la correzione.

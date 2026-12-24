@@ -165,6 +165,13 @@ Controlli: test di librerie e menu superati, ktlint 0. Le schermate `10`–`14` 
 
 Controlli: test di librerie, raccolte e playlist 0 falliti, ktlint 0; schermate `1`–`16` rigenerate (i filmati mostrano l'ordine di prima).
 
+### Pressioni durante un ricaricamento e nome della sezione
+
+- Mentre nuovi risultati si caricano, sullo schermo restano i vecchi: ora ogni pressione che agisce su un loro posto è ignorata (OK, OK tenuto, Play, spostamento e menu di una voce di playlist, lettere), in griglie, elenchi, playlist e raccolte.
+- Nelle pagine che si aprono dal menu (librerie di film, serie e generiche, elenco delle playlist, Preferiti) il titolo è il componente comune `SectionName`: ↑ dalla riga di schede e tasti ci arriva, OK apre il menu, ↓ torna dove si era. Dalla griglia ↑ va alla riga, non al nome. L'icona è sul margine della pagina e occupa lo spazio del vecchio titolo, quindi nulla si sposta; il focus iniziale è lo stesso. In raccolte, playlist, «Mostra tutto», librerie filtrate e sottocartelle il titolo resta un testo. `SectionName.kt` non è modificato.
+
+Controlli: test di librerie, raccolte e playlist 0 falliti, ktlint 0; schermate `1`–`9` rigenerate.
+
 ## Non verificato
 
 Nulla è provato su Fire TV o su una TV: server vero, migliaia di titoli, fluidità, tasto tenuto premuto su un telecomando, tasto Home con un pannello aperto, menu laterale e orologio sopra le pagine nuove, lingue da destra a sinistra. Le schermate sono del banco di prova, con immagini finte e senza menu laterale.

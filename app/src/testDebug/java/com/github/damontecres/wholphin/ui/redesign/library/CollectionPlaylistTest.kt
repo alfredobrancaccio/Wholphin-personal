@@ -426,6 +426,47 @@ class CollectionPlaylistTest {
         assertTrue(destinations.isEmpty())
     }
 
+    @Test
+    fun pressesOnACardOfACollectionWaitForTheResults() {
+        showCollection()
+        press("down")
+        if (!isOn("card_type_MOVIE_0")) press("down")
+        collectionState.value = collectionState.value.copy(loadingState = LoadingState.Loading, separateItems = emptyMap())
+        settle()
+        val before = calls.toList()
+        press("ok")
+        hold("card_type_MOVIE_0")
+        press("play")
+        assertTrue(destinations.isEmpty())
+        assertEquals(before, calls)
+    }
+
+    @Test
+    fun pressesOnARowOfAPlaylistWaitForTheResults() {
+        showPlaylist()
+        toRow(1)
+        playlistFlow.value = playlistFlow.value.copy(items = DataLoadingState.Loading)
+        settle()
+        val before = calls.toList()
+        press("ok", "play")
+        hold("card_1")
+        moveTo("move_down_1")
+        press("ok")
+        moveTo("more_1")
+        press("ok")
+        assertTrue(destinations.isEmpty())
+        assertEquals(before, calls)
+    }
+
+    private fun hold(tag: String) {
+        composeTestRule.onNodeWithTag(tag).performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1500)
+            keyUp(Key.DirectionCenter)
+        }
+        settle()
+    }
+
     // Playlist
 
     private fun toRow(index: Int) {

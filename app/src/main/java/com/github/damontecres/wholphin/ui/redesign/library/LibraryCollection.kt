@@ -169,9 +169,13 @@ fun CollectionPage(
             onClearChosenStreams = {},
         )
 
+    // The old results stay on screen while the new ones load: a press on one of their places would
+    // act on the new order, so it is ignored
+    fun ready() = viewModel.state.value.loadingState == LoadingState.Success
+
     val actions =
         CollectionActions(
-            navigateTo = viewModel::navigateTo,
+            navigateTo = { if (ready()) viewModel.navigateTo(it) },
             playAll = playAll@{ shuffle ->
                 val current = viewModel.state.value
                 // While loading, a press would act on the old results with the new order
@@ -192,7 +196,8 @@ fun CollectionPage(
                     ?.let { viewModel.setFavorite(it.id, !it.favorite, null) }
             },
             // A null position is the collection itself
-            menu = { item, position ->
+            menu = menu@{ item, position ->
+                if (position != null && !ready()) return@menu
                 contextMenu =
                     ContextMenu.ForBaseItem(
                         fromLongClick = position != null,
@@ -236,7 +241,7 @@ fun CollectionPage(
             onFilter = viewModel::changeFilter,
             onSort = viewModel::changeSort,
             onBackdrop = viewModel::updateBackdrop,
-            letterPosition = viewModel::letterPosition,
+            letterPosition = { if (ready()) viewModel.letterPosition(it) else -1 },
             modifier = modifier,
         )
     }

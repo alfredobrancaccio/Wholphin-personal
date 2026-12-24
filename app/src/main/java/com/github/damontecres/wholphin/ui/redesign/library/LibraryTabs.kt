@@ -198,6 +198,7 @@ fun MovieLibraryPage(
     LibraryScaffold(
         preferences = preferences,
         title = name,
+        section = true,
         model = model,
         modifier = modifier,
         tabs = { LibraryTabRow(tabs, selected, select) },
@@ -270,6 +271,7 @@ fun TvLibraryPage(
     LibraryScaffold(
         preferences = preferences,
         title = name,
+        section = true,
         model = model,
         modifier = modifier,
         tabs = { LibraryTabRow(tabs, selected, select) },
@@ -387,6 +389,7 @@ fun FavoritesLibraryPage(
             LibraryScaffold(
                 preferences = preferences,
                 title = stringResource(R.string.favorites),
+                section = true,
                 model = model,
                 modifier = modifier,
                 tabs = {

@@ -59,6 +59,8 @@ import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -245,7 +247,8 @@ class LibraryShotsTest {
     private fun show() {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+            val menu = remember { MainMenu().apply { sectionIcon = R.drawable.personal_ic_movies } }
+            CompositionLocalProvider(LocalImageUrlService provides imageUrlService, LocalMainMenu provides menu) {
                 WholphinTheme {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
                         val tabs = remember(names) { names.map { TabDetails(StringStringProvider(it)) } }
@@ -253,6 +256,7 @@ class LibraryShotsTest {
                             preferences = preferences,
                             modifier = if (besideTheMenu) Modifier.padding(start = 72.dp, end = 16.dp) else Modifier,
                             title = "Film",
+                            section = true,
                             tabLabels = names,
                             tabs = { LibraryTabRow(tabs, if (showGenres) 3 else 1) {} },
                             model =
@@ -337,6 +341,13 @@ class LibraryShotsTest {
     /** From the grid up to the keys, then right to [tag] */
     private fun focusKey(tag: String) {
         press(Key.DirectionUp, 2)
+        // Up from the line of the keys is the section's name
+        val onName =
+            composeTestRule
+                .onAllNodesWithTag("library_title")
+                .fetchSemanticsNodes()
+                .any { it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false } }
+        if (onName) press(Key.DirectionDown)
         var steps = 0
 
         fun onKey() =

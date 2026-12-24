@@ -8,6 +8,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,8 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -39,6 +42,7 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -62,7 +67,10 @@ import com.github.damontecres.wholphin.ui.data.getStringRes
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.SectionName
+import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.redesign.TabPadding
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -128,6 +136,7 @@ internal fun Modifier.onHoldOk(
  * @param emptyFocus where the focus goes when a grid has nothing, the chosen tab if there are tabs
  * @param headerVisible whether to show the header over [content], for the tabs without a [model]
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun LibraryScaffold(
     preferences: UserPreferences,
@@ -138,6 +147,8 @@ internal fun LibraryScaffold(
     tabLabels: List<String> = emptyList(),
     emptyFocus: FocusRequester? = null,
     headerVisible: Boolean = true,
+    /** A page the menu opens: its name opens the menu */
+    section: Boolean = false,
     menu: @Composable (ContextMenuUtils) -> Unit = ShowContextMenu,
     content: @Composable () -> Unit = {},
 ) {
@@ -189,6 +200,10 @@ internal fun LibraryScaffold(
         }
     last.value = count
 
+    // The name can be reached from the line of the tabs & keys only, so up from a grid stops there
+    var belowFocused by remember { mutableStateOf(false) }
+    val line = remember { FocusRequester() }
+
     Column(
         modifier
             .fillMaxSize()
@@ -198,15 +213,19 @@ internal fun LibraryScaffold(
         // Above the grid: the label of a focused key hangs below it
         AnimatedVisibility(showHeader, Modifier.zIndex(1f), enter = expandVertically(), exit = shrinkVertically()) {
             Column(Modifier.fillMaxWidth().padding(top = PlayerTheme.TopPadding - 8.dp)) {
-                Text(
-                    text = title.orEmpty(),
-                    color = PlayerTheme.Content,
-                    fontSize = PlayerTheme.TitleSize,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = SideRoom).testTag("library_title"),
-                )
+                if (section && title != null && LocalMainMenu.current != null) {
+                    LibrarySectionName(title, line, canFocus = { !belowFocused })
+                } else {
+                    Text(
+                        text = title.orEmpty(),
+                        color = PlayerTheme.Content,
+                        fontSize = PlayerTheme.TitleSize,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = SideRoom).testTag("library_title"),
+                    )
+                }
                 val keys =
                     model?.let {
                         libraryKeys(
@@ -226,6 +245,10 @@ internal fun LibraryScaffold(
                         .fillMaxWidth()
                         .padding(start = if (tabs == null) SideRoom else 0.dp, end = SideRoom, top = 8.dp)
                         .height(PlayerTheme.CapsuleHeight)
+                        .focusRequester(line)
+                        // Kept for coming down from the name
+                        .focusProperties { onExit = { line.saveFocusedChild() } }
+                        .focusGroup()
                         .onGloballyPositioned {
                             panelTop = (it.positionInWindow().y + it.size.height).toInt()
                         },
@@ -254,21 +277,23 @@ internal fun LibraryScaffold(
                 }
             }
         }
-        if (model == null) {
-            content()
-        } else {
-            key(model.key) {
-                LibraryBody(
-                    preferences = preferences,
-                    model = model,
-                    panelOpen = panel != null,
-                    emptyFocus = emptyFocus ?: focus.filter.takeIf { model.filterOptions.isNotEmpty() } ?: focus.view,
-                    surpriseFocus = focus.surprise.takeIf { clickedSurprise },
-                    onSurpriseFocused = { clickedSurprise = false },
-                    onAtTop = { atTop = it },
-                    modifier = Modifier.fillMaxSize().onFocusChanged { gridFocused = it.hasFocus },
-                    menu = menu,
-                )
+        Box(Modifier.weight(1f).fillMaxWidth().onFocusChanged { belowFocused = it.hasFocus }) {
+            if (model == null) {
+                content()
+            } else {
+                key(model.key) {
+                    LibraryBody(
+                        preferences = preferences,
+                        model = model,
+                        panelOpen = panel != null,
+                        emptyFocus = emptyFocus ?: focus.filter.takeIf { model.filterOptions.isNotEmpty() } ?: focus.view,
+                        surpriseFocus = focus.surprise.takeIf { clickedSurprise },
+                        onSurpriseFocused = { clickedSurprise = false },
+                        onAtTop = { atTop = it },
+                        modifier = Modifier.fillMaxSize().onFocusChanged { gridFocused = it.hasFocus },
+                        menu = menu,
+                    )
+                }
             }
         }
     }
@@ -319,6 +344,36 @@ internal fun LibraryScaffold(
             null -> {}
         }
     }
+}
+
+/**
+ * [SectionName] where the title was: it takes the same room, so the grid does not move, and its icon
+ * is on the page's margin. Down goes back to what had the focus on the line below
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun LibrarySectionName(
+    title: String,
+    line: FocusRequester,
+    canFocus: () -> Boolean,
+) {
+    val measurer = rememberTextMeasurer()
+    val style = LocalTextStyle.current.merge(fontSize = PlayerTheme.TitleSize, fontWeight = FontWeight.SemiBold)
+    val height = remember(style, measurer) { measurer.measure(title, style, maxLines = 1).size.height }
+    SectionName(
+        title,
+        Modifier
+            .padding(start = SideRoom - SectionNamePadding)
+            .layout { measurable, constraints ->
+                val name = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                layout(name.width, height) { name.place(0, (height - name.height) / 2) }
+            }.focusProperties { this.canFocus = canFocus() }
+            .onPreviewKeyEvent {
+                if (it.key != Key.DirectionDown) return@onPreviewKeyEvent false
+                if (it.type == KeyEventType.KeyDown && !line.restoreFocusedChild()) line.tryRequestFocus()
+                true
+            }.testTag("library_title"),
+    )
 }
 
 /** The width the tabs need to show every one of them, as FocusTabs lays them out */
