@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
  * lists of items, genres & studios
  */
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -376,6 +377,7 @@ internal fun StudioGrid(
 }
 
 /** The width of the pictures to request, the same as the app's so they are cached once */
+@SuppressLint("ConfigurationScreenWidthHeight") // As the app computes it, or the pictures differ by a pixel
 @Composable
 private fun rememberCategoryWidth(): Int {
     val density = LocalDensity.current

@@ -72,7 +72,14 @@ Tutti nuovi in `ui/redesign/library/` (`LibraryRoutes` sceglie vecchio o nuovo, 
 
 ## Controlli
 
-Suite completa, build debug e release e lint: in corso al momento di questo commit; i risultati saranno scritti qui.
+| Controllo | Esito |
+|---|---|
+| `testDefaultDebugUnitTest` | 767 test, 0 falliti, 4 saltati |
+| `assembleDefaultDebug`, `assembleDefaultRelease` | riusciti (APK eliminati) |
+| `lintDefaultRelease` | 252 errori (come il riferimento upstream), 108 avvisi; nessuno nei file di questa fase. Fallisce come su upstream |
+| ktlint sui file modificati | 0 violazioni |
+
+La suite completa, le build e il lint sono girati insieme (10 min 22 s). Il lint aveva trovato cinque avvisi e un suggerimento nei file delle librerie (plurali italiani senza `many`, `screenWidthDp`, `mutableStateOf` per un intero): corretti, poi ripetuti solo lint, compilazione, test delle librerie e del ViewModel (5 min 12 s).
 
 ## Non verificato
 

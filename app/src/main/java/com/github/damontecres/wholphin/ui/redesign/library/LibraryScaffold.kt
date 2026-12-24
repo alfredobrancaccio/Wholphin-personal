@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,7 +142,7 @@ internal fun LibraryScaffold(
     val left = remember { LeftPress() }
     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     var clickedSurprise by rememberSaveable { mutableStateOf(false) }
-    var panelTop by remember { mutableStateOf(0) }
+    var panelTop by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val showHeader =
         if (model == null) {

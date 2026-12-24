@@ -38,18 +38,22 @@
     <string name="personal_filter_failed">Impossibile caricare i valori</string>
     <plurals name="personal_count_movies">
         <item quantity="one">%d film</item>
+        <item quantity="many">%d film</item>
         <item quantity="other">%d film</item>
     </plurals>
     <plurals name="personal_count_series">
         <item quantity="one">%d serie</item>
+        <item quantity="many">%d serie</item>
         <item quantity="other">%d serie</item>
     </plurals>
     <plurals name="personal_count_items">
         <item quantity="one">%d elemento</item>
+        <item quantity="many">%d elementi</item>
         <item quantity="other">%d elementi</item>
     </plurals>
     <plurals name="personal_count_filters">
         <item quantity="one">%d filtro</item>
+        <item quantity="many">%d filtri</item>
         <item quantity="other">%d filtri</item>
     </plurals>
     <plurals name="personal_seasons">
