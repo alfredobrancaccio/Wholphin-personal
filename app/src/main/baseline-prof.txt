@@ -32,3 +32,11 @@ HSPLcom/github/damontecres/wholphin/ui/detail/series/**;->**(**)**
 Lcom/github/damontecres/wholphin/ui/detail/series/**;
 HSPLcom/github/damontecres/wholphin/ui/data/**;->**(**)**
 Lcom/github/damontecres/wholphin/ui/data/**;
+
+# Home & menu: the menu is in redesign/**, these are what fills their rows
+HSPLcom/github/damontecres/wholphin/ui/main/**;->**(**)**
+Lcom/github/damontecres/wholphin/ui/main/**;
+HSPLcom/github/damontecres/wholphin/services/HomeDataService*;->**(**)**
+Lcom/github/damontecres/wholphin/services/HomeDataService*;
+HSPLcom/github/damontecres/wholphin/services/personal/**;->**(**)**
+Lcom/github/damontecres/wholphin/services/personal/**;
