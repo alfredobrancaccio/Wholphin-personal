@@ -175,6 +175,12 @@ class CollectionPlaylistTest {
     private var answer: ((MediaType) -> Unit)? = null
 
     private fun showPlaylist() {
+        val (collectionViewModel, viewModel) = playlistViewModels()
+        composeTestRule.setContent(content { Playlist(collectionViewModel, viewModel) })
+        settle()
+    }
+
+    private fun playlistViewModels(): Pair<CollectionFolderViewModel, PlaylistViewModel> {
         val collectionViewModel =
             mockk<CollectionFolderViewModel>(relaxed = true).also { viewModel ->
                 every { viewModel.state } returns playlistFlow
@@ -194,23 +200,26 @@ class CollectionPlaylistTest {
                     playlistItems[other] = moved
                 }
             }
-        composeTestRule.setContent(
-            content {
-                VideoPlaylistPage(
-                    preferences = preferences,
-                    destination = Destination.MediaItem(UUID(4, 0), BaseItemKind.PLAYLIST),
-                    collectionViewModel = collectionViewModel,
-                    viewModel = viewModel,
-                    menu = { _, _ -> calls += "menu" },
-                    addToPlaylist = mockk(relaxed = true),
-                    playlists = {},
-                    pageMenu = {},
-                    // The app's dialog never stops measuring under Robolectric
-                    askType = { onConfirm, _ -> answer = onConfirm },
-                )
-            },
+        return collectionViewModel to viewModel
+    }
+
+    @Composable
+    private fun Playlist(
+        collectionViewModel: CollectionFolderViewModel,
+        viewModel: PlaylistViewModel,
+    ) {
+        VideoPlaylistPage(
+            preferences = preferences,
+            destination = Destination.MediaItem(UUID(4, 0), BaseItemKind.PLAYLIST),
+            collectionViewModel = collectionViewModel,
+            viewModel = viewModel,
+            menu = { _, _ -> calls += "menu" },
+            addToPlaylist = mockk(relaxed = true),
+            playlists = {},
+            pageMenu = {},
+            // The app's dialog never stops measuring under Robolectric
+            askType = { onConfirm, _ -> answer = onConfirm },
         )
-        settle()
     }
 
     private fun settle() {
@@ -227,6 +236,7 @@ class CollectionPlaylistTest {
             "left" to Key.DirectionLeft,
             "right" to Key.DirectionRight,
             "back" to Key.Back,
+            "play" to Key.MediaPlay,
         )
 
     private fun press(vararg names: String) =
@@ -405,10 +415,25 @@ class CollectionPlaylistTest {
     }
 
     @Test
-    fun okPlaysTheListFromThatItem() {
-        showPlaylist()
+    fun okOpensTheItemAndTheFocusComesBackToIt() {
+        val restoration = StateRestorationTester(composeTestRule)
+        val (collectionViewModel, viewModel) = playlistViewModels()
+        restoration.setContent(content { Playlist(collectionViewModel, viewModel) })
+        settle()
         toRow(2)
         press("ok")
+        val opened = destinations.last() as Destination.MediaItem
+        assertEquals(playlistItems[2]!!.id, opened.itemId)
+        restoration.emulateSavedInstanceStateRestore()
+        settle()
+        focused("card_2")
+    }
+
+    @Test
+    fun thePlayKeyPlaysTheListFromThatItem() {
+        showPlaylist()
+        toRow(2)
+        press("play")
         val destination = destinations.last() as Destination.PlaybackList
         assertEquals(2, destination.startIndex)
         assertEquals(UUID(4, 0), destination.itemId)
@@ -475,7 +500,7 @@ class CollectionPlaylistTest {
         playlistState.value = playlistState.value.copy(mediaType = MediaType.UNKNOWN)
         showPlaylist()
         toRow(0)
-        press("ok")
+        press("play")
         assertTrue(destinations.isEmpty())
         answer!!.invoke(MediaType.VIDEO)
         settle()

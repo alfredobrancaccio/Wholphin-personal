@@ -326,8 +326,8 @@ internal fun VideoPlaylistPage(
             defaultViewOptions = PlaylistViewOptions,
             savedPosition = remember(viewModel) { viewModel.position },
             onPosition = { viewModel.position = it },
-            // OK plays from the item, as asked for this page. Its own page stays in the menu ("Go to")
-            onClickItem = { index, item -> play(index, item, false) },
+            // As in the app's page: OK opens the item, the remote's play key plays from it
+            onClickItem = { index, item -> collectionViewModel.navigateTo(item.destination(index)) },
             playAll = { shuffle ->
                 (collectionViewModel.state.value.item as? DataLoadingState.Success)?.data?.let { play(0, it, shuffle) }
             },

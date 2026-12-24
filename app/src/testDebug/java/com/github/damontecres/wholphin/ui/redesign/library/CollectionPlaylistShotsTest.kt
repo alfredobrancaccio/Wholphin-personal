@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -53,6 +54,7 @@ import com.github.damontecres.wholphin.ui.detail.collection.CollectionState
 import com.github.damontecres.wholphin.ui.detail.collection.CollectionViewModel
 import com.github.damontecres.wholphin.ui.main.settings.MoveDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -225,7 +227,7 @@ class CollectionPlaylistShotsTest {
                     collectionState.value = collectionState.value.copy(viewOptions = firstArg())
                 }
             }
-        show {
+        show(pagePadding(Destination.MediaItem(collectionItem.id, BaseItemKind.BOX_SET))) {
             CollectionPage(
                 preferences = preferences,
                 itemId = collectionItem.id,
@@ -265,7 +267,7 @@ class CollectionPlaylistShotsTest {
                     playlistItems[other] = moved
                 }
             }
-        show {
+        show(PaddingValues(horizontal = 32.dp)) {
             VideoPlaylistPage(
                 preferences = preferences,
                 destination = Destination.MediaItem(UUID(4, 0), BaseItemKind.PLAYLIST),
@@ -281,13 +283,17 @@ class CollectionPlaylistShotsTest {
 
     private val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
 
-    private fun show(page: @Composable () -> Unit) {
+    /** [room] is what the menu leaves at the sides of the page: none for a collection */
+    private fun show(
+        room: PaddingValues,
+        page: @Composable () -> Unit,
+    ) {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
                 WholphinTheme {
-                    // The room the closed side menu leaves to the pages; the app's surface gives the text its color
+                    // The app's surface gives the text its color
                     Surface(shape = RectangleShape, modifier = Modifier.fillMaxSize()) {
-                        Box(Modifier.padding(start = 72.dp, end = 16.dp)) {
+                        Box(Modifier.padding(room)) {
                             page()
                         }
                     }

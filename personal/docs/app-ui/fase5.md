@@ -109,7 +109,8 @@ Tutto attivo solo con "Nuova interfaccia"; spenta, restano le schermate attuali.
 
 ### Differenze da segnalare
 
-- **OK su una voce di playlist riproduce da quell'elemento**, come chiede il mandato. Il mandato dice «come oggi», ma oggi OK apre la scheda del titolo: nella schermata nuova la scheda resta in «Vai a» del menu. Se si voleva il comportamento di oggi, è una riga in `LibraryPlaylist.kt` (`onClickItem`).
+- OK su una voce di playlist apre la scheda del titolo, come nell'app (la prima versione riproduceva: il mandato era sbagliato ed è stato corretto dal proprietario); tornando, il focus è sulla voce di partenza. Il tasto Play del telecomando riproduce da quell'elemento.
+
 - ▶ sul telecomando riproduce da quell'elemento anche in elenco (nell'app funziona solo nella vista a griglia).
 - «Elimina» della raccolta è nel menu Altro, non ha più un tasto proprio.
 - Nella raccolta la riga con un errore di caricamento mostra il nome del tipo e il messaggio.
@@ -155,7 +156,7 @@ Test, build e lint lanciati insieme hanno esaurito la memoria del processo di te
 
 Raccolte e playlist prendevano ancora i margini delle pagine vecchie. In `ui/redesign/menu/MainMenuScaffold.kt` (`pagePadding`): la raccolta è a tutta larghezza con `LocalStartMargin` a 48 dp; l'elenco delle playlist ha i margini delle librerie; la pagina di una playlist non riceve margini dal menu, perché dalla destinazione non si sa se è musicale, e li mette `PlaylistPage`: quelli delle librerie se è video, quelli di prima se è musicale. In `LibraryCollection.kt` è tolto il margine di 8 dp che compensava quello vecchio, la griglia segue il racconto e i pannelli si fermano a 48 dp dal bordo, come nelle librerie.
 
-Controlli: test di librerie e menu superati, ktlint 0. Le schermate `10`–`14` sono di prima di questo ritocco e non lo mostrano.
+Controlli: test di librerie e menu superati, ktlint 0. Le schermate `10`–`14` mostrano i margini nuovi.
 
 ## Non verificato
 

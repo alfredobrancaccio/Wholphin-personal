@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Playlist: OK apre la scheda, come nell'app (nessuna nuova sync upstream)
+- Voce 10 di `PERSONAL_CHANGES.md`; nessun file upstream toccato.
+- Controlli: test di raccolte e playlist 27/0, ktlint 0; schermate `10`–`14` rigenerate. **Non verificato su TV.**
+
 ### 2026-12-24 — Margini di raccolte e playlist nel menu nuovo (nessuna nuova sync upstream)
 - Voce 10 di `PERSONAL_CHANGES.md`; nessun file upstream toccato.
 - Controlli: compilazione, test di librerie e menu, ktlint 0; suite completa, build e lint non ripetuti. **Non verificato su TV.**
