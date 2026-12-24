@@ -58,6 +58,7 @@ Sempre le tre linee (`personal_ic_menu`), 18 dp, testo 14 sp, stesso spazio visi
 
 ## Verifiche
 - Test di nuova interfaccia, servizi, Home e preferenze: 613, 0 falliti. ktlint: 0.
+- Dopo la transizione del menu: suite completa sul codice di tutti, 1064 test, 0 falliti, 14 saltati.
 - Build `assembleDefaultRelease`: riuscita (APK cancellati, nessuno preparato). Dopo la build è cambiata solo l'interlinea della fascia, ricontrollata con i test della Home e ktlint.
 
 ## Schermate e differenze dalle immagini
