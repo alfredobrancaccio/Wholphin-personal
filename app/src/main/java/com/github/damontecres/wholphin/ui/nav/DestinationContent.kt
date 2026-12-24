@@ -26,10 +26,6 @@ import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
 import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsPage
 import com.github.damontecres.wholphin.ui.playback.PlayExternalPage
 import com.github.damontecres.wholphin.ui.playback.PlaybackPage
-import com.github.damontecres.wholphin.ui.preferences.PreferencesPage
-import com.github.damontecres.wholphin.ui.preferences.card.CardInterfacePreferencesPage
-import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleStylePage
-import com.github.damontecres.wholphin.ui.preferences.user.UserProfilePreferencesPage
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
 import com.github.damontecres.wholphin.ui.redesign.SeriesPage
@@ -50,6 +46,7 @@ import com.github.damontecres.wholphin.ui.redesign.library.PlaylistRoute
 import com.github.damontecres.wholphin.ui.redesign.library.TvLibrary
 import com.github.damontecres.wholphin.ui.redesign.person.PersonRoute
 import com.github.damontecres.wholphin.ui.redesign.search.SearchRoute
+import com.github.damontecres.wholphin.ui.redesign.settings.SettingsRoute
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -115,31 +112,17 @@ fun DestinationContent(
             }
         }
 
-        is Destination.Settings -> {
-            PreferencesPage(
-                preferences.appPreferences,
-                destination.screen,
-                modifier,
+        is Destination.Settings,
+        is Destination.SubtitleSettings,
+        Destination.CardSettings,
+        Destination.UserAppPreferences,
+        -> {
+            SettingsRoute(
+                preferences = preferences,
+                destination = destination,
+                onClearBackdrop = onClearBackdrop,
+                modifier = modifier,
             )
-        }
-
-        is Destination.SubtitleSettings -> {
-            SubtitleStylePage(
-                preferences.appPreferences,
-                destination.hdr,
-                modifier,
-            )
-        }
-
-        Destination.CardSettings -> {
-            CardInterfacePreferencesPage(
-                preferences.appPreferences,
-                modifier,
-            )
-        }
-
-        Destination.UserAppPreferences -> {
-            UserProfilePreferencesPage(modifier)
         }
 
         is Destination.SeriesOverview -> {
