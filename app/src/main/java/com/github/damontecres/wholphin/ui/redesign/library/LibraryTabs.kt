@@ -73,8 +73,6 @@ import org.jellyfin.sdk.model.api.CollectionType
 import timber.log.Timber
 import java.util.UUID
 
-private val SideRoom = 16.dp
-
 /** The library's name, known before any tab has loaded, and where its titles lead */
 @HiltViewModel(assistedFactory = LibraryPageViewModel.Factory::class)
 class LibraryPageViewModel
@@ -113,7 +111,7 @@ internal fun LibraryTabRow(
     selected: Int,
     onOpen: (Int) -> Unit,
 ) {
-    CompositionLocalProvider(LocalStartMargin provides SideRoom) {
+    CompositionLocalProvider(LocalStartMargin provides TabMargin) {
         FocusTabs(
             tabs = tabs.map { FocusTab(it.title.getString()) },
             chosen = selected,
@@ -204,6 +202,7 @@ fun MovieLibraryPage(
         model = model,
         modifier = modifier,
         tabs = { LibraryTabRow(tabs, selected, select) },
+        tabLabels = tabs.map { it.title.getString() },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
     ) {
@@ -274,6 +273,7 @@ fun TvLibraryPage(
         model = model,
         modifier = modifier,
         tabs = { LibraryTabRow(tabs, selected, select) },
+        tabLabels = tabs.map { it.title.getString() },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
     ) {
@@ -396,6 +396,7 @@ fun FavoritesLibraryPage(
                         onOpen = { viewModel.updateSelectedTabKey(kinds[it]) },
                     )
                 },
+                tabLabels = state.tabs.values.map { it.title.getString() },
                 emptyFocus = tab?.tabFocusRequester,
             )
         }

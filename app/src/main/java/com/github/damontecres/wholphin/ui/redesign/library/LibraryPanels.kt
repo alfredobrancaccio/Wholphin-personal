@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -86,6 +87,25 @@ private val PanelBacking = Color.Black.copy(alpha = .7f)
 internal enum class LibraryPanel { FILTER, SORT, VIEW }
 
 /**
+ * One press of left goes one level up. Its repeats do nothing until it is released, neither in the
+ * panel nor, once that has closed, in the page under it
+ */
+internal class LeftPress {
+    private var used = false
+
+    fun use() {
+        used = true
+    }
+
+    /** Whether the event is a repeat of a press which has already gone a level up */
+    fun isSpent(event: KeyEvent): Boolean {
+        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0) return used
+        used = false
+        return false
+    }
+}
+
+/**
  * The window of a panel: at the end of the screen, from [top] to the bottom
  *
  * @param onBack one level up, also asked by left unless [leftIsBack] says no
@@ -96,6 +116,7 @@ private fun PanelWindow(
     top: Dp,
     onBack: () -> Unit,
     onDismissRequest: () -> Unit,
+    left: LeftPress,
     leftIsBack: Boolean = true,
     content: @Composable () -> Unit,
 ) {
@@ -124,7 +145,10 @@ private fun PanelWindow(
                 modifier =
                     Modifier.background(PanelBacking, PlayerTheme.PanelShape).onPreviewKeyEvent {
                         if (!leftIsBack || it.key != towardsStart) return@onPreviewKeyEvent false
-                        if (it.type == KeyEventType.KeyDown) onBack()
+                        if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
+                            left.use()
+                            onBack()
+                        }
                         true
                     },
                 content = content,
@@ -188,6 +212,7 @@ internal fun FilterPanel(
     values: suspend (ItemFilterBy<*>) -> List<FilterValueOption>,
     onChange: (GetItemsFilter) -> Unit,
     onDismissRequest: () -> Unit,
+    left: LeftPress,
 ) {
     var open by remember { mutableStateOf<ItemFilterBy<*>?>(null) }
     // Where to be again when coming back from the values
@@ -198,6 +223,7 @@ internal fun FilterPanel(
         top = top,
         onBack = { if (open != null) open = null else onDismissRequest() },
         onDismissRequest = onDismissRequest,
+        left = left,
     ) {
         if (filter == null) {
             val all = stringResource(R.string.personal_filter_all)
@@ -301,12 +327,14 @@ internal fun SortPanel(
     current: SortAndDirection,
     onChange: (SortAndDirection) -> Unit,
     onDismissRequest: () -> Unit,
+    left: LeftPress,
 ) {
     PanelWindow(
         title = stringResource(R.string.personal_key_sort),
         top = top,
         onBack = onDismissRequest,
         onDismissRequest = onDismissRequest,
+        left = left,
     ) {
         PanelList(
             sortOptions.mapIndexed { index, sort ->
@@ -345,6 +373,7 @@ internal fun ViewPanel(
     showArtistSource: Boolean,
     onChange: (ViewOptions) -> Unit,
     onDismissRequest: () -> Unit,
+    left: LeftPress,
 ) {
     val entries =
         when (viewOptions.type) {
@@ -356,6 +385,7 @@ internal fun ViewPanel(
         top = top,
         onBack = onDismissRequest,
         onDismissRequest = onDismissRequest,
+        left = left,
         // Left changes a number: the rows say whether it goes back
         leftIsBack = false,
     ) {
@@ -418,8 +448,10 @@ internal fun ViewPanel(
                                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
                                     val step = onStep
                                     if (step != null) {
+                                        // Held, it keeps changing the number
                                         step(if (it.key == towardsStart) -1 else 1)
-                                    } else if (it.key == towardsStart) {
+                                    } else if (it.key == towardsStart && it.nativeKeyEvent.repeatCount == 0) {
+                                        left.use()
                                         onDismissRequest()
                                     }
                                     true

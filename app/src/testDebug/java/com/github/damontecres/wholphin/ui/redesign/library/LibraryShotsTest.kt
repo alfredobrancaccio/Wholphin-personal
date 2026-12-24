@@ -7,9 +7,11 @@ import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import coil3.ImageLoader
@@ -33,6 +36,7 @@ import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
+import com.github.damontecres.wholphin.data.filter.FavoriteFilter
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
@@ -193,6 +197,8 @@ class LibraryShotsTest {
         ),
     )
     private var showGenres by mutableStateOf(false)
+    private var besideTheMenu by mutableStateOf(false)
+    private var names by mutableStateOf(listOf("Consigliati", "Libreria", "Collezioni", "Generi"))
 
     private val actions =
         object : CollectionFolderViewActions {
@@ -238,14 +244,16 @@ class LibraryShotsTest {
 
     private fun show() {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
-        val tabs = listOf("Consigliati", "Libreria", "Collezioni", "Generi").map { TabDetails(StringStringProvider(it)) }
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
                 WholphinTheme {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                        val tabs = remember(names) { names.map { TabDetails(StringStringProvider(it)) } }
                         LibraryScaffold(
                             preferences = preferences,
+                            modifier = if (besideTheMenu) Modifier.padding(start = 72.dp, end = 16.dp) else Modifier,
                             title = "Film",
+                            tabLabels = names,
                             tabs = { LibraryTabRow(tabs, if (showGenres) 3 else 1) {} },
                             model =
                                 if (showGenres) {
@@ -393,6 +401,31 @@ class LibraryShotsTest {
         press(Key.DirectionDown)
         save("8_generi")
     }
+
+    /** The widest header: four tabs, six keys & a long state, in the room beside the closed menu */
+    private fun widestHeader(
+        tabs: List<String>,
+        shot: String,
+    ) {
+        assumeNotNull(folder)
+        besideTheMenu = true
+        names = tabs
+        state =
+            state.copy(
+                sortAndDirection = SortAndDirection(ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING),
+                filter = PlayedFilter.set(true, FavoriteFilter.set(true, GetItemsFilter())),
+                items = DataLoadingState.Success(List(2140) { movies[it % movies.size] }),
+            )
+        show()
+        save(shot)
+    }
+
+    @Test
+    fun widestHeaderInItalian() = widestHeader(listOf("Consigliati", "Libreria", "Collezioni", "Generi"), "9_riga_piu_larga")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-w960dp-h540dp-land-xhdpi")
+    fun widestHeaderInEnglish() = widestHeader(listOf("Recommended", "Library", "Collections", "Genres"), "9_riga_piu_larga_en")
 
     /** Frames at 25 per second of panels opening & closing, to be joined with ffmpeg */
     @Test

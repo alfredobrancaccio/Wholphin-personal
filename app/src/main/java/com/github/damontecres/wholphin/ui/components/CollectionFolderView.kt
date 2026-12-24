@@ -86,6 +86,8 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -161,6 +163,9 @@ class CollectionFolderViewModel
             set(value) {
                 savedStateHandle["position"] = value
             }
+
+        /** The request for the results being loaded, a newer one cancels it */
+        private var loadJob: Job? = null
 
         init {
             viewModelScope.launchIO {
@@ -382,7 +387,10 @@ class CollectionFolderViewModel
             recursive: Boolean,
             filter: GetItemsFilter,
             useSeriesForPrimary: Boolean,
-        ) = viewModelScope.launch(WholphinDispatchers.IO) {
+        ): Job {
+            // Otherwise an older request answering last would replace the newer results
+            loadJob?.cancel()
+            // At once, so a following change starts from this one even if this is cancelled
             _state.update {
                 it.copy(
                     items = DataLoadingState.Loading,
@@ -391,30 +399,37 @@ class CollectionFolderViewModel
                     filter = filter,
                 )
             }
-            try {
-                val newPager =
-                    createPager(sortAndDirection, recursive, filter, useSeriesForPrimary).init()
-                if (newPager.isNotEmpty()) newPager.getBlocking(0)
-                _state.update {
-                    it.copy(
-                        items = DataLoadingState.Success(newPager),
-                        backgroundLoading = LoadingState.Success,
-                    )
-                }
-            } catch (ex: Exception) {
-                Timber.e(
-                    ex,
-                    "Exception while loading data: sort=%s, filter=%s",
-                    sortAndDirection,
-                    filter,
-                )
-                _state.update {
-                    it.copy(
-                        items = DataLoadingState.Error(ex),
-                        backgroundLoading = LoadingState.Pending,
-                    )
-                }
-            }
+            return viewModelScope
+                .launch(WholphinDispatchers.IO) {
+                    try {
+                        val newPager =
+                            createPager(sortAndDirection, recursive, filter, useSeriesForPrimary).init()
+                        if (newPager.isNotEmpty()) newPager.getBlocking(0)
+                        ensureActive()
+                        _state.update {
+                            it.copy(
+                                items = DataLoadingState.Success(newPager),
+                                backgroundLoading = LoadingState.Success,
+                            )
+                        }
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        ensureActive()
+                        Timber.e(
+                            ex,
+                            "Exception while loading data: sort=%s, filter=%s",
+                            sortAndDirection,
+                            filter,
+                        )
+                        _state.update {
+                            it.copy(
+                                items = DataLoadingState.Error(ex),
+                                backgroundLoading = LoadingState.Pending,
+                            )
+                        }
+                    }
+                }.also { loadJob = it }
         }
 
         private fun createPager(

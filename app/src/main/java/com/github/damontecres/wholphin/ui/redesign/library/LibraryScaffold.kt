@@ -10,12 +10,14 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,13 +40,18 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.UserPreferences
@@ -53,12 +60,21 @@ import com.github.damontecres.wholphin.ui.data.getStringRes
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.ItemSortBy
 
 private val SideRoom = 16.dp
+private val RowGap = 12.dp
+
+/** Around the tabs, so the first name lines up with the title */
+internal val TabMargin = 4.dp
+
+// As in FocusTabs
+private val TabGap = 8.dp
+private val TabPadding = 12.dp
 
 /** Where the focus is on a library page, kept when coming back from a title */
 internal class LibraryFocus {
@@ -112,6 +128,7 @@ internal fun LibraryScaffold(
     model: LibraryModel?,
     modifier: Modifier = Modifier,
     tabs: (@Composable () -> Unit)? = null,
+    tabLabels: List<String> = emptyList(),
     emptyFocus: FocusRequester? = null,
     headerVisible: Boolean = true,
     menu: @Composable (ContextMenuUtils) -> Unit = ShowContextMenu,
@@ -121,6 +138,8 @@ internal fun LibraryScaffold(
     var panel by rememberSaveable(model?.key) { mutableStateOf<LibraryPanel?>(null) }
     var atTop by rememberSaveable(model?.key) { mutableStateOf(true) }
     var gridFocused by remember { mutableStateOf(false) }
+    val left = remember { LeftPress() }
+    val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     var clickedSurprise by rememberSaveable { mutableStateOf(false) }
     var panelTop by remember { mutableStateOf(0) }
     val density = LocalDensity.current
@@ -150,7 +169,12 @@ internal fun LibraryScaffold(
         }
     }
 
-    Column(modifier.fillMaxSize()) {
+    Column(
+        modifier
+            .fillMaxSize()
+            // A held left which closed a panel stops at the key which had opened it
+            .onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) },
+    ) {
         // Above the grid: the label of a focused key hangs below it
         AnimatedVisibility(showHeader, Modifier.zIndex(1f), enter = expandVertically(), exit = shrinkVertically()) {
             Column(Modifier.fillMaxWidth().padding(top = PlayerTheme.TopPadding - 8.dp)) {
@@ -163,31 +187,41 @@ internal fun LibraryScaffold(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = SideRoom).testTag("library_title"),
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(start = if (tabs == null) SideRoom else 0.dp, end = SideRoom, top = 8.dp)
-                            .height(PlayerTheme.CapsuleHeight)
-                            .onGloballyPositioned {
-                                panelTop = (it.positionInWindow().y + it.size.height).toInt()
-                            },
-                ) {
-                    Box(Modifier.weight(1f)) { tabs?.invoke() }
-                    if (model != null) {
-                        LibraryState(model)
-                        LibraryKeys(
-                            model = model,
+                val keys =
+                    model?.let {
+                        libraryKeys(
+                            model = it,
                             focus = focus,
-                            onPanel = { panel = it },
+                            onPanel = { opening -> panel = opening },
                             openPanel = panel,
                             onSurprise = {
                                 clickedSurprise = true
-                                model.actions.onClickRandom()
+                                it.actions.onClickRandom()
                             },
                         )
+                    }
+                BoxWithConstraints(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = if (tabs == null) SideRoom else 0.dp, end = SideRoom, top = 8.dp)
+                        .height(PlayerTheme.CapsuleHeight)
+                        .onGloballyPositioned {
+                            panelTop = (it.positionInWindow().y + it.size.height).toInt()
+                        },
+                ) {
+                    val room = maxWidth
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(RowGap),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Box(Modifier.weight(1f)) { tabs?.invoke() }
+                        if (model != null && keys != null) {
+                            val keysWidth = RedesignTokens.KeyWidth * keys.size + RedesignTokens.KeyGap * (keys.size - 1)
+                            // The tabs are whole: the state takes what they & the keys leave
+                            LibraryState(model, room - libraryTabsWidth(tabLabels) - keysWidth - RowGap * 2)
+                            ActionKeys(keys)
+                        }
                     }
                 }
             }
@@ -216,6 +250,7 @@ internal fun LibraryScaffold(
         when (panel) {
             LibraryPanel.FILTER -> {
                 FilterPanel(
+                    left = left,
                     top = top,
                     filterOptions = model.filterOptions,
                     current = state.filter,
@@ -227,6 +262,7 @@ internal fun LibraryScaffold(
 
             LibraryPanel.SORT -> {
                 SortPanel(
+                    left = left,
                     top = top,
                     sortOptions = model.sortOptions,
                     current = state.sortAndDirection,
@@ -237,6 +273,7 @@ internal fun LibraryScaffold(
 
             LibraryPanel.VIEW -> {
                 ViewPanel(
+                    left = left,
                     top = top,
                     viewOptions = state.viewOptions,
                     defaultViewOptions = model.defaultViewOptions,
@@ -251,9 +288,37 @@ internal fun LibraryScaffold(
     }
 }
 
-/** The order, how many filters and how many titles, such as "↑ Release date · 2 filters · 214 movies" */
+/** The width the tabs need to show every one of them, as FocusTabs lays them out */
 @Composable
-private fun LibraryState(model: LibraryModel) {
+private fun libraryTabsWidth(labels: List<String>): Dp {
+    if (labels.isEmpty()) return 0.dp
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = LocalTextStyle.current.merge(fontSize = PlayerTheme.CaptionSize, fontWeight = FontWeight.SemiBold)
+    return remember(labels, density, style) {
+        with(density) {
+            var width = TabMargin * 2 + TabGap * (labels.size - 1)
+            // A dp more for each, for the rounding to pixels
+            labels.forEach {
+                width += measurer
+                    .measure(it, style)
+                    .size.width
+                    .toDp() + TabPadding * 2 + 1.dp
+            }
+            width
+        }
+    }
+}
+
+/**
+ * The order, how many filters and how many titles, such as "↑ Release date · 2 filters · 214 movies".
+ * When [room] is not enough the number goes first, then the filters: the order stays
+ */
+@Composable
+private fun LibraryState(
+    model: LibraryModel,
+    room: Dp,
+) {
     val state = model.state
     val sort =
         state.sortAndDirection
@@ -262,80 +327,90 @@ private fun LibraryState(model: LibraryModel) {
     val filterCount = state.filter.countFilters(model.filterOptions)
     val filters = if (filterCount > 0) pluralStringResource(R.plurals.personal_count_filters, filterCount, filterCount) else null
     val count = (state.items as? DataLoadingState.Success)?.data?.size?.let { pluralStringResource(model.countPlural, it, it) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = LocalTextStyle.current.merge(fontSize = PlayerTheme.CaptionSize)
+    val text =
+        remember(sort, filters, count, room, density, style) {
+            val roomPx = with(density) { room.roundToPx() }
+            val shorter =
+                listOf(listOfNotNull(sort, filters, count), listOfNotNull(sort, filters), listOfNotNull(sort))
+                    .map { it.joinToString(" · ") }
+            shorter.firstOrNull { measurer.measure(it, style, maxLines = 1).size.width <= roomPx } ?: shorter.last()
+        }
     Text(
-        text = listOfNotNull(sort, filters, count).joinToString(" · "),
+        text = text,
         color = PlayerTheme.ContentMuted,
         fontSize = PlayerTheme.CaptionSize,
         maxLines = 1,
-        modifier = Modifier.testTag("library_state"),
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = room.coerceAtLeast(0.dp)).testTag("library_state"),
     )
 }
 
 @Composable
-private fun LibraryKeys(
+private fun libraryKeys(
     model: LibraryModel,
     focus: LibraryFocus,
     openPanel: LibraryPanel?,
     onPanel: (LibraryPanel) -> Unit,
     onSurprise: () -> Unit,
-) {
+): List<ActionKey> {
     val state = model.state
     val hasItems = (state.items as? DataLoadingState.Success)?.data?.isNotEmpty() == true
     val held = remember { mutableStateOf(false) }
     val play = playAllAction(model)
-    val keys =
-        listOfNotNull(
-            ActionKey(
-                icon = R.drawable.personal_ic_filter,
-                label = stringResource(R.string.personal_key_filter),
-                testTag = "key_filter",
-                modifier = Modifier.focusRequester(focus.filter),
-                active = state.filter.countFilters(model.filterOptions) > 0,
-                open = openPanel == LibraryPanel.FILTER,
-                onClick = { onPanel(LibraryPanel.FILTER) },
-            ).takeIf { model.filterOptions.isNotEmpty() },
-            ActionKey(
-                icon = R.drawable.personal_ic_sort,
-                label = stringResource(R.string.personal_key_sort),
-                testTag = "key_sort",
-                modifier =
-                    Modifier
-                        .focusRequester(focus.sort)
-                        .onHoldOk(held) {
-                            model.actions.onSortChange(state.sortAndDirection.flip(), model.recursive, state.filter)
-                        },
-                open = openPanel == LibraryPanel.SORT,
-                onClick = { onPanel(LibraryPanel.SORT) },
-            ).takeIf { model.sortOptions.isNotEmpty() },
-            ActionKey(
-                icon = R.drawable.personal_ic_view,
-                label = stringResource(R.string.personal_key_view),
-                testTag = "key_view",
-                modifier = Modifier.focusRequester(focus.view),
-                open = openPanel == LibraryPanel.VIEW,
-                onClick = { onPanel(LibraryPanel.VIEW) },
-            ),
-            ActionKey(
-                icon = R.drawable.personal_ic_play_all,
-                label = stringResource(R.string.personal_key_play_all),
-                testTag = "key_play_all",
-                modifier = Modifier.focusRequester(focus.playAll),
-                onClick = { play(false) },
-            ).takeIf { model.playEnabled && hasItems },
-            ActionKey(
-                icon = R.drawable.personal_ic_shuffle,
-                label = stringResource(R.string.personal_key_shuffle),
-                testTag = "key_shuffle",
-                modifier = Modifier.focusRequester(focus.shuffle),
-                onClick = { play(true) },
-            ).takeIf { model.playEnabled && hasItems },
-            ActionKey(
-                icon = R.drawable.personal_ic_surprise,
-                label = stringResource(R.string.personal_key_surprise),
-                testTag = "key_surprise",
-                modifier = Modifier.focusRequester(focus.surprise),
-                onClick = onSurprise,
-            ).takeIf { hasItems },
-        )
-    ActionKeys(keys)
+    return listOfNotNull(
+        ActionKey(
+            icon = R.drawable.personal_ic_filter,
+            label = stringResource(R.string.personal_key_filter),
+            testTag = "key_filter",
+            modifier = Modifier.focusRequester(focus.filter),
+            active = state.filter.countFilters(model.filterOptions) > 0,
+            open = openPanel == LibraryPanel.FILTER,
+            onClick = { onPanel(LibraryPanel.FILTER) },
+        ).takeIf { model.filterOptions.isNotEmpty() },
+        ActionKey(
+            icon = R.drawable.personal_ic_sort,
+            label = stringResource(R.string.personal_key_sort),
+            testTag = "key_sort",
+            modifier =
+                Modifier
+                    .focusRequester(focus.sort)
+                    .onHoldOk(held) {
+                        model.actions.onSortChange(state.sortAndDirection.flip(), model.recursive, state.filter)
+                    },
+            open = openPanel == LibraryPanel.SORT,
+            onClick = { onPanel(LibraryPanel.SORT) },
+        ).takeIf { model.sortOptions.isNotEmpty() },
+        ActionKey(
+            icon = R.drawable.personal_ic_view,
+            label = stringResource(R.string.personal_key_view),
+            testTag = "key_view",
+            modifier = Modifier.focusRequester(focus.view),
+            open = openPanel == LibraryPanel.VIEW,
+            onClick = { onPanel(LibraryPanel.VIEW) },
+        ),
+        ActionKey(
+            icon = R.drawable.personal_ic_play_all,
+            label = stringResource(R.string.personal_key_play_all),
+            testTag = "key_play_all",
+            modifier = Modifier.focusRequester(focus.playAll),
+            onClick = { play(false) },
+        ).takeIf { model.playEnabled && hasItems },
+        ActionKey(
+            icon = R.drawable.personal_ic_shuffle,
+            label = stringResource(R.string.personal_key_shuffle),
+            testTag = "key_shuffle",
+            modifier = Modifier.focusRequester(focus.shuffle),
+            onClick = { play(true) },
+        ).takeIf { model.playEnabled && hasItems },
+        ActionKey(
+            icon = R.drawable.personal_ic_surprise,
+            label = stringResource(R.string.personal_key_surprise),
+            testTag = "key_surprise",
+            modifier = Modifier.focusRequester(focus.surprise),
+            onClick = onSurprise,
+        ).takeIf { hasItems },
+    )
 }

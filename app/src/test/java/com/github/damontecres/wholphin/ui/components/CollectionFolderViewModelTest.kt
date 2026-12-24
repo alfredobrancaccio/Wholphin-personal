@@ -10,6 +10,7 @@ import com.github.damontecres.wholphin.services.MediaManagementService
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.successQueryResult
 import com.github.damontecres.wholphin.ui.successResponse
+import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.GetAlbumArtistsHandler
 import com.github.damontecres.wholphin.util.GetArtistsHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
@@ -25,8 +26,12 @@ import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkObject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.jellyfin.sdk.api.client.ApiClient
@@ -285,6 +290,45 @@ class CollectionFolderViewModelTest {
             advanceUntilIdle()
 
             assertEquals(11, viewModel.positionOfLetter('A'))
+        }
+
+    /** Two filters in a row, the first answer arriving last: it must not replace the second */
+    @Test
+    fun `a newer request cancels the one before it`() =
+        runTest(testDispatcher) {
+            coEvery { GetItemsRequestHandler.execute(mockApi, capture(itemsRequest)) } coAnswers {
+                val request = secondArg<GetItemsRequest>()
+                when {
+                    request.isFavorite == true -> {
+                        delay(5_000)
+                        successQueryResult(totalRecordCount = 11)
+                    }
+
+                    request.isPlayed == true -> {
+                        delay(10)
+                        successQueryResult(totalRecordCount = 22)
+                    }
+
+                    else -> {
+                        successQueryResult(totalRecordCount = LIBRARY_ITEM_COUNT)
+                    }
+                }
+            }
+            val viewModel = createViewModel(GetItemsFilter())
+            advanceUntilIdle()
+            val seen = mutableListOf<CollectionFolderState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect { seen += it } }
+
+            viewModel.onFilterChange(GetItemsFilter(favorite = true), true)
+            advanceTimeBy(100)
+            viewModel.onFilterChange(GetItemsFilter(played = true), true)
+            advanceUntilIdle()
+
+            val items = viewModel.state.value.items as DataLoadingState.Success
+            assertEquals(22, items.data.size)
+            assertEquals(true, viewModel.state.value.filter.played)
+            assertTrue(seen.none { it.items is DataLoadingState.Error })
+            assertTrue(seen.none { (it.items as? DataLoadingState.Success)?.data?.size == 11 })
         }
 
     companion object {

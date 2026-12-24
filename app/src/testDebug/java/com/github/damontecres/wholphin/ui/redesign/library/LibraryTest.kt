@@ -1,7 +1,9 @@
 package com.github.damontecres.wholphin.ui.redesign.library
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.CompositionTracer
@@ -11,8 +13,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -20,10 +26,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
+import com.github.damontecres.wholphin.data.filter.FavoriteFilter
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
@@ -168,6 +178,7 @@ class LibraryTest {
         sortOptions: List<ItemSortBy> = MovieSortOptions,
         tabs: List<TabDetails> = emptyList(),
         savedPosition: Int = 0,
+        besideTheMenu: Boolean = false,
     ) {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
@@ -175,8 +186,11 @@ class LibraryTest {
                 WholphinTheme {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
                         LibraryScaffold(
+                            // The room the closed side menu leaves to the pages
+                            modifier = if (besideTheMenu) Modifier.padding(start = 72.dp, end = 16.dp) else Modifier,
                             preferences = preferences,
                             title = "Film",
+                            tabLabels = tabs.map { it.title.getString() },
                             tabs =
                                 if (tabs.isEmpty()) {
                                     null
@@ -634,6 +648,109 @@ class LibraryTest {
         settle()
         focused("key_filter")
     }
+
+    /** A key kept down: the first press, its repeats and then the release, wherever the focus is */
+    private fun hold(
+        code: Int,
+        repeats: Int = 5,
+    ) {
+        fun send(
+            action: Int,
+            repeat: Int,
+        ) {
+            val focused = composeTestRule.onAllNodes(isFocused())
+            val event = android.view.KeyEvent(0L, repeat * 50L, action, code, repeat)
+            focused[focused.fetchSemanticsNodes().size - 1].performKeyPress(KeyEvent(event))
+            settle()
+        }
+        repeat(repeats + 1) { send(android.view.KeyEvent.ACTION_DOWN, it) }
+        send(android.view.KeyEvent.ACTION_UP, 0)
+    }
+
+    private val left = android.view.KeyEvent.KEYCODE_DPAD_LEFT
+
+    @Test
+    fun heldLeftGoesOneLevelUpInTheFilters() {
+        show()
+        focusKey("key_filter")
+        press("ok", "ok")
+        hold(left)
+        assertEquals("only up to the list", 1, count("filter_0"))
+        hold(left)
+        assertTrue(!panelOpen())
+        focused("key_filter")
+    }
+
+    @Test
+    fun heldLeftClosesTheSortPanelAndStaysOnItsKey() {
+        show()
+        focusKey("key_sort")
+        press("ok")
+        hold(left)
+        assertTrue(!panelOpen())
+        focused("key_sort")
+        // The next press moves as usual
+        press("left")
+        focused("key_filter")
+    }
+
+    @Test
+    fun heldLeftInTheViewPanel() {
+        show()
+        focusKey("key_view")
+        press("ok")
+        // On a number it keeps changing it
+        repeat(6) { press("down") }
+        hold(left, repeats = 3)
+        assertEquals(2, state.viewOptions.columns)
+        assertTrue(panelOpen())
+        // On a choice it closes, once
+        press("up")
+        hold(left)
+        assertTrue(!panelOpen())
+        focused("key_view")
+    }
+
+    private val movieTabs = listOf(R.string.recommended, R.string.library, R.string.collections, R.string.genres)
+
+    /** Four tabs, six keys and a long state: the tabs stay whole, the state gives way */
+    private fun checkTheWidestHeader() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        state =
+            state.copy(
+                sortAndDirection = SortAndDirection(ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING),
+                filter = PlayedFilter.set(true, FavoriteFilter.set(true, GetItemsFilter())),
+                items = DataLoadingState.Success(List(2140, ::movie)),
+            )
+        show(tabs = movieTabs.map { TabDetails(StringStringProvider(context.getString(it))) }, besideTheMenu = true)
+
+        fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        val stateBounds = bounds("library_state")
+        movieTabs.indices.forEach {
+            val tab = bounds("tab_$it")
+            assertTrue("tab $it is cut: $tab, the state starts at ${stateBounds.left}", tab.right < stateBounds.left)
+            composeTestRule.onNodeWithTag("tab_$it").assertIsDisplayed()
+        }
+        assertTrue(bounds("key_surprise").right.value <= 960f - 16f)
+        val text =
+            composeTestRule
+                .onNodeWithTag("library_state")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Text]
+                .joinToString()
+        println("STATE $text ${stateBounds.right - stateBounds.left}")
+        val sort = context.getString(R.string.critic_rating)
+        assertTrue(text, text.startsWith("↓") && sort.take(5) in text)
+        // The number goes before the filters
+        assertTrue(text, "2140" !in text)
+    }
+
+    @Test
+    fun theWidestHeaderInItalian() = checkTheWidestHeader()
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-w960dp-h540dp-land-xhdpi")
+    fun theWidestHeaderInEnglish() = checkTheWidestHeader()
 
     @Test
     fun randomPresses() {
