@@ -234,8 +234,9 @@ private fun getStatusText(
     }
 }
 
+// Also shown by the new search page
 @Composable
-private fun VoiceSearchOverlay(
+internal fun VoiceSearchOverlay(
     soundLevel: Float,
     partialResult: String,
     isStarting: Boolean,

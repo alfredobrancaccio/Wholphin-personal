@@ -41,6 +41,10 @@ import com.github.damontecres.wholphin.util.WholphinDispatchers
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -95,6 +99,14 @@ class SearchViewModel
 
         private val _programDialogState = MutableStateFlow(ProgramDialogState())
         val programDialogState: StateFlow<ProgramDialogState> = _programDialogState
+
+        // The requests of the last search: a new one cancels them
+        private val searchScope =
+            CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext[Job]))
+
+        // And if one ends anyway, it must not write over a newer one
+        @Volatile
+        private var searchNumber = 0
 
         private var userLibraryTypes: Set<BaseItemKind> = emptySet()
 
@@ -188,6 +200,8 @@ class SearchViewModel
             }
             currentQuery = query
             combinedMode = combined
+            searchNumber++
+            searchScope.coroutineContext.cancelChildren()
             if (query.isNotNullOrBlank()) {
                 _state.update {
                     it.copy(
@@ -227,7 +241,9 @@ class SearchViewModel
             query: String,
             type: BaseItemKind,
         ) {
-            viewModelScope.launchIO {
+            // The map of this search: a later one has its own
+            val results = state.value.results
+            searchScope.launchIO {
                 try {
                     val items: List<BaseItem> =
                         when (type) {
@@ -281,18 +297,19 @@ class SearchViewModel
                             compareBy<BaseItem> { SearchRelevance.score(it, query) },
                         )
                     Timber.v("Search finished for %s, %s results", type, sorted.size)
-                    _state.value.results[type] = SearchResult.Success(sorted)
+                    results[type] = SearchResult.Success(sorted)
                 } catch (ex: CancellationException) {
                     throw ex
                 } catch (ex: Exception) {
                     Timber.e(ex, "Exception searching for $type")
-                    _state.value.results[type] = SearchResult.Error(ex)
+                    results[type] = SearchResult.Error(ex)
                 }
             }
         }
 
         private fun searchCombined(query: String) {
-            viewModelScope.launch(ExceptionHandler() + WholphinDispatchers.IO) {
+            val number = searchNumber
+            searchScope.launch(ExceptionHandler() + WholphinDispatchers.IO) {
                 try {
                     Timber.v("Starting searchCombined")
                     val request =
@@ -314,10 +331,12 @@ class SearchViewModel
                             compareBy<BaseItem> { SearchRelevance.score(it, query) },
                         )
                     Timber.v("searchCombined complete %s results", sorted.size)
-                    _state.update { it.copy(combinedResults = SearchResult.Success(sorted)) }
+                    showCombined(number, SearchResult.Success(sorted))
+                } catch (ex: CancellationException) {
+                    throw ex
                 } catch (ex: Exception) {
                     Timber.e(ex, "Exception in combined search")
-                    _state.update { it.copy(combinedResults = SearchResult.Error(ex)) }
+                    showCombined(number, SearchResult.Error(ex))
                 }
             }
         }
@@ -342,16 +361,34 @@ class SearchViewModel
             }
         }
 
+        private fun showCombined(
+            number: Int,
+            result: SearchResult,
+        ) = _state.update { if (number == searchNumber) it.copy(combinedResults = result) else it }
+
+        private fun showDiscover(
+            number: Int,
+            result: SearchResult,
+        ) = _state.update { if (number == searchNumber) it.copy(seerrResults = result) else it }
+
         private fun searchSeerr(query: String) {
-            viewModelScope.launchIO {
+            val number = searchNumber
+            searchScope.launchIO {
                 if (seerrActive.first() && state.value.discoverEnabled) {
-                    _state.update { it.copy(seerrResults = SearchResult.Searching) }
-                    val results =
-                        seerrService
-                            .search(query)
-                            .map { seerrService.createDiscoverItem(it) }
-                            .filter { it.type == SeerrItemType.MOVIE || it.type == SeerrItemType.TV }
-                    _state.update { it.copy(seerrResults = SearchResult.SuccessSeerr(results)) }
+                    showDiscover(number, SearchResult.Searching)
+                    try {
+                        val results =
+                            seerrService
+                                .search(query)
+                                .map { seerrService.createDiscoverItem(it) }
+                                .filter { it.type == SeerrItemType.MOVIE || it.type == SeerrItemType.TV }
+                        showDiscover(number, SearchResult.SuccessSeerr(results))
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Timber.e(ex, "Exception searching Discover")
+                        showDiscover(number, SearchResult.Error(ex))
+                    }
                 }
             }
         }

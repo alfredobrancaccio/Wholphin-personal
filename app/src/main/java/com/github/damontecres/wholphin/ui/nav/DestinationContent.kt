@@ -49,7 +49,7 @@ import com.github.damontecres.wholphin.ui.redesign.library.MoreHomeRow
 import com.github.damontecres.wholphin.ui.redesign.library.MovieLibrary
 import com.github.damontecres.wholphin.ui.redesign.library.TvLibrary
 import com.github.damontecres.wholphin.ui.redesign.person.PersonRoute
-import com.github.damontecres.wholphin.ui.search.SearchPage
+import com.github.damontecres.wholphin.ui.redesign.search.SearchRoute
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -371,7 +371,7 @@ fun DestinationContent(
 
         is Destination.Search -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            SearchPage(
+            SearchRoute(
                 initialQuery = destination.query,
                 userPreferences = preferences,
                 modifier = modifier,

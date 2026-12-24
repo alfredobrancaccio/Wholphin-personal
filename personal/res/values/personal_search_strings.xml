@@ -6,4 +6,5 @@
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>
     </plurals>
+    <string name="personal_search_failed">Search failed</string>
 </resources>

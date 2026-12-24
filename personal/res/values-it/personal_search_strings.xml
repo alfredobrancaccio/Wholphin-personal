@@ -7,4 +7,5 @@
         <item quantity="many">%d episodi</item>
         <item quantity="other">%d episodi</item>
     </plurals>
+    <string name="personal_search_failed">Ricerca non riuscita</string>
 </resources>
