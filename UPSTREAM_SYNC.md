@@ -25,6 +25,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ### 2026-12-24 — Redesign dell'interfaccia, fase 6: ricerca e persone (nessuna nuova sync upstream)
 - Voce 11 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase6-ricerca.md`. File upstream toccati: `ui/search/SearchViewModel.kt` (annullamento delle ricerche superate, errore Seerr), `ui/nav/DestinationContent.kt`, `ui/components/VoiceSearchButton.kt` (solo visibilità).
 - Alla prossima sync: riportare in `ui/redesign/search/` e `person/` le novità di `SearchPage` e `PersonPage`.
+- Controlli (eseguiti dall'agente C sul ramo fino a `a4a853b8`): 964 test, 0 falliti; build debug e release riuscite; lint 252 errori come la baseline. **Non verificato su TV.**
 
 ### 2026-12-24 — Redesign dell'interfaccia, fase 4: mai episodi o stagioni sfusi (nessuna nuova sync upstream)
 - Voce 9 di `PERSONAL_CHANGES.md`; la logica è in `services/personal/SeriesGrouping.kt`. File upstream toccati: `services/HomeDataService.kt` (solo l'aggancio nelle righe, attivo con "Nuova interfaccia"; una dipendenza in più, `UserPreferencesService`) e `ui/detail/HomeRowGrid.kt` (dopo visto/preferito si aggiorna anche l'elenco raggruppato).

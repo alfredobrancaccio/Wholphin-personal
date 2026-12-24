@@ -62,6 +62,16 @@ Non ho riusato `services/personal/SeriesGrouping.kt` (Home): lavora su righe con
 
 In `fase6-ricerca/`: otto schermate 1920×1080 e `navigazione.mp4`, con dati di esempio e sfumature al posto delle immagini (`SearchPagesShotsTest`, `SEARCH_SHOTS=<cartella>`). Il video è fatto di un fotogramma per tasto: non mostra animazioni o fluidità.
 
+## Verifica completa
+
+Eseguita dall'agente C sul ramo fino a `a4a853b8`, che contiene il codice di questa parte (riportata in `ac1606bf`); non è stata ripetuta qui.
+
+| Controllo | Esito |
+|---|---|
+| `testDefaultDebugUnitTest` | 964 test, 0 falliti, 11 saltati |
+| `assembleDefaultDebug`, `assembleDefaultRelease` | riuscite; APK eliminati |
+| `lintDefaultRelease` | 252 errori (quelli di Wholphin, nessuno in più), 114 avvisi, 2 suggerimenti; gli avvisi nei file di ricerca e persone non sono stati controllati uno per uno |
+
 ## Non verificato
 
 - Fire TV o altro dispositivo, server e Seerr veri, tastiera di sistema, riconoscimento vocale.
