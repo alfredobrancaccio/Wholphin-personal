@@ -42,6 +42,12 @@ Back e ← chiudono un livello alla volta (← solo quando a sinistra non c'è a
 
 L'aspetto si sceglie **dentro** le finestre comuni (`LocalPanelWindows`), così non si toccano le schermate che le aprono.
 
+## Ritocchi dopo l'approvazione
+
+- Pannelli e finestre della nuova interfaccia con fondo pieno `#141317` (`PlayerTheme.SurfaceSolid`), anche quelli delle pagine che usano `PlayerPanel`; il player resta com'era (`LocalPanelWindows` vi è spento).
+- Testi di accesso e Quick Connect in `personal_strings.xml` (inglese di base, italiano).
+- «Impostazioni» dal menu mentre ci si è: si chiude solo il menu.
+
 ## File
 
 - Nuovi: `ui/redesign/settings/`, `ui/redesign/setup/`, `ui/redesign/dialogs/` e i test nelle stesse cartelle di `app/src/testDebug`; due testi in `personal/res/values*/personal_strings.xml`.
@@ -67,6 +73,5 @@ I commit degli altri agenti arrivati dopo (fondale e menu) non sono coperti dall
 
 - **Nulla è stato provato su TV.** In particolare: uscire dai campi di testo con le frecce e la tastiera a schermo.
 - La finestra «aggiungi a playlist» intera non va in quiete nei test, neanche con l'aspetto di prima: righe e creazione sono provate in una cornice equivalente, la sua cornice e ← su di essa no. Con l'aspetto di prima sono provati solo elenco e testo (conferme e playlist non vanno in quiete).
-- Testi di accesso e Quick Connect in inglese come nelle schermate attuali.
-- Scegliere «Impostazioni» nel menu mentre ci si è apre una seconda pagina.
+- Accesso e Quick Connect sono in italiano. Restano in inglese gli avvisi che scrive `SwitchServerViewModel` provando un server (in comune con la schermata attuale) e i messaggi che arrivano dal server.
 - Le descrizioni nei pannelli stanno su una riga.
