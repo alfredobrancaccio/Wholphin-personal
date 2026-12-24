@@ -4,6 +4,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-24 — Correzione: esclusi di Seerr con il tipo giusto (file upstream)
+- `ui/detail/discover/DiscoverUtils.kt`: `toggleBlocklist` mandava sempre «serie», anche per i film. TMDB numera film e serie separatamente, quindi escludendo un film si poteva escludere una serie diversa. Ora ha il parametro `series`, passato da `DiscoverMovieViewModel` e `DiscoverSeriesViewModel`, per escludere e per togliere. Vale anche con "Nuova interfaccia" spenta. Test `BlocklistTest`.
+- Alla prossima sync: se upstream corregge lo stesso difetto, tenere la sua versione.
+
 ### 2026-12-24 — Redesign dell'interfaccia, fase 6: Scopri, schede e richieste (nessuna nuova sync upstream)
 - Voce 12 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase6-scopri.md`. File upstream toccato: `ui/nav/DestinationContent.kt` (solo le righe di `DiscoveredItem`).
 - Alla prossima sync: riportare in `ui/redesign/discover/` le novità di `ui/detail/discover/` (stati e condizioni dei tasti, finestre di richiesta, pagina persona).

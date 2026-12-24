@@ -87,16 +87,19 @@ interface DiscoverViewModel {
 
 /**
  * Toggle the blocklist status of an item
+ *
+ * TMDB numbers movies & series separately, so [series] says which of the two [itemId] is
  */
 suspend fun DiscoverViewModel.toggleBlocklist(
     context: Context,
     itemId: Int,
     availability: SeerrAvailability,
+    series: Boolean,
 ) {
     if (availability == SeerrAvailability.BLOCKLISTED) {
         seerrService.api.blocklistApi.blocklistTmdbIdDelete(
             tmdbId = itemId.toString(),
-            mediaType = MediaTypeBlocklistTmdbIdDelete.TV,
+            mediaType = if (series) MediaTypeBlocklistTmdbIdDelete.TV else MediaTypeBlocklistTmdbIdDelete.MOVIE,
         )
     } else {
         val userId = seerrServerRepository.currentUserId.firstOrNull()
@@ -104,7 +107,7 @@ suspend fun DiscoverViewModel.toggleBlocklist(
             seerrService.api.blocklistApi.blocklistPost(
                 Blocklist(
                     tmdbId = itemId,
-                    mediaType = Blocklist.MediaType.TV,
+                    mediaType = if (series) Blocklist.MediaType.TV else Blocklist.MediaType.MOVIE,
 //                    title = item.title,
                     user = userId,
                 ),

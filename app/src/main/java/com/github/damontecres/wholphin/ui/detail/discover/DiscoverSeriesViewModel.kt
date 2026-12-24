@@ -456,7 +456,7 @@ class DiscoverSeriesViewModel
 
         fun toggleBlocklist() {
             viewModelScope.launchIO {
-                toggleBlocklist(context, item.id, state.value.availability)
+                toggleBlocklist(context, item.id, state.value.availability, series = true)
                 init()
             }
         }
