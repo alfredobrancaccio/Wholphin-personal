@@ -67,6 +67,9 @@ class SeriesFixture {
     var failing: UUID? = null
     var empty = false
 
+    /** What the server says is a favorite */
+    var favorite: UUID? = null
+
     /** The seasons whose episodes were asked for, in order */
     val asked = mutableListOf<String>()
     var episodesGate: CompletableDeferred<Unit>? = null
@@ -99,7 +102,9 @@ class SeriesFixture {
         val library = mockk<LibraryApi>(relaxed = true)
         coEvery { library.getItem(any(), any()) } answers {
             val id = firstArg<UUID>()
-            response(seasons.firstOrNull { it.id == id } ?: dto("series", BaseItemKind.SERIES))
+            val season = seasons.firstOrNull { it.id == id }
+            val marked = season?.takeIf { it.id == favorite }?.let { it.copy(userData = it.userData!!.copy(isFavorite = true)) }
+            response(marked ?: season ?: dto("series", BaseItemKind.SERIES))
         }
         val shows = mockk<ShowApi>(relaxed = true)
         coEvery { shows.getNextUp(any<GetNextUpRequest>()) } coAnswers {

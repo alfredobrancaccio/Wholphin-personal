@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
@@ -322,6 +324,15 @@ class SeriesContentTest {
         composeTestRule.waitForIdle()
     }
 
+    @Test
+    fun theSeasonNameIsOnTheMarginOfTitleAndEpisodes() {
+        show()
+        val season = composeTestRule.onNodeWithText("Stagione 1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(48f, season.left.value, 0.6f)
+        val tab = composeTestRule.onNodeWithTag("season_0").getUnclippedBoundsInRoot()
+        assertEquals(36f, tab.left.value, 0.6f)
+    }
+
     private fun press(keys: List<Key>) =
         keys.forEach { key ->
             composeTestRule.onRoot().performKeyInput { pressKey(key) }
@@ -410,7 +421,14 @@ class SeriesContentTest {
         assert(!shown("S2 E6"))
         assert(left("control_shuffle") < at)
         // Focused, it stays within the page's margin
-        assertEquals(left("season_0"), left("resume_button"), 1f)
+        assertEquals(
+            48f,
+            composeTestRule
+                .onNodeWithTag("resume_button")
+                .getUnclippedBoundsInRoot()
+                .left.value,
+            1f,
+        )
         press(Key.DirectionCenter)
         assertEquals(listOf("next"), calls)
     }

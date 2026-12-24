@@ -32,6 +32,7 @@ import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import java.util.UUID
@@ -120,6 +121,24 @@ class SeriesPageViewModelTest {
         assertEquals("S4", fixture.asked.first())
         assertEquals(false, viewModel.state.value.episodesLoading)
         assertEquals(3, viewModel.state.value.episodes.size)
+    }
+
+    @Test
+    fun aSeasonsHeartChangesWithoutTheEpisodesBeingAskedAgain() {
+        val viewModel = viewModel(null)
+        fixture.asked.clear()
+        val episodes = viewModel.state.value.episodes
+        val entry = viewModel.state.value.entry
+        fixture.favorite = uuid("S2")
+        viewModel.setFavorite(uuid("S2"), true)
+        assertEquals(
+            true,
+            viewModel.state.value.seasons[1]
+                ?.favorite,
+        )
+        assertEquals(emptyList<String>(), fixture.asked)
+        assertSame(episodes, viewModel.state.value.episodes)
+        assertSame(entry, viewModel.state.value.entry)
     }
 
     @Test

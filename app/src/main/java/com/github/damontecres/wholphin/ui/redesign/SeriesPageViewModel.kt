@@ -692,10 +692,18 @@ class SeriesPageViewModel
                             episodePeople = state.episodePeople?.let { it.copy(people = it.people.marked()) },
                         )
                     }
-                } else {
+                } else if (!markSeason(itemId)) {
                     changed(itemId)
                 }
             }
+        }
+
+        /** A season's heart: only that season is asked for again, the episodes are not touched */
+        private suspend fun markSeason(itemId: UUID): Boolean {
+            val seasons = state.value.seasons
+            val index = (0 until seasons.size).firstOrNull { seasons[it]?.id == itemId } ?: return false
+            (seasons as? ApiRequestPager<*>)?.refreshItem(index, itemId) ?: return false
+            return true
         }
 
         fun canDelete(

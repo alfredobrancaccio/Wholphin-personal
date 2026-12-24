@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -120,13 +121,6 @@ fun SeasonsAndEpisodes(
             val season = state.seasons[index]
             FocusTab(
                 label = season?.name ?: season?.indexNumber?.let { formatSeasonNumber(it) }.orEmpty(),
-                detail =
-                    season
-                        ?.data
-                        ?.userData
-                        ?.unplayedItemCount
-                        ?.takeIf { it > 0 }
-                        ?.toString(),
                 favorite = season?.favorite == true,
             )
         }
@@ -153,19 +147,22 @@ fun SeasonsAndEpisodes(
     val margin = LocalStartMargin.current
     val height = EpisodeHeight + RedesignTokens.FocusOutline * 2
     Column {
-        FocusTabs(
-            tabs = tabs,
-            chosen = state.season,
-            onChoose = onSeason,
-            onConfirm = { onSeasonConfirm() },
-            onLongClick = { state.seasons[it]?.let(onSeasonMenu) },
-            onRest = onSeasonRested,
-            restKey = state.episodesLoading,
-            state = seasonList,
-            chosenRequester = chosenSeason,
-            tabModifier = { memory.element("season:$it").testTag("season_$it") },
-            modifier = Modifier.height(TabHeight),
-        )
+        // The names on the page's margin: it is the white base which sticks out on their left
+        CompositionLocalProvider(LocalStartMargin provides (margin - TabPadding).coerceAtLeast(0.dp)) {
+            FocusTabs(
+                tabs = tabs,
+                chosen = state.season,
+                onChoose = onSeason,
+                onConfirm = { onSeasonConfirm() },
+                onLongClick = { state.seasons[it]?.let(onSeasonMenu) },
+                onRest = onSeasonRested,
+                restKey = state.episodesLoading,
+                state = seasonList,
+                chosenRequester = chosenSeason,
+                tabModifier = { memory.element("season:$it").testTag("season_$it") },
+                modifier = Modifier.height(TabHeight),
+            )
+        }
         Spacer(Modifier.height(SeasonGap))
         Box(Modifier.height(height).fillMaxWidth()) {
             when {

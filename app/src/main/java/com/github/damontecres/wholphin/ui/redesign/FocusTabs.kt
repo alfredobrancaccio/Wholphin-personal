@@ -59,10 +59,9 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import kotlinx.coroutines.delay
 
-/** One tab: its name, something fainter beside it and whether it is a favorite */
+/** One tab: its name and whether it is a favorite */
 data class FocusTab(
     val label: String,
-    val detail: String? = null,
     val favorite: Boolean = false,
 )
 
@@ -70,7 +69,10 @@ val TabHeight = 26.dp
 
 private val UnderlineHeight = 2.dp
 private const val OTHER_ALPHA = .75f
-private const val DETAIL_ALPHA = .6f
+private const val MARK_ALPHA = .6f
+
+/** What the white base of a focused tab sticks out by, on each side of the name */
+val TabPadding = 12.dp
 
 /**
  * The focus alone opens a tab, and stays on it. OK goes to the contents, holding it opens the menu.
@@ -180,23 +182,21 @@ private fun Tab(
                         drawContent()
                         if (chosen && !focused) {
                             val line = UnderlineHeight.toPx()
-                            val inset = 12.dp.toPx()
+                            val inset = TabPadding.toPx()
                             drawRect(
                                 color = accent,
                                 topLeft = Offset(inset, size.height - line),
                                 size = Size(size.width - inset * 2, line),
                             )
                         }
-                    }.padding(horizontal = 12.dp),
+                    }.padding(horizontal = TabPadding),
         ) {
             Text(text = tab.label, fontSize = PlayerTheme.CaptionSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            val faint = LocalContentColor.current.copy(alpha = DETAIL_ALPHA)
-            tab.detail?.let { Text(text = it, color = faint, fontSize = PlayerTheme.CaptionSize, maxLines = 1) }
             if (tab.favorite) {
                 Icon(
                     painter = painterResource(R.drawable.personal_ic_favorite_filled),
                     contentDescription = stringResource(R.string.add_favorite),
-                    tint = faint,
+                    tint = LocalContentColor.current.copy(alpha = MARK_ALPHA),
                     modifier = Modifier.size(10.dp).testTag("tab_favorite"),
                 )
             }
