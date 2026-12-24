@@ -19,13 +19,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -70,6 +73,21 @@ fun LiftLayout(
     backdrop: @Composable BoxScope.() -> Unit = {},
 ) {
     var lifted by remember { mutableStateOf(false) }
+    // Kept while another page is open: back from a title the rows are where they were
+    var entered by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    // Rows arrive one after the other, the cast after the chapters: the list would keep the row it
+    // was showing and hide the new one above it. Until the focus has been in the rows the first one
+    // is at the top, and later too while it is the one shown at rest
+    val keys = rows.map { it.key }
+    val shownKeys = remember { arrayOf(keys) }
+    if (shownKeys[0] != keys) {
+        shownKeys[0] = keys
+        Snapshot.withoutReadObservation {
+            val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            if (!lifted && (!entered || atTop)) listState.requestScrollToItem(0)
+        }
+    }
     var focusedRow by remember { mutableStateOf<String?>(null) }
     val controlsHidden = lifted && rows.firstOrNull { it.key == focusedRow }?.hidesControls == true
     val controlsAlpha =
@@ -156,6 +174,7 @@ fun LiftLayout(
         val header = remember(density) { FocusedHeader(with(density) { RedesignTokens.RowTitleHeight.toPx() }) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides header) {
             LazyColumn(
+                state = listState,
                 // Room to scroll the last row to the top
                 contentPadding = PaddingValues(bottom = screenHeight),
                 modifier =
@@ -165,7 +184,10 @@ fun LiftLayout(
                         .fillMaxSize()
                         .focusRestorer()
                         .onFocusChanged {
-                            if (it.hasFocus) moved = true
+                            if (it.hasFocus) {
+                                moved = true
+                                entered = true
+                            }
                             lifted = it.hasFocus
                         }.testTag("rows"),
             ) {
