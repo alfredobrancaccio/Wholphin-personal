@@ -23,7 +23,7 @@ Percorsi relativi ad `app/src/main/java/com/github/damontecres/wholphin/ui/playb
 | `personal/SkipSeconds.kt`, `PauseBadge.kt`, `PlayerLoading.kt`, `PlayerError.kt`, `PlayerDebugInfo.kt` | Secondi saltati, icona di pausa, caricamento, errore, informazioni di debug |
 | `personal/CinematicExpand.kt`, `FilmCrossfade.kt` | Transizioni di Up Next |
 
-I tasti dei pannelli usano `ActionKey` di `../redesign/ActionKeys.kt`, comune a tutta l'app.
+I tasti dei pannelli usano `NamedKeys` di `../redesign/NamedKeys.kt`, lo stesso delle schede di film e serie: icona e nome sempre visibile, senza fondo a riposo. Dal 26 dicembre 2026 è cambiato **solo l'aspetto** (`app-ui/nuovo-stile.md`): disposizione, comandi e funzionamento sono quelli di prima.
 
 ## Telecomando a controlli nascosti
 
@@ -32,7 +32,7 @@ I tasti dei pannelli usano `ActionKey` di `../redesign/ActionKeys.kt`, comune a 
 
   | Scelta | Cosa si aggiunge |
   |---|---|
-  | Minimale (predefinita) | linea di 3 dp sul bordo inferiore, a tutta larghezza, nel colore d'accento, fino alla posizione di arrivo |
+  | Minimale (predefinita) | linea di 3 dp sul bordo inferiore, a tutta larghezza, bianca, fino alla posizione di arrivo |
   | Trickplay | barra e tempi (trascorso e rimanente) nello stesso posto dello scorrimento, con **una** anteprima sopra il punto di arrivo, senza vicine, che non esce dallo schermo; senza trickplay, solo la barra |
   | Nessuno | niente |
 
@@ -50,7 +50,7 @@ In basso: riga con **Play/Pausa**, tempo trascorso, barra, tempo rimanente; sott
 
 **Pulsante Salta** (intro, sigla finale, riassunto, anteprima, pubblicità): **un solo componente** (`personal/SkipButton.kt`, deciso dal proprietario il 23 dicembre 2026), **nello stesso posto** con e senza controlli: a destra sopra la barra, col margine `PlayerTheme.ScreenPadding`. Quando i controlli compaiono o spariscono non si sposta e non è mai doppio.
 
-- Aspetto dei tasti del player: altezza 46 dp, raggio 12, icona `personal_ic_next` a 22 dp e testo; a riposo `ControlSurface`, con il focus bianco pieno e testo scuro, scala 1,04, con un'ombra ferma per le scene chiare. Niente alone né lampeggio.
+- Aspetto dei tasti del player: altezza 46 dp, raggio 6, icona `personal_ic_next` a 22 dp e testo; a riposo `MainKeySurface`, con il focus bianco pieno e testo scuro, senza ingrandimento né ombra. Niente alone né lampeggio.
 - A controlli nascosti: compare in dissolvenza (250 ms, uscita 150 ms), senza scurire il video, già con il focus, per 10 secondi; OK salta, Back lo chiude senza uscire. Con «ignora» e «salta da solo» niente cambia. Non compare durante i secondi saltati e la barra del D-Pad, quindi non si sovrappongono.
 - A controlli visibili: si raggiunge con ↑ da Play/Pausa; dopo il salto il focus torna lì.
 - **Mai sopra il caricamento** (difetto visto sulla Fire TV con un'intro dal secondo 0): con o senza controlli il pulsante compare solo dopo il primo fotogramma dell'elemento e a riproduzione partita (`presentationState.coverSurface` falso e stato `READY`), anche passando all'episodio successivo. I 10 secondi partono da quando è visibile. Se il video si ferma a caricare a pulsante già comparso, il pulsante resta e il conto si sospende. Se la superficie torna coperta (nuovo elemento o ricarica del flusso) il pulsante sparisce subito e il conto riparte quando ricompare.
@@ -79,7 +79,7 @@ Dopo **2 secondi** di pausa con i controlli visibili, il video si scurisce (di p
 - La fanno sparire e ripartire: ripresa, salto nel video, controlli nascosti, apertura di un pannello (compreso il ritardo sottotitoli). Chiuso il pannello, l'attesa di 2 secondi ricomincia.
 - Non compare durante lo scorrimento veloce, il caricamento, Up Next, con un pannello aperto o con le informazioni di debug.
 
-A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di pausa al centro: quella del tasto Play/Pausa, 40 dp, su un quadrato di 72 dp con raggio 12 e `ControlSurface`, in sola dissolvenza (`personal/PauseBadge.kt`, stessi tempi di upstream).
+A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di pausa al centro: quella del tasto Play/Pausa, 40 dp, su un quadrato di 72 dp con raggio 6 e `MainKeySurface`, in sola dissolvenza (`personal/PauseBadge.kt`, stessi tempi di upstream).
 
 ## Scorrimento veloce
 
@@ -144,7 +144,7 @@ Nella ricerca il campo della lingua ha l'aspetto di una voce del pannello (bianc
 
 - **Caricamento**: anello di 40 dp, tratto 3 dp, bianco su traccia bianca al 20%, solo se l'attesa supera **400 ms**. All'avvio su nero (l'attesa non riparte tra una schermata di caricamento e la successiva), durante il film senza scurire lo schermo. Sotto il tratto c'è un bordo scuro fermo (nero 50%) per le scene bianche.
 - **Errore**: a sinistra con i margini del player su fondo scuro; titolo, tasto squadrato «Invia i log» (con il focus), poi messaggio e tutte le cause.
-- **Informazioni di debug**: stessi dati, con fondo, bordo, raggio e carattere dei pannelli. Se upstream aggiunge righe a `PlaybackDebugOverlay`, vanno riportate in `PlayerDebugInfo`. Le righe delle tracce restano `PlaybackTrackInfo` di upstream.
+- **Informazioni di debug**: stessi dati, con fondo, raggio e carattere dei pannelli. Se upstream aggiunge righe a `PlaybackDebugOverlay`, vanno riportate in `PlayerDebugInfo`. Le righe delle tracce restano `PlaybackTrackInfo` di upstream.
 
 ## Sottotitoli a schermo
 

@@ -1,73 +1,94 @@
-# Design system del player
+# Design system
 
-Ricavato dal codice il 23 dicembre 2026 (`ui/playback/personal/PlayerTheme.kt`, `PlayerWidgets.kt`, `PlayerPanel.kt`, `ui/redesign/ActionKeys.kt`). Il comportamento è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md). Dove il motivo di un valore non è noto, non è indicato.
+Aggiornato il 26 dicembre 2026 con lo stile approvato dal proprietario (rapporto in [`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
+
+Vale per il player (sempre) e per le pagine con «Nuova interfaccia». Home, film, serie e menu sono già nello stile nuovo. Librerie, pannelli, Scopri, playlist, impostazioni e accesso prendono caratteri, fondo, schede e focus comuni, ma la loro revisione è **da fare**. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
+
+## Caratteri
+
+**Instrument Sans**, in `personal/res/font/`, un file per peso (400, 500, 600 e un 600 più stretto per i titoli): Android 7 non sa scegliere il peso di un carattere variabile. Licenza SIL OFL 1.1 in `personal/res/raw/instrument_sans_license.txt`, dentro l'APK. Gli alfabeti che mancano usano il carattere di sistema.
+
+| Ruolo | Misura | Uso |
+|---|---|---|
+| Titolo | 54 sp, scende a 46, 40, 36 se non entra | film, serie, evidenza, pausa |
+| Titolo piccolo | 36 sp | scheda con il focus |
+| Intestazione | 20 sp | righe, menu, episodio successivo (18 le stagioni) |
+| Testo | 16 sp, riga 23 | trama, dati, tasti principali, voci dei pannelli |
+| Nota | 14 sp, riga 18 | nomi sotto le icone, etichette, dati tecnici |
+
+Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»), dati separati da un punto a mezza altezza.
 
 ## Colori
 
 | Nome | Valore | Uso |
 |---|---|---|
-| Accento | `MaterialTheme.colorScheme.border` (viola di default, segue il tema) | avanzamento, funzione attiva, spunte |
-| `ControlSurface` | `#555555` al **42%** | tutti i tasti senza focus, in tutta l'app (decisione del 23 dicembre 2026; prima 66%) |
-| `FocusContainer` / `FocusContent` | bianco / `#141317` | elemento con il focus |
-| `Content` / `ContentMuted` | bianco / bianco al 70% | testi e icone |
-| `Surface` | `#141317` al 90% | pannelli |
-| `SurfaceSoft` | `#141317` al 60% | nessun uso nel player |
-| `Hairline` | bianco al 12% | bordo dei pannelli, tasto con pannello aperto |
-| `Stage` | `#0E0D10` | sfondo di Up Next |
-| `CountdownFill` | bianco al 35% | riempimento del countdown |
+| `PageBackground` | `#0B0C0E` (nero con il tema OLED) | fondo delle pagine |
+| `Veil` | `#08090B` | scurisce le immagini; con «Colore dinamico» prende un accenno del colore dell'immagine, sempre altrettanto scuro |
+| Pannelli | `#0F1012` al 95% nel player, pieno altrove | |
+| Focus | bianco, testo `#111214` | tasti, righe |
+| `MainKeySurface` | `#53575D` all'85% | Riprendi, Riproduci, Play/Pausa, Salta, icona di pausa |
+| `SideKeySurface` | `#2F3338` al 78% | Dettagli |
+| Testo | bianco; dati al 72%, secondario al 70% | |
 
-## Forme e misure
+**L'accento del tema non colora più** focus, avanzamento, scelte e funzioni attive, né nel player né nelle pagine riviste: ciò che è attivo ha l'icona piena. Sottotitoli non cambia mai colore. I tasti squadrati `#555555` al 42% (`ControlSurface`) restano solo nelle pagine ancora da rivedere.
 
-- Raggi: tasti e righe **12 dp** (`RowShape`), pannelli 20 dp, immagini 8 dp, video e scheda di Up Next 12 dp. Interruttori e punti restano tondi.
-- Margini dello schermo: 48 dp ai lati, 24 dp in alto, 28 dp in basso; i pannelli stanno a 92 dp dall'alto e 8 dp sopra i controlli.
-- Testi: titolo 18 sp, corpo 14 sp, didascalie 12 sp.
+## Forme e spazi
+
+Raggi 4 (immagini), 6 (tasti e righe), 8 (pannelli). Spazi 4, 8, 16, 24, 48; margine dello schermo 48 dp. Nessun bordo e nessuna sfocatura.
 
 ## Tasti
 
 | Tasto | Misura | A riposo |
 |---|---|---|
-| Audio, Sottotitoli, Capitoli, Coda, Impostazioni (`ActionKey`) | 52×46 dp, icona 22, spazio 6, ancorati in basso a destra | `ControlSurface` |
-| Play/Pausa | 46×46 dp, icona 28 | `ControlSurface` |
-| Esci, Riavvia, Successivo | 42×42 dp, spazio 14 | senza sfondo |
-| Salta | testo, altezza dal contenuto | `ControlSurface` |
+| Riprendi/Riproduci (scheda) | 56 dp, almeno 130 di larghezza | `MainKeySurface` |
+| Gli altri comandi della scheda | 56 dp, almeno 84 | icona e nome sotto, **niente fondo, bordo o contorno** |
+| Audio, Sottotitoli, Capitoli, Coda, Impostazioni (player) | 46 dp, almeno 62 | icona e nome **sempre visibile**, niente fondo |
+| Play/Pausa | 46×46 dp | `MainKeySurface` |
+| Esci, Riavvia, Successivo | 42×42 dp | senza fondo |
 
-- **Focus**: fondo bianco pieno, icona scura, ingrandimento massimo 1,04; etichetta sotto il tasto, senza spostare nulla (Play/Pausa e Salta non ne hanno).
-- **Funzione attiva** (per esempio Preferito, Visto o un filtro in uso): tasto pieno nel colore di accento, nessun punto; l'icona resta a contorno, bianca o scura secondo il contrasto. Con un accento quasi bianco il tasto è bianco al 28%.
-- **Pannello aperto**: il suo tasto resta riconoscibile (`Hairline` sopra `ControlSurface`), se non è già attivo.
-- Non ci sono tasti disattivati: ciò che non è disponibile non compare.
+Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo tasto resta bianco e gli altri scendono al 45%. Ciò che non è disponibile non compare.
+
+## Schede
+
+- Focus: ingrandimento 1,06, filo bianco di 2 dp attorno all'immagine, altre schede della riga al 62%. È solo disegno: nessuna nuova composizione. Le persone sono come le altre.
+- **Un solo segno**, bianco, in alto a destra: visto, altrimenti quanti episodi restano, preferito, versioni, numero dell'episodio. Quali si vedono lo decidono le impostazioni di sempre. L'avanzamento è una linea bianca di 3 dp in basso.
+
+## Sfondo
+
+A tutto schermo in Home, film e serie (`PageBackdrop.kt`):
+
+- resta l'ultima immagine finché la nuova non è pronta, poi dissolvenza di 400 ms;
+- si chiede solo dopo 200 ms di focus fermo, alla misura dello schermo; mai più di due in memoria, fuori dalla cache delle immagini; nessuna dietro il player;
+- senza immagine, il fondo.
+
+«Stile sfondo»: *Colore dinamico* tinge il velo, *Solo immagine* lo tiene neutro, *Nessuno* lascia il fondo. Le altre pagine tengono il fondale di prima.
 
 ## Barra di avanzamento
 
-4 dp, **8 dp quando Play/Pausa ha il focus**. Fondo bianco al 35%, buffer al 60%, avanzamento nell'accento. **Nessun pallino o playhead**, mai, nemmeno con il focus o durante lo scorrimento: decisione del proprietario, non reintrodurlo.
+**Bianca** su bianco al 25%, buffer +30%; 4 dp, **8 dp quando Play/Pausa ha il focus**. **Nessun pallino o playhead**, mai: decisione del proprietario, non reintrodurlo. Per le scene chiare si scurisce lo sfondo: sfumatura unica 80% in alto, 0 tra 40% e 56% dell'altezza, 72% al 78%, 90% in basso.
 
-## Sfumature
+Schermata di pausa: velo da sinistra 88% → 74% → 34% → 12%, titolo a 54 sp.
 
-- Sotto i controlli: nero 75% in alto, trasparente tra 30% e 50%, nero 90% in basso.
-- Schermata di pausa: da sinistra, nero 86% → 74% (al 30%) → 34% (al 60%) → 10% (dall'85%).
-- Scorrimento veloce: nero 85% in basso, dal 45% dell'altezza.
+## Pannelli del player
 
-## Pannelli
-
-Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capitoli 420; coda 470; ricerca sottotitoli 480. Riga con focus bianca, senza ingrandimento. La scelta in uso ha la spunta nel colore del testo della riga (bianca, scura sulla riga con il focus), indipendente dal focus; se la riga ha un'immagine, un punto nell'accento. Il tasto Sottotitoli non cambia mai colore, né con i sottotitoli accesi né con quelli forzati.
+Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capitoli 420; coda 470; ricerca sottotitoli 480. Riga con focus bianca; la scelta in uso ha la spunta nel colore del testo, anche in Capitoli e Coda.
 
 ## Animazioni
 
 | Cosa | Durata |
 |---|---|
-| Focus / etichetta | 150 / 120 ms |
-| Controlli: comparsa / scomparsa | 180 / 220 ms |
+| Focus | 180 ms |
+| Ciò che cambia posto | 280 ms |
+| Immagini | 400 ms |
+| Menu: entrata / uscita | 320 / 200 ms |
+| Controlli del player: comparsa / scomparsa | 180 / 220 ms |
 | Pannelli | 200 ms |
 | Schermata di pausa | attesa 2 s, comparsa 600 ms, scomparsa 220 ms |
 | Scorrimento veloce: cambio di anteprima | immediato, 18 al secondo |
-| Anteprima singola / vicine al rilascio | scorrimento 120 ms / opacità da 45% a 100% in 150 ms |
 | Up Next | 400 ms; espansione serie 650 ms; dissolvenza film 400 ms |
 
-Compose applica a queste animazioni la scala di sistema; il countdown di Up Next segue invece l'orologio dei fotogrammi.
+Si anima solo in disegno. Compose applica la scala di sistema; il countdown di Up Next segue l'orologio dei fotogrammi. Patina del countdown: bianco al 35%.
 
 ## Icone
 
-`personal/res/drawable/personal_ic_*`: a contorno, disegnate per il player.
-
-## Pulsante Salta
-
-Tasto con etichetta: 46 dp, raggio 12, icona 22 dp, `ControlSurface` a riposo, bianco pieno con focus, scala 1,04, ombra ferma (nero 50%) solo con il focus. Comportamento in `PLAYBACK_UI.md`.
+`personal/res/drawable/personal_ic_*`: a contorno; piene quando la funzione è attiva.
