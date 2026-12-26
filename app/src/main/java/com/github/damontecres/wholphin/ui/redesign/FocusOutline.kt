@@ -1,36 +1,59 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import kotlinx.coroutines.flow.collectLatest
+
+/** How far the focus is on something, from 0 to 1. To be read while drawing: nothing is composed again */
+@Composable
+fun rememberFocusProgress(focused: State<Boolean>): () -> Float {
+    val progress = remember { Animatable(if (focused.value) 1f else 0f) }
+    LaunchedEffect(focused) {
+        snapshotFlow { focused.value }.collectLatest { progress.animateTo(if (it) 1f else 0f, tween(Motion.FOCUS_MS)) }
+    }
+    return remember(progress) { { progress.value } }
+}
 
 /**
- * The focus of a card: a white outline of the same width on the four sides, just outside the image,
- * with corners concentric to the image's. It neither covers nor shrinks anything, and it is only
- * drawn: getting the focus does not compose or lay out the card again.
+ * The focus of a card: it comes forward with a white line around its image. Only drawn: getting the
+ * focus does not compose or lay out the card again.
  *
- * To be put on something that does not clip, with [RedesignTokens.FocusOutline] of room around it
+ * To be put on something that does not clip
  *
- * @param imageHeight the outline goes around the top part of this height, all of it if unspecified
+ * @param imageHeight the line goes around the top part of this height, all of it if unspecified
  */
 fun Modifier.focusOutline(
-    focused: State<Boolean>,
+    progress: () -> Float,
     imageHeight: Dp = Dp.Unspecified,
 ): Modifier =
-    drawWithContent {
+    graphicsLayer {
+        val scale = 1f + (RedesignTokens.CARD_SCALE - 1f) * progress()
+        scaleX = scale
+        scaleY = scale
+    }.drawWithContent {
         drawContent()
-        if (focused.value) {
+        val shown = progress()
+        if (shown > 0f) {
             val width = RedesignTokens.FocusOutline.toPx()
             val height = if (imageHeight == Dp.Unspecified) size.height else imageHeight.toPx()
             val radius = RedesignTokens.ImageRadius.toPx() + width / 2
             drawRoundRect(
                 color = PlayerTheme.FocusContainer,
+                alpha = shown,
                 topLeft = Offset(-width / 2, -width / 2),
                 size = Size(size.width + width, height + width),
                 cornerRadius = CornerRadius(radius),
@@ -39,20 +62,17 @@ fun Modifier.focusOutline(
         }
     }
 
-/**
- * The focus of a person: a white base under the whole card, [RedesignTokens.FocusOutline] around the
- * photo and as tall as the name & role below it. Drawn like [focusOutline], nothing moves
- */
-fun Modifier.focusBase(focused: State<Boolean>): Modifier =
-    drawWithContent {
-        if (focused.value) {
-            val width = RedesignTokens.FocusOutline.toPx()
-            drawRoundRect(
-                color = PlayerTheme.FocusContainer,
-                topLeft = Offset(-width, -width),
-                size = Size(size.width + width * 2, size.height + width * 2),
-                cornerRadius = CornerRadius(RedesignTokens.ImageRadius.toPx() + width),
-            )
+/** For an image: darker while the focus is on another card of [row] */
+fun Modifier.dimmedByOthers(
+    row: RowScroll?,
+    progress: () -> Float,
+): Modifier =
+    if (row == null) {
+        this
+    } else {
+        drawWithContent {
+            drawContent()
+            val dark = (1f - RedesignTokens.CARD_DIMMED) * row.others.value * (1f - progress())
+            if (dark > 0f) drawRect(PageBackground, alpha = dark)
         }
-        drawContent()
     }

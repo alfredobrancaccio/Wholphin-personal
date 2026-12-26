@@ -5,12 +5,10 @@ package com.github.damontecres.wholphin.ui.redesign
  */
 
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -24,15 +22,12 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
 /** The menu of the new interface, as the pages see it */
@@ -61,13 +56,8 @@ val SectionNameHeight = 32.dp
 /** What the white base of the focused name sticks out by, on each side */
 val SectionNamePadding = 12.dp
 
-private val IconSize = 18.dp
-
-/** The icon's lines start this far inside its box: the end has the same room as the start */
-private val IconInset = 3.dp
-
 /**
- * To line its icon up with the contents of a page, give it a start padding of the margin less
+ * To line it up with the contents of a page, give it a start padding of the margin less
  * [SectionNamePadding]
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -118,21 +108,12 @@ private fun NameSurface(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier =
                 Modifier
                     .height(SectionNameHeight)
-                    .padding(start = SectionNamePadding, end = SectionNamePadding + IconInset),
+                    .padding(start = SectionNamePadding, end = SectionNamePadding),
         ) {
-            // Where there is a menu to open
-            if (menu != null) {
-                Icon(
-                    painterResource(R.drawable.personal_ic_menu),
-                    contentDescription = null,
-                    modifier = Modifier.size(IconSize),
-                )
-            }
-            Text(text = title, fontSize = PlayerTheme.BodySize, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(text = title, fontSize = AppText.Body, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

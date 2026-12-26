@@ -120,7 +120,6 @@ internal fun discoverPeopleRow(
                 onLongClick = {},
                 title = person.title,
                 subtitle = person.subtitle,
-                base = true,
                 modifier = modifier.then(memory.element("people:$index")).testTag("card_people_$index"),
             ) {
                 Portrait(person)

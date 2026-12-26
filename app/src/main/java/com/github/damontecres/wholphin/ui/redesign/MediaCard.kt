@@ -45,7 +45,8 @@ import com.github.damontecres.wholphin.ui.cards.rememberFocusedAfterDelay
 import com.github.damontecres.wholphin.ui.enableMarquee
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
-private val LabelsHeight = 40.dp
+/** The title & the note under a card */
+val CardLabelsHeight = 46.dp
 
 // Of the row's width: about three posters ahead, two of the wider cards
 private const val AHEAD_FRACTION = .45f
@@ -61,11 +62,11 @@ fun mediaRowHeight(
     fontScale: Float = 1f,
 ): Dp =
     RedesignTokens.RowTitleHeight + cardHeight + RedesignTokens.FocusOutline * 2 +
-        (if (showLabels) LabelsHeight * fontScale else 0.dp)
+        (if (showLabels) CardLabelsHeight * fontScale else 0.dp)
 
 /**
- * A card: an outline around the image when focused, the labels under it never change. With [base],
- * for people, the focus is a white base which holds the labels too. The size is the image's, so the user's card settings apply as they are.
+ * A card: with the focus it comes forward with a white line around its image, the others of its row
+ * step back. The size is the image's, so the user's card settings apply as they are.
  *
  * It does not decide what OK does, [onClick] does: the shape of a card is a user setting
  */
@@ -79,13 +80,14 @@ fun MediaCard(
     title: String? = null,
     subtitle: String? = null,
     showLabels: Boolean = true,
-    base: Boolean = false,
     image: @Composable BoxScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     // Read while drawing and by the labels only: the card is not composed again when they change
     val focused = interactionSource.collectIsFocusedAsState()
     val scrolling = rememberFocusedAfterDelay(interactionSource)
+    val progress = rememberFocusProgress(focused)
+    val row = LocalFocusRow.current
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -96,31 +98,38 @@ fun MediaCard(
                 containerColor = Color.Transparent,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = Color.Transparent,
-                focusedContentColor = if (base) PlayerTheme.FocusContent else PlayerTheme.Content,
+                focusedContentColor = PlayerTheme.Content,
                 pressedContainerColor = Color.Transparent,
-                pressedContentColor = if (base) PlayerTheme.FocusContent else PlayerTheme.Content,
+                pressedContentColor = PlayerTheme.Content,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         // Around the surface, which clips what is inside it
         modifier =
             modifier
                 .width(width)
-                .then(if (base) Modifier.focusBase(focused) else Modifier.focusOutline(focused, height)),
+                .focusOutline(progress, height),
     ) {
         Column {
-            Box(Modifier.size(width, height).clip(RoundedCornerShape(RedesignTokens.ImageRadius)), content = image)
+            Box(
+                Modifier
+                    .size(width, height)
+                    .clip(RoundedCornerShape(RedesignTokens.ImageRadius))
+                    .dimmedByOthers(row, progress),
+                content = image,
+            )
             if (showLabels) {
                 Column(
                     Modifier
-                        .height(LabelsHeight * LocalDensity.current.fontScale)
-                        .padding(start = 2.dp, end = 2.dp, top = RedesignTokens.FocusOutline + 2.dp),
+                        .height(CardLabelsHeight * LocalDensity.current.fontScale)
+                        .padding(top = 7.dp),
                 ) {
-                    CardLabel(title.orEmpty(), scrolling, PlayerTheme.BodySize, FontWeight.SemiBold)
+                    CardLabel(title.orEmpty(), scrolling, AppText.Body, AppText.Body * 1.25f, FontWeight.Medium)
                     CardLabel(
                         subtitle.orEmpty(),
                         scrolling,
-                        PlayerTheme.CaptionSize,
-                        color = LocalContentColor.current.copy(alpha = .7f),
+                        AppText.Note,
+                        AppText.Note * 1.25f,
+                        color = LocalContentColor.current.copy(alpha = .65f),
                     )
                 }
             }
@@ -137,6 +146,7 @@ private fun CardLabel(
     text: String,
     scrollingState: State<Boolean>,
     fontSize: TextUnit,
+    lineHeight: TextUnit,
     fontWeight: FontWeight = FontWeight.Normal,
     color: Color = Color.Unspecified,
 ) {
@@ -145,6 +155,7 @@ private fun CardLabel(
         text = text,
         color = color,
         fontSize = fontSize,
+        lineHeight = lineHeight,
         fontWeight = fontWeight,
         maxLines = 1,
         overflow = if (scrolling) TextOverflow.Clip else TextOverflow.Ellipsis,
@@ -185,7 +196,8 @@ fun <T> MediaRow(
         Text(
             text = title,
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.TitleSize,
+            fontSize = AppText.Heading,
+            lineHeight = AppText.Heading * 1.2f,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

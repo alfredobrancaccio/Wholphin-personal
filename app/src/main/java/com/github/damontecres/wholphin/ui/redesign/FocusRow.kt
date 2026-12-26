@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -21,6 +22,7 @@ import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +51,10 @@ class RowScroll(
     private val repeatMs: Long,
 ) {
     private var focused by mutableStateOf<Int?>(null, neverEqualPolicy())
+
+    /** 1 with the focus in the row: the cards without it step back. Read only while drawing */
+    val others = Animatable(0f)
+    private var active by mutableStateOf(false)
 
     /** Whether ← or → is being held down */
     var held by mutableStateOf(false)
@@ -82,7 +88,14 @@ class RowScroll(
                     lastStep = event.eventTime
                     false
                 }
-            }.onFocusChanged { if (!it.hasFocus) held = false }
+            }.onFocusChanged {
+                active = it.hasFocus
+                if (!it.hasFocus) held = false
+            }
+
+    internal suspend fun dimOthers() {
+        snapshotFlow { active }.collectLatest { others.animateTo(if (it) 1f else 0f, tween(Motion.FOCUS_MS)) }
+    }
 
     internal suspend fun follow() {
         snapshotFlow { focused }.filterNotNull().collectLatest { index ->
@@ -117,8 +130,12 @@ fun rememberRowScroll(
 ): RowScroll {
     val scroll = remember(state) { RowScroll(state, scrollMs, repeatMs) }
     LaunchedEffect(scroll) { scroll.follow() }
+    LaunchedEffect(scroll) { scroll.dimOthers() }
     return scroll
 }
+
+/** The row a card is in, null in a grid */
+val LocalFocusRow = staticCompositionLocalOf<RowScroll?> { null }
 
 /** The row itself never scrolls for the focus: [RowScroll] does */
 @OptIn(ExperimentalFoundationApi::class)
@@ -141,7 +158,7 @@ fun FocusRow(
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: LazyListScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec, LocalFocusRow provides scroll) {
         LazyRow(
             state = scroll.state,
             horizontalArrangement = horizontalArrangement,

@@ -154,7 +154,6 @@ fun EntryCard(
         onLongClick = onLongClick,
         title = item?.title,
         subtitle = subtitle ?: time ?: item?.subtitle?.takeIf { !isPerson },
-        base = isPerson,
         modifier = modifier,
     ) {
         when {

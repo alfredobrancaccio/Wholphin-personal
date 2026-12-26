@@ -11,8 +11,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,13 +29,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -48,11 +43,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
@@ -65,10 +60,9 @@ data class FocusTab(
     val favorite: Boolean = false,
 )
 
-val TabHeight = 26.dp
+val TabHeight = 28.dp
 
-private val UnderlineHeight = 2.dp
-private const val OTHER_ALPHA = .75f
+private const val OTHER_ALPHA = .6f
 private const val MARK_ALPHA = .6f
 
 /** What the white base of a focused tab sticks out by, on each side of the name */
@@ -96,6 +90,7 @@ fun FocusTabs(
     restKey: Any? = null,
     state: LazyListState = rememberLazyListState(),
     chosenRequester: FocusRequester = remember { FocusRequester() },
+    textSize: TextUnit = PlayerTheme.CaptionSize,
     tabModifier: (Int) -> Modifier = { Modifier },
 ) {
     val scroll = rememberRowScroll(state, Motion.TAB_SCROLL_MS, Motion.TAB_REPEAT_MS)
@@ -122,6 +117,7 @@ fun FocusTabs(
             Tab(
                 tab = tabs[index],
                 chosen = index == chosen,
+                textSize = textSize,
                 onFocused = { if (index != chosen) onChoose(index) },
                 onClick = {
                     onChoose(index)
@@ -138,23 +134,20 @@ fun FocusTabs(
     }
 }
 
-/** Focused: a white base. Open: white text over a line of the accent. The others: faint text */
+/** Focused: a white base. Open: white text. The others: faint text */
 @Composable
 private fun Tab(
     tab: FocusTab,
     chosen: Boolean,
+    textSize: TextUnit,
     onFocused: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = MaterialTheme.colorScheme.border
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        interactionSource = interactionSource,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
@@ -178,20 +171,9 @@ private fun Tab(
             modifier =
                 Modifier
                     .height(TabHeight)
-                    .drawWithContent {
-                        drawContent()
-                        if (chosen && !focused) {
-                            val line = UnderlineHeight.toPx()
-                            val inset = TabPadding.toPx()
-                            drawRect(
-                                color = accent,
-                                topLeft = Offset(inset, size.height - line),
-                                size = Size(size.width - inset * 2, line),
-                            )
-                        }
-                    }.padding(horizontal = TabPadding),
+                    .padding(horizontal = TabPadding),
         ) {
-            Text(text = tab.label, fontSize = PlayerTheme.CaptionSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(text = tab.label, fontSize = textSize, lineHeight = textSize * 1.3f, fontWeight = FontWeight.Medium, maxLines = 1)
             if (tab.favorite) {
                 Icon(
                     painter = painterResource(R.drawable.personal_ic_favorite_filled),

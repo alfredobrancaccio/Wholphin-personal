@@ -39,6 +39,8 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.logCoilError
+import com.github.damontecres.wholphin.ui.redesign.CardMarks
+import com.github.damontecres.wholphin.ui.redesign.isNewLook
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
@@ -206,6 +208,13 @@ fun ItemCardImageOverlay(
     numberOfVersions: Int,
     modifier: Modifier = Modifier,
 ) {
+    if (isNewLook()) {
+        // Wholphin-Personal: the signs of the new interface
+        Box(modifier.fillMaxSize()) {
+            CardMarks(type, favorite, watched, unwatchedCount, watchedPercent, numberOfVersions)
+        }
+        return
+    }
     val ic = LocalInterfaceCustomization.current
     Box(modifier = modifier.fillMaxSize()) {
         Row(
