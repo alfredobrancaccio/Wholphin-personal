@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -21,6 +22,9 @@ import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.redesign.AppBackground
+import com.github.damontecres.wholphin.ui.redesign.EntryLook
+import com.github.damontecres.wholphin.ui.redesign.PageBackdropState
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -60,12 +64,22 @@ fun ApplicationContent(
         modifier = modifier,
     ) {
         val backdropStyle = preferences.appPreferences.interfacePreferences.backdropStyle
-        Backdrop(
-            drawerIsOpen = drawerState.isOpen,
-            backdropStyle = backdropStyle,
-            enableTopScrim = enableTopScrim,
-            viewModel = viewModel,
-        )
+        // Wholphin-Personal: the new interface has its own background, the pages still to come keep this one
+        val pageBackdrop = remember { PageBackdropState() }
+        AppBackground(
+            newInterface = preferences.appPreferences.interfacePreferences.newInterface,
+            destination = navigationManager.backStack.lastOrNull(),
+            service = viewModel.backdropService,
+            style = backdropStyle,
+            state = pageBackdrop,
+        ) {
+            Backdrop(
+                drawerIsOpen = drawerState.isOpen,
+                backdropStyle = backdropStyle,
+                enableTopScrim = enableTopScrim,
+                viewModel = viewModel,
+            )
+        }
         val navDrawerListState = rememberLazyListState()
         NavDisplay(
             backStack = navigationManager.backStack,
@@ -79,36 +93,38 @@ fun ApplicationContent(
                 key as Destination
                 val contentKey = "${key}_${server?.id}_${user?.id}"
                 NavEntry(key, contentKey = contentKey) {
-                    if (key.fullScreen) {
-                        DestinationContent(
-                            destination = key,
-                            preferences = preferences,
-                            onClearBackdrop = viewModel::clearBackdrop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else if (user != null && server != null && preferences.appPreferences.interfacePreferences.newInterface) {
-                        // Wholphin-Personal: the new interface has its own menu, over the page
-                        MainMenuPage(
-                            destination = key,
-                            preferences = preferences,
-                            user = user,
-                            server = server,
-                            onClearBackdrop = viewModel::clearBackdrop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else if (user != null && server != null) {
-                        NavDrawer(
-                            destination = key,
-                            preferences = preferences,
-                            user = user,
-                            server = server,
-                            drawerState = drawerState,
-                            navDrawerListState = navDrawerListState,
-                            onClearBackdrop = viewModel::clearBackdrop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        ErrorMessage("Trying to go to $key without a user logged in", null)
+                    EntryLook(key, preferences.appPreferences.interfacePreferences.newInterface, pageBackdrop) {
+                        if (key.fullScreen) {
+                            DestinationContent(
+                                destination = key,
+                                preferences = preferences,
+                                onClearBackdrop = viewModel::clearBackdrop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else if (user != null && server != null && preferences.appPreferences.interfacePreferences.newInterface) {
+                            // Wholphin-Personal: the new interface has its own menu, over the page
+                            MainMenuPage(
+                                destination = key,
+                                preferences = preferences,
+                                user = user,
+                                server = server,
+                                onClearBackdrop = viewModel::clearBackdrop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else if (user != null && server != null) {
+                            NavDrawer(
+                                destination = key,
+                                preferences = preferences,
+                                user = user,
+                                server = server,
+                                drawerState = drawerState,
+                                navDrawerListState = navDrawerListState,
+                                onClearBackdrop = viewModel::clearBackdrop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            ErrorMessage("Trying to go to $key without a user logged in", null)
+                        }
                     }
                 }
             },

@@ -27,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -57,6 +58,12 @@ class BackdropService
         private val _backdropFlow = MutableStateFlow<BackdropResult>(BackdropResult.NONE)
         val backdropFlow = _backdropFlow
 
+        /** Wholphin-Personal: what the full screen backdrop of the new interface has to show, see PageBackdrop.kt */
+        val wanted = MutableStateFlow<BackdropWanted?>(null)
+
+        /** While that one is on screen nothing is downloaded for the other */
+        val fullScreen = MutableStateFlow(false)
+
         /** The request being prepared: a newer one cancels it */
         private val pending = AtomicReference<Job?>(null)
 
@@ -71,7 +78,13 @@ class BackdropService
                     } else {
                         imageUrlService.getItemImageUrl(item, ImageType.BACKDROP)
                     }
-                submit(item.id.toString(), imageUrl)
+                submit(item.id.toString(), imageUrl) { width, height ->
+                    if (item.type == BaseItemKind.GENRE) {
+                        imageUrl
+                    } else {
+                        imageUrlService.getItemImageUrl(item, ImageType.BACKDROP, fillWidth = width, fillHeight = height)
+                    }
+                }
             }
 
         /**
@@ -85,7 +98,9 @@ class BackdropService
         suspend fun submit(
             itemId: String,
             imageUrl: String?,
+            sizedUrl: (Int, Int) -> String? = { _, _ -> imageUrl },
         ) = withContext(WholphinDispatchers.IO) {
+            wanted.value = BackdropWanted(itemId, sizedUrl)
             if (backdropFlow.firstOrNull()?.imageUrl != imageUrl || imageUrl == null) {
                 _backdropFlow.update {
                     it.copy(
@@ -107,6 +122,7 @@ class BackdropService
          */
         suspend fun clearBackdrop() {
             pending.getAndSet(null)?.cancel()
+            wanted.value = null
             _backdropFlow.update {
                 BackdropResult.NONE
             }
@@ -117,6 +133,7 @@ class BackdropService
             imageUrl: String?,
         ) {
             delay(500)
+            fullScreen.first { !it }
             val backdropStyle =
                 preferences.data
                     .firstOrNull()
@@ -257,6 +274,12 @@ class BackdropService
             extractedColorCache.evictAll()
         }
     }
+
+/** A title & the address of its image at a given size */
+class BackdropWanted(
+    val itemId: String,
+    val url: (width: Int, height: Int) -> String?,
+)
 
 /**
  * The result from determining the backdrop URL and extracted colors for the dynamic backdrop
