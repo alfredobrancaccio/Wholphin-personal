@@ -37,6 +37,8 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.abbreviateNumber
 import com.github.damontecres.wholphin.ui.playback.SubtitleSearchStatus
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.StreamFormatting
 import org.jellyfin.sdk.model.api.RemoteSubtitleInfo
@@ -96,7 +98,7 @@ private fun Message(text: String) {
     Text(
         text = text,
         color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
+        fontSize = AppText.Body,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -121,7 +123,7 @@ private fun LanguageField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = TextStyle(color = color, fontSize = PlayerTheme.BodySize),
+        textStyle = TextStyle(color = color, fontSize = AppText.Body),
         cursorBrush = SolidColor(color),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch() }),
@@ -132,7 +134,7 @@ private fun LanguageField(
                 modifier =
                     Modifier
                         .background(
-                            if (focused) PlayerTheme.FocusContainer else PlayerTheme.ControlSurface,
+                            if (focused) PlayerTheme.FocusContainer else MainKeySurface,
                             PlayerTheme.RowShape,
                         ).heightIn(min = 40.dp)
                         .padding(horizontal = 12.dp),
@@ -171,7 +173,7 @@ private fun Results(
         Text(
             text = stringResource(R.string.language),
             color = PlayerTheme.ContentMuted,
-            fontSize = PlayerTheme.BodySize,
+            fontSize = AppText.Body,
         )
         LanguageField(
             value = lang,
@@ -184,7 +186,7 @@ private fun Results(
         Text(
             text = stringResource(R.string.no_subtitles_found),
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.BodySize,
+            fontSize = AppText.Body,
             modifier = Modifier.padding(12.dp),
         )
     } else {

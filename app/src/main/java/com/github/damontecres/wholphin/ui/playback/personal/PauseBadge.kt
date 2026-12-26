@@ -29,6 +29,7 @@ import androidx.media3.common.Player
 import androidx.tv.material3.Icon
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.overlay.rememberPauseState
+import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
 import kotlinx.coroutines.delay
 
 private const val PAUSE_BADGE_IN_MS = 300
@@ -63,7 +64,7 @@ internal fun PauseBadge(
             modifier =
                 Modifier
                     .size(72.dp)
-                    .background(PlayerTheme.ControlSurface, PlayerTheme.RowShape)
+                    .background(MainKeySurface, PlayerTheme.RowShape)
                     .testTag("pause_badge"),
         ) {
             Icon(

@@ -43,6 +43,7 @@ import com.github.damontecres.wholphin.ui.playback.SubtitleDelay
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
 import com.github.damontecres.wholphin.ui.playback.playbackScaleOptions
 import com.github.damontecres.wholphin.ui.playback.playbackSpeedOptions
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
@@ -319,7 +320,7 @@ private fun Thumbnail(
                 .clip(PlayerTheme.ImageShape)
                 .background(LocalContentColor.current.copy(alpha = .12f)),
     ) {
-        Text(text = fallback, fontSize = PlayerTheme.CaptionSize)
+        Text(text = fallback, fontSize = AppText.Note)
         if (url != null) {
             AsyncImage(
                 model = url,

@@ -14,12 +14,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,26 +49,23 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
-import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.playback.AnalyticsState
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
 import com.github.damontecres.wholphin.ui.playback.CurrentMediaInfo
 import com.github.damontecres.wholphin.ui.playback.CurrentPlayback
 import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
-import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.isDpadLeft
 import com.github.damontecres.wholphin.ui.playback.isDpadRight
 import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
@@ -84,7 +79,12 @@ import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
 import com.github.damontecres.wholphin.ui.playback.personal.TimelineRow
 import com.github.damontecres.wholphin.ui.playback.personal.TopActionButton
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
+import com.github.damontecres.wholphin.ui.redesign.Veil
+import com.github.damontecres.wholphin.ui.redesign.inWords
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -96,7 +96,6 @@ import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.extensions.ticks
 import java.time.LocalTime
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 
 /** The button to skip a segment: how it appears & leaves, and how long it stays with the controls hidden */
 private const val SKIP_IN_MS = 250
@@ -184,10 +183,12 @@ fun PlaybackOverlay(
             val scrimBrush =
                 remember {
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = .75f),
-                        .3f to Color.Transparent,
-                        .5f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = .9f),
+                        0f to Veil.copy(alpha = .8f),
+                        .17f to Veil.copy(alpha = .69f),
+                        .4f to Veil.copy(alpha = 0f),
+                        .56f to Veil.copy(alpha = 0f),
+                        .78f to Veil.copy(alpha = .72f),
+                        1f to Veil.copy(alpha = .9f),
                     )
                 }
             Box(
@@ -357,7 +358,6 @@ fun PlaybackOverlay(
                         .padding(start = OverlayHorizontalPadding, top = 96.dp)
                         .heightIn(max = 300.dp)
                         .background(PlayerTheme.Surface, PlayerTheme.PanelShape)
-                        .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                         .padding(12.dp)
                         .onFocusChanged {
                             if (it.hasFocus) {
@@ -581,7 +581,8 @@ private fun ControllerContent(
                     Box(Modifier.weight(1f)) {
                         TechnicalInfoRow(currentPlayback)
                     }
-                    ActionKeys(
+                    NamedKeys(
+                        height = PlayerKeyHeight,
                         keys =
                             panelKeys(
                                 chapters = chapters,
@@ -670,6 +671,7 @@ private fun TitleInfo(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var endTime by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(player, context) {
         while (isActive) {
@@ -694,8 +696,8 @@ private fun TitleInfo(
             Text(
                 text = it,
                 color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = AppText.Heading,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -711,16 +713,14 @@ private fun TitleInfo(
                         ?.data
                         ?.runTimeTicks
                         ?.ticks
-                        ?.inWholeMinutes
-                        ?.minutes
-                        ?.toString(),
-                ).joinToString(" · ").ifBlank { null }
+                        ?.let { resources.inWords(it) },
+                ).joinToString(DATA_SEPARATOR).ifBlank { null }
             }
         details?.let {
             Text(
                 text = it,
                 color = Color.White,
-                fontSize = 15.sp,
+                fontSize = AppText.Body,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -731,11 +731,11 @@ private fun TitleInfo(
         ) {
             val secondary = Color.White.copy(alpha = .7f)
             endTime?.let {
-                Text(text = stringResource(R.string.ends_at, it), color = secondary, fontSize = 13.sp)
+                Text(text = stringResource(R.string.ends_at, it), color = secondary, fontSize = AppText.Note)
             }
             if (showClock) {
                 val now by LocalClock.current.timeString
-                Text(text = now, color = secondary, fontSize = 13.sp)
+                Text(text = now, color = secondary, fontSize = AppText.Note)
             }
         }
     }

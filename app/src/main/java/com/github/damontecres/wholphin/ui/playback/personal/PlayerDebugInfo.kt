@@ -30,6 +30,7 @@ import com.github.damontecres.wholphin.ui.playback.AnalyticsState
 import com.github.damontecres.wholphin.ui.playback.CurrentPlayback
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackTrackInfo
 import com.github.damontecres.wholphin.ui.playback.overlay.SimpleTable
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -68,7 +69,7 @@ internal fun PlayerDebugInfo(
     }
     val textStyle =
         MaterialTheme.typography.bodySmall.copy(
-            fontSize = PlayerTheme.CaptionSize,
+            fontSize = AppText.Note,
             color = PlayerTheme.Content,
         )
 

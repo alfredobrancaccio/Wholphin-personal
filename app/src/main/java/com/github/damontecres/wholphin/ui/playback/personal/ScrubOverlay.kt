@@ -58,6 +58,7 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.request.bitmapConfig
 import coil3.toBitmap
+import com.github.damontecres.wholphin.ui.redesign.Veil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -278,7 +279,7 @@ private fun ThumbnailFilmstrip(
                 .drawWithCache {
                     val width = size.width * THUMBNAIL_WIDTH_FRACTION
                     val gap = 4.dp.toPx()
-                    val radius = CornerRadius(8.dp.toPx())
+                    val radius = CornerRadius(PlayerTheme.StageRadius.toPx())
                     val thumbnailSize = Size(width, size.height)
                     val drawnSize = IntSize(width.roundToInt(), size.height.roundToInt())
                     // A single path for every thumbnail, moved into place: nothing is allocated while scrolling
@@ -349,7 +350,7 @@ fun ScrubOverlay(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .85f)))
+                .background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Veil.copy(alpha = .9f)))
                 .testTag("scrub_overlay"),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {

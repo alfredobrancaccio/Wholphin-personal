@@ -6,7 +6,6 @@ package com.github.damontecres.wholphin.ui.playback.personal
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +38,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -54,13 +54,13 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
@@ -115,8 +115,7 @@ fun PlayerPanel(
                     // False in the player, which keeps its own
                     if (LocalPanelWindows.current) PlayerTheme.SurfaceSolid else PlayerTheme.Surface,
                     PlayerTheme.PanelShape,
-                ).border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
-                .focusProperties {
+                ).focusProperties {
                     onExit = {
                         // Only the D-pad is kept inside, closing the panel moves the focus out
                         if (requestedFocusDirection in directions) cancelFocusChange()
@@ -131,8 +130,9 @@ fun PlayerPanel(
     ) {
         Text(
             text = title,
-            color = PlayerTheme.ContentMuted,
-            fontSize = PlayerTheme.BodySize,
+            color = PlayerTheme.Content,
+            fontSize = AppText.Body,
+            lineHeight = AppText.BodyLine,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -176,7 +176,7 @@ fun PanelList(
                     Text(
                         text = it,
                         color = PlayerTheme.ContentMuted,
-                        fontSize = PlayerTheme.CaptionSize,
+                        fontSize = AppText.Note,
                         modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp),
                     )
                 }
@@ -212,7 +212,6 @@ private fun PanelRowItem(
     row: PanelRow,
     modifier: Modifier = Modifier,
 ) {
-    val accent = MaterialTheme.colorScheme.border
     Surface(
         onClick = row.onClick,
         enabled = row.enabled,
@@ -245,20 +244,15 @@ private fun PanelRowItem(
             } else if (row.checked == null && !row.submenu && row.endIcon == null) {
                 Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
                     if (row.selected) {
-                        Icon(
-                            painter = painterResource(R.drawable.personal_ic_check),
-                            contentDescription = null,
-                            // The color of the row's text, readable on the focused row too
-                            tint = LocalContentColor.current,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        CheckMark()
                     }
                 }
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = row.title,
-                    fontSize = PlayerTheme.BodySize,
+                    fontSize = AppText.Body,
+                    lineHeight = AppText.Body * 1.25f,
                     fontWeight = if (row.selected) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -267,13 +261,15 @@ private fun PanelRowItem(
                     Text(
                         text = it,
                         color = LocalContentColor.current.copy(alpha = .65f),
-                        fontSize = PlayerTheme.CaptionSize,
+                        fontSize = AppText.Note,
+                        lineHeight = AppText.Note * 1.25f,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 row.progress?.let { progress ->
-                    val track = LocalContentColor.current.copy(alpha = .25f)
+                    val color = LocalContentColor.current
+                    val track = color.copy(alpha = .25f)
                     Box(
                         Modifier
                             .padding(top = 5.dp)
@@ -283,7 +279,7 @@ private fun PanelRowItem(
                                 val radius = CornerRadius(size.height / 2)
                                 drawRoundRect(track, cornerRadius = radius)
                                 drawRoundRect(
-                                    accent,
+                                    color,
                                     size = size.copy(width = size.width * progress().coerceIn(0f, 1f)),
                                     cornerRadius = radius,
                                 )
@@ -292,10 +288,10 @@ private fun PanelRowItem(
                 }
             }
             if (row.selected && row.image != null) {
-                Box(Modifier.size(8.dp).background(accent, CircleShape))
+                CheckMark()
             }
             row.value?.let {
-                Text(text = it, color = LocalContentColor.current.copy(alpha = .65f), fontSize = PlayerTheme.CaptionSize)
+                Text(text = it, color = LocalContentColor.current.copy(alpha = .65f), fontSize = AppText.Note)
             }
             row.checked?.let { SwitchIndicator(it) }
             row.endIcon?.let {
@@ -312,10 +308,24 @@ private fun PanelRowItem(
     }
 }
 
+/** The option in use, in the color of the row's text */
+@Composable
+private fun CheckMark() {
+    Icon(
+        painter = painterResource(R.drawable.personal_ic_check),
+        contentDescription = null,
+        tint = LocalContentColor.current,
+        modifier = Modifier.size(18.dp),
+    )
+}
+
 /** Visual state of an on/off row, the whole row is the control */
 @Composable
 private fun SwitchIndicator(checked: Boolean) {
-    val track = if (checked) MaterialTheme.colorScheme.border else LocalContentColor.current.copy(alpha = .25f)
+    // On in the color of the row's text, so it is seen on the focused row too
+    val color = LocalContentColor.current
+    val track = if (checked) color else color.copy(alpha = .25f)
+    val thumb = if (checked && color.luminance() > .5f) PlayerTheme.FocusContent else Color.White
     Box(
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
         modifier =
@@ -325,6 +335,6 @@ private fun SwitchIndicator(checked: Boolean) {
                 .background(track, CircleShape)
                 .padding(3.dp),
     ) {
-        Box(Modifier.size(12.dp).background(Color.White, CircleShape))
+        Box(Modifier.size(12.dp).background(thumb, CircleShape))
     }
 }

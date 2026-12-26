@@ -46,6 +46,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import coil3.size.Size as ImageSize
 
@@ -153,7 +154,7 @@ fun NextUpEpisode(
                 CountdownOverlay(countdownSeconds, countdownProgress)
                 // Above the fill, so it is never covered
                 if (focused) {
-                    Box(Modifier.fillMaxSize().border(3.dp, Color.White, PlayerTheme.StageShape))
+                    Box(Modifier.fillMaxSize().border(2.dp, Color.White, PlayerTheme.StageShape))
                 }
             }
             Column(
@@ -167,14 +168,14 @@ fun NextUpEpisode(
                     Text(
                         text = it,
                         color = PlayerTheme.ContentMuted,
-                        fontSize = 13.sp,
+                        fontSize = AppText.Note,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
                     text = title,
-                    fontSize = 20.sp,
+                    fontSize = AppText.Heading,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -182,7 +183,7 @@ fun NextUpEpisode(
                 Text(
                     text = metadata,
                     color = PlayerTheme.ContentMuted,
-                    fontSize = 13.sp,
+                    fontSize = AppText.Note,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -190,8 +191,8 @@ fun NextUpEpisode(
                     Text(
                         text = it,
                         color = PlayerTheme.ContentMuted,
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
+                        fontSize = AppText.Note,
+                        lineHeight = AppText.NoteLine,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 3.dp),
@@ -226,7 +227,7 @@ fun CountdownOverlay(
                 text = seconds.toString(),
                 color = Color.White,
                 fontSize = 40.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 // Only a shadow, to stay readable on bright images
                 style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = .6f), blurRadius = 12f)),
                 modifier = Modifier.testTag("countdown_seconds"),

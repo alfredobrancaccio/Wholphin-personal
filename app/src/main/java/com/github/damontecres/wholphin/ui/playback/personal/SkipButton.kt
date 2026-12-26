@@ -12,20 +12,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
 import com.github.damontecres.wholphin.ui.skipStringRes
 import org.jellyfin.sdk.model.api.MediaSegmentType
-
-private const val SKIP_FOCUS_SCALE = 1.04f
 
 /** A key of the player with a label. While focused, a still shadow keeps the white key apart from a bright picture */
 @Composable
@@ -37,9 +36,8 @@ internal fun SkipButton(
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors = playerButtonColors(PlayerTheme.ControlSurface),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = SKIP_FOCUS_SCALE),
-        glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Color.Black.copy(alpha = .5f), 8.dp)),
+        colors = playerButtonColors(MainKeySurface),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier = modifier,
     ) {
         Row(
@@ -54,7 +52,8 @@ internal fun SkipButton(
             )
             Text(
                 text = stringResource(type.skipStringRes),
-                fontSize = PlayerTheme.BodySize,
+                fontSize = AppText.Body,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
         }

@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.preferences.DpadSeekMode
+import com.github.damontecres.wholphin.ui.redesign.Veil
 import org.jellyfin.sdk.model.api.TrickplayInfoDto
 import kotlin.math.roundToInt
 
@@ -73,7 +73,6 @@ internal fun DpadSeekPreview(
 /** A thin line along the bottom edge of the screen */
 @Composable
 private fun MinimalSeek(progress: Float) {
-    val color = MaterialTheme.colorScheme.border
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Spacer(
             Modifier
@@ -82,7 +81,7 @@ private fun MinimalSeek(progress: Float) {
                 .testTag("dpad_seek_line")
                 .drawBehind {
                     drawRect(Color.White.copy(alpha = .25f))
-                    drawRect(color, size = size.copy(width = size.width * progress))
+                    drawRect(Color.White, size = size.copy(width = size.width * progress))
                 },
         )
     }
@@ -104,7 +103,7 @@ private fun TrickplaySeek(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .85f))),
+            .background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Veil.copy(alpha = .9f))),
     ) {
         val screenWidth = constraints.maxWidth
         val screenHeight = maxHeight
@@ -166,7 +165,7 @@ private fun SinglePreview(
     val last = remember { arrayOfNulls<Pair<ImageBitmap, TrickplayTile>>(1) }
     Spacer(
         modifier.drawWithCache {
-            val radius = CornerRadius(8.dp.toPx())
+            val radius = CornerRadius(PlayerTheme.StageRadius.toPx())
             val corners = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, radius)) }
             val drawnSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
             onDrawBehind {

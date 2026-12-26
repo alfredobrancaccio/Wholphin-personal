@@ -1,23 +1,18 @@
 package com.github.damontecres.wholphin.ui.playback.personal
 
 import android.content.res.Resources
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.CurrentPlayback
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.util.StreamFormatting
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlayMethod
@@ -95,7 +90,7 @@ fun technicalInfo(
     return TechnicalInfo(badges, playback.playMethod, source)
 }
 
-/** Read only badges, bottom left */
+/** One discreet line, bottom left */
 @Composable
 fun TechnicalInfoRow(
     playback: CurrentPlayback?,
@@ -104,39 +99,21 @@ fun TechnicalInfoRow(
     if (playback == null) return
     val resources = LocalResources.current
     val info = remember(playback, resources) { technicalInfo(resources, playback) }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.testTag("technical_info"),
-    ) {
-        info.badges.forEach {
-            Text(
-                text = it,
-                color = PlayerTheme.ContentMuted,
-                fontSize = 11.sp,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .border(1.dp, PlayerTheme.ContentMuted.copy(alpha = .4f), RoundedCornerShape(5.dp))
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-            )
+    val method =
+        when (info.method) {
+            PlayMethod.TRANSCODE -> stringResource(R.string.transcoding)
+            PlayMethod.DIRECT_STREAM -> stringResource(R.string.direct_stream)
+            PlayMethod.DIRECT_PLAY -> stringResource(R.string.direct_play)
+            null -> null
         }
-        val method =
-            when (info.method) {
-                PlayMethod.TRANSCODE -> stringResource(R.string.transcoding)
-                PlayMethod.DIRECT_STREAM -> stringResource(R.string.direct_stream)
-                PlayMethod.DIRECT_PLAY -> stringResource(R.string.direct_play)
-                null -> null
-            }
-        val text =
-            listOfNotNull(method, info.source?.let { stringResource(R.string.player_source_value, it) })
-                .joinToString(" · ")
-        Text(
-            text = text,
-            color = PlayerTheme.ContentMuted,
-            fontSize = PlayerTheme.CaptionSize,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-    }
+    val source = info.source?.let { stringResource(R.string.player_source_value, it) }
+    Text(
+        text = (info.badges + listOfNotNull(method, source)).joinToString(DATA_SEPARATOR),
+        color = PlayerTheme.Content.copy(alpha = .65f),
+        fontSize = AppText.Note,
+        lineHeight = AppText.NoteLine,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.testTag("technical_info"),
+    )
 }

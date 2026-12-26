@@ -14,7 +14,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,22 +40,23 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
 
 internal val OverlayHorizontalPadding = PlayerTheme.ScreenPadding
 
-/** Largest growth of a focused key */
-private const val FOCUS_SCALE = 1.04f
+/** A focused key does not grow: it turns white */
+private const val FOCUS_SCALE = 1f
 
 @Composable
 internal fun playerButtonColors(containerColor: Color = Color.Transparent) =
@@ -126,13 +125,13 @@ fun SquareButton(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            modifier = Modifier.size(size * .58f),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
 
 /**
- * Play/pause: the translucent surface of the keys, full white only while focused
+ * Play/pause: the surface of the main keys, full white only while focused
  */
 @Composable
 fun PlayButton(
@@ -140,7 +139,7 @@ fun PlayButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    KeyButton(onClick, modifier.size(PlayerTheme.PlayButtonSize), PlayerTheme.ControlSurface) {
+    KeyButton(onClick, modifier.size(PlayerTheme.PlayButtonSize), MainKeySurface) {
         Icon(
             painter = painterResource(if (showPlay) R.drawable.baseline_play_arrow_24 else R.drawable.baseline_pause_24),
             contentDescription = stringResource(R.string.player_play_pause),
@@ -186,7 +185,7 @@ fun FloatingLabel(
         Text(
             text = text,
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.CaptionSize,
+            fontSize = AppText.Note,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.wrapContentSize(align = Alignment.TopCenter, unbounded = true),
@@ -204,13 +203,13 @@ fun OptionPill(
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors = playerButtonColors(PlayerTheme.ControlSurface),
+        colors = playerButtonColors(MainKeySurface),
         scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUS_SCALE),
         modifier = modifier,
     ) {
         Text(
             text = text,
-            fontSize = PlayerTheme.BodySize,
+            fontSize = AppText.Body,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
         )
@@ -218,6 +217,9 @@ fun OptionPill(
 }
 
 fun formatTimecode(positionMs: Long): String = DateUtils.formatElapsedTime(positionMs.coerceAtLeast(0L) / 1000)
+
+/** The digits all have the same width, so the bar does not move with them */
+private val TimeStyle = TextStyle(color = Color.White, fontSize = AppText.Body, lineHeight = AppText.BodyLine, fontFeatureSettings = "tnum")
 
 /** A read only progress bar */
 @Composable
@@ -227,7 +229,6 @@ fun TimelineBar(
     bufferedProgress: Float = 0f,
     focused: Boolean = false,
 ) {
-    val color = MaterialTheme.colorScheme.border
     Canvas(modifier.height(14.dp)) {
         // Focus is shown only by the thickness: there is no thumb
         val barHeight = (if (focused) 8.dp else 4.dp).toPx()
@@ -241,11 +242,12 @@ fun TimelineBar(
             val width = size.width * if (fraction.isNaN()) 0f else fraction.coerceIn(0f, 1f)
             drawRoundRect(barColor, Offset(0f, top), Size(width, barHeight), radius)
         }
-        bar(1f, Color.White.copy(alpha = .35f))
-        bar(bufferedProgress, Color.White.copy(alpha = .6f))
-        // No thumb/playhead, on purpose: the end of the colored part is the position.
+        bar(1f, Color.White.copy(alpha = .25f))
+        // Over the track: together about half as bright as what has been watched
+        bar(bufferedProgress, Color.White.copy(alpha = .3f))
+        // No thumb/playhead, on purpose: the end of the white part is the position.
         // Keep it this way, see personal/docs/PLAYBACK_UI.md
-        bar(progress, color)
+        bar(progress, Color.White)
     }
 }
 
@@ -272,7 +274,7 @@ fun TimelineRow(
         ) {
             leading()
             val duration = durationMs.coerceAtLeast(0L)
-            Text(text = formatTimecode(positionMs), color = Color.White, fontSize = 15.sp)
+            Text(text = formatTimecode(positionMs), style = LocalTextStyle.current.merge(TimeStyle))
             TimelineBar(
                 progress = if (duration > 0) (positionMs.toDouble() / duration).toFloat() else 0f,
                 bufferedProgress = if (duration > 0) (bufferedMs.toDouble() / duration).toFloat() else 0f,
@@ -281,8 +283,7 @@ fun TimelineRow(
             )
             Text(
                 text = if (duration > 0) formatTimecode(duration - positionMs) else "--:--",
-                color = Color.White,
-                fontSize = 15.sp,
+                style = LocalTextStyle.current.merge(TimeStyle),
             )
         }
     }

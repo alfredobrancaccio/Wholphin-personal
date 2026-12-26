@@ -24,18 +24,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.Veil
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.ImageType
 
@@ -44,15 +44,16 @@ private const val LOGO_CENTER_FRACTION = 250f / 540f
 
 private val LogoWidth = 340.dp
 private val LogoHeight = 120.dp
+private val TitleWidth = 620.dp
 
 /** Darkens the left side, where the logo is, more than the right one */
 private val PauseScrim =
     Brush.horizontalGradient(
-        0f to Color.Black.copy(alpha = .86f),
-        .30f to Color.Black.copy(alpha = .74f),
-        .60f to Color.Black.copy(alpha = .34f),
-        .85f to Color.Black.copy(alpha = .10f),
-        1f to Color.Black.copy(alpha = .10f),
+        0f to Veil.copy(alpha = .88f),
+        .30f to Veil.copy(alpha = .74f),
+        .60f to Veil.copy(alpha = .34f),
+        .85f to Veil.copy(alpha = .12f),
+        1f to Veil.copy(alpha = .12f),
     )
 
 /**
@@ -91,6 +92,7 @@ internal fun PauseScreen(
         ) {
             val logoUrl = LocalImageUrlService.current.rememberImageUrl(item, ImageType.LOGO)
             var logoFailed by remember(logoUrl) { mutableStateOf(false) }
+            val withLogo = showLogos && logoUrl.isNotNullOrBlank() && !logoFailed
             Box(
                 contentAlignment = AbsoluteAlignment.CenterLeft,
                 modifier =
@@ -98,9 +100,9 @@ internal fun PauseScreen(
                         .align(AbsoluteAlignment.TopLeft)
                         .offset(y = maxHeight * LOGO_CENTER_FRACTION - LogoHeight / 2)
                         .absoluteOffset(x = PlayerTheme.ScreenPadding)
-                        .size(width = LogoWidth, height = LogoHeight),
+                        .size(width = if (withLogo) LogoWidth else TitleWidth, height = LogoHeight),
             ) {
-                if (showLogos && logoUrl.isNotNullOrBlank() && !logoFailed) {
+                if (withLogo) {
                     AsyncImage(
                         model = logoUrl,
                         contentDescription = item?.title,
@@ -118,9 +120,7 @@ internal fun PauseScreen(
                         Text(
                             text = it,
                             color = PlayerTheme.Content,
-                            fontSize = 36.sp,
-                            lineHeight = 42.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = LocalTextStyle.current.merge(AppText.title(AppText.Title)),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("pause_title"),

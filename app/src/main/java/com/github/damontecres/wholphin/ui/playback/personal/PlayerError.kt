@@ -32,6 +32,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.components.ErrorViewModel
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
 @Composable
@@ -58,15 +60,15 @@ internal fun PlayerError(
             Text(
                 text = stringResource(R.string.compose_error_message_title),
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.TitleSize,
+                fontSize = AppText.Heading,
                 fontWeight = FontWeight.SemiBold,
             )
             // Above the details, which may be long
             Surface(
                 onClick = { viewModel.sendLogs() },
                 shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-                colors = playerButtonColors(PlayerTheme.ControlSurface),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+                colors = playerButtonColors(MainKeySurface),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
                 modifier =
                     Modifier
                         .focusRequester(focusRequester)
@@ -76,14 +78,14 @@ internal fun PlayerError(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.height(PlayerTheme.CapsuleHeight).padding(horizontal = 16.dp),
                 ) {
-                    Text(text = stringResource(R.string.send_app_logs), fontSize = PlayerTheme.BodySize)
+                    Text(text = stringResource(R.string.send_app_logs), fontSize = AppText.Body)
                 }
             }
             message?.let { Detail(it, PlayerTheme.Content, 16) }
             exception?.localizedMessage?.let { Detail(it, PlayerTheme.ContentMuted, 14) }
             var cause = exception?.cause
             while (cause != null) {
-                cause.localizedMessage?.let { Detail("Caused by: $it", PlayerTheme.ContentMuted, 12) }
+                cause.localizedMessage?.let { Detail("Caused by: $it", PlayerTheme.ContentMuted, 14) }
                 cause = cause.cause
             }
         }
