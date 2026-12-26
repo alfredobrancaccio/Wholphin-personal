@@ -68,4 +68,26 @@ fun streamBadges(
         }
     }
 
+/** What matters of the chosen source, in a few words: the picture, the sound & its language */
+fun streamLine(
+    resources: Resources,
+    chosenStreams: ChosenStreams?,
+): String? {
+    val video = chosenStreams?.videoStream
+    val width = video?.width
+    val height = video?.height
+    val resolution = if (width != null && height != null) resolutionString(width, height, video.isInterlaced) else null
+    val range = video?.let { formatVideoRange(resources, it.videoRange, it.videoRangeType, it.videoDoViTitle) }
+    val audio = chosenStreams?.audioStream?.stream
+    return listOfNotNull(
+        resolution.concatWithSpace(range),
+        audio?.let {
+            listOfNotNull(formatAudioCodec(resources, it.codec, it.profile), it.channelLayout)
+                .joinToString(" ")
+                .takeIf { text -> text.isNotBlank() }
+        },
+        audio?.language?.let { languageName(it) },
+    ).joinToString(DATA_SEPARATOR).takeIf { it.isNotBlank() }
+}
+
 private fun String.withOthers(others: Int) = if (others > 0) "$this (+$others)" else this

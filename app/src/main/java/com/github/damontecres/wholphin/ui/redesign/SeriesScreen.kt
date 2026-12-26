@@ -105,6 +105,7 @@ fun SeriesScreen(
         canDelete: Boolean,
         showGoTo: Boolean,
         episode: Boolean = false,
+        onPage: Boolean = false,
         extraItems: List<DialogItem> = emptyList(),
     ) = ContextMenu.ForBaseItem(
         fromLongClick = fromLongClick,
@@ -117,6 +118,7 @@ fun SeriesScreen(
         canRemoveNextUp = false,
         actions = contextActions,
         extraItems = extraItems,
+        onPage = onPage,
     )
 
     when (val loading = state.loading) {
@@ -166,7 +168,14 @@ fun SeriesScreen(
                                     fromLongClick = false,
                                     canDelete = current.canDelete,
                                     showGoTo = false,
-                                    extraItems = listOfNotNull(discover),
+                                    onPage = true,
+                                    extraItems =
+                                        listOfNotNull(
+                                            discover,
+                                            DialogItem(plotAndInfo, Icons.Default.Info) {
+                                                overviewDialog = ItemDetailsDialogInfo(series)
+                                            },
+                                        ),
                                 )
                         },
                         onTrailer = {

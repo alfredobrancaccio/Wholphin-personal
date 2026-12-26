@@ -54,6 +54,8 @@ sealed interface ContextMenu {
         val showRemoveFromPlaylist: Boolean = false,
         /** Entries of the page which shows the menu, after the others */
         val extraItems: List<DialogItem> = emptyList(),
+        /** Opened from the page of the item: what the page has a command for is not repeated */
+        val onPage: Boolean = false,
     ) : ContextMenu
 
     data class ForPerson(
@@ -363,7 +365,7 @@ private fun buildContextMenuItems(
                 },
             )
         }
-        if (item.type in supportedPlayableTypes) {
+        if (item.type in supportedPlayableTypes && !contextMenu.onPage) {
             if (item.playbackPosition > Duration.ZERO) {
                 add(
                     DialogItem(
@@ -410,7 +412,7 @@ private fun buildContextMenuItems(
                 )
             }
         }
-        if (item.type in supportedShufflableTypes) {
+        if (item.type in supportedShufflableTypes && !contextMenu.onPage) {
             add(
                 DialogItem(
                     resources.getString(R.string.shuffle),
@@ -463,7 +465,7 @@ private fun buildContextMenuItems(
                         )
                     }
                 }
-                if (sources.size > 1) {
+                if (sources.size > 1 && !contextMenu.onPage) {
                     add(
                         DialogItem(
                             resources.getString(
@@ -544,25 +546,27 @@ private fun buildContextMenuItems(
                 },
             )
         }
-        add(
-            DialogItem(
-                text = if (watched) R.string.mark_unwatched else R.string.mark_watched,
-                iconStringRes = if (watched) R.string.fa_eye else R.string.fa_eye_slash,
-                dismissOnClick = true,
-            ) {
-                actions.onClickWatch.invoke(item.id, !watched)
-            },
-        )
-        add(
-            DialogItem(
-                text = if (favorite) R.string.remove_favorite else R.string.add_favorite,
-                iconStringRes = R.string.fa_heart,
-                iconColor = if (favorite) Color.Red else Color.Unspecified,
-                dismissOnClick = true,
-            ) {
-                actions.onClickFavorite.invoke(item.id, !favorite)
-            },
-        )
+        if (!contextMenu.onPage) {
+            add(
+                DialogItem(
+                    text = if (watched) R.string.mark_unwatched else R.string.mark_watched,
+                    iconStringRes = if (watched) R.string.fa_eye else R.string.fa_eye_slash,
+                    dismissOnClick = true,
+                ) {
+                    actions.onClickWatch.invoke(item.id, !watched)
+                },
+            )
+            add(
+                DialogItem(
+                    text = if (favorite) R.string.remove_favorite else R.string.add_favorite,
+                    iconStringRes = R.string.fa_heart,
+                    iconColor = if (favorite) Color.Red else Color.Unspecified,
+                    dismissOnClick = true,
+                ) {
+                    actions.onClickFavorite.invoke(item.id, !favorite)
+                },
+            )
+        }
         item.data.albumId?.let { albumId ->
             add(
                 DialogItem(
@@ -617,7 +621,9 @@ private fun buildContextMenuItems(
         if (item.data.mediaSources?.isNotEmpty() == true) {
             add(
                 DialogItem(
-                    resources.getString(R.string.media_information),
+                    resources.getString(
+                        if (contextMenu.onPage) R.string.personal_plot_and_info else R.string.media_information,
+                    ),
                     Icons.Default.Info,
                     dismissOnClick = true,
                 ) {

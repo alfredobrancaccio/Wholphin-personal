@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import android.content.res.Resources
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,51 +36,46 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
-import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.cards.FavoriteIndicator
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
-import com.github.damontecres.wholphin.ui.cards.PlayedPercentBar
-import com.github.damontecres.wholphin.ui.cards.WatchedIcon
 import com.github.damontecres.wholphin.ui.formatSeasonNumber
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.extensions.ticks
 import java.util.UUID
+import kotlin.time.Duration
 
 /** The height of the episode cards, as in the episodes page */
 internal val EpisodeHeight = 120.dp
 
 /** Between the seasons and the outline of the episodes */
-private val SeasonGap = 12.dp
-
+private val SeasonGap = 14.dp
+private val SeasonSize = 18.sp
 val EpisodeHeaderHeight = TabHeight + SeasonGap
 
 /** The seasons take the place of the row's title, with more room below them */
-fun episodeRowHeight(): Dp = EpisodeHeaderHeight + EpisodeHeight + RedesignTokens.FocusOutline * 2
+fun episodeRowHeight(): Dp = EpisodeHeaderHeight + EpisodeHeight + CardLabelsHeight + RedesignTokens.FocusOutline * 2
 
 /** The episodes last shown, to let them go when another season's take their place */
 private class ShownEpisodes {
@@ -145,7 +140,7 @@ fun SeasonsAndEpisodes(
     }
     val leaving by remember(motion) { derivedStateOf { motion.leaving } }
     val margin = LocalStartMargin.current
-    val height = EpisodeHeight + RedesignTokens.FocusOutline * 2
+    val height = EpisodeHeight + CardLabelsHeight + RedesignTokens.FocusOutline * 2
     Column {
         // The names on the page's margin: it is the white base which sticks out on their left
         CompositionLocalProvider(LocalStartMargin provides (margin - TabPadding).coerceAtLeast(0.dp)) {
@@ -160,6 +155,7 @@ fun SeasonsAndEpisodes(
                 state = seasonList,
                 chosenRequester = chosenSeason,
                 tabModifier = { memory.element("season:$it").testTag("season_$it") },
+                textSize = SeasonSize,
                 modifier = Modifier.height(TabHeight),
             )
         }
@@ -255,6 +251,34 @@ fun SeasonsAndEpisodes(
     }
 }
 
+/** "4. The register" */
+private fun episodeTitle(episode: BaseItem): String =
+    listOfNotNull(episode.data.indexNumber?.let { "$it." }, episode.name).joinToString(" ")
+
+/** What there is to know before choosing it: watched, how much is left or how long it is */
+internal fun episodeNote(
+    resources: Resources,
+    episode: BaseItem,
+    watched: String,
+): String {
+    val remaining = episode.data.timeRemaining?.takeIf { episode.playbackPosition > Duration.ZERO }
+    return when {
+        remaining != null -> {
+            resources.getString(R.string.personal_time_left, resources.inWords(remaining))
+        }
+
+        episode.played -> {
+            watched
+        }
+
+        else -> {
+            episode.data.runTimeTicks
+                ?.let { resources.inWords(it.ticks) }
+                .orEmpty()
+        }
+    }
+}
+
 private fun episodeWidth(episode: BaseItem?): Dp =
     EpisodeHeight * (episode?.aspectRatio?.coerceAtLeast(AspectRatios.FOUR_THREE) ?: AspectRatios.WIDE)
 
@@ -272,7 +296,8 @@ private fun EpisodeCard(
         height = EpisodeHeight,
         onClick = onClick,
         onLongClick = onLongClick,
-        showLabels = false,
+        title = episode?.let { episodeTitle(it) },
+        subtitle = episode?.let { episodeNote(LocalResources.current, it, stringResource(R.string.player_watched)) },
         modifier = modifier.onFocusChanged { if (it.isFocused) onFocused() },
     ) {
         EpisodeImage(episode)
@@ -297,7 +322,7 @@ private fun BoxScope.EpisodeImage(episode: BaseItem?) {
         AsyncImage(
             model = imageUrl,
             contentDescription = episode?.name,
-            contentScale = ContentScale.FillBounds,
+            contentScale = ContentScale.Crop,
             onError = { failed = true },
             modifier = Modifier.fillMaxSize(),
         )
@@ -313,32 +338,13 @@ private fun BoxScope.EpisodeImage(episode: BaseItem?) {
         )
     }
     if (episode == null) return
-    val percent = episode.data.userData?.playedPercentage ?: 0.0
-    val type = ItemCardImageType.from(episode.type)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-    ) {
-        if (episode.played && (percent <= 0 || percent >= 100) && prefs.watchedIndicator.contains(type)) {
-            WatchedIcon(Modifier.size(24.dp))
-        }
-        episode.ui.episodeCornerText.takeIf { prefs.episodeNum }?.let { number ->
-            Text(
-                text = number,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White,
-                modifier =
-                    Modifier
-                        .background(AppColors.TransparentBlack50, RoundedCornerShape(25))
-                        .padding(4.dp),
-            )
-        }
-    }
-    if (episode.favorite && prefs.favoriteIndicator) {
-        Box(Modifier.align(Alignment.TopStart).padding(4.dp)) { FavoriteIndicator() }
-    }
-    if (percent > 0 && percent < 100 && prefs.watchProgress.contains(type)) {
-        PlayedPercentBar(percent = percent, modifier = Modifier.align(Alignment.BottomStart))
-    }
+    // Its number is under the image
+    CardMarks(
+        type = ItemCardImageType.from(episode.type),
+        favorite = episode.favorite,
+        watched = episode.played,
+        unwatchedCount = 0,
+        watchedPercent = episode.data.userData?.playedPercentage,
+        versions = 0,
+    )
 }

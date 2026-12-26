@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.OriginalLook
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 
@@ -60,8 +61,14 @@ fun PanelWindowsFor(
 ) {
     CompositionLocalProvider(
         LocalPanelWindows provides (LocalPanelWindows.current && !destination.keepsOwnWindows()),
-        content = content,
-    )
+    ) {
+        // The player is the only one of them with the new letters
+        if (destination.keepsOwnWindows() && destination !is Destination.Playback && destination !is Destination.PlaybackList) {
+            OriginalLook(content)
+        } else {
+            content()
+        }
+    }
 }
 
 /** A part of the page which keeps the current windows */

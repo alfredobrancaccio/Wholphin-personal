@@ -55,6 +55,8 @@ data class LiftRow(
     val contentType: Any = "media",
     /** What is above the cards: a title, or the seasons with the room below them */
     val headerHeight: Dp = RedesignTokens.RowTitleHeight,
+    /** With the focus on it nothing moves: it is already seen whole, with the commands above */
+    val stays: Boolean = false,
     val content: @Composable () -> Unit,
 )
 
@@ -70,11 +72,13 @@ fun LiftLayout(
     story: @Composable (lifted: Boolean, level: StoryLevel) -> Unit,
     controls: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    places: LiftPlaces = LiftPlaces.Default,
     backdrop: @Composable BoxScope.() -> Unit = {},
 ) {
-    var lifted by remember { mutableStateOf(false) }
+    var inRows by remember { mutableStateOf(false) }
     // Kept while another page is open: back from a title the rows are where they were
     var entered by rememberSaveable { mutableStateOf(false) }
+    var focusedRow by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     // Rows arrive one after the other, the cast after the chapters: the list would keep the row it
     // was showing and hide the new one above it. Until the focus has been in the rows the first one
@@ -85,10 +89,10 @@ fun LiftLayout(
         shownKeys[0] = keys
         Snapshot.withoutReadObservation {
             val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-            if (!lifted && (!entered || atTop)) listState.requestScrollToItem(0)
+            if (!inRows && (!entered || atTop)) listState.requestScrollToItem(0)
         }
     }
-    var focusedRow by remember { mutableStateOf<String?>(null) }
+    val lifted = inRows && rows.firstOrNull { it.key == focusedRow }?.stays != true
     val controlsHidden = lifted && rows.firstOrNull { it.key == focusedRow }?.hidesControls == true
     val controlsAlpha =
         animateFloatAsState(
@@ -100,17 +104,17 @@ fun LiftLayout(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screenHeight = maxHeight
         val tallest = rows.maxOfOrNull { it.height } ?: RedesignTokens.RowTitleHeight
-        val metrics = liftMetrics(screenHeight, tallest, fontScale)
+        val metrics = liftMetrics(screenHeight, tallest, fontScale, places)
         // Read only while placing: the animation does not recompose nor measure anything
         val animatedTop =
             animateDpAsState(
-                if (lifted) metrics.rowTop else RedesignTokens.FirstRowTop,
+                if (lifted) metrics.rowTop else places.firstRowTop,
                 tween(RedesignTokens.MOVE_MS),
                 label = "row_top",
             )
         // Controls and rows are always laid out lifted, then moved down
         val moveWithRows = Modifier.offset { IntOffset(0, (animatedTop.value - metrics.rowTop).roundToPx()) }
-        val controlsTop = metrics.rowTop - ControlsToRow
+        val controlsTop = metrics.rowTop - places.controlsToRow
         // The story changes place at once, so it fades in while the rest slides
         var moved by remember { mutableStateOf(false) }
         val storyAlpha = remember(lifted, controlsHidden) { Animatable(if (moved) 0f else 1f) }
@@ -121,7 +125,7 @@ fun LiftLayout(
             rowExtents(
                 rows.map { it.height },
                 screenHeight,
-                listOf(metrics.rowTop, RedesignTokens.FirstRowTop),
+                listOf(metrics.rowTop, places.firstRowTop),
             )
 
         backdrop()
@@ -131,12 +135,12 @@ fun LiftLayout(
             when {
                 controlsHidden -> metrics.rowTop - StoryGap
                 lifted -> controlsTop - StoryGap
-                else -> RedesignTokens.ControlsTop - StoryGap
+                else -> places.controlsTop - places.storyGap
             }
         val storyTop =
             if (lifted) storyBottom - compactStoryHeight(metrics.story, fontScale) else PlayerTheme.TopPadding
         Box(
-            contentAlignment = if (lifted) Alignment.TopStart else Alignment.BottomStart,
+            contentAlignment = Alignment.BottomStart,
             modifier =
                 Modifier
                     .padding(top = storyTop)
@@ -144,7 +148,7 @@ fun LiftLayout(
                     .fillMaxWidth()
                     .drawWithContent {
                         // Never under the controls while they are still on their way down
-                        val below = if (controlsHidden) StoryGap else ControlsToRow + StoryGap
+                        val below = if (controlsHidden) StoryGap else places.controlsToRow + StoryGap
                         val limit = animatedTop.value - below - storyTop
                         clipRect(top = -storyTop.toPx(), bottom = limit.toPx()) { this@drawWithContent.drawContent() }
                     }.padding(horizontal = LocalStartMargin.current)
@@ -188,7 +192,7 @@ fun LiftLayout(
                                 moved = true
                                 entered = true
                             }
-                            lifted = it.hasFocus
+                            inRows = it.hasFocus
                         }.testTag("rows"),
             ) {
                 itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row.contentType }) { index, row ->

@@ -114,6 +114,7 @@ fun MovieScreen(
                                     chosenStreams = chosenStreams,
                                     showGoTo = false,
                                     showStreamChoices = true,
+                                    onPage = true,
                                     canDelete = canDelete,
                                     canRemoveContinueWatching = false,
                                     canRemoveNextUp = false,

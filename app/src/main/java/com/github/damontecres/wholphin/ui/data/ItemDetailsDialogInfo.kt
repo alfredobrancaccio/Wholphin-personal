@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,19 +28,25 @@ import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.formatBytes
 import com.github.damontecres.wholphin.ui.formatDate
 import com.github.damontecres.wholphin.ui.formatDuration
+import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.letNotEmpty
+import com.github.damontecres.wholphin.ui.redesign.isNewLook
+import com.github.damontecres.wholphin.ui.util.LocalClock
 import com.github.damontecres.wholphin.ui.util.StreamFormatting.formatAudioCodec
 import com.github.damontecres.wholphin.ui.util.StreamFormatting.formatSubtitleCodec
 import com.github.damontecres.wholphin.util.languageName
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.VideoRange
 import org.jellyfin.sdk.model.api.VideoRangeType
 import org.jellyfin.sdk.model.extensions.ticks
 import java.time.LocalDateTime
 import java.util.Locale
+import kotlin.time.Duration
 
 data class ItemDetailsDialogInfo(
     val title: String,
@@ -47,6 +55,10 @@ data class ItemDetailsDialogInfo(
     val files: List<MediaSourceInfo>,
     val studios: List<String> = emptyList(),
     val lastPlayed: LocalDateTime? = null,
+    // Wholphin-Personal: shown by the new interface only, its pages do not have them any more
+    val tagline: String? = null,
+    val directors: List<String> = emptyList(),
+    val remaining: Duration? = null,
 ) {
     constructor(item: BaseItem) : this(
         title = item.name ?: "",
@@ -55,6 +67,13 @@ data class ItemDetailsDialogInfo(
         files = item.data.mediaSources.orEmpty(),
         studios = item.studioNames,
         lastPlayed = item.data.userData?.lastPlayedDate,
+        tagline = item.data.taglines?.firstOrNull { it.isNotBlank() },
+        directors =
+            item.data.people
+                .orEmpty()
+                .filter { it.type == PersonKind.DIRECTOR }
+                .mapNotNull { it.name },
+        remaining = item.timeRemainingOrRuntime.takeIf { item.type != BaseItemKind.SERIES },
     )
 }
 
@@ -109,6 +128,7 @@ fun ItemDetailsDialog(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                if (isNewLook()) PersonalDetails(info)
                 val lastPlayed =
                     remember(info.lastPlayed) { info.lastPlayed?.let { formatDate(it) } }
                 if (lastPlayed != null) {
@@ -229,6 +249,22 @@ fun ItemDetailsDialog(
             }
         }
     }
+}
+
+/** What the new pages leave to this window: the tagline, who directed it & when it would end */
+@Composable
+private fun PersonalDetails(info: ItemDetailsDialogInfo) {
+    val now by LocalClock.current.now
+    val context = LocalContext.current
+    listOfNotNull(
+        info.tagline,
+        info.directors
+            .takeIf { it.isNotEmpty() }
+            ?.let { stringResource(R.string.directed_by, it.joinToString(", ")) },
+        info.remaining
+            ?.takeIf { it > Duration.ZERO }
+            ?.let { stringResource(R.string.ends_at, formatTime(context, now.plusSeconds(it.inWholeSeconds))) },
+    ).forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
 }
 
 @Composable

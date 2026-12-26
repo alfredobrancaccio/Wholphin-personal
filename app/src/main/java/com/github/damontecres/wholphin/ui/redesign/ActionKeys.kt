@@ -40,6 +40,8 @@ data class ActionKey(
     @param:DrawableRes val activeIcon: Int? = null,
     /** Its panel is open */
     val open: Boolean = false,
+    /** Read by accessibility services in place of the name, when that does not say what OK does */
+    val description: String? = null,
     val onClick: () -> Unit,
 )
 

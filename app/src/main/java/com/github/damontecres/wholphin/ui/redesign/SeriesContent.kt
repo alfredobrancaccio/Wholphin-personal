@@ -2,11 +2,10 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,24 +14,19 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.data.model.Trailer
-import com.github.damontecres.wholphin.data.model.studioNames
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.components.TrailerDialog
-import com.github.damontecres.wholphin.ui.formatDuration
-import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -186,7 +180,7 @@ fun SeriesContent(
             // Its place is there while loading: nothing moves when the episodes arrive
             if (state.seasons.isNotEmpty() || state.episodesLoading) {
                 add(
-                    LiftRow("episodes", episodeRowHeight(), headerHeight = EpisodeHeaderHeight) {
+                    LiftRow("episodes", episodeRowHeight(), headerHeight = EpisodeHeaderHeight, stays = true) {
                         SeasonsAndEpisodes(
                             state = state,
                             memory = memory,
@@ -257,32 +251,24 @@ fun SeriesContent(
 
     LiftLayout(
         rows = rows,
-        modifier = modifier,
+        places = LiftPlaces.Series,
+        modifier = modifier.pageVeil(PageVeil.Series),
         backdrop = { backdrop() },
         story = { lifted, level ->
-            if (lifted) {
-                SeriesRowStory(series, state, collectionRows, memory.focused, showLogos, level)
+            val onEpisodes = memory.focused.startsWith("episode:")
+            if (lifted || onEpisodes) {
+                SeriesRowStory(series, state, collectionRows, memory.focused, showLogos, level, compact = lifted)
             } else {
-                val credits =
-                    remember(series) {
-                        listOfNotNull(
-                            series.data.genres
-                                ?.takeIf { it.isNotEmpty() }
-                                ?.joinToString(", "),
-                            series.studioNames.takeIf { it.isNotEmpty() }?.joinToString(", "),
-                        ).joinToString("  ·  ")
-                    }
                 Story(
                     title = series.title.orEmpty(),
                     compact = false,
                     level = level,
                     logoUrl = logoUrl,
-                    tagline = series.data.taglines?.firstOrNull(),
                     plot = series.data.overview,
+                    plotLines = PLOT_LINES,
                     onClickPlot = actions.onShowOverview,
                     plotModifier = memory.element(PLOT),
-                    credits = credits,
-                    details = { ItemDetails(series, state.seasons.size) },
+                    details = { TitleData(series, seasons = state.seasons.size) },
                 )
             }
         },
@@ -298,15 +284,19 @@ fun SeriesContent(
                     resumable -> stringResource(R.string.resume) + " " + number
                     else -> stringResource(R.string.play) + " " + number
                 }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ResumeButton(
+            // Of the episode with the focus, as soon as they are known
+            val onChosen by
+                remember(state.chosenStreams, state.episodes) {
+                    val at = state.episodes.indexOfFirst { it != null && it.id == state.chosenStreams?.first }
+                    derivedStateOf { at >= 0 && memory.focused == "episode:$at" }
+                }
+            val streams = state.chosenStreams?.second.takeIf { onChosen }
+            CommandRow(remember(streams, resources) { streamLine(resources, streams) }) {
+                MainKey(
                     label = label,
                     remaining =
                         next?.data?.timeRemaining?.takeIf { resumable }?.let {
-                            stringResource(R.string.time_left, resources.formatDuration(it.roundMinutes))
+                            stringResource(R.string.personal_time_left, resources.inWords(it))
                         },
                     progress =
                         if (resumable && runtime != null && runtime > Duration.ZERO) {
@@ -322,12 +312,12 @@ fun SeriesContent(
                             .then(memory.element(RESUME)),
                 )
                 val watched = series.data.userData?.played ?: false
-                ActionKeys(
+                NamedKeys(
                     buildList {
                         add(
                             ActionKey(
                                 icon = R.drawable.personal_ic_shuffle,
-                                label = stringResource(R.string.shuffle),
+                                label = stringResource(R.string.personal_key_shuffle),
                                 testTag = "control_shuffle",
                                 onClick = actions.onShuffle,
                             ),
@@ -335,7 +325,9 @@ fun SeriesContent(
                         add(
                             ActionKey(
                                 icon = R.drawable.personal_ic_watched,
-                                label = stringResource(if (watched) R.string.mark_unwatched else R.string.mark_watched),
+                                label = stringResource(R.string.player_watched),
+                                description = stringResource(if (watched) R.string.mark_unwatched else R.string.mark_watched),
+                                activeIcon = R.drawable.personal_ic_watched_filled,
                                 testTag = "control_watched",
                                 active = watched,
                                 onClick = actions.onWatched,
@@ -344,7 +336,9 @@ fun SeriesContent(
                         add(
                             ActionKey(
                                 icon = R.drawable.personal_ic_favorite,
-                                label = stringResource(if (series.favorite) R.string.remove_favorite else R.string.add_favorite),
+                                label = stringResource(R.string.personal_key_favorite),
+                                description =
+                                    stringResource(if (series.favorite) R.string.remove_favorite else R.string.add_favorite),
                                 testTag = "control_favorite",
                                 active = series.favorite,
                                 activeIcon = R.drawable.personal_ic_favorite_filled,
@@ -355,10 +349,7 @@ fun SeriesContent(
                             add(
                                 ActionKey(
                                     icon = R.drawable.personal_ic_trailer,
-                                    label =
-                                        stringResource(
-                                            if (state.trailers.size == 1) R.string.play_trailer else R.string.trailers_title,
-                                        ),
+                                    label = stringResource(R.string.personal_key_trailer),
                                     testTag = "control_trailer",
                                     onClick = {
                                         if (state.trailers.size == 1) {
@@ -393,10 +384,17 @@ fun SeriesContent(
     }
 }
 
+/** Above the commands of a series there is room for two */
+private const val PLOT_LINES = 2
+
 private const val FOCUS_ATTEMPTS = 20
 private const val FOCUS_RETRY_MS = 30L
 
-/** The story while a row has the focus: only an episode or another title change it */
+/**
+ * The story while a row has the focus: only an episode or another title change it
+ *
+ * @param compact the row took the place of the commands. On the episodes they stay, with the whole story
+ */
 @Composable
 private fun SeriesRowStory(
     series: BaseItem,
@@ -405,11 +403,11 @@ private fun SeriesRowStory(
     focused: String,
     showLogos: Boolean,
     level: StoryLevel,
+    compact: Boolean,
 ) {
     val row = focused.substringBefore(':')
     val index = focused.substringAfter(':', "").toIntOrNull() ?: 0
     val rested = rememberRested(focused)
-    val resources = LocalResources.current
 
     val collection = state.collections.firstOrNull { collectionRowKey(it) == row }
     if (collection != null) {
@@ -420,19 +418,14 @@ private fun SeriesRowStory(
         "episode" -> {
             val episode = state.episodes.takeIf { index in it.indices }?.get(index)
             if (episode != null) {
-                val streams = state.chosenStreams?.takeIf { it.first == episode.id }?.second
                 Story(
                     title = episode.name.orEmpty(),
-                    compact = true,
+                    compact = compact,
                     level = level,
                     kicker = series.title,
                     plot = episode.data.overview,
-                    badges =
-                        remember(streams, episode) {
-                            // Nothing until they arrive, not "no audio"
-                            streams?.let { streamBadges(resources, it, episode.data.mediaSourceCount ?: 0) }.orEmpty()
-                        },
-                    details = { ItemDetails(episode) },
+                    plotLines = PLOT_LINES,
+                    details = { TitleData(episode, remaining = true) },
                 )
             } else {
                 TitleStory(series, showLogos, emptyList(), level, state.seasons.size)

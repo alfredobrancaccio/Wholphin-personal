@@ -6,11 +6,10 @@ package com.github.damontecres.wholphin.ui.redesign
  * SeasonCard, DiscoverRow): only the frame & the focus are new. Keep them aligned with upstream
  */
 
+import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -28,9 +27,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,11 +54,11 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.PartiallyAvailableIndicator
 import com.github.damontecres.wholphin.ui.cards.PendingIndicator
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
-import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.roundSeconds
 import org.jellyfin.sdk.model.api.ImageType
 import java.util.UUID
+import kotlin.time.Duration
 
 private val ChapterHeight = 120.dp
 
@@ -82,7 +79,6 @@ fun peopleRow(
                 onLongClick = { onLongClick(person) },
                 title = person.name,
                 subtitle = person.role,
-                base = true,
                 modifier = modifier.then(memory.element("people:$index")).testTag("card_people_$index"),
             ) {
                 PersonImage(person)
@@ -130,6 +126,19 @@ private fun PersonImage(person: Person) {
     }
 }
 
+/** Where a chapter starts: "Start", "0:12", "1:04:30" */
+internal fun chapterTime(
+    resources: Resources,
+    position: Duration,
+): String =
+    position.roundSeconds.toComponents { hours, minutes, seconds, _ ->
+        when {
+            hours > 0 -> "%d:%02d:%02d".format(hours, minutes, seconds)
+            minutes > 0 || seconds > 0 -> "%d:%02d".format(minutes, seconds)
+            else -> resources.getString(R.string.personal_chapter_start)
+        }
+    }
+
 @Composable
 fun chaptersRow(
     chapters: List<Chapter>,
@@ -137,7 +146,7 @@ fun chaptersRow(
     onClick: (Chapter) -> Unit,
 ): LiftRow {
     val title = stringResource(R.string.chapters)
-    return LiftRow("chapters", rowHeight(ChapterHeight, false)) {
+    return LiftRow("chapters", rowHeight(ChapterHeight, true), hidesControls = true) {
         val density = LocalDensity.current
         val imageUrlService = LocalImageUrlService.current
         val resources = LocalResources.current
@@ -154,12 +163,14 @@ fun chaptersRow(
                 }
             // As wide as the image, once it is known
             var width by remember(chapter) { mutableStateOf(ChapterHeight * AspectRatios.WIDE) }
+            val time = remember(chapter.position) { chapterTime(resources, chapter.position) }
             MediaCard(
                 width = width,
                 height = ChapterHeight,
                 onClick = { onClick(chapter) },
                 onLongClick = {},
-                showLabels = false,
+                title = chapter.name ?: time,
+                subtitle = time.takeIf { chapter.name != null },
                 modifier = modifier.then(memory.element("chapters:$index")).testTag("card_chapters_$index"),
             ) {
                 AsyncImage(
@@ -172,29 +183,6 @@ fun chaptersRow(
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
-                Column(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .background(AppColors.TransparentBlack50)
-                        .padding(4.dp),
-                ) {
-                    chapter.name?.let {
-                        Text(
-                            text = it,
-                            color = PlayerTheme.Content,
-                            fontSize = PlayerTheme.BodySize,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        text = remember(chapter.position) { resources.formatDuration(chapter.position.roundSeconds) },
-                        color = PlayerTheme.Content,
-                        fontSize = PlayerTheme.CaptionSize,
-                    )
-                }
             }
         }
     }

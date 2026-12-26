@@ -5,7 +5,7 @@ import androidx.compose.ui.res.stringResource
 import com.github.damontecres.wholphin.R
 
 /**
- * The secondary commands of a movie, for [ActionKeys]. Only the available ones are listed
+ * The secondary commands of a movie, for [NamedKeys]. Only the available ones are listed
  */
 @Composable
 fun detailControls(
@@ -26,7 +26,7 @@ fun detailControls(
             add(
                 ActionKey(
                     icon = R.drawable.personal_ic_restart,
-                    label = stringResource(R.string.restart),
+                    label = stringResource(R.string.personal_key_restart),
                     testTag = "control_restart",
                     onClick = onRestart,
                 ),
@@ -35,7 +35,8 @@ fun detailControls(
         add(
             ActionKey(
                 icon = R.drawable.personal_ic_favorite,
-                label = stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),
+                label = stringResource(R.string.personal_key_favorite),
+                description = stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),
                 testTag = "control_favorite",
                 active = favorite,
                 activeIcon = R.drawable.personal_ic_favorite_filled,
@@ -45,9 +46,11 @@ fun detailControls(
         add(
             ActionKey(
                 icon = R.drawable.personal_ic_watched,
-                label = stringResource(if (watched) R.string.mark_unwatched else R.string.mark_watched),
+                label = stringResource(R.string.player_watched),
+                description = stringResource(if (watched) R.string.mark_unwatched else R.string.mark_watched),
                 testTag = "control_watched",
                 active = watched,
+                activeIcon = R.drawable.personal_ic_watched_filled,
                 onClick = onWatched,
             ),
         )
@@ -55,7 +58,7 @@ fun detailControls(
             add(
                 ActionKey(
                     icon = R.drawable.personal_ic_trailer,
-                    label = stringResource(if (trailerCount == 1) R.string.play_trailer else R.string.trailers_title),
+                    label = stringResource(R.string.personal_key_trailer),
                     testTag = "control_trailer",
                     onClick = onTrailer,
                 ),
@@ -65,7 +68,7 @@ fun detailControls(
             add(
                 ActionKey(
                     icon = R.drawable.personal_ic_versions,
-                    label = stringResource(R.string.version),
+                    label = stringResource(R.string.personal_key_versions),
                     testTag = "control_version",
                     onClick = onVersion,
                 ),

@@ -1,24 +1,17 @@
 package com.github.damontecres.wholphin.ui.redesign
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
+import androidx.compose.ui.text.AnnotatedString
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -27,22 +20,14 @@ import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.data.model.Trailer
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.components.DialogPopup
-import com.github.damontecres.wholphin.ui.components.QuickDetails
 import com.github.damontecres.wholphin.ui.components.TrailerDialog
 import com.github.damontecres.wholphin.ui.components.chooseVersionParams
 import com.github.damontecres.wholphin.ui.detail.movie.MovieState
-import com.github.damontecres.wholphin.ui.dot
-import com.github.damontecres.wholphin.ui.formatDuration
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.roundMinutes
-import com.github.damontecres.wholphin.ui.roundSeconds
-import com.github.damontecres.wholphin.ui.seriesProductionYears
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
-import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import kotlin.time.Duration
@@ -146,39 +131,22 @@ fun MovieContent(
 
     LiftLayout(
         rows = rows,
-        modifier = modifier,
+        places = LiftPlaces.Movie,
+        modifier = modifier.pageVeil(PageVeil.Movie),
         backdrop = { backdrop() },
         story = { lifted, level ->
             if (lifted) {
                 RowStory(movie, state, collectionRows, memory.focused, showLogos, level)
             } else {
-                val directors =
-                    remember(movie) {
-                        movie.data.people
-                            ?.filter { it.type == PersonKind.DIRECTOR && !it.name.isNullOrBlank() }
-                            ?.joinToString(", ") { it.name!! }
-                            ?.takeIf { it.isNotBlank() }
-                    }
-                val genres =
-                    movie.data.genres
-                        ?.takeIf { it.isNotEmpty() }
-                        ?.joinToString(", ")
-                val directedBy = directors?.let { stringResource(R.string.directed_by, it) }
                 Story(
                     title = movie.title.orEmpty(),
                     compact = false,
                     level = level,
                     logoUrl = logoUrl,
-                    tagline = movie.data.taglines?.firstOrNull(),
                     plot = movie.data.overview,
                     onClickPlot = actions.onShowOverview,
                     plotModifier = memory.element(PLOT),
-                    credits = listOfNotNull(genres, directedBy).joinToString("  ·  "),
-                    badges =
-                        remember(state.chosenStreams, movie) {
-                            streamBadges(resources, state.chosenStreams, movie.data.mediaSourceCount ?: 0)
-                        },
-                    details = { ItemDetails(movie) },
+                    details = { TitleData(movie) },
                 )
             }
         },
@@ -189,12 +157,10 @@ fun MovieContent(
             val remaining =
                 movie.data.timeRemaining
                     ?.takeIf { resumable }
-                    ?.let { stringResource(R.string.time_left, resources.formatDuration(it.roundMinutes)) }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ResumeButton(
+                    ?.let { stringResource(R.string.personal_time_left, resources.inWords(it)) }
+            val streams = remember(state.chosenStreams, resources) { streamLine(resources, state.chosenStreams) }
+            CommandRow(streams) {
+                MainKey(
                     label = stringResource(if (resumable) R.string.resume else R.string.play),
                     remaining = remaining,
                     progress =
@@ -206,7 +172,7 @@ fun MovieContent(
                     onClick = { actions.onPlay(position) },
                     modifier = Modifier.focusRequester(resume).then(memory.element(RESUME)),
                 )
-                ActionKeys(
+                NamedKeys(
                     detailControls(
                         resumable = resumable,
                         favorite = movie.favorite,
@@ -261,35 +227,6 @@ fun MovieContent(
     }
 }
 
-/** The line with year, duration & ratings */
-@Composable
-internal fun ItemDetails(
-    item: BaseItem,
-    seasons: Int? = null,
-) {
-    var details = item.ui.quickDetails
-    // A series has no time of its own: its years and seasons, never "ends at"
-    if (item.type == BaseItemKind.SERIES) {
-        val count = seasons?.takeIf { it > 0 } ?: item.data.childCount?.takeIf { it > 0 }
-        val years = item.data.seriesProductionYears
-        val seasonsText = count?.let { pluralStringResource(R.plurals.personal_seasons, it, it) }
-        details =
-            details.copy(
-                basic =
-                    buildAnnotatedString {
-                        years?.let { append(it) }
-                        if (years != null && seasonsText != null) dot()
-                        seasonsText?.let { append(it) }
-                    },
-            )
-    }
-    QuickDetails(
-        details = details,
-        timeRemaining = item.timeRemainingOrRuntime.takeIf { item.type != BaseItemKind.SERIES },
-        textStyle = MaterialTheme.typography.titleSmall,
-    )
-}
-
 /**
  * The story while a row has the focus: it tells about the focused card. Chapters & people belong to
  * the movie, so its title stays above; nothing is invented for what a card does not have
@@ -321,27 +258,21 @@ private fun RowStory(
             TitleStory(
                 item = movie,
                 showLogos = showLogos,
-                badges =
-                    remember(state.chosenStreams, movie) {
-                        streamBadges(
-                            resources,
-                            state.chosenStreams,
-                            movie.data.mediaSourceCount ?: 0,
-                        )
-                    },
+                badges = emptyList(),
                 level = level,
             )
         }
 
         "chapters" -> {
             state.chapters.getOrNull(index)?.let { chapter ->
-                val time = resources.formatDuration(chapter.position.roundSeconds)
+                val time = chapterTime(resources, chapter.position)
                 Story(
                     title = chapter.name ?: time,
                     compact = true,
                     level = level,
                     kicker = movie.title,
-                    details = if (rested && chapter.name != null) ({ StoryText(time) }) else null,
+                    rested = rested,
+                    details = if (chapter.name != null) ({ StoryText(time) }) else null,
                 )
             }
         }
@@ -370,7 +301,8 @@ internal fun ExtraStory(
         title = extra.title,
         compact = true,
         level = level,
-        details = extra.subtitle?.takeIf { rested }?.let { subtitle -> { StoryText(subtitle) } },
+        rested = rested,
+        details = extra.subtitle?.let { subtitle -> { StoryText(subtitle) } },
     )
 }
 
@@ -386,25 +318,17 @@ internal fun DiscoverStory(
         compact = true,
         level = level,
         logoUrl = item.logoUrl.takeIf { showLogos },
-        plot = item.overview.takeIf { rested },
+        plot = item.overview,
+        rested = rested,
         details =
             item.releaseDate
                 ?.year
-                ?.takeIf { rested }
                 ?.let { year -> { StoryText(year.toString()) } },
     )
 }
 
 @Composable
-private fun StoryText(value: String) {
-    androidx.tv.material3.Text(
-        text = value,
-        color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
+private fun StoryText(value: String) = DataLine(AnnotatedString(value))
 
 /** The story of another title: what it is called, what it is about */
 @Composable
@@ -419,8 +343,9 @@ internal fun ItemStory(
         compact = true,
         level = level,
         logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
-        plot = item.data.overview.takeIf { rested },
-        details = if (rested) ({ ItemDetails(item) }) else null,
+        plot = item.data.overview,
+        rested = rested,
+        details = { TitleData(item, remaining = true) },
     )
 }
 
@@ -440,7 +365,7 @@ internal fun TitleStory(
         logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
         plot = item.data.overview,
         badges = badges,
-        details = { ItemDetails(item, seasons) },
+        details = { TitleData(item, seasons = seasons) },
     )
 }
 

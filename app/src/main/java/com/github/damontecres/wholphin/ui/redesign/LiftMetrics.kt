@@ -18,19 +18,36 @@ data class LiftMetrics(
     val story: StoryLevel,
 )
 
-/** Distance between the top of the controls and the top of the first row */
-val ControlsToRow = RedesignTokens.FirstRowTop - RedesignTokens.ControlsTop
+/** Where a page puts its commands & its first row at rest, on a 960x540 dp screen */
+data class LiftPlaces(
+    val controlsTop: Dp,
+    val firstRowTop: Dp,
+    /** Between the story and the commands */
+    val storyGap: Dp = StoryGap,
+) {
+    val controlsToRow: Dp get() = firstRowTop - controlsTop
+
+    companion object {
+        val Default = LiftPlaces(RedesignTokens.ControlsTop, RedesignTokens.FirstRowTop)
+
+        /** The image has the screen, the name of the first row is just seen */
+        val Movie = LiftPlaces(controlsTop = 402.dp, firstRowTop = 494.dp, storyGap = 20.dp)
+
+        /** Room for the seasons & a whole row of episodes */
+        val Series = LiftPlaces(controlsTop = 222.dp, firstRowTop = 302.dp)
+    }
+}
 
 val StoryGap = 16.dp
 
 private val BottomGap = 6.dp
-private val CompactFullHeight = 148.dp
-private val CompactNoPlotHeight = 80.dp
+private val CompactFullHeight = 152.dp
+private val CompactNoPlotHeight = 96.dp
 private val MinStoryHeight = 48.dp
 
 /**
- * The room kept for the compact story. It does not depend on what is shown: the story starts at its
- * top, so the title stays at the same height whatever the length of the plot
+ * The room kept for the compact story. It does not depend on what is shown: the story leans on what is
+ * below it
  */
 fun compactStoryHeight(
     level: StoryLevel,
@@ -51,11 +68,12 @@ fun liftMetrics(
     screenHeight: Dp,
     tallestRow: Dp,
     fontScale: Float = 1f,
+    places: LiftPlaces = LiftPlaces.Default,
 ): LiftMetrics {
     val lowestTop = screenHeight - tallestRow - BottomGap
-    val minTop = PlayerTheme.TopPadding + MinStoryHeight * fontScale + StoryGap + ControlsToRow
+    val minTop = PlayerTheme.TopPadding + MinStoryHeight * fontScale + StoryGap + places.controlsToRow
     val rowTop = max(min(RedesignTokens.LiftedRowTop, lowestTop), minTop)
-    val available = rowTop - ControlsToRow - StoryGap - PlayerTheme.TopPadding
+    val available = rowTop - places.controlsToRow - StoryGap - PlayerTheme.TopPadding
     val story =
         when {
             available >= CompactFullHeight * fontScale -> StoryLevel.FULL
