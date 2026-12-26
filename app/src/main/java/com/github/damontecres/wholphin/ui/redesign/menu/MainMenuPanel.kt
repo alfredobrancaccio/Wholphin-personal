@@ -1,28 +1,26 @@
 package com.github.damontecres.wholphin.ui.redesign.menu
 
 /*
- * The open menu of the new interface: a panel floating over the page, which does not move
+ * The open menu of the new interface: names over the page, which is darkened & does not move
  */
 
 import android.provider.Settings
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -42,6 +40,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -53,7 +54,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -63,54 +63,51 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.Motion
+import com.github.damontecres.wholphin.ui.redesign.Veil
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
 
-private val PanelWidth = 240.dp
-private val PanelStart = 28.dp
-private val PanelVertical = 20.dp
-private val PanelFill = Color(0xFF141317)
-private val Scrim = Color(0x80000000)
-private val GroupTitle = Color(0x99FFFFFF)
-private val RowHeight = 29.dp
-private val LineHeight = 18.sp
+private val PanelStart = 48.dp
+private val PanelVertical = 26.dp
+private val PanelMaxWidth = 340.dp
+private val VeilWidth = 420.dp
+private const val VEIL_ALPHA = .97f
+private const val VEIL_FULL = .55f
+private val Scrim = Color.Black.copy(alpha = .55f)
+private val RowHeight = 34.dp
+private val RowPadding = 14.dp
+private val GroupGap = 16.dp
+private val EnterFrom = 24.dp
+private const val REST_ALPHA = .7f
 
-/** The image of the profile & the icons of the rows */
-internal val MenuIconSize = 16.dp
-
-/** One row of the menu */
+/** One row of the menu: its name, nothing else */
 data class MenuEntry(
     val key: String,
     val label: String,
-    @param:DrawableRes val icon: Int,
     val subtitle: String? = null,
     /** The section of the page on screen */
     val current: Boolean = false,
     val onClick: () -> Unit,
 )
 
-/** Rows which belong together, under a title which the focus passes over */
+/** Rows which belong together: some room keeps them apart from the others */
 data class MenuGroup(
     val key: String,
-    val title: String?,
     val entries: List<MenuEntry>,
 )
 
 /** What the menu shows. The one of a menu which is leaving is the last it had */
 class MenuContent(
-    val profileName: String,
     val groups: List<MenuGroup>,
 )
 
@@ -132,7 +129,6 @@ private class MenuState {
  *
  * @param open whether it is open
  * @param content what it shows
- * @param profile the image at the top
  * @param onDismiss Back
  * @param onClose the key towards the page
  */
@@ -140,8 +136,6 @@ private class MenuState {
 fun MainMenuPanel(
     open: Boolean,
     content: MenuContent?,
-    profile: @Composable () -> Unit,
-    onProfile: () -> Unit,
     onDismiss: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -174,7 +168,7 @@ fun MainMenuPanel(
         // Under the window of the open menu, once it is in
         val still by remember(open) { derivedStateOf { !open || state.panel.value == 1f } }
         if (still) {
-            Panel(state, content, profile, onProfile, live = false, modifier = Modifier.clearAndSetSemantics { testTag = "menu_leaving" })
+            Panel(state, content, live = false, modifier = Modifier.clearAndSetSemantics { testTag = "menu_leaving" })
         }
     }
 
@@ -199,7 +193,7 @@ fun MainMenuPanel(
                         true
                     },
             ) {
-                Panel(state, content, profile, onProfile, live = true, modifier = Modifier.testTag("main_menu"))
+                Panel(state, content, live = true, modifier = Modifier.testTag("main_menu"))
             }
         }
     }
@@ -213,19 +207,13 @@ fun MainMenuPanel(
 private fun Panel(
     state: MenuState,
     content: MenuContent,
-    profile: @Composable () -> Unit,
-    onProfile: () -> Unit,
     live: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // The titles & the rows, one after the other
-    val lines: List<Any> =
-        content.groups
-            .filter { it.entries.isNotEmpty() }
-            .flatMap { listOfNotNull(it.title?.let { t -> GroupLine(it.key, t) }) + it.entries }
+    val groups = content.groups.filter { it.entries.isNotEmpty() }
     val focus = remember { FocusRequester() }
-    val entries = lines.filterIsInstance<MenuEntry>()
+    val entries = groups.flatMap { it.entries }
     val current = (entries.firstOrNull { it.current } ?: entries.firstOrNull())?.key
     if (live) {
         LaunchedEffect(Unit) {
@@ -244,73 +232,51 @@ private fun Panel(
             Modifier
         }
 
-    Column(
-        modifier =
-            Modifier
-                .padding(start = PanelStart, top = PanelVertical, bottom = PanelVertical)
-                // From & to off the screen, only drawn again
-                .graphicsLayer {
-                    val away = size.width + PanelStart.toPx()
-                    translationX = (if (rtl) away else -away) * (1f - state.panel.value)
-                }.fillMaxHeight()
-                .width(PanelWidth)
-                .then(modifier)
-                .background(PanelFill, PlayerTheme.PanelShape)
-                .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
-                .padding(8.dp),
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                // Dark enough to read on any page, without an edge
+                val width = VeilWidth.toPx()
+                val full = Veil.copy(alpha = VEIL_ALPHA)
+                val from = if (rtl) size.width else 0f
+                val to = if (rtl) size.width - width else width
+                drawRect(
+                    brush = Brush.horizontalGradient(0f to full, VEIL_FULL to full, 1f to Color.Transparent, startX = from, endX = to),
+                    topLeft = Offset(if (rtl) to else 0f, 0f),
+                    size = Size(width, size.height),
+                    alpha = state.panel.value,
+                )
+            },
     ) {
-        MenuRow(
-            title = content.profileName,
-            onClick = onProfile,
-            live = live,
-            lit = state.focused == PROFILE,
-            modifier = rowModifier(PROFILE),
-            leading = profile,
-        )
-        Box(Modifier.weight(1f).clipToBounds()) {
+        val list =
+            if (live) {
+                Modifier.verticalScroll(state.scroll).testTag("menu_list")
+            } else {
+                Modifier
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .offset { IntOffset(0, -state.scroll.value) }
+            }
+        Box(
+            Modifier
+                // Only drawn again while it comes & goes
+                .graphicsLayer {
+                    val away = EnterFrom.toPx()
+                    translationX = (if (rtl) away else -away) * (1f - state.panel.value)
+                    alpha = state.panel.value
+                }.padding(start = PanelStart - RowPadding)
+                .fillMaxHeight()
+                .widthIn(max = PanelMaxWidth)
+                .then(modifier)
+                .clipToBounds(),
+        ) {
             Column(
-                if (live) {
-                    Modifier.verticalScroll(state.scroll).testTag("menu_list")
-                } else {
-                    Modifier
-                        .wrapContentHeight(Alignment.Top, unbounded = true)
-                        .offset { IntOffset(0, -state.scroll.value) }
-                },
+                verticalArrangement = Arrangement.spacedBy(GroupGap),
+                modifier = list.padding(vertical = PanelVertical),
             ) {
-                lines.forEach { line ->
-                    when (line) {
-                        is GroupLine -> {
-                            Text(
-                                text = line.title,
-                                fontSize = PlayerTheme.CaptionSize,
-                                lineHeight = LineHeight,
-                                color = GroupTitle,
-                                maxLines = 1,
-                                modifier =
-                                    Modifier
-                                        .padding(start = 12.dp, top = 7.dp, bottom = 2.dp)
-                                        .testTag("menu_group_${line.group}"),
-                            )
-                        }
-
-                        is MenuEntry -> {
-                            MenuRow(
-                                title = line.label,
-                                subtitle = line.subtitle,
-                                current = line.current,
-                                onClick = line.onClick,
-                                live = live,
-                                lit = state.focused == line.key,
-                                modifier = rowModifier(line.key),
-                            ) {
-                                Icon(
-                                    painter = painterResource(line.icon),
-                                    contentDescription = null,
-                                    tint = if (line.current) MaterialTheme.colorScheme.border else LocalContentColor.current,
-                                    modifier = Modifier.size(MenuIconSize),
-                                )
-                            }
-                        }
+                groups.forEach { group ->
+                    Column(if (live) Modifier.testTag("menu_group_${group.key}") else Modifier) {
+                        group.entries.forEach { MenuRow(it, live, lit = state.focused == it.key, modifier = rowModifier(it.key)) }
                     }
                 }
             }
@@ -318,79 +284,62 @@ private fun Panel(
     }
 }
 
-private const val PROFILE = "profile"
-
-private data class GroupLine(
-    val group: String,
-    val title: String,
-) {
-    val key = "group_$group"
-}
-
 @Composable
 private fun MenuRow(
-    title: String,
-    onClick: () -> Unit,
+    entry: MenuEntry,
     live: Boolean,
     lit: Boolean,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    current: Boolean = false,
-    leading: @Composable () -> Unit,
 ) {
+    val rest = PlayerTheme.Content.copy(alpha = if (entry.current) 1f else REST_ALPHA)
     val row: @Composable () -> Unit = {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = RowPadding),
         ) {
-            Box(Modifier.size(MenuIconSize), contentAlignment = Alignment.Center) { leading() }
-            Column(Modifier.weight(1f)) {
+            Text(
+                text = entry.label,
+                fontSize = AppText.Heading,
+                lineHeight = AppText.Heading * 1.2f,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            entry.subtitle?.let {
                 Text(
-                    text = title,
-                    fontSize = PlayerTheme.BodySize,
-                    lineHeight = LineHeight,
-                    fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+                    text = it,
+                    fontSize = AppText.Note,
+                    lineHeight = AppText.NoteLine,
+                    color = LocalContentColor.current.copy(alpha = .7f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
-                subtitle?.let {
-                    Text(
-                        text = it,
-                        fontSize = PlayerTheme.CaptionSize,
-                        lineHeight = LineHeight,
-                        color = LocalContentColor.current.copy(alpha = .7f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
         }
     }
     if (live) {
         Surface(
-            onClick = onClick,
+            onClick = entry.onClick,
             shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
             colors =
                 ClickableSurfaceDefaults.colors(
                     containerColor = Color.Transparent,
-                    contentColor = PlayerTheme.Content,
+                    contentColor = rest,
                     focusedContainerColor = PlayerTheme.FocusContainer,
                     focusedContentColor = PlayerTheme.FocusContent,
                     pressedContainerColor = PlayerTheme.FocusContainer,
                     pressedContentColor = PlayerTheme.FocusContent,
                 ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-            modifier = modifier.fillMaxWidth().semantics { selected = current },
+            modifier = modifier.semantics { selected = entry.current },
         ) { row() }
     } else {
-        Box(
-            modifier
-                .fillMaxWidth()
-                .background(if (lit) PlayerTheme.FocusContainer else Color.Transparent, PlayerTheme.RowShape),
-        ) {
+        Box(modifier.background(if (lit) PlayerTheme.FocusContainer else Color.Transparent, PlayerTheme.RowShape)) {
             CompositionLocalProvider(
-                LocalContentColor provides if (lit) PlayerTheme.FocusContent else PlayerTheme.Content,
+                LocalContentColor provides if (lit) PlayerTheme.FocusContent else rest,
                 content = row,
             )
         }

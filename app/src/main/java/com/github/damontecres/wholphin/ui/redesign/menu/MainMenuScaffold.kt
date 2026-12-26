@@ -59,7 +59,6 @@ import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
-import com.github.damontecres.wholphin.ui.setup.UserIconCardImage
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 
@@ -86,15 +85,11 @@ fun MainMenuPage(
     LaunchedEffect(Unit) { viewModel.updateSelectedIndex() }
     val serviceState by viewModel.serviceState.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val imageUrl = remember(user) { viewModel.getUserImage(user) }
     MainMenuScaffold(
         destination = destination,
         items = serviceState,
         state = state,
         userName = user.name ?: user.id.toString(),
-        userImage = {
-            UserIconCardImage(id = user.id, name = user.name, imageUrl = imageUrl, modifier = Modifier.size(MenuIconSize))
-        },
         onProfile = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
         onNowPlaying = {
             viewModel.setIndex(NOW_PLAYING_INDEX)
@@ -167,7 +162,7 @@ private fun isWholeScreen(destination: Destination): Boolean =
                 destination.type in setOf(BaseItemKind.PERSON, BaseItemKind.BOX_SET)
         )
 
-private fun isDetailsPage(destination: Destination): Boolean =
+internal fun isDetailsPage(destination: Destination): Boolean =
     destination is Destination.Home ||
         destination is Destination.SeriesOverview ||
         (
@@ -195,33 +190,6 @@ private fun isLibraryPage(destination: Destination): Boolean =
         }
     }
 
-private fun iconOf(item: NavDrawerItem): Int =
-    when (item) {
-        NavDrawerItem.Favorites -> {
-            R.drawable.personal_ic_favorite
-        }
-
-        NavDrawerItem.More -> {
-            R.drawable.personal_ic_more
-        }
-
-        NavDrawerItem.Discover -> {
-            R.drawable.personal_ic_discover
-        }
-
-        is ServerNavDrawerItem -> {
-            when (item.type) {
-                CollectionType.TVSHOWS -> R.drawable.personal_ic_tv
-                CollectionType.HOMEVIDEOS -> R.drawable.personal_ic_video
-                CollectionType.LIVETV -> R.drawable.personal_ic_live_tv
-                CollectionType.MUSIC -> R.drawable.personal_ic_music
-                CollectionType.BOXSETS -> R.drawable.personal_ic_collections
-                CollectionType.PLAYLISTS -> R.drawable.personal_ic_playlists
-                else -> R.drawable.personal_ic_movies
-            }
-        }
-    }
-
 /**
  * The page at full width, the menu over it, and what opens the menu: the key towards the start from
  * the page's edge (a new press, never a held one), Back on Home, or the name of the section
@@ -233,7 +201,6 @@ internal fun MainMenuScaffold(
     items: NavDrawerItemState,
     state: NavDrawerState,
     userName: String,
-    userImage: @Composable () -> Unit,
     onProfile: () -> Unit,
     onNowPlaying: () -> Unit,
     onSearch: () -> Unit,
@@ -299,7 +266,6 @@ internal fun MainMenuScaffold(
         val shownLast = remember { arrayOfNulls<MenuContent>(1) }
         if (menu.isOpen) {
             val selected = state.selectedIndex
-            val moreLabel = stringResource(R.string.more)
             val context = LocalContext.current
 
             fun choose(action: () -> Unit) {
@@ -313,7 +279,6 @@ internal fun MainMenuScaffold(
             ) = MenuEntry(
                 key = item.id,
                 label = item.name(context),
-                icon = iconOf(item),
                 current = selected == index,
                 onClick = { choose { onItem(index, item) } },
             )
@@ -334,7 +299,6 @@ internal fun MainMenuScaffold(
                                 key = "now_playing",
                                 label = stringResource(R.string.now_playing),
                                 subtitle = items.nowPlayingTitle,
-                                icon = R.drawable.personal_ic_now_playing,
                                 current = selected == NOW_PLAYING_INDEX,
                                 onClick = { choose(onNowPlaying) },
                             ),
@@ -342,49 +306,45 @@ internal fun MainMenuScaffold(
                     }
                     add(
                         MenuEntry(
-                            key = "home",
-                            label = stringResource(R.string.home),
-                            icon = R.drawable.personal_ic_home,
-                            current = selected == HOME_INDEX,
-                            onClick = { choose(onHome) },
+                            key = "search",
+                            label = stringResource(R.string.search),
+                            current = selected == SEARCH_INDEX,
+                            onClick = { choose(onSearch) },
                         ),
                     )
                     add(
                         MenuEntry(
-                            key = "search",
-                            label = stringResource(R.string.search),
-                            icon = R.drawable.personal_ic_search,
-                            current = selected == SEARCH_INDEX,
-                            onClick = { choose(onSearch) },
+                            key = "home",
+                            label = stringResource(R.string.home),
+                            current = selected == HOME_INDEX,
+                            onClick = { choose(onHome) },
                         ),
                     )
                     // Discover, unless the user moved it to the rest
                     own.filter { it.second == NavDrawerItem.Discover }.forEach { add(entry(it.first, it.second)) }
                 }
-            val last =
-                (favorites + others.filter { it.second != NavDrawerItem.Discover || it in rest }).map { entry(it.first, it.second) } +
+            val last = (favorites + others.filter { it.second != NavDrawerItem.Discover || it in rest }).map { entry(it.first, it.second) }
+            val settings =
+                listOf(
                     MenuEntry(
                         key = "settings",
                         label = stringResource(R.string.settings),
-                        icon = R.drawable.personal_ic_settings,
                         onClick = { choose(onSettings) },
-                    )
+                    ),
+                    MenuEntry(key = "profile", label = userName, onClick = { choose(onProfile) }),
+                )
             val groups =
                 listOf(
-                    MenuGroup("main", null, first),
-                    MenuGroup("libraries", stringResource(R.string.personal_menu_libraries), libraries.map { entry(it.first, it.second) }),
-                    MenuGroup("more", moreLabel, last),
+                    MenuGroup("main", first),
+                    MenuGroup("libraries", libraries.map { entry(it.first, it.second) }),
+                    MenuGroup("more", last),
+                    MenuGroup("settings", settings),
                 )
-            shownLast[0] = MenuContent(userName, groups)
+            shownLast[0] = MenuContent(groups)
         }
         MainMenuPanel(
             open = menu.isOpen,
             content = shownLast[0],
-            profile = userImage,
-            onProfile = {
-                menu.close()
-                onProfile()
-            },
             onDismiss = menu::close,
             onClose = menu::close,
         )
