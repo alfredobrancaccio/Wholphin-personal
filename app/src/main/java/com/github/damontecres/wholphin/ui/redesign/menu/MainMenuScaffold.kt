@@ -102,8 +102,8 @@ fun MainMenuPage(
         onHome = {
             viewModel.setIndex(HOME_INDEX)
             if (destination is Destination.Home) {
+                // Its image stays until the one of the new title is ready
                 viewModel.navigationManager.reloadHome()
-                onClearBackdrop()
             } else {
                 viewModel.navigationManager.goToHome()
             }
