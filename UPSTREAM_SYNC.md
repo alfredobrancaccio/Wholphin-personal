@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-26 — Nuovo stile, prima parte (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/nuovo-stile.md`.
+- Controlli: `testDefaultDebugUnitTest` 1077/0 falliti (14 saltati); `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 127 avvisi; ktlint 0. **Non verificato su TV.**
+- Alla prossima sync: conservare in `BackdropService.kt` `wanted` e `fullScreen`, in `ApplicationContent.kt` `AppBackground` ed `EntryLook`, in `ItemCardImage.kt` il ramo `isNewLook()`, in `ContextMenu.kt` `onPage`.
+
 ### 2026-12-24 — Redesign dell'interfaccia: impostazioni, accesso e finestre, fase 7 (nessuna nuova sync upstream)
 
 - Voce 14 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/fase7-impostazioni.md`.
