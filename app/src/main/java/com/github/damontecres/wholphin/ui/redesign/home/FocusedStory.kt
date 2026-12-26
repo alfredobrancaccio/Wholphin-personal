@@ -6,17 +6,15 @@ package com.github.damontecres.wholphin.ui.redesign.home
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
-import com.github.damontecres.wholphin.ui.components.QuickDetails
-import com.github.damontecres.wholphin.ui.redesign.ItemDetails
 import com.github.damontecres.wholphin.ui.redesign.Story
+import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -35,7 +33,8 @@ internal fun FocusedStory(
 ) {
     val items = (row as? HomeRowLoadingState.Success)?.items
     val item = items?.getOrNull(column)
-    Box(modifier.testTag("home_story")) {
+    // It leans on the row: what is missing leaves its room above
+    Box(modifier.testTag("home_story"), contentAlignment = Alignment.BottomStart) {
         if (item == null) {
             // "View more" is a name too
             if (items != null && items.isNotEmpty() && column >= items.size) {
@@ -54,7 +53,7 @@ private fun NameStory(
     name: String,
     room: Dp,
 ) {
-    Story(title = name, compact = true, level = storyFit(room, false).level, kicker = "")
+    Story(title = name, compact = true, level = storyFit(room, false).level)
 }
 
 @Composable
@@ -80,33 +79,13 @@ private fun ItemStory(
             },
         compact = true,
         level = fit.level,
-        // Always a line above the title, so it stays at the same height
-        kicker = if (partOfSeries && logo == null) item.data.seriesName else "",
+        kicker = if (partOfSeries && logo == null) item.data.seriesName else null,
         logoUrl = logo,
         subtitle = item.name.takeIf { underLogo },
-        plot = item.data.overview.takeIf { rested },
+        plot = item.data.overview,
+        rested = rested,
         plotLines = fit.plotLines,
         details =
-            if (rested) {
-                { StoryData(item) }
-            } else {
-                null
-            },
+            { TitleData(item, remaining = true) },
     )
-}
-
-/** The data Home shows today */
-@Composable
-private fun StoryData(item: BaseItem) {
-    if (item.type == BaseItemKind.SERIES) {
-        ItemDetails(item)
-    } else {
-        val details = remember(item) { item.ui.quickDetails }
-        QuickDetails(
-            details = details,
-            timeRemaining = item.timeRemainingOrRuntime,
-            textStyle = MaterialTheme.typography.titleSmall,
-            endsAt = item.data.endDate,
-        )
-    }
 }

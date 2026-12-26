@@ -70,8 +70,6 @@ import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private const val ROW_MOVE_MS = 280
-
 /** Each row's card. One state for each row, so a move is seen only by who looks at that row */
 private class Columns {
     private val rows = mutableMapOf<Int, MutableIntState>()
@@ -141,6 +139,7 @@ fun StoryRows(
     takeFocus: Boolean = true,
     showEmptyRows: Boolean = false,
     onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit = { _, _ -> },
+    onRetry: () -> Unit = {},
     header: (@Composable (Modifier) -> Unit)? = null,
     featured: List<BaseItem> = emptyList(),
     featuredActions: FeaturedActions? = null,
@@ -159,7 +158,7 @@ fun StoryRows(
     val bandIndex =
         featured.indexOfFirst { it.id.toString() == bandItem }.takeIf { it >= 0 }
             ?: bandAt.coerceIn(0, (featured.size - 1).coerceAtLeast(0))
-    val lift by animateFloatAsState(if (onBand) 1f else 0f, tween(ROW_MOVE_MS), label = "featured")
+    val lift by animateFloatAsState(if (onBand) 1f else 0f, tween(Motion.MOVE_MS), label = "featured")
     // The rows on screen, by their place in the page's ones
     val shown =
         remember(homeRows, showEmptyRows) {
@@ -216,7 +215,7 @@ fun StoryRows(
                 listState.scrollToItem(index)
                 placed = true
             } else if (info.offset != 0) {
-                listState.animateScrollBy(info.offset.toFloat(), tween(ROW_MOVE_MS, easing = LinearOutSlowInEasing))
+                listState.animateScrollBy(info.offset.toFloat(), tween(Motion.MOVE_MS, easing = LinearOutSlowInEasing))
             }
         }
     }
@@ -283,8 +282,8 @@ fun StoryRows(
                 .maxOfOrNull { mediaRowHeight(it.viewOptions.heightDp.dp, it.viewOptions.showTitles, fontScale) }
                 ?: mediaRowHeight(com.github.damontecres.wholphin.ui.Cards.height2x3, false, fontScale)
         val metrics = storyRowsMetrics(maxHeight, tallest, fontScale)
-        // Under the band the rows are lower: the first title & the top of its cards are seen
-        val bandRowTop = FeaturedHeight - RedesignTokens.RowTitleHeight
+        // Under the featured titles the rows are lower: the first name & the top of its cards are seen
+        val bandRowTop = RedesignTokens.FirstRowTop
         val bandDrop = with(LocalDensity.current) { (bandRowTop - metrics.rowTop).toPx() }
 
         if (hasBand) {
@@ -299,7 +298,8 @@ fun StoryRows(
                 showLogo = showLogo,
                 rowTop = bandRowTop,
                 requester = bandRequester,
-                canFocus = { onBand },
+                active = onBand,
+                onUpdateBackdrop = onUpdateBackdrop,
                 onUp = { if (header != null) headerRequester.tryRequestFocus() },
                 onDown = {
                     shown.firstOrNull()?.let {
@@ -401,6 +401,7 @@ fun StoryRows(
                         onLongClickItem = onLongClickItem,
                         onClickPlay = onClickPlay,
                         onClickViewMore = onClickViewMore,
+                        onRetry = onRetry,
                         modifier =
                             Modifier
                                 .fillMaxWidth()

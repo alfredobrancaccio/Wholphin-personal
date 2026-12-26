@@ -20,11 +20,11 @@ internal val ActiveRowTop = 286.dp
 private val StoryToRow = 8.dp
 
 /** Kicker, logo, data & the spaces between them */
-private const val BASE_DP = 102
-private const val SUBTITLE_DP = 26
-private const val PLOT_LINE_DP = 20
+private const val BASE_DP = 104
+private const val SUBTITLE_DP = 29
+private const val PLOT_LINE_DP = 23
 private const val PLOT_GAP_DP = 6
-private const val DATA_DP = 26
+private const val DATA_DP = 29
 private const val TITLE_DP = 70
 
 internal data class StoryRowsMetrics(

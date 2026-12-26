@@ -49,13 +49,14 @@ import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.cards.ItemCardImage
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
-import com.github.damontecres.wholphin.ui.cards.WatchedIcon
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.joinNotBlank
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.playable
 import com.github.damontecres.wholphin.ui.playback.scale
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CardMarks
 import com.github.damontecres.wholphin.ui.redesign.FocusRow
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.Logos
@@ -87,6 +88,7 @@ internal fun StoryRow(
     onLongClickItem: (RowColumn, BaseItem) -> Unit,
     onClickPlay: (RowColumn, BaseItem) -> Unit,
     onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val margin = LocalStartMargin.current
@@ -94,7 +96,7 @@ internal fun StoryRow(
         Text(
             text = state.title.getString(),
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.TitleSize,
+            fontSize = AppText.Heading,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -104,6 +106,7 @@ internal fun StoryRow(
             Placeholders(
                 row = row,
                 state = state,
+                onRetry = onRetry,
                 modifier =
                     Modifier
                         .focusRequester(entry)
@@ -227,10 +230,9 @@ private fun StoryCard(
             type = ItemCardImageType.from(item.type),
             imageUrl = url,
             name = item.data.seriesName ?: item.name.orEmpty(),
-            showOverlay = true,
+            showOverlay = false,
             favorite = item.favorite,
-            // For an episode it goes beside its number
-            watched = item.played && !episode,
+            watched = item.played,
             unwatchedCount = data?.unplayedItemCount ?: 0,
             watchedPercent = data?.playedPercentage ?: 0.0,
             numberOfVersions = item.data.mediaSourceCount ?: 0,
@@ -238,41 +240,26 @@ private fun StoryCard(
             useFallbackText = !options.showTitles,
             modifier = Modifier.fillMaxSize(),
         )
-        if (episode) EpisodeMarks(item)
+        CardMarks(
+            type = ItemCardImageType.from(item.type),
+            favorite = item.favorite,
+            watched = item.played,
+            unwatchedCount = data?.unplayedItemCount ?: 0,
+            watchedPercent = data?.playedPercentage,
+            versions = item.data.mediaSourceCount ?: 0,
+            text = if (episode) episodeNumber(item) else null,
+        )
     }
 }
 
-/** Top end of an episode: watched & its number, as the settings say */
+/** The number of an episode, as the settings say */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.EpisodeMarks(item: BaseItem) {
+private fun episodeNumber(item: BaseItem): String {
     val settings = LocalInterfaceCustomization.current
-    val percent = item.data.userData?.playedPercentage ?: 0.0
-    val watched =
-        item.played && (percent <= 0 || percent >= 100) && settings.watchedIndicator.contains(ItemCardImageType.EPISODE)
-    val number =
-        listOfNotNull(
-            item.ui.seasonText.takeIf { settings.seasonNum },
-            item.ui.episodeUnplayedCornerText.takeIf { settings.episodeNum },
-        ).joinNotBlank(" ").orEmpty()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-    ) {
-        if (watched) WatchedIcon(Modifier.size(24.dp))
-        if (number.isNotBlank()) {
-            Text(
-                text = number,
-                color = PlayerTheme.Content,
-                fontSize = PlayerTheme.CaptionSize,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .background(Color(0x80000000), RoundedCornerShape(25))
-                        .padding(4.dp),
-            )
-        }
-    }
+    return listOfNotNull(
+        item.ui.seasonText.takeIf { settings.seasonNum },
+        item.ui.episodeUnplayedCornerText.takeIf { settings.episodeNum },
+    ).joinNotBlank(" ").orEmpty()
 }
 
 /** A genre or studio: its picture, if any, with the name over it */
@@ -292,8 +279,8 @@ private fun NamedImage(
             Text(
                 text = name,
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.TitleSize,
-                fontWeight = FontWeight.Bold,
+                fontSize = AppText.Body,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -344,6 +331,7 @@ private fun ViewMoreTile(
 private fun Placeholders(
     row: Int,
     state: HomeRowLoadingState,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val height = (state as? HomeRowLoadingState.Success)?.viewOptions?.heightDp?.dp ?: com.github.damontecres.wholphin.ui.Cards.height2x3
@@ -351,7 +339,7 @@ private fun Placeholders(
     val error = state as? HomeRowLoadingState.Error
     val message =
         when {
-            error != null -> error.localizedMessage
+            error != null -> stringResource(R.string.personal_row_failed)
             state is HomeRowLoadingState.Success -> stringResource(R.string.no_results)
             else -> stringResource(R.string.loading)
         }
@@ -363,7 +351,7 @@ private fun Placeholders(
             // The message of an error needs room to be read
             width = if (error != null) width * 4 else width,
             height = height,
-            onClick = {},
+            onClick = { if (error != null) onRetry() },
             onLongClick = {},
             showLabels = false,
             modifier = modifier.testTag("card_${row}_0"),
@@ -372,14 +360,25 @@ private fun Placeholders(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
             ) {
-                Text(
-                    text = message,
-                    color = if (error != null) MaterialTheme.colorScheme.error else PlayerTheme.ContentMuted,
-                    fontSize = PlayerTheme.BodySize,
-                    textAlign = TextAlign.Center,
-                    maxLines = 5,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = message,
+                        color = PlayerTheme.ContentMuted,
+                        fontSize = AppText.Body,
+                        lineHeight = AppText.BodyLine,
+                        textAlign = TextAlign.Center,
+                        maxLines = 5,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (error != null) {
+                        Text(
+                            text = stringResource(R.string.personal_retry),
+                            color = PlayerTheme.Content,
+                            fontSize = AppText.Body,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             }
         }
         if (state is HomeRowLoadingState.Pending || state is HomeRowLoadingState.Loading) {

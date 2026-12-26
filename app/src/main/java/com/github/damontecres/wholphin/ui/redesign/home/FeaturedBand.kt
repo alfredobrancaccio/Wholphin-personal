@@ -1,8 +1,8 @@
 package com.github.damontecres.wholphin.ui.redesign.home
 
 /*
- * The featured titles: a band across the whole screen, the first row of the Home. It is not a card:
- * no frame, no corners, no margins. The focus is seen from the indicator which fills
+ * The featured titles, at the top of the Home: what each one is, over its image, with a key to play it
+ * and one to open it
  */
 
 import android.provider.Settings
@@ -11,23 +11,22 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,63 +34,67 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import coil3.imageLoader
-import coil3.request.ImageRequest
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.playback.playable
+import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.BackedKey
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.Logos
-import com.github.damontecres.wholphin.ui.redesign.StoryTitle
+import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
+import com.github.damontecres.wholphin.ui.redesign.Motion
+import com.github.damontecres.wholphin.ui.redesign.PlayIcon
+import com.github.damontecres.wholphin.ui.redesign.SideKeySurface
+import com.github.damontecres.wholphin.ui.redesign.Story
+import com.github.damontecres.wholphin.ui.redesign.StoryLevel
+import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.logoSize
 import com.github.damontecres.wholphin.ui.redesign.sizedLogoUrl
-import com.github.damontecres.wholphin.ui.roundMinutes
+import com.github.damontecres.wholphin.ui.tryRequestFocus
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.ImageType
-import org.jellyfin.sdk.model.extensions.ticks
 
-/** Where the image ends, on a 540 dp screen */
-internal val FeaturedHeight = 465.dp
+/** The commands: between their end & the bottom of a 540 dp screen there is the title of the first row */
+private val KeysBottom = 66.dp
+private val KeyHeight = 44.dp
+private val KeyGap = 8.dp
 
-/** Where the image starts fading into the page */
-private val FadeFrom = 290.dp
+/** Between the data & the commands */
+private val StoryGap = 20.dp
 
-/** What is left between the data & the title of the first row */
-private val StoryGap = 35.dp
+/** From the top of the screen to the longest story, under the name of the section */
+private val LongestStoryTop = 56.dp
+private val IndicatorsBottom = 45.dp
+private const val PLOT_LINES = 2
 
 internal const val FEATURED_MS = 8000
-internal const val FEATURED_FADE_MS = 500
 
 /** What the keys do on a featured title */
 class FeaturedActions(
@@ -101,8 +104,11 @@ class FeaturedActions(
 )
 
 /**
+ * The image is not here: it is the page's one, asked for as that of any other title.
+ *
  * @param index the title shown
  * @param rowTop where the first row starts, under the band
+ * @param active whether the page is on it & not on the rows
  * @param onDown ↓
  * @param onUp ↑
  */
@@ -113,9 +119,10 @@ internal fun FeaturedBand(
     onIndex: (Int) -> Unit,
     actions: FeaturedActions,
     showLogo: Boolean,
-    rowTop: androidx.compose.ui.unit.Dp,
+    rowTop: Dp,
     requester: FocusRequester,
-    canFocus: () -> Boolean,
+    active: Boolean,
+    onUpdateBackdrop: (BaseItem) -> Unit,
     onUp: () -> Unit,
     onDown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -129,19 +136,21 @@ internal fun FeaturedBand(
     val menu = LocalMainMenu.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var focused by remember { mutableStateOf(false) }
-
-    // Asked at the size shown
-    val width = screen.width.coerceAtLeast(1)
-    val height = with(density) { FeaturedHeight.roundToPx() }
-
-    fun request(title: BaseItem): ImageRequest =
-        ImageRequest
-            .Builder(context)
-            .data(images.getItemImageUrl(title, ImageType.BACKDROP, fillWidth = width, fillHeight = height))
-            .size(width, height)
-            .build()
+    // The key with the focus, also when the page is opened again
+    var onDetails by rememberSaveable { mutableStateOf(false) }
+    // Any key starts the wait again
+    var pressed by remember { mutableIntStateOf(0) }
+    // The one which is leaving by itself: OK is still for it, it is what was being looked at
+    var leaving by remember { mutableStateOf<BaseItem?>(null) }
+    val play = remember { FocusRequester() }
+    val details = remember { FocusRequester() }
 
     fun logoUrl(title: BaseItem): String? = sizedLogoUrl(images, title, logoSize(density)).takeIf { showLogo }
+
+    val currentOnUpdateBackdrop by rememberUpdatedState(onUpdateBackdrop)
+    LaunchedEffect(item.id, active) {
+        if (active) currentOnUpdateBackdrop(item) else onDetails = false
+    }
 
     // It moves on by itself only while it is looked at
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -156,85 +165,106 @@ internal fun FeaturedBand(
             lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     val progress = remember { Animatable(0f) }
     val currentOnIndex by rememberUpdatedState(onIndex)
-    LaunchedEffect(at, running, items.size) {
+    LaunchedEffect(at, running, items.size, pressed) {
         if (!running) return@LaunchedEffect
         progress.snapTo(0f)
         val next = (at + 1) % items.size
-        // The next one is loaded while this one is shown, & waited for
+        // The next one is downloaded while this one is shown, & waited for. Only to the disk: in memory
+        // there are the images on screen and no other
         val ready =
             launch {
-                context.imageLoader.execute(request(items[next]))
+                images
+                    .getItemImageUrl(items[next], ImageType.BACKDROP, fillWidth = screen.width, fillHeight = screen.height)
+                    ?.let { prefetchToDiskCache(context, context.imageLoader, listOf(it)) }
                 logoUrl(items[next])?.let { Logos.load(context, it, logoSize(density)) }
             }
         progress.animateTo(1f, tween(FEATURED_MS, easing = LinearEasing))
         ready.join()
+        leaving = item
         currentOnIndex(next)
     }
+    LaunchedEffect(leaving) {
+        if (leaving != null) {
+            delay(Motion.IMAGE_MS.toLong())
+            leaving = null
+        }
+    }
 
-    fun move(step: Int) = onIndex((at + step + items.size) % items.size)
+    /** The title a key is for */
+    fun chosen(): BaseItem {
+        val title = leaving ?: item
+        val place = items.indexOfFirst { it.id == title.id }
+        if (place >= 0 && place != at) onIndex(place)
+        leaving = null
+        return title
+    }
+
+    fun move(step: Int) {
+        leaving = null
+        onIndex((at + step + items.size) % items.size)
+        play.tryRequestFocus()
+    }
 
     val towardsStart = if (rtl) Key.DirectionRight else Key.DirectionLeft
     val towardsEnd = if (rtl) Key.DirectionLeft else Key.DirectionRight
-    val background = MaterialTheme.colorScheme.background
 
-    Box(modifier.fillMaxSize().background(background).testTag("featured")) {
-        Crossfade(item, animationSpec = tween(FEATURED_FADE_MS), label = "featured") { shown ->
-            Box(Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = remember(shown.id, width, height) { request(shown) },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxWidth().height(FeaturedHeight).testTag("featured_image"),
-                )
-                Scrims(background, rtl)
-                FeaturedStory(
-                    item = shown,
+    Box(modifier.fillMaxSize().testTag("featured")) {
+        Crossfade(item, animationSpec = tween(Motion.MOVE_MS), label = "featured") { shown ->
+            Box(
+                contentAlignment = Alignment.BottomStart,
+                modifier =
+                    Modifier
+                        .padding(start = PlayerTheme.ScreenPadding, top = LongestStoryTop)
+                        .height(rowTop - KeysBottom - StoryGap - LongestStoryTop),
+            ) {
+                Story(
+                    title = shown.title ?: shown.name.orEmpty(),
+                    compact = false,
+                    level = StoryLevel.FULL,
                     logoUrl = logoUrl(shown),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(rowTop - StoryGap)
-                            .padding(start = PlayerTheme.ScreenPadding),
+                    plot = shown.data.overview,
+                    plotLines = PLOT_LINES,
+                    details = { TitleData(shown) },
                 )
             }
         }
-        // What has the focus: nothing to see, it is the band itself
-        Surface(
-            onClick = { actions.open(item) },
-            onLongClick = { actions.menu(item) },
-            shape = ClickableSurfaceDefaults.shape(RectangleShape),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
-            colors =
-                ClickableSurfaceDefaults.colors(
-                    containerColor = Color.Transparent,
-                    focusedContainerColor = Color.Transparent,
-                    pressedContainerColor = Color.Transparent,
-                ),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(KeyGap),
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .height(rowTop)
-                    .focusRequester(requester)
-                    .focusProperties { this.canFocus = canFocus() }
-                    .onFocusChanged { focused = it.isFocused }
+                    .padding(start = PlayerTheme.ScreenPadding, top = rowTop - KeysBottom)
+                    .onFocusChanged { focused = it.hasFocus }
                     .onPreviewKeyEvent {
-                        if (isPlayKeyUp(it)) {
-                            if (item.type.playable) actions.play(item)
-                            return@onPreviewKeyEvent true
-                        }
                         val down = it.type == KeyEventType.KeyDown
                         val first = down && it.nativeKeyEvent.repeatCount == 0
+                        if (first) pressed++
+                        if (isPlayKeyUp(it)) {
+                            actions.play(chosen())
+                            return@onPreviewKeyEvent true
+                        }
                         when (it.key) {
                             towardsEnd -> {
-                                if (first) move(1)
+                                // A held key does not run through the titles
+                                if (first) {
+                                    if (!onDetails) {
+                                        details.tryRequestFocus()
+                                    } else if (items.size > 1) {
+                                        move(1)
+                                    }
+                                }
                                 true
                             }
 
                             towardsStart -> {
                                 // On the first one, as in any page: the menu
                                 if (first) {
-                                    if (at > 0) move(-1) else menu?.open()
+                                    if (onDetails) {
+                                        play.tryRequestFocus()
+                                    } else if (at > 0) {
+                                        move(-1)
+                                    } else {
+                                        menu?.open()
+                                    }
                                 }
                                 true
                             }
@@ -253,8 +283,36 @@ internal fun FeaturedBand(
                                 false
                             }
                         }
-                    }.testTag("featured_focus"),
-        ) {}
+                    }.testTag("featured_keys"),
+        ) {
+            FeaturedKey(
+                label = stringResource(R.string.personal_key_play),
+                rest = MainKeySurface,
+                onClick = { actions.play(chosen()) },
+                onLongClick = { actions.menu(chosen()) },
+                icon = true,
+                modifier =
+                    Modifier
+                        .then(if (onDetails) Modifier else Modifier.focusRequester(requester))
+                        .focusRequester(play)
+                        .focusProperties { canFocus = active }
+                        .onFocusChanged { if (it.isFocused) onDetails = false }
+                        .testTag("featured_play"),
+            )
+            FeaturedKey(
+                label = stringResource(R.string.personal_key_details),
+                rest = SideKeySurface,
+                onClick = { actions.open(chosen()) },
+                onLongClick = { actions.menu(chosen()) },
+                modifier =
+                    Modifier
+                        .then(if (onDetails) Modifier.focusRequester(requester) else Modifier)
+                        .focusRequester(details)
+                        .focusProperties { canFocus = active }
+                        .onFocusChanged { if (it.isFocused) onDetails = true }
+                        .testTag("featured_details"),
+            )
+        }
         if (items.size > 1) {
             Indicators(
                 count = items.size,
@@ -263,84 +321,42 @@ internal fun FeaturedBand(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = rowTop - StoryGap - 14.dp, end = PlayerTheme.ScreenPadding),
+                        .padding(top = rowTop - IndicatorsBottom, end = PlayerTheme.ScreenPadding),
             )
         }
     }
 }
 
-/** Dark enough to read: at the start side, at the top, & into the page at the bottom */
 @Composable
-private fun Scrims(
-    background: Color,
-    rtl: Boolean,
-) {
-    val side = listOf(background.copy(alpha = .85f), background.copy(alpha = .55f), Color.Transparent)
-    Box(Modifier.fillMaxWidth().height(FeaturedHeight)) {
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(if (rtl) side.reversed() else side)))
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to background.copy(alpha = .55f),
-                        .22f to Color.Transparent,
-                        FadeFrom / FeaturedHeight to Color.Transparent,
-                        1f to background,
-                    ),
-                ),
-        )
-    }
-}
-
-@Composable
-private fun FeaturedStory(
-    item: BaseItem,
-    logoUrl: String?,
+private fun FeaturedKey(
+    label: String,
+    rest: Color,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: Boolean = false,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
+    BackedKey(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        rest = rest,
+        height = KeyHeight,
+        contentModifier = Modifier.padding(start = if (icon) 16.dp else 20.dp, end = 20.dp),
         modifier = modifier,
     ) {
-        StoryTitle(item.title ?: item.name.orEmpty(), compact = false, logoUrl = logoUrl)
-        item.data.overview?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                text = it,
-                color = PlayerTheme.Content,
-                fontSize = PlayerTheme.BodySize,
-                lineHeight = 21.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 520.dp).testTag("featured_plot"),
-            )
+        if (icon) {
+            PlayIcon()
+            Spacer(Modifier.width(8.dp))
         }
-        val data =
-            remember(item) {
-                listOfNotNull(
-                    item.data.genres
-                        ?.take(2)
-                        ?.joinToString(", ")
-                        ?.takeIf { it.isNotBlank() },
-                    item.data.productionYear?.toString(),
-                    item.data.runTimeTicks
-                        ?.ticks
-                        ?.roundMinutes
-                        ?.toString(),
-                )
-            }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.testTag("featured_data")) {
-            data.forEach { Text(it, color = PlayerTheme.Content, fontSize = 13.sp, maxLines = 1) }
-        }
+        Text(text = label, fontSize = AppText.Body, lineHeight = AppText.BodyLine, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
-private val DotWidth = 8.dp
-private val ActiveWidth = 32.dp
-private val DotHeight = 4.dp
-private val DotGap = 5.dp
+private val LineWidth = 28.dp
+private val LineHeight = 2.dp
+private val LineGap = 6.dp
 
-/** Only drawn again while it fills: nothing is composed */
+/** One line for each title, the one shown fills. Only drawn again meanwhile: nothing is composed */
 @Composable
 private fun Indicators(
     count: Int,
@@ -349,24 +365,22 @@ private fun Indicators(
     modifier: Modifier = Modifier,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val track = Color.White.copy(alpha = .35f)
+    val track = Color.White.copy(alpha = .3f)
     Canvas(
         modifier
-            .width(ActiveWidth + (DotWidth + DotGap) * (count - 1))
-            .height(DotHeight)
+            .width(LineWidth * count + LineGap * (count - 1))
+            .height(LineHeight)
             .testTag("featured_indicators"),
     ) {
-        val radius = CornerRadius(size.height / 2)
-        var x = 0f
+        val width = LineWidth.toPx()
         repeat(count) { i ->
-            val width = (if (i == active) ActiveWidth else DotWidth).toPx()
+            val x = i * (width + LineGap.toPx())
             val start = if (rtl) size.width - x - width else x
-            drawRoundRect(track, Offset(start, 0f), Size(width, size.height), radius)
+            drawRect(track, Offset(start, 0f), Size(width, size.height))
             if (i == active) {
                 val filled = width * progress()
-                drawRoundRect(Color.White, Offset(if (rtl) start + width - filled else start, 0f), Size(filled, size.height), radius)
+                drawRect(Color.White, Offset(if (rtl) start + width - filled else start, 0f), Size(filled, size.height))
             }
-            x += width + DotGap.toPx()
         }
     }
 }

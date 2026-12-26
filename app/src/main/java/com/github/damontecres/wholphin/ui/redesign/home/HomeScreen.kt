@@ -35,7 +35,9 @@ import com.github.damontecres.wholphin.ui.main.HomeViewModel
 import com.github.damontecres.wholphin.ui.main.isContinueWatchingNextUp
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.SectionName
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.rememberPosition
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
@@ -67,6 +69,7 @@ fun HomeScreen(
     val homeRows = state.homeRows
     val featuredOn = !preferences.appPreferences.interfacePreferences.homeFeaturedHidden
     // Without "Recently added" rows they are asked for, & the page waits: nothing jumps after
+    val featuredModel: FeaturedViewModel? = if (featuredOn) hiltViewModel() else null
     val asked = featuredOn && state.loadingState == LoadingState.Success && needsFeaturedRequest(homeRows)
     val featured: List<BaseItem>? =
         when {
@@ -75,7 +78,7 @@ fun HomeScreen(
             }
 
             asked -> {
-                val model: FeaturedViewModel = hiltViewModel()
+                val model = featuredModel!!
                 LaunchedEffect(Unit) { model.load() }
                 model.items.collectAsStateWithLifecycle().value
             }
@@ -180,16 +183,17 @@ fun HomeScreen(
                 showViewMore = true,
                 onClickViewMore = onClickViewMore,
                 loadingState = state.refreshState,
+                onRetry = viewModel::init,
                 header = { SectionName(title, it) },
                 featured = featured,
                 featuredActions =
                     FeaturedActions(
                         open = { viewModel.navigationManager.navigateTo(it.destination()) },
-                        play = { viewModel.navigationManager.navigateTo(Destination.Playback(it)) },
+                        play = { featuredModel?.play(it, viewModel.navigationManager::navigateTo) },
                         // With its place in its row, so that what the menu does changes that row
                         menu = { onLongClickItem(placeOf(currentRows, it), it) },
                     ),
-                modifier = modifier,
+                modifier = modifier.pageVeil(PageVeil.Home),
             )
             overviewDialog?.let { info ->
                 ItemDetailsDialog(info = info, showFilePath = false, onDismissRequest = { overviewDialog = null })

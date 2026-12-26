@@ -11,19 +11,24 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
 import com.github.damontecres.wholphin.ui.HomeItemFields
 import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 
 internal const val FEATURED_MAX = 6
@@ -71,6 +76,7 @@ class FeaturedViewModel
         val items: StateFlow<List<BaseItem>?> = _items
 
         private var asked = false
+        private var starting: Job? = null
 
         fun load() {
             if (asked) return
@@ -85,6 +91,43 @@ class FeaturedViewModel
                     }
             }
         }
+
+        /** A series starts from the episode to watch now, as from its page. Without one its page opens */
+        fun play(
+            item: BaseItem,
+            navigate: (Destination) -> Unit,
+        ) {
+            if (item.type != BaseItemKind.SERIES) {
+                navigate(Destination.Playback(item))
+                return
+            }
+            if (starting?.isActive == true) return
+            starting =
+                viewModelScope.launchIO {
+                    val episode =
+                        try {
+                            withTimeoutOrNull(REQUEST_TIMEOUT_MS) { episodeOf(item.id) }
+                        } catch (ex: CancellationException) {
+                            throw ex
+                        } catch (ex: Exception) {
+                            Timber.w(ex, "No episode to play of %s", item.id)
+                            null
+                        }
+                    navigate(episode?.let { Destination.Playback(it) } ?: item.destination())
+                }
+        }
+
+        private suspend fun episodeOf(seriesId: UUID): BaseItem? =
+            (
+                api.showApi
+                    .getNextUp(seriesId = seriesId)
+                    .content.items
+                    .firstOrNull()
+                    ?: api.showApi
+                        .getEpisodes(seriesId, limit = 1)
+                        .content.items
+                        .firstOrNull()
+            )?.let { BaseItem(it) }
 
         private suspend fun request(): List<BaseItem> =
             GetItemsRequestHandler
