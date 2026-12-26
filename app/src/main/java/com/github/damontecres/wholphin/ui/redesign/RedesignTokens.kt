@@ -15,13 +15,15 @@ object RedesignTokens {
     val KeyIconSize = 22.dp
     const val FOCUS_SCALE = 1.04f
 
-    val ResumeProgressHeight = 4.dp
+    /** How far a title has been watched: a line on the bottom edge, always white */
+    val ProgressHeight = 3.dp
+    val ResumeProgressHeight = ProgressHeight
     val ResumeMinWidth = 130.dp
 
     /** Sizes of the large title, the first one in which it fits is used */
-    val TitleSteps = listOf(66.sp, 58.sp, 50.sp, 44.sp)
-    val TitleCompactSize = 36.sp
-    val PlotWidth = 545.dp
+    val TitleSteps = listOf(AppText.Title, 46.sp, 40.sp, AppText.TitleSmall)
+    val TitleCompactSize = AppText.TitleSmall
+    val PlotWidth = 500.dp
     const val PLOT_LINES = 3
     const val PLOT_LINES_COMPACT = 2
 
@@ -30,20 +32,24 @@ object RedesignTokens {
     val FirstRowTop = 412.dp
 
     /** Top of the focused row when lifted, unless the row is too tall to fit */
-    val LiftedRowTop = 282.dp
+    val LiftedRowTop = 276.dp
 
-    val RowTitleHeight = 31.dp
+    val RowTitleHeight = 36.dp
 
     /** Between the end of a row, its focus included, and the title of the next one */
     val RowGap = 16.dp
 
-    /** The outline of a focused card, and the room a row keeps for it */
-    val FocusOutline = 3.dp
+    /** The outline of a focused card */
+    val FocusOutline = 2.dp
+
+    /** How much a focused card comes forward, and what is left of the light of the ones next to it */
+    const val CARD_SCALE = 1.06f
+    const val CARD_DIMMED = .62f
 
     /** The corners of the cards' images */
-    val ImageRadius = 8.dp
+    val ImageRadius = 4.dp
 
-    const val MOVE_MS = 270
+    const val MOVE_MS = Motion.MOVE_MS
     const val FADE_MS = 150
 
     /** How long the focus must rest on a card before the story tells more than its title */

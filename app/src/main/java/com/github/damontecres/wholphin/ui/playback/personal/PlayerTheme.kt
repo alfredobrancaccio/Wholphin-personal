@@ -23,40 +23,41 @@ object PlayerTheme {
     val IconButtonSize = 38.dp
     val PlayButtonSize = 46.dp
 
-    val Surface = Color(0xE6141317)
+    val Surface = Color(0xF20F1012)
 
     /** The panels of the new interface's pages hide what is behind them */
-    val SurfaceSolid = Color(0xFF141317)
-    val SurfaceSoft = Color(0x99141317)
+    val SurfaceSolid = Color(0xFF0F1012)
+    val SurfaceSoft = Color(0x990F1012)
     val Hairline = Color(0x1FFFFFFF)
 
     /** Keys without focus, in the whole app. Approved value: #555555 at 42%, do not apply alpha again */
     val ControlSurface = Color(0xFF555555).copy(alpha = 0.42f)
 
     /** Corners of the video & of the next item on the Up Next screen */
-    val StageRadius = 12.dp
+    val StageRadius = 4.dp
     val StageShape = RoundedCornerShape(StageRadius)
 
     /** Progressive fill of the Up Next countdown. Independent from [ControlSurface] */
     val CountdownFill = Color.White.copy(alpha = 0.35f)
 
     /** Background behind the video on the Up Next screen */
-    val Stage = Color(0xFF0E0D10)
+    val Stage = Color(0xFF08090B)
     val Content = Color.White
     val ContentMuted = Color(0xB3FFFFFF)
     val FocusContainer = Color.White
-    val FocusContent = Color(0xFF141317)
+    val FocusContent = Color(0xFF111214)
 
-    val PanelShape = RoundedCornerShape(20.dp)
-    val RowShape = RoundedCornerShape(12.dp)
-    val ImageShape = RoundedCornerShape(8.dp)
+    val PanelShape = RoundedCornerShape(8.dp)
+    val RowShape = RoundedCornerShape(6.dp)
+    val ImageShape = RoundedCornerShape(4.dp)
 
+    /** Of the pages still to be redesigned: the others use [AppText][com.github.damontecres.wholphin.ui.redesign.AppText] */
     val TitleSize = 18.sp
     val BodySize = 14.sp
     val CaptionSize = 12.sp
 
     /** Animation durations, see personal/docs/DESIGN_SYSTEM.md. Compose applies the system animation scale to them */
-    const val FOCUS_MS = 150
+    const val FOCUS_MS = 180
     const val LABEL_MS = 120
     const val PANEL_MS = 200
     const val OVERLAY_IN_MS = 180

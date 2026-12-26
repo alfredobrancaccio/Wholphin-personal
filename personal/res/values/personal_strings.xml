@@ -89,4 +89,20 @@
     <string name="personal_login_use_quick_connect">Use Quick Connect on your device to authenticate to %1$s</string>
     <string name="personal_login_error">Error: %1$s</string>
     <string name="personal_login_server_failed">An error occurred</string>
+    <!-- The new look of Home, movies, series & cards -->
+    <string name="personal_key_restart">From the start</string>
+    <string name="personal_key_favorite">Favorite</string>
+    <string name="personal_key_trailer">Trailer</string>
+    <string name="personal_key_versions">Versions</string>
+    <string name="personal_key_play">Play</string>
+    <string name="personal_key_details">Details</string>
+    <string name="personal_time_hours_minutes">%1$d h %2$d min</string>
+    <string name="personal_time_hours">%1$d h</string>
+    <string name="personal_time_minutes">%1$d min</string>
+    <string name="personal_time_left">%1$s left</string>
+    <string name="personal_episode_place">Season %1$d, episode %2$d</string>
+    <string name="personal_special_place">Specials, episode %1$d</string>
+    <string name="personal_chapter_start">Start</string>
+    <string name="personal_retry">Try again</string>
+    <string name="personal_row_failed">This row could not be loaded</string>
 </resources>

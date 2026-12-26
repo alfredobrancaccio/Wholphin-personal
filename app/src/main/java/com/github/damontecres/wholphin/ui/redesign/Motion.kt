@@ -8,6 +8,11 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.unit.dp
 
 object Motion {
+    /** The three timings of the new interface: the focus, what changes place, the images */
+    const val FOCUS_MS = 180
+    const val MOVE_MS = 280
+    const val IMAGE_MS = 400
+
     /** A held key moves along the tabs one step at most every */
     const val TAB_REPEAT_MS = 300L
 

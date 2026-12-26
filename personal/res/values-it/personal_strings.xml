@@ -98,4 +98,20 @@
     <string name="personal_login_use_quick_connect">Usa la Connessione rapida sul tuo dispositivo per autenticarti su %1$s</string>
     <string name="personal_login_error">Errore: %1$s</string>
     <string name="personal_login_server_failed">Si è verificato un errore</string>
+    <!-- The new look of Home, movies, series & cards -->
+    <string name="personal_key_restart">Dall\'inizio</string>
+    <string name="personal_key_favorite">Preferito</string>
+    <string name="personal_key_trailer">Trailer</string>
+    <string name="personal_key_versions">Versioni</string>
+    <string name="personal_key_play">Riproduci</string>
+    <string name="personal_key_details">Dettagli</string>
+    <string name="personal_time_hours_minutes">%1$d h %2$d min</string>
+    <string name="personal_time_hours">%1$d h</string>
+    <string name="personal_time_minutes">%1$d min</string>
+    <string name="personal_time_left">%1$s rimasti</string>
+    <string name="personal_episode_place">Stagione %1$d, episodio %2$d</string>
+    <string name="personal_special_place">Speciali, episodio %1$d</string>
+    <string name="personal_chapter_start">Inizio</string>
+    <string name="personal_retry">Riprova</string>
+    <string name="personal_row_failed">Impossibile caricare questa riga</string>
 </resources>
