@@ -2,14 +2,7 @@ package com.github.damontecres.wholphin.ui.redesign.home
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
 import androidx.activity.ComponentDialog
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +27,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import androidx.tv.material3.MaterialTheme
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
@@ -46,8 +38,6 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
 import com.github.damontecres.wholphin.data.model.HomeRowViewOptions
 import com.github.damontecres.wholphin.preferences.AppThemeColors
-import com.github.damontecres.wholphin.preferences.BackdropStyle
-import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
@@ -59,9 +49,12 @@ import com.github.damontecres.wholphin.ui.nav.NavDrawerState
 import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
-import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.SectionName
+import com.github.damontecres.wholphin.ui.redesign.Stage
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuScaffold
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
+import com.github.damontecres.wholphin.ui.redesign.scene
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -137,24 +130,7 @@ class HomeRowsTest {
                 url.startsWith("Thumb") -> 320 to 180
                 else -> 200 to 300
             }
-        val colors = listOf(0xFF2B5876, 0xFF4E4376, 0xFF134E5E, 0xFF71B280, 0xFF603813, 0xFFB29F94)
-        val start = (url.hashCode().mod(3)) * 2
-        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).drawPaint(
-                Paint().apply {
-                    shader =
-                        LinearGradient(
-                            0f,
-                            0f,
-                            width.toFloat(),
-                            height.toFloat(),
-                            colors[start].toInt(),
-                            colors[start + 1].toInt(),
-                            Shader.TileMode.CLAMP,
-                        )
-                },
-            )
-        }
+        return scene(url, width, height)
     }
 
     private val imageUrlService =
@@ -254,25 +230,14 @@ class HomeRowsTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
                 WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
-                    val colors = MaterialTheme.colorScheme
-                    CompositionLocalProvider(
-                        androidx.tv.material3.LocalContentColor provides colors.onSurface,
-                        LocalContentColor provides colors.onSurface,
-                        LocalStartMargin provides 48.dp,
-                    ) {
-                        Box(Modifier.fillMaxSize().background(colors.background)) {
-                            Backdrop(
-                                BackdropResult("b", backdrop?.let { "Backdrop/${it.id}" }),
-                                false,
-                                BackdropStyle.BACKDROP_DYNAMIC_COLOR,
-                            )
+                    CompositionLocalProvider(LocalStartMargin provides 48.dp) {
+                        Stage(backdrop?.id?.toString()) {
                             if (inMenu) {
                                 MainMenuScaffold(
                                     destination = Destination.Home(),
                                     items = drawer,
                                     state = drawerState,
                                     userName = "Marco",
-                                    userImage = {},
                                     onProfile = {},
                                     onNowPlaying = {},
                                     onSearch = {},
@@ -300,7 +265,7 @@ class HomeRowsTest {
         if (visible) {
             holder.SaveableStateProvider("home") {
                 StoryRows(
-                    modifier = modifier,
+                    modifier = modifier.pageVeil(PageVeil.Home),
                     homeRows = rows,
                     position = position,
                     onFocusPosition = { position = it },
@@ -536,69 +501,102 @@ class HomeRowsTest {
     @Test
     fun theBandIsWhereTheHomeStarts() {
         showBand()
-        focused("featured_focus")
+        focused("featured_play")
         shownTitle("Uno")
-        // The whole width, from the very top, & the first row under it
-        val band = bounds("featured_image")
-        assertEquals(0f, band.left, 0f)
-        assertEquals(0f, band.top, 0f)
-        assertEquals(960f, band.right, 0f)
-        assertEquals(465f, band.bottom, 1f)
-        assertEquals(434f, bounds("row_0").top, 1f)
-        assertTrue(bounds("featured_data").bottom <= bounds("row_0").top - 30)
+        // Its image is the page's one, & the first row is under the commands
+        assertEquals(listOf("Uno"), backdrops)
+        assertEquals(412f, bounds("row_0").top, 1f)
+        assertEquals(390f, bounds("featured_play").bottom, 1f)
+        assertEquals(48f, bounds("featured_play").left, 1f)
+        assertTrue(bounds("title_data").bottom <= bounds("featured_play").top - 20)
 
         press(Key.DirectionDown)
         focused("card_0_0")
         assertTrue(exists("home_story"))
         assertTrue(bounds("row_0").top < 300)
         press(Key.DirectionUp)
-        focused("featured_focus")
+        focused("featured_play")
         press(Key.DirectionUp)
         focused("section_name")
         press(Key.DirectionDown)
-        focused("featured_focus")
+        focused("featured_play")
     }
 
     @Test
-    fun leftAndRightChangeTheTitle() {
+    fun leftAndRightGoThroughTheKeysThenTheTitles() {
         showBand()
         press(Key.DirectionRight)
-        shownTitle("Due")
-        press(Key.DirectionRight, 2)
+        focused("featured_details")
         shownTitle("Uno")
-        assertTrue(!menu.isOpen)
         press(Key.DirectionRight)
-        press(Key.DirectionLeft)
+        focused("featured_play")
+        shownTitle("Due")
+        press(Key.DirectionRight, 4)
         shownTitle("Uno")
         assertTrue(!menu.isOpen)
-        // On the first one, the menu; closed, the band again
+        // Back: from the second key to the first, then the title before
+        press(Key.DirectionRight, 3)
+        focused("featured_details")
+        shownTitle("Due")
+        press(Key.DirectionLeft)
+        focused("featured_play")
+        shownTitle("Due")
+        press(Key.DirectionLeft)
+        focused("featured_play")
+        shownTitle("Uno")
+        assertTrue(!menu.isOpen)
+        // On the first one, the menu; closed, the same key again
         press(Key.DirectionLeft)
         assertTrue(menu.isOpen)
         backInMenu()
-        focused("featured_focus")
+        focused("featured_play")
         shownTitle("Uno")
+    }
+
+    @Test
+    fun aHeldKeyDoesNotRunThroughTheTitles() {
+        showBand()
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.DirectionRight)
+            advanceEventTime(3000)
+            keyUp(Key.DirectionRight)
+        }
+        settle()
+        focused("featured_details")
+        shownTitle("Uno")
+    }
+
+    private fun hold(key: Key) {
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(key)
+            advanceEventTime(1000)
+            keyUp(key)
+        }
+        settle()
     }
 
     @Test
     fun whatTheKeysDoOnATitle() {
         showBand()
+        press(Key.DirectionRight, 2)
+        press(Key.DirectionCenter)
+        hold(Key.DirectionCenter)
         press(Key.DirectionRight)
         press(Key.DirectionCenter)
         press(Key.MediaPlay)
-        composeTestRule.onRoot().performKeyInput {
-            keyDown(Key.DirectionCenter)
-            advanceEventTime(1000)
-            keyUp(Key.DirectionCenter)
-        }
-        settle()
-        assertEquals(listOf("open Due", "watch Due", "menu Due"), calls)
-        // Back from the title: the same one, with the focus
+        hold(Key.DirectionCenter)
+        assertEquals(listOf("watch Due", "menu Due", "open Due", "watch Due", "menu Due"), calls)
+        // Back from the title: the same one, with the focus on the same key
         visible = false
         settle()
         visible = true
         settle()
-        focused("featured_focus")
+        focused("featured_details")
         shownTitle("Due")
+        // From the rows it starts again from the first key
+        press(Key.DirectionDown)
+        press(Key.DirectionUp)
+        focused("featured_play")
     }
 
     @Test
@@ -606,8 +604,11 @@ class HomeRowsTest {
         showBand()
         elapse(8000)
         shownTitle("Due")
-        // A press starts the eight seconds again
+        // Any press starts the eight seconds again
         elapse(5000)
+        press(Key.DirectionRight)
+        elapse(5000)
+        shownTitle("Due")
         press(Key.DirectionRight)
         shownTitle("Quattro")
         elapse(5000)
@@ -629,6 +630,25 @@ class HomeRowsTest {
         elapse(20_000)
         press(Key.DirectionUp)
         shownTitle("Uno")
+    }
+
+    /** OK pressed while the titles change by themselves is for the one which was being looked at */
+    @Test
+    fun okWhileTheTitleChangesIsForTheOneBefore() {
+        showBand()
+        var ms = 0
+        while (backdrops.last() == "Uno" && ms++ < 1000) elapse(16)
+        assertEquals("Due", backdrops.last())
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        assertEquals(listOf("watch Uno"), calls)
+        shownTitle("Uno")
+        // Once it has changed it is for the new one
+        calls.clear()
+        press(Key.DirectionRight, 2)
+        elapse(1000)
+        press(Key.DirectionCenter)
+        assertEquals(listOf("watch Due"), calls)
     }
 
     @Test

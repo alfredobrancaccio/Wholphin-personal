@@ -46,7 +46,6 @@ class DiscoverMenuTest {
                     items = NavDrawerItemState(),
                     state = NavDrawerState(),
                     userName = "Anna",
-                    userImage = {},
                     onProfile = {},
                     onNowPlaying = {},
                     onSearch = {},

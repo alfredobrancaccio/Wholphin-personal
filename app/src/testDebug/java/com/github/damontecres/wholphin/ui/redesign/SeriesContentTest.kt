@@ -1,20 +1,12 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
@@ -50,14 +42,11 @@ import coil3.request.SuccessResult
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Person
-import com.github.damontecres.wholphin.preferences.BackdropStyle
-import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
-import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
@@ -138,24 +127,7 @@ class SeriesContentTest {
                 "item" in url -> 320 to 180
                 else -> 200 to 300
             }
-        val colors = listOf(0xFF2B5876, 0xFF4E4376, 0xFF134E5E, 0xFF71B280, 0xFF603813, 0xFFB29F94)
-        val start = url.hashCode().mod(3) * 2
-        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).drawPaint(
-                Paint().apply {
-                    shader =
-                        LinearGradient(
-                            0f,
-                            0f,
-                            width.toFloat(),
-                            height.toFloat(),
-                            colors[start].toInt(),
-                            colors[start + 1].toInt(),
-                            Shader.TileMode.CLAMP,
-                        )
-                },
-            )
-        }
+        return scene(url, width, height)
     }
 
     private fun shot(name: String) {
@@ -293,17 +265,12 @@ class SeriesContentTest {
                             )
                         }
                     }
-                    Box(Modifier.fillMaxSize().background(colors.background)) {
+                    Stage("series".takeIf { shots }) {
                         SeriesContent(
                             series,
                             state,
                             showLogos = false,
                             actions,
-                            backdrop = {
-                                if (shots) {
-                                    Backdrop(BackdropResult("backdrop", "backdrop/series"), false, BackdropStyle.BACKDROP_DYNAMIC_COLOR)
-                                }
-                            },
                         )
                     }
                 }
@@ -406,18 +373,19 @@ class SeriesContentTest {
 
     @Test
     fun resumeIsAsWideAsItsLabel() {
+        state = state.copy(nextUp = null)
         show()
         val at = left("control_shuffle")
         state = state.copy(nextUp = item("Iniziato", BaseItemKind.EPISODE, 2, 6, positionMinutes = 20))
         settle()
         assert(shown("Riprendi S2 E6"))
-        assert(shown("30"))
+        assert(shown("30 min rimasti"))
         assert(left("control_shuffle") > at)
         state = state.copy(nextUp = null)
         settle()
         assert(shown("Riproduci"))
         assert(!shown("S2 E6"))
-        assert(left("control_shuffle") < at)
+        assertEquals(at, left("control_shuffle"), .5f)
         // Focused, it stays within the page's margin
         assertEquals(
             48f,
@@ -754,7 +722,8 @@ class SeriesContentTest {
     fun theEpisodesMoveUnderTheFocus() {
         state = state.copy(episodes = episodes(1, 20), entry = SeriesEntry(1, 0, focus = true))
         show()
-        val margin = left("episode_0")
+        // Of a card without the focus: the one with it is larger
+        val margin = 96f
 
         // Null if the card is not on screen
         fun at(index: Int) = if (exists("episode_$index")) left("episode_$index") else null
@@ -768,7 +737,8 @@ class SeriesContentTest {
         // Coming back, at the end the focus moves and the row stays
         press(Key.DirectionLeft)
         focused("episode_18")
-        assertEquals(last, left("episode_19"), 2f)
+        // The row, that is: the last card had the focus & was larger
+        assertEquals(last, left("episode_19"), 14f)
         press(Key.DirectionLeft)
         focused("episode_17")
         assertEquals(margin, at(16)!!, 2f)
@@ -777,7 +747,15 @@ class SeriesContentTest {
         assertEquals(margin, at(0)!!, 2f)
         press(Key.DirectionLeft)
         focused("episode_0")
-        assertEquals(margin, at(0)!!, 2f)
+        // Larger, by as much on each side
+        assertEquals(
+            margin,
+            at(0)!! + composeTestRule
+                .onNodeWithTag("episode_0")
+                .fetchSemanticsNode()
+                .size.width * (RedesignTokens.CARD_SCALE - 1f) / 2,
+            2f,
+        )
     }
 
     @Test

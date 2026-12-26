@@ -55,6 +55,7 @@ import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
@@ -644,7 +645,9 @@ class LibraryTest {
         val first = composeTestRule.onNodeWithTag("card_0").fetchSemanticsNode()
         val second = composeTestRule.onNodeWithTag("card_1").fetchSemanticsNode()
         val density = composeTestRule.density.density
-        assertEquals(8f, (second.positionInRoot.x - first.positionInRoot.x - first.size.width) / density, 1f)
+        // The first has the focus and is larger, by as much on each side
+        val firstLeft = first.positionInRoot.x + first.size.width * (RedesignTokens.CARD_SCALE - 1f) / 2
+        assertEquals(8f, (second.positionInRoot.x - firstLeft - first.size.width) / density, 1f)
         assertEquals(1.5f, first.size.height.toFloat() / first.size.width, .02f)
         focused("card_0")
         press("right", "right", "right", "down")

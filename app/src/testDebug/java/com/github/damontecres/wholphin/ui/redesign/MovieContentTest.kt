@@ -2,10 +2,6 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,7 +27,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -44,8 +39,6 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.ImageLoader
@@ -62,8 +55,6 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
 import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.preferences.AppThemeColors
-import com.github.damontecres.wholphin.preferences.BackdropStyle
-import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.services.StreamChoiceResult
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
@@ -71,7 +62,6 @@ import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.detail.movie.MovieState
-import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
@@ -158,24 +148,7 @@ class MovieContentTest {
                 "person" in url -> 200 to 200
                 else -> 200 to 300
             }
-        val colors = listOf(0xFF2B5876, 0xFF4E4376, 0xFF134E5E, 0xFF71B280, 0xFF603813, 0xFFB29F94)
-        val start = (url.hashCode().mod(3)) * 2
-        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).drawPaint(
-                Paint().apply {
-                    shader =
-                        LinearGradient(
-                            0f,
-                            0f,
-                            width.toFloat(),
-                            height.toFloat(),
-                            colors[start].toInt(),
-                            colors[start + 1].toInt(),
-                            Shader.TileMode.CLAMP,
-                        )
-                },
-            )
-        }
+        return scene(url, width, height)
     }
 
     private val imageUrlService =
@@ -323,12 +296,10 @@ class MovieContentTest {
 
     /** The background and text color the app's root gives to every page */
     @Composable
-    private fun Page(content: @Composable () -> Unit) {
-        val colors = MaterialTheme.colorScheme
-        CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
-            Box(Modifier.fillMaxSize().background(colors.background)) { content() }
-        }
-    }
+    private fun Page(
+        backdrop: String? = null,
+        content: @Composable () -> Unit,
+    ) = Stage(backdrop, content)
 
     private fun show(
         movieState: MovieState = state,
@@ -338,7 +309,7 @@ class MovieContentTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
                 WholphinTheme(appThemeColors = theme) {
-                    Page {
+                    Page(shownMovie.id.toString().takeIf { withBackdrop }) {
                         // As the app's navigation does: the page is removed and its state kept
                         val holder = rememberSaveableStateHolder()
                         if (visible) {
@@ -349,13 +320,6 @@ class MovieContentTest {
                                         state = movieState,
                                         showLogos = true,
                                         actions = actions(),
-                                        backdrop = {
-                                            Backdrop(
-                                                BackdropResult("backdrop", "backdrop/${shownMovie.id}".takeIf { withBackdrop }),
-                                                false,
-                                                BackdropStyle.BACKDROP_DYNAMIC_COLOR,
-                                            )
-                                        },
                                     )
                                 }
                             }
@@ -431,18 +395,17 @@ class MovieContentTest {
         val loweredTitle = top("story_title")
         shot("film_02_persone")
 
-        // Chapters are part of the movie: the commands stay, its title above the chapter
+        // Chapters as well: on every row the story is just above it
         press(Key.DirectionDown)
         focused("card_chapters_0")
-        assert(exists("controls"))
+        assert(exists("controls_hidden"))
         assert(composeTestRule.onAllNodesWithText("Il faro sulla scogliera").fetchSemanticsNodes().isNotEmpty())
-        assert(top("story_title") < loweredTitle)
         shot("film_03_capitoli")
 
         press(Key.DirectionDown)
         focused("card_similar_0")
         assert(exists("controls_hidden"))
-        assertEquals(loweredTitle, top("story_title"), 12f)
+        assertEquals(loweredTitle, top("story_title"), 60f)
         shot("film_04_simili")
 
         // Up brings the commands back, with the focus
@@ -462,13 +425,13 @@ class MovieContentTest {
         // A card is as large as its image, plus the two label lines: the focus is drawn outside
         // People are portraits 2:3, as high as the posters
         assertEquals(172 * 2 / 3, size("card_people_0").first)
-        assertEquals(172 + 40, size("card_people_0").second)
+        assertEquals(172 + 46, size("card_people_0").second)
         press(Key.DirectionDown)
-        assertEquals(120, size("card_chapters_0").second)
+        assertEquals(120 + 46, size("card_chapters_0").second)
         assertEquals(213, size("card_chapters_0").first)
         press(Key.DirectionDown)
         assertEquals(172 * 2 / 3, size("card_similar_0").first)
-        assertEquals(172 + 40, size("card_similar_0").second)
+        assertEquals(172 + 46, size("card_similar_0").second)
     }
 
     @Test
@@ -818,47 +781,42 @@ class MovieContentTest {
             .asAndroidBitmap()
             .getPixel(x.toInt(), y.toInt())
 
-        // In pixels, two for each dp
+        // In pixels, two for each dp. The card comes forward, its image with it
         val first = bounds("card_similar_0")
-        val middle = first.top + 172
+        assertEquals(230 * RedesignTokens.CARD_SCALE, first.width, 2f)
+        val image = 344 * RedesignTokens.CARD_SCALE
+        // The bounds are cut to the row, which the card comes out of: the middle is the same
+        val imageTop = first.center.y - (344 + 46 * 2) * RedesignTokens.CARD_SCALE / 2
+        val middle = imageTop + image / 2
         val white = android.graphics.Color.WHITE
-        val label = composeTestRule.onAllNodesWithText("La marea lunga", useUnmergedTree = true).fetchSemanticsNodes().last()
-        val labelAt = label.positionInRoot
-        // 3dp outside on the four sides of the image, also before the first card
-        assertEquals(white, pixel(first.left - 3, middle))
-        assertEquals(white, pixel(first.right + 3, middle))
-        assertEquals(white, pixel(first.center.x, first.top - 3))
-        assertEquals(white, pixel(first.center.x, first.top + 344 + 3))
+        // Just outside on the four sides of the image, also before the first card
+        assertEquals("$first", white, pixel(first.left - 2, middle))
+        assertEquals("$first", white, pixel(first.right + 2, middle))
+        assertEquals("$first", white, pixel(first.center.x, imageTop - 2))
+        assertEquals("$first", white, pixel(first.center.x, imageTop + image + 2))
         assert(pixel(first.left - 8, middle) != white)
         assert(pixel(first.left + 2, middle) != white)
-        assert(pixel(first.left + 2, first.top + 344 + 30) != white)
+        assert(pixel(first.left + 2, imageTop + image + 30) != white)
 
         press(Key.DirectionRight)
-        assertEquals(first.size, bounds("card_similar_0").size)
-        assert(pixel(bounds("card_similar_0").left - 3, middle) != white)
-        assertEquals(
-            labelAt,
-            composeTestRule
-                .onAllNodesWithText("La marea lunga", useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .last()
-                .positionInRoot,
-        )
+        val after = bounds("card_similar_0")
+        assertEquals(230f, after.width, 1f)
+        assertEquals(first.center.x, after.center.x, 1f)
+        assert(pixel(after.left - 2, middle) != white)
     }
 
-    /** A person has a white base instead, under the name too, and the story stays the movie's */
+    /** A person is a card like the others, and the story stays the movie's */
     @Test
-    fun aFocusedPersonHasAWhiteBase() {
+    fun aFocusedPersonIsACardLikeTheOthers() {
         show()
         press(Key.DirectionDown)
         focused("card_people_0")
         val card = composeTestRule.onNodeWithTag("card_people_0").fetchSemanticsNode().boundsInRoot
         val image = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
         val white = android.graphics.Color.WHITE
-        // 3dp around the photo, and beside the two lines of text
-        assertEquals(white, image.getPixel(card.left.toInt() - 3, card.center.y.toInt()))
-        assertEquals(white, image.getPixel(card.right.toInt() + 3, card.bottom.toInt() - 30))
-        assertEquals(white, image.getPixel(card.center.x.toInt(), card.bottom.toInt() + 3))
+        assertEquals(white, image.getPixel(card.left.toInt() - 2, card.top.toInt() + 180))
+        // Nothing white behind its name
+        assert(image.getPixel(card.right.toInt() - 4, card.bottom.toInt() - 6) != white)
         assert(composeTestRule.onAllNodesWithText("Ada Riva").fetchSemanticsNodes().size == 1)
         val story = composeTestRule.onAllNodesWithTag("story_title").fetchSemanticsNodes().single()
         assertEquals(
@@ -888,20 +846,13 @@ class MovieContentTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
                 WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
-                    Page {
+                    Page(movie.id.toString()) {
                         CompositionLocalProvider(LocalStartMargin provides 48.dp) {
                             MovieContent(
                                 movie = movie,
                                 state = state.copy(people = emptyList(), chapters = emptyList(), collections = sagas),
                                 showLogos = false,
                                 actions = actions(),
-                                backdrop = {
-                                    Backdrop(
-                                        BackdropResult("backdrop", "backdrop/${movie.id}"),
-                                        false,
-                                        BackdropStyle.BACKDROP_DYNAMIC_COLOR,
-                                    )
-                                },
                                 collectionRows = rows,
                             )
                         }

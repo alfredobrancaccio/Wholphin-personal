@@ -1,16 +1,19 @@
 package com.github.damontecres.wholphin.ui.playback
 
+import android.graphics.Bitmap
 import android.os.Looper
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -38,6 +41,7 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.playback.personal.PanelData
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanelContent
 import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.Clock
 import com.github.damontecres.wholphin.ui.util.LocalClock
@@ -61,6 +65,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -168,17 +173,20 @@ class PlayerPanelsTest {
         val imageUrlService = mockk<ImageUrlService>(relaxed = true)
         composeTestRule.setContent {
             WholphinTheme {
+                // The look the app always gives to the player
                 CompositionLocalProvider(
                     LocalImageUrlService provides imageUrlService,
                     LocalClock provides Clock(),
                 ) {
-                    PlaybackPageContent(
-                        playerInstance = PlayerInstance(player, PlayerBackend.EXO_PLAYER, null),
-                        preferences = preferences,
-                        destination = mockk(relaxed = true),
-                        viewModel = viewModel,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    NewLook {
+                        PlaybackPageContent(
+                            playerInstance = PlayerInstance(player, PlayerBackend.EXO_PLAYER, null),
+                            preferences = preferences,
+                            destination = mockk(relaxed = true),
+                            viewModel = viewModel,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
@@ -562,5 +570,38 @@ class PlayerPanelsTest {
         }
         assertTrue(exists("overlay_subtitles"))
         assertTrue(exists("overlay_settings"))
+    }
+
+    /** Only for the report: nothing is checked. Set REDESIGN_SHOTS to a folder to save images */
+    @Test
+    @Config(qualifiers = "it-w960dp-h540dp-land-xhdpi")
+    fun screenshots() {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+
+        fun shot(name: String) {
+            settle()
+            val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+            File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        setContent()
+        showControls()
+        shot("player_01_comandi")
+        press(Key.DirectionDown)
+        shot("player_02_tasto_con_focus")
+        press(Key.DirectionCenter)
+        shot("player_03_pannello")
+        back()
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        shot("player_04_coda")
+        back()
+        player.pause()
+        settle()
+        composeTestRule.mainClock.advanceTimeBy(4_000L)
+        shot("player_05_pausa")
+        setNextUp()
+        shot("player_06_a_seguire")
     }
 }

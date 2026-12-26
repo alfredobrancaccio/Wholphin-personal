@@ -274,6 +274,6 @@ class MovieScreenTest {
         press("down")
         // Videos have smaller similar cards than movies, as in MovieDetails
         val card = composeTestRule.onNodeWithTag("card_similar_0").fetchSemanticsNode()
-        assertTrue(card.size.height / 2 == 128 + 40)
+        assertTrue(card.size.height / 2 == 128 + 46)
     }
 }

@@ -71,7 +71,6 @@ class MainMenuTest {
                     items = items,
                     state = state,
                     userName = "Anna",
-                    userImage = {},
                     onProfile = { calls += "profile" },
                     onNowPlaying = { calls += "now" },
                     onSearch = { calls += "search" },
@@ -232,18 +231,20 @@ class MainMenuTest {
     private fun top(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
 
     @Test
-    fun threeGroupsEachInTheUsersOrderAndBackHasOneLevel() {
+    fun theGroupsAreInOrderEachInTheUsersOneAndBackHasOneLevel() {
         items = groupedItems()
         show()
         press(Key.DirectionLeft)
         val order =
-            listOf("profile", "home", "search", "a_discover", "group_libraries") +
+            listOf("search", "home", "a_discover") +
                 listOf(libraries(2)[0].id, libraries(2)[1].id) +
-                listOf("group_more", "a_favorites", libraries(4)[2].id, libraries(4)[3].id, "settings")
+                listOf("a_favorites", libraries(4)[2].id, libraries(4)[3].id, "settings", "profile")
         val tops = order.map { top("menu_$it") }
         assertEquals(tops.sortedBy { it.value }, tops)
-        // The titles are passed over, and each row keeps its index
-        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
+        // Room between the groups, and each row keeps its index
+        assertEquals(34.dp, tops[1] - tops[0])
+        assertEquals(50.dp, tops[3] - tops[2])
+        press(Key.DirectionDown, Key.DirectionDown)
         focused("menu_${libraries(2)[0].id}")
         press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
         focused("menu_${libraries(4)[2].id}")
@@ -256,33 +257,35 @@ class MainMenuTest {
     }
 
     @Test
-    fun aGroupWithNothingHasNoTitle() {
+    fun aGroupWithNothingIsNotThere() {
         items = NavDrawerItemState()
         show()
         press(Key.DirectionLeft)
         composeTestRule.onNodeWithTag("menu_group_libraries").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("menu_group_more").assertExists()
+        composeTestRule.onNodeWithTag("menu_group_more").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("menu_group_settings").assertExists()
     }
 
     /** The proportions chosen by the owner */
     @Test
-    fun theMenuFloatsOverThePage() {
+    fun theMenuIsAsHighAsThePage() {
         items = NavDrawerItemState(items = libraries(30))
         show()
         press(Key.DirectionLeft)
         val panel = composeTestRule.onNodeWithTag("main_menu").getUnclippedBoundsInRoot()
-        assertEquals(28.dp, panel.left)
-        assertEquals(20.dp, panel.top)
-        assertEquals(240.dp, panel.right - panel.left)
         val window = composeTestRule.onAllNodes(isRoot())[1].getUnclippedBoundsInRoot()
-        assertEquals(window.bottom - 20.dp, panel.bottom)
+        assertEquals(REST, panel.left)
+        assertEquals(0.dp, panel.top)
+        assertEquals(window.bottom, panel.bottom)
+        // The white base is as wide as the name
         val row = composeTestRule.onNodeWithTag("menu_home").getUnclippedBoundsInRoot()
-        assertEquals(29.dp, row.bottom - row.top)
+        assertEquals(34.dp, row.bottom - row.top)
+        assert(row.right - row.left < 100.dp) { "$row" }
         // Only what is inside scrolls, and the focused row is all there
         press(List(40) { Key.DirectionDown })
-        focused("menu_settings")
-        val last = composeTestRule.onNodeWithTag("menu_settings").getUnclippedBoundsInRoot()
-        assert(last.bottom <= panel.bottom && last.bottom - last.top == 29.dp) { "$last in $panel" }
+        focused("menu_profile")
+        val last = composeTestRule.onNodeWithTag("menu_profile").getUnclippedBoundsInRoot()
+        assert(last.bottom <= panel.bottom && last.bottom - last.top == 34.dp) { "$last in $panel" }
     }
 
     @Test
@@ -292,10 +295,10 @@ class MainMenuTest {
         press(Key.DirectionLeft)
         focused("menu_home")
         press(List(8) { Key.DirectionDown })
-        focused("menu_settings")
-        press(List(8) { Key.DirectionUp })
         focused("menu_profile")
-        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
+        press(List(8) { Key.DirectionUp })
+        focused("menu_search")
+        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
         assertEquals(listOf("item 0"), calls)
         assert(!open())
         focused("card_0")
@@ -305,7 +308,7 @@ class MainMenuTest {
     fun withoutLibrariesAndWithThirty() {
         items = NavDrawerItemState()
         show()
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown)
+        press(Key.DirectionLeft, Key.DirectionDown)
         focused("menu_settings")
         press(Key.DirectionRight)
         items = NavDrawerItemState(items = libraries(30), nowPlayingEnabled = true, nowPlayingTitle = "Un brano")
@@ -353,15 +356,15 @@ class MainMenuTest {
     }
 
     @Test
-    fun itComesInFromOffTheScreen() {
+    fun itComesInFromTheSide() {
         openSlowly()
         val first = left("main_menu")
-        assert(first < (-100).dp) { "$first" }
+        assert(first < REST - 10.dp) { "$first" }
         elapse(100)
         val between = left("main_menu")
-        assert(between > first && between < 28.dp) { "$between" }
+        assert(between > first && between < REST) { "$between" }
         elapse(250)
-        assertEquals(28.dp, left("main_menu"))
+        assertEquals(REST, left("main_menu"))
     }
 
     /** The window is gone at once: the page has the focus & the keys while the menu still leaves */
@@ -377,7 +380,7 @@ class MainMenuTest {
     }
 
     private fun assertGoneAfterTheExit() {
-        assert(left("menu_leaving") <= 28.dp)
+        assert(left("menu_leaving") <= REST)
         elapse(250)
         assert(!exists("menu_leaving"))
     }
@@ -413,7 +416,6 @@ class MainMenuTest {
         openSlowly()
         elapse(400)
         hit(Key.DirectionDown)
-        hit(Key.DirectionDown)
         hit(Key.DirectionCenter)
         assertEquals(listOf("item 0"), calls)
         assertLeaving()
@@ -427,12 +429,12 @@ class MainMenuTest {
         hit(Key.DirectionRight)
         elapse(100)
         val there = left("menu_leaving")
-        assert(there < 28.dp && there > (-240).dp) { "$there" }
+        assert(there < REST && there > REST - 24.dp) { "$there" }
         hit(Key.DirectionLeft)
         val back = left("main_menu")
-        assert(back > (-200).dp && back < 28.dp) { "$there then $back" }
+        assert(back > REST - 24.dp && back < REST) { "$there then $back" }
         elapse(350)
-        assertEquals(28.dp, left("main_menu"))
+        assertEquals(REST, left("main_menu"))
     }
 
     @Test
@@ -443,7 +445,7 @@ class MainMenuTest {
             0f,
         )
         openSlowly()
-        assertEquals(28.dp, left("main_menu"))
+        assertEquals(REST, left("main_menu"))
         hit(Key.DirectionRight)
         assert(!exists("main_menu") && !exists("menu_leaving"))
         focused("card_0")
@@ -462,3 +464,6 @@ class MainMenuTest {
         assertEquals(48.dp, composeTestRule.onNodeWithTag("card_0").getUnclippedBoundsInRoot().left)
     }
 }
+
+/** Where it stops: the names are on the page's margin */
+private val REST = 34.dp

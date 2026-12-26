@@ -100,8 +100,8 @@ class RedesignTest {
         press(listOf(Key.DirectionDown))
         composeTestRule.onNode(hasText("Nebbia sul molo") and hasClickAction()).assertIsFocused()
         assertStoryTitle("Nebbia sul molo")
-        // No plot here, a long one before: the title did not move
-        assertEquals(titleTop, top("story_title"), .5f)
+        // No plot here, one before: the title leans on the row & is not higher
+        assert(top("story_title") >= titleTop)
         press(listOf(Key.DirectionDown))
         assertEquals(RedesignTokens.LiftedRowTop.value, top("rows"), 1f)
         assertRowTitlesWholeOrHidden()
@@ -236,7 +236,7 @@ class RedesignTest {
     fun longTitle() {
         show(PreviewContent(title = "La lunghissima e improbabile cronaca del guardiano del faro che non voleva tornare a terra"))
         assertEquals(
-            44f,
+            36f,
             titleLayout()
                 .layoutInput.style.fontSize.value,
         )
