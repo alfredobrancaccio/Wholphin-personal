@@ -1,6 +1,9 @@
 package com.github.damontecres.wholphin
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +29,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.defaultTransitionSpec
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import com.github.damontecres.wholphin.preferences.UserPreferences
@@ -37,6 +41,8 @@ import com.github.damontecres.wholphin.ui.components.AppScreensaver
 import com.github.damontecres.wholphin.ui.nav.ApplicationContent
 import com.github.damontecres.wholphin.ui.redesign.LocalMenuKey
 import com.github.damontecres.wholphin.ui.redesign.LocalPageTheme
+import com.github.damontecres.wholphin.ui.redesign.NewLook
+import com.github.damontecres.wholphin.ui.redesign.StartLoading
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.keepsMenuKey
 import com.github.damontecres.wholphin.ui.redesign.menuKey
@@ -58,6 +64,7 @@ fun MainContent(
     modifier: Modifier = Modifier,
 ) {
     val preferences by rememberUpdatedState(userPreferences)
+    val newInterface = preferences.appPreferences.interfacePreferences.newInterface
     Surface(
         modifier =
             modifier
@@ -83,6 +90,15 @@ fun MainContent(
                 modifier = Modifier.menuKey { !navigationManager.backStack.lastOrNull().keepsMenuKey() },
                 backStack = backStack,
                 onBack = { backStack.removeLastOrNull() },
+                // Wholphin-Personal: the ring goes on in the next page, without fading on the way
+                transitionSpec = {
+                    val loading = initialState.entries.lastOrNull()?.contentKey == SetupDestination.Loading.toString()
+                    if (newInterface && loading) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        defaultTransitionSpec<SetupDestination>().invoke(this)
+                    }
+                },
                 entryDecorators =
                     listOf(
                         rememberSaveableStateHolderNavEntryDecorator(),
@@ -93,14 +109,18 @@ fun MainContent(
                     NavEntry(key) {
                         when (key) {
                             SetupDestination.Loading -> {
-                                Box(
-                                    modifier = Modifier.size(200.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = MaterialTheme.colorScheme.border,
-                                        modifier = Modifier.align(Alignment.Center),
-                                    )
+                                if (newInterface) {
+                                    NewLook { StartLoading() }
+                                } else {
+                                    Box(
+                                        modifier = Modifier.size(200.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator(
+                                            color = MaterialTheme.colorScheme.border,
+                                            modifier = Modifier.align(Alignment.Center),
+                                        )
+                                    }
                                 }
                             }
 
@@ -146,14 +166,18 @@ fun MainContent(
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 } else {
-                                    Box(
-                                        modifier = Modifier.size(200.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = MaterialTheme.colorScheme.border,
-                                            modifier = Modifier.align(Alignment.Center),
-                                        )
+                                    if (newInterface) {
+                                        NewLook { StartLoading() }
+                                    } else {
+                                        Box(
+                                            modifier = Modifier.size(200.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            CircularProgressIndicator(
+                                                color = MaterialTheme.colorScheme.border,
+                                                modifier = Modifier.align(Alignment.Center),
+                                            )
+                                        }
                                     }
                                 }
                             }

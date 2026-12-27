@@ -17,6 +17,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerSpinner
+import com.github.damontecres.wholphin.ui.redesign.isNewLook
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
@@ -24,6 +26,11 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun CircularProgress(modifier: Modifier = Modifier) {
+    // Wholphin-Personal: the new interface has the ring of the player
+    if (isNewLook()) {
+        PlayerSpinner(modifier)
+        return
+    }
     Box(modifier = modifier) {
         CircularProgressIndicator(
             color = MaterialTheme.colorScheme.border,
@@ -31,6 +38,19 @@ fun CircularProgress(modifier: Modifier = Modifier) {
                 Modifier
                     .fillMaxSize()
                     .align(Alignment.Center),
+        )
+    }
+}
+
+/** Wholphin-Personal: the one of a whole page, the ring of the player in the new interface */
+@Composable
+private fun PageProgress() {
+    if (isNewLook()) {
+        PlayerSpinner()
+    } else {
+        CircularProgressIndicator(
+            color = MaterialTheme.colorScheme.border,
+            modifier = Modifier.size(48.dp),
         )
     }
 }
@@ -55,13 +75,7 @@ fun LoadingPage(
                 .focusRequester(focusRequester)
                 .focusable(focusEnabled),
     ) {
-        CircularProgressIndicator(
-            color = MaterialTheme.colorScheme.border,
-            modifier =
-                Modifier
-                    .align(Alignment.Center)
-                    .size(48.dp),
-        )
+        PageProgress()
     }
 }
 
@@ -92,13 +106,7 @@ fun DelayedLoadingPage(
                 .focusable(focusEnabled),
     ) {
         if (show) {
-            CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.border,
-                modifier =
-                    Modifier
-                        .align(Alignment.Center)
-                        .size(48.dp),
-            )
+            PageProgress()
         }
     }
 }
