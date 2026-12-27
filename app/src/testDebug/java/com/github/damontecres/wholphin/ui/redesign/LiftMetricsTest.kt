@@ -5,6 +5,7 @@ import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.theme.getThemeColors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LiftMetricsTest {
@@ -53,6 +54,21 @@ class LiftMetricsTest {
         assertEquals(.28f, icons.getValue(AppThemeColors.OLED_BLACK).first.alpha, .01f)
         val dark = icons.filterValues { it.second == PlayerTheme.FocusContent }.keys.toList()
         assertEquals(listOf(AppThemeColors.GREEN, AppThemeColors.ORANGE), dark)
+    }
+
+    /** A row of posters with its names, in a movie & in a series: its story is whole & the next name is seen */
+    @Test
+    fun underAPosterRowOfATitleThereIsTheNextName() {
+        for (places in listOf(LiftPlaces.Movie, LiftPlaces.Series)) {
+            val row = mediaRowHeight(172.dp, showLabels = true)
+            val metrics = liftMetrics(540.dp, row, places = places)
+            assertEquals(StoryLevel.FULL, metrics.story)
+            val next = metrics.rowTop + rowExtents(listOf(row, row), 540.dp, listOf(metrics.rowTop, places.firstRowTop)).first()
+            assertTrue("$next", next + RedesignTokens.RowTitleHeight <= 540.dp)
+        }
+        // At rest the first row of a movie starts to be seen, the one of a series is all there
+        assertTrue(540.dp - LiftPlaces.Movie.firstRowTop - RedesignTokens.RowTitleHeight >= 40.dp)
+        assertTrue(LiftPlaces.Series.firstRowTop + episodeRowHeight() + RedesignTokens.RowTitleHeight <= 540.dp)
     }
 
     @Test

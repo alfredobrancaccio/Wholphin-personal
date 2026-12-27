@@ -24,17 +24,38 @@ data class LiftPlaces(
     val firstRowTop: Dp,
     /** Between the story and the commands */
     val storyGap: Dp = StoryGap,
+    /** The focused row when lifted, unless it is too tall to fit */
+    val liftedRowTop: Dp = RedesignTokens.LiftedRowTop,
+    /** Every row which is lifted takes the place of the commands: the story has their room too */
+    val withoutControls: Boolean = false,
 ) {
     val controlsToRow: Dp get() = firstRowTop - controlsTop
 
     companion object {
         val Default = LiftPlaces(RedesignTokens.ControlsTop, RedesignTokens.FirstRowTop)
 
-        /** The image has the screen, the name of the first row is just seen */
-        val Movie = LiftPlaces(controlsTop = 402.dp, firstRowTop = 494.dp, storyGap = 20.dp)
+        /** Lifted so that under a row of posters there is the name of the next one */
+        private val WithNextName = 220.dp
 
-        /** Room for the seasons & a whole row of episodes */
-        val Series = LiftPlaces(controlsTop = 222.dp, firstRowTop = 302.dp)
+        /** The image has the screen, the first row starts to be seen */
+        val Movie =
+            LiftPlaces(
+                controlsTop = 326.dp,
+                firstRowTop = 418.dp,
+                storyGap = 20.dp,
+                liftedRowTop = WithNextName,
+                withoutControls = true,
+            )
+
+        /** Room for the seasons, a whole row of episodes & the name of the next row */
+        val Series =
+            LiftPlaces(
+                controlsTop = 186.dp,
+                // Closer than this ↑ from the seasons goes past the commands
+                firstRowTop = 266.dp,
+                liftedRowTop = WithNextName,
+                withoutControls = true,
+            )
     }
 }
 
@@ -71,9 +92,10 @@ fun liftMetrics(
     places: LiftPlaces = LiftPlaces.Default,
 ): LiftMetrics {
     val lowestTop = screenHeight - tallestRow - BottomGap
-    val minTop = PlayerTheme.TopPadding + MinStoryHeight * fontScale + StoryGap + places.controlsToRow
-    val rowTop = max(min(RedesignTokens.LiftedRowTop, lowestTop), minTop)
-    val available = rowTop - places.controlsToRow - StoryGap - PlayerTheme.TopPadding
+    val between = if (places.withoutControls) StoryGap else places.controlsToRow + StoryGap
+    val minTop = PlayerTheme.TopPadding + MinStoryHeight * fontScale + between
+    val rowTop = max(min(places.liftedRowTop, lowestTop), minTop)
+    val available = rowTop - between - PlayerTheme.TopPadding
     val story =
         when {
             available >= CompactFullHeight * fontScale -> StoryLevel.FULL

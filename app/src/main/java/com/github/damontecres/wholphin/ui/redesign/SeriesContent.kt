@@ -384,9 +384,8 @@ fun SeriesContent(
     }
 }
 
-/** Above the commands of a series there is room for two */
-private const val PLOT_LINES = 2
-
+/** Above the commands of a series there is room for one, the rows below need theirs */
+private const val PLOT_LINES = 1
 private const val FOCUS_ATTEMPTS = 20
 private const val FOCUS_RETRY_MS = 30L
 

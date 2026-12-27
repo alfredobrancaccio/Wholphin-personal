@@ -284,9 +284,7 @@ fun StoryRows(
                 ?: mediaRowHeight(com.github.damontecres.wholphin.ui.Cards.height2x3, false, fontScale)
         val metrics = storyRowsMetrics(maxHeight, tallest, fontScale)
         // Under the featured titles the rows are lower: the first name & the top of its cards are seen
-        val bandRowTop = RedesignTokens.FirstRowTop
-        val bandDrop = with(LocalDensity.current) { (bandRowTop - metrics.rowTop).toPx() }
-
+        val bandDrop = with(LocalDensity.current) { (BandRowTop - metrics.rowTop).toPx() }
         if (hasBand) {
             FeaturedBand(
                 items = featured,
@@ -297,7 +295,7 @@ fun StoryRows(
                 },
                 actions = featuredActions!!,
                 showLogo = showLogo,
-                rowTop = bandRowTop,
+                rowTop = BandRowTop,
                 requester = bandRequester,
                 active = onBand,
                 onUpdateBackdrop = onUpdateBackdrop,
