@@ -13,11 +13,14 @@ object Motion {
     const val MOVE_MS = 280
     const val IMAGE_MS = 400
 
-    /** A held key moves along the tabs one step at most every */
+    /** A held key moves along the tabs one step every */
     const val TAB_REPEAT_MS = 300L
 
-    /** A held key moves along the cards of a row one step at most every */
+    /** A held key moves along the cards of a row one step every */
     const val CARD_REPEAT_MS = 150L
+
+    /** How long ← or → is down before the row starts to run */
+    const val HELD_MS = 280L
 
     /** The row of tabs moving under the focus */
     const val TAB_SCROLL_MS = 300
