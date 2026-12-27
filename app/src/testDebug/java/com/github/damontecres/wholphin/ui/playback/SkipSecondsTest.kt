@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.playback.personal
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -208,6 +210,55 @@ class SkipSecondsTest {
             val preview = composeTestRule.onNodeWithTag("dpad_seek_preview").getUnclippedBoundsInRoot()
             assertTrue("$height $seconds $preview", seconds.bottom <= preview.top)
             elapse(1000)
+        }
+    }
+
+    /** White on white is told by the shadow, which stays soft & is never cut by the layer it is drawn in */
+    @Test
+    fun theSecondsAreReadOnWhiteAndOnBlack() {
+        var ground by mutableStateOf(Color.White)
+        composeTestRule.setContent {
+            WholphinTheme {
+                NewLook(plain = true) {
+                    Box(Modifier.fillMaxSize().background(ground)) {
+                        fade = remember(amount) { SkipFade() }
+                        if (amount != 0L) SkipSeconds(amount, fade, {})
+                    }
+                }
+            }
+        }
+        composeTestRule.mainClock.autoAdvance = false
+        for (skip in listOf(30_000L, -10_000L)) {
+            for (color in listOf(Color.White, Color.Black)) {
+                composeTestRule.runOnUiThread {
+                    ground = color
+                    amount = 0L
+                }
+                elapse(16)
+                elapse(16)
+                composeTestRule.runOnUiThread { amount = skip }
+                elapse(16)
+                elapse(500)
+                val image = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+                System.getenv("SKIP_SHOTS")?.let { dir ->
+                    File(dir, "$skip-${color == Color.White}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+                val box = composeTestRule.onNodeWithTag("skip_seconds").getUnclippedBoundsInRoot()
+
+                fun row(y: Int) =
+                    (box.left.value.toInt() until box.right.value.toInt()).map {
+                        android.graphics.Color.red(image.getPixel(it, y))
+                    }
+                val rows = (box.top.value.toInt() - 4 until box.bottom.value.toInt() + 4).map(::row)
+                if (color == Color.White) {
+                    val darkest = rows.minOf { it.min() }
+                    assertTrue("$skip $darkest", darkest in 90..170)
+                    // It fades out before the edge: no line where the layer ends
+                    listOf(rows.first(), rows.last()).forEach { assertTrue("$skip ${it.min()}", it.min() > 240) }
+                } else {
+                    assertTrue(rows.maxOf { it.max() } > 245)
+                }
+            }
         }
     }
 

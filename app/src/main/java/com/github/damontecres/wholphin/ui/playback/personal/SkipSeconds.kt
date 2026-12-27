@@ -21,8 +21,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -30,19 +32,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawStyle
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import kotlinx.coroutines.delay
@@ -59,11 +60,19 @@ private const val SKIP_EXIT_MS = 200
 private const val WAVE_MS = 440
 private const val CHEVRON_STEP = .22f
 private const val CHEVRON_WIDTH = .5f
-private const val CHEVRON_UNLIT = .3f
+private const val CHEVRON_UNLIT = .35f
 
 /** As wide as the longest total: the chevrons stay where they are while it grows */
 private val SkipWidth = 120.dp
 private val EdgeRoom = 4.dp
+private val ChevronLine = 2.75.dp
+
+/** The shadow: lines wider & wider, each barely dark. Soft on every Android, where a blur needs the 12th */
+private const val SHADOW_LINES = 6
+private const val SHADOW_ALPHA = .1f
+
+private fun Density.shadowLines(line: Dp = 0.dp): List<Stroke> =
+    List(SHADOW_LINES) { Stroke((line + 1.dp + 1.1.dp * it).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round) }
 
 /** Of the chevrons & the total, half of it is below the middle of the screen */
 internal val SkipHeight = 60.dp
@@ -172,58 +181,56 @@ private fun Side(
                 .size(52.dp, 24.dp)
                 .drawWithCache {
                     val width = 8.dp.toPx()
-                    val height = 18.dp.toPx()
-                    val gap = 8.dp.toPx()
-                    val left = (size.width - 3 * width - 2 * gap) / 2
+                    val height = 16.dp.toPx()
+                    val step = 13.dp.toPx()
+                    val left = (size.width - width - 2 * step) / 2
                     val top = (size.height - height) / 2
-                    val chevron =
-                        Path().apply {
-                            moveTo(if (backward) width else 0f, 0f)
-                            lineTo(if (backward) 0f else width, height / 2)
-                            lineTo(if (backward) width else 0f, height)
-                        }
-                    val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    // A still dark edge, for bright pictures
-                    val edge = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    onDrawBehind {
-                        repeat(3) { i ->
-                            // The first one lit is the furthest from where the video is going
-                            val order = if (backward) 2 - i else i
-                            val lit = chevronLight(fade.waves.value, order)
-                            val alpha = CHEVRON_UNLIT + (1f - CHEVRON_UNLIT) * lit
-                            translate(left + i * (width + gap), top) {
-                                drawPath(chevron, Color.Black.copy(alpha = .7f * alpha), style = edge)
-                                drawPath(chevron, Color.White.copy(alpha = alpha), style = line)
+                    val chevrons =
+                        List(3) { i ->
+                            val x = left + i * step
+                            Path().apply {
+                                moveTo(if (backward) x + width else x, top)
+                                lineTo(if (backward) x else x + width, top + height / 2)
+                                lineTo(if (backward) x + width else x, top + height)
                             }
+                        }
+                    // One shadow for the three: it stays still while the light goes through them
+                    val all = Path().apply { chevrons.forEach(::addPath) }
+                    val line = Stroke(ChevronLine.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val shadow = shadowLines(ChevronLine)
+                    onDrawBehind {
+                        shadow.forEach { drawPath(all, Color.Black.copy(alpha = SHADOW_ALPHA), style = it) }
+                        chevrons.forEachIndexed { i, chevron ->
+                            // The first one lit is the furthest from where the video is going
+                            val lit = chevronLight(fade.waves.value, if (backward) 2 - i else i)
+                            drawPath(chevron, Color.White.copy(alpha = CHEVRON_UNLIT + (1f - CHEVRON_UNLIT) * lit), style = line)
                         }
                     }
                 },
         )
-        // The same dark edge as the chevrons, not a shadow: it is cut at the edges of the text
-        val edge = with(LocalDensity.current) { 3.dp.toPx() }
-        Box {
-            Total(shown, Color.Black.copy(alpha = .6f), Stroke(edge, join = StrokeJoin.Round), Modifier.clearAndSetSemantics {})
-            Total(shown, PlayerTheme.Content, Fill)
-        }
+        Total(shown)
     }
 }
 
 @Composable
-private fun Total(
-    durationMs: Long,
-    color: Color,
-    drawStyle: DrawStyle,
-    modifier: Modifier = Modifier,
-) {
+private fun Total(durationMs: Long) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(
         text = skippedSecondsText(durationMs),
-        color = color,
+        color = PlayerTheme.Content,
         fontSize = AppText.Heading,
         fontWeight = FontWeight.SemiBold,
         softWrap = false,
         overflow = TextOverflow.Visible,
         // Digits all as wide: they do not move while the total grows
-        style = TextStyle(drawStyle = drawStyle, fontFeatureSettings = "tnum"),
-        modifier = modifier,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+        onTextLayout = { layout = it },
+        modifier =
+            Modifier.drawWithCache {
+                val shadow = shadowLines()
+                onDrawBehind {
+                    layout?.let { text -> shadow.forEach { drawText(text, Color.Black.copy(alpha = SHADOW_ALPHA), drawStyle = it) } }
+                }
+            },
     )
 }

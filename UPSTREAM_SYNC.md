@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-27 — Player: entrata dei comandi, cerchio di Play/Pausa e icone di avanti e indietro (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/player-comandi.md`.
+- Controlli: `testDefaultDebugUnitTest` 1174/0 falliti (19 saltati: le classi che producono solo schermate contano per uno se non richieste); `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 127 avvisi / 3 suggerimenti; ktlint 0. **Non provato su TV.**
+- Alla prossima sync: conservare in `PlaybackKeyHandler.kt` `onOk`, in `PlaybackPage.kt` `showPlay`, `mediaKey` e `loneKey`, in `overlay/PlaybackOverlay.kt` `ControlsMotion` e il passaggio dal cerchio al tasto.
+
 ### 2026-12-27 — Perfezionamenti dopo la prova su Fire TV (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/perfezionamenti.md`.

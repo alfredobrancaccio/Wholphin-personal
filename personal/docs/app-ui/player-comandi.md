@@ -1,4 +1,4 @@
-# Comandi del player: entrata, uscita e cerchio di Play/Pausa
+# Comandi del player: entrata, uscita, cerchio di Play/Pausa e secondi saltati
 
 27 dicembre 2026, ramo `feature/app-ui-redesign`, da `a7425776`. Comportamento completo in [`../PLAYBACK_UI.md`](../PLAYBACK_UI.md). Vale sempre nel player.
 
@@ -31,6 +31,19 @@ Scelte e casi limite:
 - Con ← o → il cerchio lascia il posto ai secondi saltati, che con Trickplay occupano la stessa zona.
 - Pause che non vengono dal telecomando (un altro dispositivo, l'audio preso da un'altra app) non mostrano niente. Prima compariva l'icona al centro.
 - Corretto anche un difetto di «pausa con un clic»: premendo OK durante un caricamento metteva in pausa ma saltava anche indietro.
+
+## 3. Icone di avanti e indietro
+
+Il proprietario ha scelto la proposta A il 27 dicembre 2026, tra tre. Cambia solo il disegno: tempi, posizione, luce e somma dei secondi restano.
+
+Prima (a sinistra) e dopo:
+
+![Prima e dopo](player-comandi/secondi_prima_dopo.png)
+
+- Il contorno nero netto faceva sembrare vuote punte e cifre sulle scene chiare. Ora c'è un'ombra che sfuma, fatta di sei linee sovrapposte: la sfocatura vera esiste solo da Android 12, la Fire TV è più vecchia.
+- Le punte erano alte, sottili e distanti: ora 8×16 dp ogni 13, con tratto di 2,75 dp, più vicino al peso delle cifre.
+- L'ombra è una sola per le tre punte e resta ferma mentre passa la luce. Prima si scuriva e schiariva con loro.
+- Le cifre usano il carattere del player. Prima, per errore, quello di sistema.
 
 ## Non verificato
 
