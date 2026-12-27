@@ -270,7 +270,6 @@ internal fun MainMenuScaffold(
     items: NavDrawerItemState,
     state: NavDrawerState,
     userName: String,
-    userPicture: ImageBitmap? = null,
     onProfile: () -> Unit,
     onNowPlaying: () -> Unit,
     onSearch: () -> Unit,
@@ -279,6 +278,7 @@ internal fun MainMenuScaffold(
     onSettings: () -> Unit,
     showClock: Boolean,
     modifier: Modifier = Modifier,
+    userPicture: ImageBitmap? = null,
     menu: MainMenu = remember { MainMenu() },
     content: @Composable (Modifier) -> Unit,
 ) {
