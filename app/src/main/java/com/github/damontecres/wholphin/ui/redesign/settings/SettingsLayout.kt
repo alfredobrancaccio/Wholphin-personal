@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -73,9 +72,8 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
-import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
-import com.github.damontecres.wholphin.ui.redesign.SectionName
-import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.SectionNameHeight
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
@@ -210,7 +208,6 @@ internal fun <T> SettingsLayout(
 
     SettingsBack(
         toSections = { columns && inLines },
-        focused = { focused },
         onSections = { sectionRequesters[section].tryRequestFocus() },
     )
 
@@ -223,10 +220,7 @@ internal fun <T> SettingsLayout(
                     .onKeyEvent { left.isSpent(it) && it.key == towardsStart },
         ) {
             Spacer(Modifier.height(PlayerTheme.TopPadding))
-            SectionName(
-                title = title,
-                modifier = Modifier.padding(start = PlayerTheme.ScreenPadding - SectionNamePadding),
-            )
+            SettingsTitle(title)
             Spacer(Modifier.height(16.dp))
             notice?.let {
                 Text(
@@ -343,29 +337,28 @@ internal fun <T> SettingsLayout(
     }
 }
 
+/** Only words: here the menu opens with its own key alone */
+@Composable
+private fun SettingsTitle(title: String) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier.height(SectionNameHeight).padding(start = PlayerTheme.ScreenPadding),
+    ) {
+        Text(text = title, fontSize = AppText.Body, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
 /**
- * Back goes where left goes: lines, section, menu; and once more leaves. On its own, so that a moving
- * focus does not compose the page again
+ * From the lines Back goes to the sections, where there are any; from there it leaves the page. On its
+ * own, so that a moving focus does not compose the page again
  */
 @Composable
 private fun SettingsBack(
     toSections: () -> Boolean,
-    focused: () -> String,
     onSections: () -> Unit,
 ) {
-    val menu = LocalMainMenu.current
-    var backedFrom by remember { mutableStateOf<String?>(null) }
     val inLines by remember { derivedStateOf { toSections() } }
-    val atMenu by remember { derivedStateOf { backedFrom != focused() } }
-    // Once the focus has moved, Back opens the menu again
-    LaunchedEffect(Unit) {
-        snapshotFlow { focused() }.collect { if (it != backedFrom) backedFrom = null }
-    }
     BackHandler(enabled = inLines) { onSections() }
-    BackHandler(enabled = menu != null && !inLines && atMenu) {
-        backedFrom = focused()
-        menu?.open()
-    }
 }
 
 @Composable

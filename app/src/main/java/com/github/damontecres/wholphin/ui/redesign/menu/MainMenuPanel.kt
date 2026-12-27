@@ -140,7 +140,7 @@ private class MenuState {
  * @param open whether it is open
  * @param content what it shows
  * @param onDismiss Back
- * @param onClose the key towards the page
+ * @param onClose the key towards the page, or ☰
  */
 @Composable
 fun MainMenuPanel(
@@ -194,8 +194,10 @@ fun MainMenuPanel(
                 Modifier
                     .fillMaxSize()
                     .onPreviewKeyEvent {
-                        if (it.key != towardsPage) return@onPreviewKeyEvent false
-                        if (it.type == KeyEventType.KeyDown) onClose()
+                        // ☰ closes it too, but not while still held from opening it
+                        if (it.key != towardsPage && it.key != Key.Menu) return@onPreviewKeyEvent false
+                        val again = it.key == Key.Menu && it.nativeKeyEvent.repeatCount > 0
+                        if (it.type == KeyEventType.KeyDown && !again) onClose()
                         true
                     },
             ) {

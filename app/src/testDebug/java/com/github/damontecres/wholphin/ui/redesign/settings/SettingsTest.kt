@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -163,19 +166,71 @@ class SettingsTest {
     }
 
     @Test
-    fun backGoesToTheSectionThenToTheMenuThenLeaves() {
+    fun backGoesToTheSectionThenLeavesAndTheMenuStaysClosed() {
         show()
         press(Key.Back)
         composeTestRule.onNodeWithTag("section_0").assertIsFocused()
-        assertFalse(menu.isOpen)
-        press(Key.Back)
-        assertTrue(menu.isOpen)
-        // The menu's own Back closes it
-        menu.close()
-        composeTestRule.waitForIdle()
+        assertEquals(0, left)
         press(Key.Back)
         assertFalse(menu.isOpen)
         assertEquals(1, left)
+    }
+
+    @Test
+    fun withoutSectionsBackLeavesAtOnce() {
+        show(PreferenceScreenOption.EXO_PLAYER)
+        press(Key.Back)
+        assertFalse(menu.isOpen)
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun theTitleIsOnlyWords() {
+        show()
+        press(Key.DirectionUp, Key.DirectionUp, Key.DirectionCenter)
+        assertFalse(menu.isOpen)
+        composeTestRule.onNode(hasText("Impostazioni") and hasClickAction()).assertDoesNotExist()
+    }
+
+    /** As the app's navigation does: the page is removed and its state kept */
+    @Test
+    fun backFromAnotherPageTheFocusIsOnTheLineItWasOpenedFrom() {
+        var visible by mutableStateOf(true)
+        setContent {
+            val holder = rememberSaveableStateHolder()
+            if (visible) {
+                holder.SaveableStateProvider("settings") {
+                    AppSettingsPage(
+                        models.prefs,
+                        PreferenceScreenOption.BASIC,
+                        viewModel = models.preferences,
+                        updateVM = models.update,
+                        seerrVm = models.seerr,
+                    )
+                }
+            }
+        }
+        for (name in listOf("Stile sottotitoli", "Impostazioni Avanzate")) {
+            press(Key.Back)
+            repeat(12) { press(Key.DirectionUp) }
+            var found = false
+            // The line may be in any section
+            for (section in 0 until 12) {
+                if (composeTestRule.onAllNodes(hasText(name, substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
+                    found = true
+                    break
+                }
+                press(Key.DirectionDown)
+            }
+            assertTrue(name, found)
+            press(Key.DirectionRight)
+            downTo(name)
+            visible = false
+            composeTestRule.waitForIdle()
+            visible = true
+            composeTestRule.waitForIdle()
+            focused(name)
+        }
     }
 
     @Test

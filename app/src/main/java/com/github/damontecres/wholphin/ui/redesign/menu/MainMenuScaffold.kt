@@ -172,6 +172,14 @@ internal fun isDetailsPage(destination: Destination): Boolean =
                 setOf(BaseItemKind.MOVIE, BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO, BaseItemKind.SERIES)
         )
 
+/** Left & Back have their own way there: from the lines to the sections, then to the page before */
+internal fun isSettingsPage(destination: Destination): Boolean =
+    destination is Destination.Settings ||
+        destination is Destination.SubtitleSettings ||
+        destination == Destination.CardSettings ||
+        destination == Destination.FeaturedSettings ||
+        destination == Destination.UserAppPreferences
+
 private val oldFolderTypes =
     setOf(CollectionType.LIVETV, CollectionType.MUSIC, CollectionType.HOMEVIDEOS, CollectionType.PHOTOS)
 
@@ -193,7 +201,8 @@ private fun isLibraryPage(destination: Destination): Boolean =
 
 /**
  * The page at full width, the menu over it, and what opens the menu: the key towards the start from
- * the page's edge (a new press, never a held one), Back on Home, or the name of the section
+ * the page's edge (a new press, never a held one), Back on Home, or the name of the section. In the
+ * settings only ☰ does
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -214,6 +223,7 @@ internal fun MainMenuScaffold(
     content: @Composable (Modifier) -> Unit,
 ) {
     val atHome = destination is Destination.Home
+    val inSettings = isSettingsPage(destination)
     // Back on Home opens the menu & never leaves: in the menu, Back only closes it
     BackHandler(enabled = atHome && !menu.isOpen) { menu.open() }
 
@@ -226,7 +236,10 @@ internal fun MainMenuScaffold(
                 Modifier.fillMaxSize().onPreviewKeyEvent {
                     // A held key stops on the first element
                     if (it.key == towardsStart && it.type == KeyEventType.KeyDown) menu.held = it.nativeKeyEvent.repeatCount > 0
-                    false
+                    // Before any element of the page
+                    val opens = inSettings && it.key == Key.Menu
+                    if (opens && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) menu.open()
+                    opens
                 },
         ) {
             // The focus finds this when nothing else is towards the start. It never takes it: it opens the
@@ -244,7 +257,7 @@ internal fun MainMenuScaffold(
                                 val towards =
                                     requestedFocusDirection == if (rtl) FocusDirection.Right else FocusDirection.Left
                                 cancelFocusChange()
-                                if (towards && !menu.held) menu.open()
+                                if (towards && !menu.held && !inSettings) menu.open()
                             }
                         }.focusGroup()
                         .testTag("menu_edge"),

@@ -56,9 +56,15 @@ Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo t
 - **Anticipo**: circa cinque copertine pronte nella direzione di marcia, più la riga seguente; poi i loghi, poi lo sfondo (`ImageQueue.kt`). Le misure chieste al server sono quelle di Wholphin.
 - **Un solo segno**, bianco, in alto a destra: visto, altrimenti quanti episodi restano, preferito, versioni, numero dell'episodio. Quali si vedono lo decidono le impostazioni di sempre. L'avanzamento è una linea bianca di 3 dp in basso.
 
+## Righe e posizione verticale
+
+Muovendosi lungo una riga niente si sposta in verticale, nemmeno di un pixel. La colonna segue la **riga** con il focus, mai la scheda: la scheda si ingrandisce e trascinerebbe tutto con sé. Vale per Home, schede e Scopri (`StayingSpec` più uno scorrimento esplicito al cambio di riga).
+
 ## Tasto ☰
 
-Fa ciò che fa OK tenuto premuto sull'elemento con il focus, subito e una volta sola; se non c'è un'azione non fa niente. A menu aperto lo chiude. Non vale nel player, nelle foto a tutto schermo e nei campi di testo; un comando della pagina per ☰ avrebbe la precedenza. È in un punto solo (`ui/redesign/MenuKey.kt`), che legge l'azione lunga dichiarata dall'elemento: **ogni nuovo elemento con OK tenuto premuto deve dichiararla** (`onLongClick`, o `onHoldOk`), e ogni nuova finestra deve usare `PlayerPanel`, `CenterPanel` o `Modifier.menuKey()`.
+Nelle pagine delle impostazioni apre e chiude il menu principale, ed è l'unico modo di aprirlo: Indietro va dalle voci alle sezioni e poi alla pagina precedente, ← si ferma alle sezioni, il titolo è solo testo.
+
+Nelle altre pagine fa ciò che fa OK tenuto premuto sull'elemento con il focus, subito e una volta sola; se non c'è un'azione non fa niente. A menu aperto lo chiude. Non vale nel player, nelle foto a tutto schermo e nei campi di testo; un comando della pagina per ☰ avrebbe la precedenza. È in un punto solo (`ui/redesign/MenuKey.kt`), che legge l'azione lunga dichiarata dall'elemento: **ogni nuovo elemento con OK tenuto premuto deve dichiararla** (`onLongClick`, o `onHoldOk`), e ogni nuova finestra deve usare `PlayerPanel`, `CenterPanel` o `Modifier.menuKey()`.
 
 ## Sfondo
 

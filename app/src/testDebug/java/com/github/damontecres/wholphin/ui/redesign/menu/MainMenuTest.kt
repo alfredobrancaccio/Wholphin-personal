@@ -33,6 +33,7 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.nav.NavDrawerItem
 import com.github.damontecres.wholphin.ui.nav.NavDrawerState
 import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
+import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -207,6 +208,20 @@ class MainMenuTest {
             focused("card_0")
         }
         assert(!composeTestRule.activity.isFinishing)
+    }
+
+    @Test
+    fun inTheSettingsOnlyTheMenuKeyOpensIt() {
+        destination = Destination.Settings(PreferenceScreenOption.BASIC)
+        show()
+        press(Key.DirectionLeft, Key.DirectionLeft)
+        assert(!open())
+        focused("card_0")
+        press(Key.DirectionRight, Key.Menu)
+        assert(open())
+        press(Key.Menu)
+        assert(!open())
+        focused("card_1")
     }
 
     /** The remote's key held down: one press, however long */
