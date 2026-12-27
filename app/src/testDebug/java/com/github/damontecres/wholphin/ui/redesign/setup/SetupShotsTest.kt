@@ -13,8 +13,10 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.data.model.JellyfinServer
 import com.github.damontecres.wholphin.data.model.JellyfinUser
@@ -190,5 +192,35 @@ class SetupShotsTest {
             )
         showServers(ready)
         picture("server")
+    }
+
+    @Test
+    fun addingAServer() {
+        serverState.value =
+            serverState.value.copy(discoveredServers = listOf(JellyfinServer(UUID(1, 2), "Server trovato", "http://found.invalid", null)))
+        showServers()
+        press(Key.DirectionCenter)
+        picture("server_ricerca")
+        composeTestRule.onNodeWithTag("enter_address").requestFocus()
+        press(Key.DirectionCenter)
+        picture("server_indirizzo")
+    }
+
+    @Test
+    fun waitingAndErrors() {
+        userState.value = userState.value.copy(loading = LoadingState.Loading)
+        showUsers()
+        picture("attesa")
+        userState.value = userState.value.copy(loading = LoadingState.Error("Il server non risponde"))
+        composeTestRule.waitForIdle()
+        picture("errore")
+    }
+
+    @Test
+    fun waitingForQuickConnect() {
+        userState.value = userState.value.copy(quickConnectEnabled = true)
+        showUsers(user(1, name = "Anna", token = null))
+        press(Key.DirectionCenter)
+        picture("quick_connect")
     }
 }

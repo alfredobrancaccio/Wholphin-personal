@@ -2,9 +2,12 @@ package com.github.damontecres.wholphin.ui.redesign.setup
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -36,12 +39,12 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.playback.isEnterKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PinFlowState
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
-import com.github.damontecres.wholphin.ui.setup.PinArrowRow
-import com.github.damontecres.wholphin.ui.setup.PinEntryDots
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
 /** The sign of a PIN key: the arrows of the pad or a digit */
@@ -77,6 +80,50 @@ private fun pinKeys(
     return true
 }
 
+private const val PIN_MIN = 4
+private const val PIN_SHOWN = 12
+
+/** The places to fill, always one more once the shortest PIN is written. How long the right one is, it does not say */
+@Composable
+private fun PinPlaces(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.padding(vertical = 8.dp),
+    ) {
+        repeat(maxOf(PIN_MIN, count + 1).coerceAtMost(PIN_SHOWN)) { place ->
+            val color = if (place < count) PlayerTheme.Content else Color.Transparent
+            Box(
+                Modifier
+                    .size(18.dp)
+                    .background(color, CircleShape)
+                    .border(2.dp, if (place < count) color else PlayerTheme.ContentMuted, CircleShape),
+            )
+        }
+    }
+}
+
+/** What can be pressed: the arrows & the digits. Only a sentence, nothing here takes the focus */
+@Composable
+private fun PinHint() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        listOf(
+            R.string.fa_arrow_left_long,
+            R.string.fa_arrow_up_long,
+            R.string.fa_arrow_right_long,
+            R.string.fa_arrow_down_long,
+        ).forEach {
+            Text(text = stringResource(it), color = PlayerTheme.ContentMuted, fontSize = AppText.Body, fontFamily = FontAwesome)
+        }
+        Text(text = "0–9", color = PlayerTheme.ContentMuted, fontSize = AppText.Body)
+    }
+}
+
 /** Whose PIN it is, then the arrows to press & a dot for each one pressed */
 @Composable
 private fun PinHead(
@@ -93,11 +140,11 @@ private fun PinHead(
         ) {
             ProfilePicture(name, imageUrl, initialSize = 30)
         }
-        Text(text = name, color = PlayerTheme.Content, fontSize = PlayerTheme.TitleSize, maxLines = 1)
+        Text(text = name, color = PlayerTheme.Content, fontSize = AppText.Heading, maxLines = 1)
     }
-    Text(text = title, color = PlayerTheme.ContentMuted, fontSize = PlayerTheme.BodySize)
-    PinArrowRow()
-    PinEntryDots(count, Modifier.testTag("pin_dots_$count"))
+    Text(text = title, color = PlayerTheme.ContentMuted, fontSize = AppText.Body)
+    PinPlaces(count, Modifier.testTag("pin_dots_$count"))
+    PinHint()
 }
 
 /**
@@ -145,8 +192,8 @@ internal fun PinEntryPanel(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             ) {
-                Text(text = stringResource(R.string.use_server_credentials), fontSize = PlayerTheme.BodySize)
-                Text(text = stringResource(R.string.will_remove_pin), fontSize = 10.sp)
+                Text(text = stringResource(R.string.use_server_credentials), fontSize = AppText.Body)
+                Text(text = stringResource(R.string.will_remove_pin), fontSize = AppText.Note)
             }
         }
     }
@@ -198,7 +245,7 @@ private fun PinStep(
             Text(
                 text = stringResource(R.string.press_enter_to_confirm),
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.BodySize,
+                fontSize = AppText.Body,
                 textAlign = TextAlign.Center,
             )
         }

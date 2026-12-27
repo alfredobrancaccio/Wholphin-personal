@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.menuKey
 
@@ -73,7 +74,7 @@ fun CenterPanel(
                     Text(
                         text = it,
                         color = PlayerTheme.Content,
-                        fontSize = PlayerTheme.TitleSize,
+                        fontSize = AppText.Heading,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                     )

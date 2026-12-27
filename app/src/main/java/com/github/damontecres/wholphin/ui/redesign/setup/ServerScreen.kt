@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -59,6 +60,7 @@ import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.ContextMenuPopup
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
@@ -81,6 +83,14 @@ import timber.log.Timber
 fun NewServerScreen(
     modifier: Modifier = Modifier,
     viewModel: SwitchServerViewModel = hiltViewModel(),
+) = SetupLook(modifier) {
+    ServerPage(Modifier.fillMaxSize(), viewModel)
+}
+
+@Composable
+private fun ServerPage(
+    modifier: Modifier,
+    viewModel: SwitchServerViewModel,
 ) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.init() }
@@ -163,7 +173,7 @@ private fun Servers(
                 item {
                     RoundTile(
                         name = stringResource(R.string.add_server),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f),
+                        color = PlayerTheme.ControlSurface,
                         onClick = { showAdd = true },
                         modifier =
                             (if (servers.isEmpty()) Modifier.focusRequester(first) else Modifier)
@@ -268,7 +278,7 @@ private fun ServerTile(
                             if (server.versionSupported == ServerVersionSupported.NOT_SUPPORTED_IN_FUTURE) {
                                 AppColors.GoldenYellow
                             } else {
-                                MaterialTheme.colorScheme.errorContainer
+                                MaterialTheme.colorScheme.error
                             },
                         modifier = Modifier.size(36.dp),
                     )
@@ -322,7 +332,7 @@ private fun AddServerPanel(
                 Text(
                     text = stringResource(R.string.searching),
                     color = PlayerTheme.ContentMuted,
-                    fontSize = PlayerTheme.BodySize,
+                    fontSize = AppText.Body,
                 )
             } else {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
@@ -362,7 +372,7 @@ private fun AddServerPanel(
                 Text(
                     text = add.message ?: add.exception?.localizedMessage ?: stringResource(R.string.personal_login_server_failed),
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = PlayerTheme.BodySize,
+                    fontSize = AppText.Body,
                 )
             }
             if (add == LoadingState.Loading) {

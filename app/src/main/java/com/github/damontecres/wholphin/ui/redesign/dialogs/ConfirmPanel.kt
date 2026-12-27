@@ -38,6 +38,7 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.settings.PanelButton
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -76,10 +77,10 @@ fun ConfirmPanel(
             Text(
                 text = title,
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.TitleSize,
+                fontSize = AppText.Heading,
                 fontWeight = FontWeight.SemiBold,
             )
-            body?.let { Text(text = it, color = bodyColor, fontSize = PlayerTheme.BodySize) }
+            body?.let { Text(text = it, color = bodyColor, fontSize = AppText.Body) }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 modifier = Modifier.fillMaxWidth(),

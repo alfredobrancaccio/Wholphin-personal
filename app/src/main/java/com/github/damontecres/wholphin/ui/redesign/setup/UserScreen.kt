@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign.setup
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +37,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
@@ -50,8 +53,11 @@ import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.ContextMenuPopup
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
 import com.github.damontecres.wholphin.ui.redesign.settings.PanelButton
 import com.github.damontecres.wholphin.ui.serverSupportedMessage
@@ -63,6 +69,17 @@ import com.github.damontecres.wholphin.ui.setup.rememberIdColor
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.launch
+
+/** The access pages have the letters & the background of the others, with nothing behind them */
+@Composable
+internal fun SetupLook(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) = NewLook {
+    CompositionLocalProvider(LocalContentColor provides PlayerTheme.Content) {
+        Box(modifier.background(LocalPageColors.current.background)) { content() }
+    }
+}
 
 /** The title of an access page, with the server or nothing below */
 @Composable
@@ -76,16 +93,18 @@ internal fun SetupTitle(
     ) {
         Text(
             text = title,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.SemiBold,
+            color = PlayerTheme.Content,
+            style = AppText.title(AppText.TitleSmall),
         )
-        Text(
-            text = below,
-            color = PlayerTheme.ContentMuted,
-            fontSize = PlayerTheme.TitleSize,
-            maxLines = 1,
-        )
+        if (below.isNotBlank()) {
+            Text(
+                text = below,
+                color = PlayerTheme.ContentMuted,
+                fontSize = AppText.Body,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -106,8 +125,8 @@ internal fun SetupError(
     ) {
         Text(
             text = stringResource(R.string.error),
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 32.sp,
+            color = PlayerTheme.Content,
+            style = AppText.title(AppText.TitleSmall),
         )
         Box(Modifier.size(width = 560.dp, height = androidx.compose.ui.unit.Dp.Unspecified)) { PanelError(state) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,6 +152,16 @@ fun NewUserScreen(
         hiltViewModel<SwitchUserViewModel, SwitchUserViewModel.Factory>(
             creationCallback = { it.create(server) },
         ),
+) = SetupLook(modifier) {
+    Users(server, Modifier.fillMaxSize(), viewModel)
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Users(
+    server: JellyfinServer,
+    modifier: Modifier,
+    viewModel: SwitchUserViewModel,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -245,7 +274,7 @@ fun NewUserScreen(
                         item {
                             RoundTile(
                                 name = stringResource(R.string.add_user),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f),
+                                color = PlayerTheme.ControlSurface,
                                 onClick = { showLoginFor(null) },
                                 modifier =
                                     (if (state.users.isEmpty()) Modifier.focusRequester(first) else Modifier)

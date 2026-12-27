@@ -55,6 +55,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.FormField
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
@@ -266,13 +267,11 @@ internal fun TextPanel(
                     modifier = Modifier.fillMaxWidth().focusRequester(field),
                 )
             } else {
-                EditTextBox(
+                FormField(
                     value = line,
                     onValueChange = { line = it },
                     keyboardOptions = input.keyboardOptions,
                     keyboardActions = KeyboardActions(onDone = { input.onSubmit(text()) }),
-                    leadingIcon = null,
-                    isInputValid = { true },
                     modifier = Modifier.fillMaxWidth().focusRequester(field),
                 )
             }

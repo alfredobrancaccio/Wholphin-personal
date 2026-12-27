@@ -31,6 +31,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 
 internal val ProfileSize = 120.dp
 
@@ -79,7 +80,7 @@ internal fun RoundTile(
         Text(
             text = name,
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.BodySize,
+            fontSize = AppText.Body,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

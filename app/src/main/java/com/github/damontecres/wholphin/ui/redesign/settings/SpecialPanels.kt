@@ -29,8 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -42,8 +46,6 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.FontAwesome
-import com.github.damontecres.wholphin.ui.components.EditTextBox
-import com.github.damontecres.wholphin.ui.components.SearchEditTextBox
 import com.github.damontecres.wholphin.ui.main.settings.MoveDirection
 import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
@@ -53,6 +55,7 @@ import com.github.damontecres.wholphin.ui.preferences.NavDrawerPin
 import com.github.damontecres.wholphin.ui.preferences.NavDrawerPreferencesViewModel
 import com.github.damontecres.wholphin.ui.preferences.user.PreferredLanguageType
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.FormField
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
@@ -246,7 +249,7 @@ internal fun QuickConnectPanel(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(4.dp),
         ) {
-            EditTextBox(
+            FormField(
                 value = code,
                 onValueChange = {
                     code = it
@@ -255,7 +258,7 @@ internal fun QuickConnectPanel(
                 keyboardOptions =
                     KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                isInputValid = { !showError || valid(it) },
+                valid = !showError || valid(code),
                 modifier = Modifier.fillMaxWidth().focusRequester(field),
             )
             if (showError) {
@@ -312,12 +315,16 @@ internal fun LanguagePanel(
                 },
             )
         }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val search = stringResource(R.string.search)
     SidePanel(title = title, onBack = onDismiss, leftIsBack = false) {
-        SearchEditTextBox(
+        FormField(
             value = query,
             onValueChange = { query = it },
-            onSearchClick = {},
-            modifier = Modifier.fillMaxWidth().padding(4.dp),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            icon = painterResource(R.drawable.personal_ic_search),
+            modifier = Modifier.fillMaxWidth().padding(4.dp).semantics { contentDescription = search },
         )
         PanelList(rows, initialIndex = 0)
     }

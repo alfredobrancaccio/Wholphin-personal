@@ -30,9 +30,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.components.CircularProgress
-import com.github.damontecres.wholphin.ui.components.EditTextBox
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.FormField
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
 import com.github.damontecres.wholphin.ui.redesign.settings.PanelButton
 import com.github.damontecres.wholphin.ui.setup.SwitchUserState
@@ -45,7 +46,7 @@ private fun PanelText(text: String) {
     Text(
         text = text,
         color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
+        fontSize = AppText.Body,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -62,7 +63,7 @@ internal fun PanelError(state: LoadingState) {
             "Error with Quick Connect" -> stringResource(R.string.personal_login_quick_connect_failed)
             else -> state.message
         }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
         listOfNotNull(
             message,
             state.exception?.localizedMessage,
@@ -71,7 +72,13 @@ internal fun PanelError(state: LoadingState) {
                 ?.localizedMessage
                 ?.let { stringResource(R.string.personal_login_cause, it) },
         ).forEach {
-            Text(text = it, color = MaterialTheme.colorScheme.error, fontSize = PlayerTheme.BodySize)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = AppText.Body,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -159,7 +166,7 @@ private fun QuickConnect(
             Text(
                 text = stringResource(R.string.personal_login_waiting),
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.BodySize,
+                fontSize = AppText.Body,
             )
         }
     } else if (status != null) {
@@ -192,9 +199,9 @@ internal fun LabelledField(
     modifier: Modifier = Modifier,
     valid: Boolean = true,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(text = label, color = PlayerTheme.ContentMuted, fontSize = PlayerTheme.CaptionSize)
-        EditTextBox(
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        Text(text = label, color = PlayerTheme.ContentMuted, fontSize = AppText.Note)
+        FormField(
             value = value,
             onValueChange = onValueChange,
             keyboardOptions =
@@ -205,7 +212,7 @@ internal fun LabelledField(
                     imeAction = imeAction,
                 ),
             keyboardActions = actions,
-            isInputValid = { valid },
+            valid = valid,
             modifier = modifier.fillMaxWidth(),
         )
     }
