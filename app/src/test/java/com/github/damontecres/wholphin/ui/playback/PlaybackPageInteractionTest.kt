@@ -376,6 +376,55 @@ class PlaybackPageInteractionTest {
         composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
     }
 
+    private fun top(tag: String) =
+        composeTestRule
+            .onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .positionInRoot.y
+
+    @Test
+    fun theControlsComeFromTheirOwnEdgeAndGoBackToIt() {
+        setPage()
+        showControls()
+        val tags = listOf("overlay_exit", "overlay_title", "overlay_play_pause", "overlay_settings")
+        val rest = tags.map(::top)
+        val veil = top("overlay_scrim")
+
+        // How far from its place each one is, frame by frame
+        fun frames(count: Int): List<List<Float>> =
+            buildList {
+                repeat(count) {
+                    if (exists("overlay_exit")) {
+                        add(tags.mapIndexed { i, tag -> top(tag) - rest[i] })
+                        if (exists("overlay_scrim")) assertEquals(veil, top("overlay_scrim"))
+                    }
+                    elapse(16L)
+                }
+            }
+
+        fun check(moves: List<List<Float>>) {
+            assertTrue("$moves", moves.any { it[0] < -10f })
+            moves.forEach { (exit, title, play, settings) ->
+                assertTrue("$moves", exit <= 0f && play >= 0f)
+                assertEquals(exit, title, 1f)
+                assertEquals(play, settings, 1f)
+                // As far & at the same time
+                assertEquals(play, -exit, 1f)
+            }
+        }
+        composeTestRule.mainClock.autoAdvance = false
+        press(Key.Back)
+        val leaving = frames(20)
+        check(leaving)
+        assertFalse(exists("overlay_exit"))
+        press(Key.DirectionUp)
+        val coming = frames(20)
+        check(coming)
+        assertEquals(listOf(0f, 0f, 0f, 0f), coming.last())
+        // Leaving takes longer, as before
+        assertTrue(leaving.count { it[0] != 0f } > coming.count { it[0] != 0f })
+    }
+
     private fun assertBarNotFocusable() =
         composeTestRule
             .onNodeWithTag("overlay_seek_bar")

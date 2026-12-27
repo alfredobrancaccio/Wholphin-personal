@@ -67,6 +67,7 @@ In basso: riga con **Play/Pausa** (l'unico tasto rotondo), tempo trascorso, barr
 
 ### Scomparsa e Back
 
+- **Entrata e uscita**: tasti, titolo e informazioni di debug scendono dall'alto e risalgono; barra e tasti in basso salgono e riscendono. Stessa distanza e stessi tempi (`ControlsMotion` in `overlay/PlaybackOverlay.kt`). Il velo sfuma senza muoversi. Quando parte lo scorrimento veloce tutto sparisce subito.
 - I controlli si nascondono da soli dopo il tempo impostato. Restano in pausa, con un pannello aperto e con il focus nelle informazioni di debug.
 - **Back** a controlli visibili li nasconde. In pausa lascia il **solo fotogramma**, senza alcuna icona, finché non si preme un altro tasto o la riproduzione riprende.
 - Back con un pannello aperto chiude il pannello.

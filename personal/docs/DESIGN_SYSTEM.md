@@ -139,6 +139,7 @@ Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capit
 | Immagini | 400 ms |
 | Menu: entrata / uscita | 320 / 200 ms |
 | Controlli del player: comparsa / scomparsa | 180 / 220 ms |
+| | in alto entrano dall'alto ed escono verso l'alto, in basso dal basso e verso il basso; tutti di 1/12 dello schermo (45 dp). Il velo sfuma soltanto |
 | Pannelli | 200 ms |
 | Menu di un titolo | 160 ms |
 | Avanti e indietro: comparsa / scomparsa | 120 / 200 ms, dentro gli 800 di sempre |

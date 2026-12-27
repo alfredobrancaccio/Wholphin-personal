@@ -169,9 +169,13 @@ fun PlaybackOverlay(
     }
     // While adjusting the subtitle delay only its panel is shown, so the subtitles can be seen
     val showChrome = openPanel != PlaybackDialogType.SUBTITLE_DELAY
+    // What is on top comes from above, what is at the bottom from below, both by the same amount
+    var overlayHeight by remember { mutableIntStateOf(0) }
+    val fromTop = remember { ControlsMotion { -overlayHeight / CONTROLS_TRAVEL } }
+    val fromBottom = remember { ControlsMotion { overlayHeight / CONTROLS_TRAVEL } }
 
     Box(
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { overlayHeight = it.height },
         contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
@@ -212,16 +216,9 @@ fun PlaybackOverlay(
 
         AnimatedVisibility(
             visible = controllerViewState.controlsVisible,
-            enter =
-                fadeIn(tween(PlayerTheme.OVERLAY_IN_MS)) +
-                    slideInVertically(tween(PlayerTheme.OVERLAY_IN_MS)) { it / 12 },
-            exit =
-                if (scrubbing) {
-                    ExitTransition.None
-                } else {
-                    fadeOut(tween(PlayerTheme.OVERLAY_OUT_MS)) +
-                        slideOutVertically(tween(PlayerTheme.OVERLAY_OUT_MS)) { it / 12 }
-                },
+            // The two parts move on their own
+            enter = fadeIn(tween(PlayerTheme.OVERLAY_IN_MS)),
+            exit = if (scrubbing) ExitTransition.None else fadeOut(tween(PlayerTheme.OVERLAY_OUT_MS)),
             modifier = Modifier.matchParentSize(),
         ) {
             ControllerContent(
@@ -249,6 +246,10 @@ fun PlaybackOverlay(
                 currentSegment = currentSegment,
                 openPanel = openPanel,
                 onBottomHeight = { bottomHeight = it },
+                topModifier =
+                    Modifier.animateEnterExit(fromTop.enter, if (scrubbing) ExitTransition.None else fromTop.exit),
+                bottomModifier =
+                    Modifier.animateEnterExit(fromBottom.enter, if (scrubbing) ExitTransition.None else fromBottom.exit),
                 modifier = Modifier.alpha(if (showChrome) 1f else 0f),
             )
         }
@@ -346,8 +347,8 @@ fun PlaybackOverlay(
         // Debug overlay, below the top row
         AnimatedVisibility(
             visible = showDebugInfo && controllerViewState.controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(tween(PlayerTheme.OVERLAY_IN_MS)) + fromTop.enter,
+            exit = fadeOut(tween(PlayerTheme.OVERLAY_OUT_MS)) + fromTop.exit,
             modifier = Modifier.align(Alignment.TopStart),
         ) {
             PlayerDebugInfo(
@@ -370,6 +371,17 @@ fun PlaybackOverlay(
             )
         }
     }
+}
+
+/** The controls move by this part of the height of the screen */
+private const val CONTROLS_TRAVEL = 12
+
+/** How a part of the controls comes & goes, [travel] pixels away from its place: the same way back */
+private class ControlsMotion(
+    travel: () -> Int,
+) {
+    val enter = slideInVertically(tween(PlayerTheme.OVERLAY_IN_MS)) { travel() }
+    val exit = slideOutVertically(tween(PlayerTheme.OVERLAY_OUT_MS)) { travel() }
 }
 
 /** Focus targets of the controller */
@@ -422,6 +434,8 @@ private fun ControllerContent(
     openPanel: PlaybackDialogType?,
     onBottomHeight: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    topModifier: Modifier = Modifier,
+    bottomModifier: Modifier = Modifier,
 ) {
     var positionMs by remember(player) { mutableLongStateOf(player.currentPosition) }
     var bufferedMs by remember(player) { mutableLongStateOf(player.bufferedPosition) }
@@ -472,6 +486,7 @@ private fun ControllerContent(
             modifier =
                 Modifier
                     .align(Alignment.TopStart)
+                    .then(topModifier)
                     .padding(start = OverlayHorizontalPadding - 10.dp, top = PlayerTheme.TopPadding),
         )
 
@@ -483,6 +498,7 @@ private fun ControllerContent(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
+                        .then(topModifier)
                         .padding(end = OverlayHorizontalPadding, top = PlayerTheme.TopPadding)
                         .widthIn(max = 420.dp),
             )
@@ -493,6 +509,7 @@ private fun ControllerContent(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
+                    .then(bottomModifier)
                     .fillMaxWidth()
                     .padding(bottom = PlayerTheme.BottomPadding),
         ) {
