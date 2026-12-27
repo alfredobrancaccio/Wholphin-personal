@@ -214,7 +214,7 @@ class SeriesContentTest {
             onShowOverview = { calls += "overview" },
             onWatched = { calls += "watched" },
             onFavorite = { calls += "favorite" },
-            onMore = { calls += "more" },
+            onMore = { people -> calls += "more " + people.joinToString { "${it.name}: ${it.role}" } },
             onTrailer = {},
             onSeason = {
                 calls += "season $it"
@@ -237,8 +237,6 @@ class SeriesContentTest {
             onEpisode = { calls += "play ${it.name}" },
             onEpisodeMenu = { calls += "menu ${it.name}" },
             onEpisodeRested = { rested += it.name!! },
-            onClickPerson = { calls += "person ${it.name}" },
-            onLongClickPerson = {},
             onClickItem = {},
             onLongClickItem = {},
             onClickExtra = {},
@@ -475,6 +473,7 @@ class SeriesContentTest {
 
     @Test
     fun aSeasonWhichFailsShowsAMessage() {
+        state = state.copy(similar = listOf(item("Simile", BaseItemKind.SERIES)))
         show()
         press(listOf(Key.DirectionDown, Key.DirectionRight))
         state = state.copy(season = 1, episodes = emptyList(), episodesSeason = seasons[1].id, episodesFailed = true)
@@ -483,7 +482,7 @@ class SeriesContentTest {
         assert(exists("episodes_failed"))
         // The rest of the page works
         press(Key.DirectionDown)
-        focused("card_people_0")
+        focused("card_similar_0")
         press(Key.DirectionUp)
         focused("season_1")
     }
@@ -501,19 +500,6 @@ class SeriesContentTest {
     }
 
     @Test
-    fun peopleKeepTheStoryOfTheSeries() {
-        show()
-        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
-        focused("card_people_0")
-        assertEquals("Le maree", storyTitle())
-        assert(exists("controls_hidden"))
-        press(Key.DirectionRight)
-        assertEquals("Le maree", storyTitle())
-        press(Key.DirectionUp)
-        focused("episode_1")
-    }
-
-    @Test
     fun peopleOfTheEpisodeFollowTheMainCast() {
         state =
             state.copy(
@@ -521,9 +507,15 @@ class SeriesContentTest {
                     EpisodePeople(first[1].id, listOf(person("Carla Neri", PersonKind.GUEST_STAR), person("Ada Riva"))),
             )
         show()
-        assert(shown("Carla Neri"))
-        assert(shown("Ospite · S1 E2"))
-        assertEquals(1, composeTestRule.onAllNodesWithText("Ada Riva").fetchSemanticsNodes().size)
+        // Not a row of the page: they are for its "More"
+        assert(!shown("Carla Neri"))
+        press(List(4) { Key.DirectionRight })
+        focused("control_more")
+        press(Key.DirectionCenter)
+        assertEquals(
+            listOf("more Ada Riva: Parte di Ada Riva, Bruno Sala: Parte di Bruno Sala, Carla Neri: Ospite · S1 E2"),
+            calls,
+        )
     }
 
     @Test

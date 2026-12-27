@@ -33,7 +33,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 /** Set by the redesigned screens: the context menu is then a side panel */
 val LocalContextMenuAsPanel = compositionLocalOf { false }
 
-private val PanelWidth = 320.dp
+internal val PanelWidth = 320.dp
 
 /**
  * The list of a context menu. The entries, their conditions & actions are the ones built by

@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
+import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
 import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppPreferences
@@ -33,6 +35,7 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -86,7 +89,10 @@ class SeriesScreenTest {
     /** The open confirmation: its text, cancel and confirm */
     private var asked: Triple<String, () -> Unit, () -> Unit>? = null
 
-    private fun show(discover: DiscoverItem? = null) {
+    private fun show(
+        discover: DiscoverItem? = null,
+        people: List<Person> = emptyList(),
+    ) {
         val state =
             SeriesPageState(
                 loading = DataLoadingState.Success(series),
@@ -95,6 +101,7 @@ class SeriesScreenTest {
                 episodesSeason = season.id,
                 entry = SeriesEntry(1, 0, focus = false),
                 canDelete = true,
+                seasonPeople = people,
                 discoverSeries = discover,
             )
         viewModel =
@@ -188,6 +195,25 @@ class SeriesScreenTest {
         show()
         key("control_more")
         assert(!shown(string(R.string.personal_go_to_discover)))
+    }
+
+    @Test
+    fun theCastIsInMore() {
+        show(people = listOf(Person(uuid("Ada Riva"), "Ada Riva", "Cartografa", PersonKind.ACTOR, null, false)))
+        key("control_more")
+        val cast = string(R.string.personal_cast)
+        composeTestRule.onNode(hasText(cast) and isFocused()).assertExists()
+        click(cast)
+        assert(shown("Cartografa"))
+        key("cast_0")
+        verify { viewModel.navigateTo(Destination.MediaItem(uuid("Ada Riva"), BaseItemKind.PERSON)) }
+    }
+
+    @Test
+    fun withoutPeopleThereIsNoCast() {
+        show()
+        key("control_more")
+        assert(!shown(string(R.string.personal_cast)))
     }
 
     @Test

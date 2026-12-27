@@ -15,8 +15,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.TrailerService
 import com.github.damontecres.wholphin.ui.components.ContextMenu
@@ -57,6 +59,8 @@ fun MovieScreen(
 
     var overviewDialog by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
     var contextMenu by remember { mutableStateOf<ContextMenu?>(null) }
+    val cast = remember { CastState() }
+    val castLabel = stringResource(R.string.personal_cast)
     val playlistDialog = rememberAddToPlaylistDialog()
     val userDto by viewModel.serverRepository.currentUserDtoFlow.collectAsState(null)
 
@@ -93,6 +97,7 @@ fun MovieScreen(
             val movie by rememberUpdatedState(loading.data)
             val chosenStreams by rememberUpdatedState(state.chosenStreams)
             val canDelete by rememberUpdatedState(state.canDelete)
+            val people by rememberUpdatedState(state.people)
             LifecycleResumeEffect(destination.itemId) {
                 viewModel.maybePlayThemeSong(destination.itemId)
                 onPauseOrDispose { viewModel.release() }
@@ -119,7 +124,9 @@ fun MovieScreen(
                                     canRemoveContinueWatching = false,
                                     canRemoveNextUp = false,
                                     actions = contextActions,
+                                    firstItems = cast.entry(castLabel, people),
                                 )
+                            cast.menu = contextMenu
                         },
                         onTrailer = {
                             TrailerService.onClick(
@@ -130,21 +137,6 @@ fun MovieScreen(
                             )
                         },
                         onChooseVersion = { contextActions.onChooseVersion(movie, it) },
-                        onClickPerson = {
-                            viewModel.navigateTo(Destination.MediaItem(it.id, BaseItemKind.PERSON))
-                        },
-                        onLongClickPerson = {
-                            contextMenu =
-                                ContextMenu.ForPerson(
-                                    fromLongClick = true,
-                                    person = it,
-                                    actions =
-                                        PersonContextActions(
-                                            navigateTo = viewModel::navigateTo,
-                                            onClickFavorite = viewModel::setFavorite,
-                                        ),
-                                )
-                        },
                         onClickItem = { viewModel.navigateTo(it.destination()) },
                         onLongClickItem = {
                             contextMenu =
@@ -173,6 +165,34 @@ fun MovieScreen(
                 collectionRows = collectionRows,
             )
         }
+    }
+    if (cast.isOpen && contextMenu == null) {
+        CastPanel(
+            state = cast,
+            onClick = {
+                cast.isOpen = false
+                viewModel.navigateTo(Destination.MediaItem(it.id, BaseItemKind.PERSON))
+            },
+            onLongClick = {
+                contextMenu =
+                    ContextMenu.ForPerson(
+                        fromLongClick = true,
+                        person = it,
+                        actions =
+                            PersonContextActions(
+                                navigateTo = viewModel::navigateTo,
+                                onClickFavorite = { id, favorite ->
+                                    cast.setFavorite(id, favorite)
+                                    viewModel.setFavorite(id, favorite)
+                                },
+                            ),
+                    )
+            },
+            onBack = {
+                cast.isOpen = false
+                contextMenu = cast.menu
+            },
+        )
     }
     contextMenu?.let {
         CompositionLocalProvider(LocalContextMenuAsPanel provides true) {

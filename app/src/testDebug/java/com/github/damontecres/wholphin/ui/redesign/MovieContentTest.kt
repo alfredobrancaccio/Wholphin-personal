@@ -24,11 +24,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -283,8 +284,6 @@ class MovieContentTest {
             onMore = { calls += "more" },
             onTrailer = {},
             onChooseVersion = {},
-            onClickPerson = { calls += "person ${it.name}" },
-            onLongClickPerson = {},
             onClickItem = { calls += "item ${it.name}" },
             onLongClickItem = { calls += "long ${it.name}" },
             onClickExtra = {},
@@ -388,17 +387,14 @@ class MovieContentTest {
         focused("resume_button")
         shot("film_01_riposo")
 
-        // People: not this title, the commands go and the story comes down
-        press(Key.DirectionDown)
-        focused("card_people_0")
-        assert(exists("controls_hidden"))
-        val loweredTitle = top("story_title")
-        shot("film_02_persone")
+        // The people are not a row: they are in "More"
+        assert(composeTestRule.onAllNodesWithText("Ada Riva").fetchSemanticsNodes().isEmpty())
 
-        // Chapters as well: on every row the story is just above it
+        // Not this title: the commands go and the story comes down. On every row it is just above it
         press(Key.DirectionDown)
         focused("card_chapters_0")
         assert(exists("controls_hidden"))
+        val loweredTitle = top("story_title")
         assert(composeTestRule.onAllNodesWithText("Il faro sulla scogliera").fetchSemanticsNodes().isNotEmpty())
         shot("film_03_capitoli")
 
@@ -409,7 +405,7 @@ class MovieContentTest {
         shot("film_04_simili")
 
         // Up brings the commands back, with the focus
-        press(listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionUp))
+        press(listOf(Key.DirectionUp, Key.DirectionUp))
         focused("resume_button")
         assert(exists("controls"))
         press(listOf(Key.DirectionRight, Key.DirectionRight))
@@ -423,10 +419,6 @@ class MovieContentTest {
         show()
         press(Key.DirectionDown)
         // A card is as large as its image, plus the two label lines: the focus is drawn outside
-        // People are portraits 2:3, as high as the posters
-        assertEquals(172 * 2 / 3, size("card_people_0").first)
-        assertEquals(172 + 46, size("card_people_0").second)
-        press(Key.DirectionDown)
         assertEquals(120 + 46, size("card_chapters_0").second)
         assertEquals(213, size("card_chapters_0").first)
         press(Key.DirectionDown)
@@ -439,11 +431,10 @@ class MovieContentTest {
         show()
         press(Key.DirectionCenter)
         press(listOf(Key.DirectionUp, Key.DirectionCenter))
-        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))
-        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
         press(listOf(Key.DirectionDown, Key.DirectionCenter))
         assertEquals(
-            listOf("play 68", "overview", "person Ada Riva", "play 12", "item La marea lunga"),
+            listOf("play 68", "overview", "play 12", "item La marea lunga"),
             calls,
         )
     }
@@ -451,7 +442,7 @@ class MovieContentTest {
     @Test
     fun comingBackFindsTheSameElement() {
         show()
-        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
         focused("card_similar_2")
         visible = false
         settle()
@@ -460,7 +451,7 @@ class MovieContentTest {
         focused("card_similar_2")
         assert(exists("controls_hidden"))
 
-        press(listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionUp, Key.DirectionRight))
+        press(listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionRight))
         focused("control_restart")
         visible = false
         settle()
@@ -472,7 +463,7 @@ class MovieContentTest {
     @Test
     fun fastScrollingKeepsTheFocusAndTheStory() {
         show()
-        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
         composeTestRule.mainClock.autoAdvance = false
         repeat(5) {
             composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
@@ -510,7 +501,7 @@ class MovieContentTest {
     fun secondTheme() {
         show(theme = AppThemeColors.BOLD_BLUE)
         shot("film_06_tema_blu")
-        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
         shot("film_07_tema_blu_simili")
     }
 
@@ -639,9 +630,6 @@ class MovieContentTest {
             return title?.let { (it - bottom) / 2 }
         }
         press(Key.DirectionDown)
-        // Under the people the next row may be all off screen, if not it keeps its distance
-        gap("card_people_0", R.string.chapters)?.let { assert(it >= 16f) { it } }
-        press(Key.DirectionDown)
         val underChapters = gap("card_chapters_0", R.string.more_like_this)!!
         assert(underChapters >= 16f) { underChapters }
     }
@@ -767,7 +755,7 @@ class MovieContentTest {
     @Test
     fun focusIsAnOutlineAroundTheImage() {
         show()
-        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
         focused("card_similar_0")
 
         fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
@@ -805,25 +793,44 @@ class MovieContentTest {
         assert(pixel(after.left - 2, middle) != white)
     }
 
-    /** A person is a card like the others, and the story stays the movie's */
+    /** Only for the report: nothing is checked */
     @Test
-    fun aFocusedPersonIsACardLikeTheOthers() {
-        show()
-        press(Key.DirectionDown)
-        focused("card_people_0")
-        val card = composeTestRule.onNodeWithTag("card_people_0").fetchSemanticsNode().boundsInRoot
-        val image = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
-        val white = android.graphics.Color.WHITE
-        assertEquals(white, image.getPixel(card.left.toInt() - 2, card.top.toInt() + 180))
-        // Nothing white behind its name
-        assert(image.getPixel(card.right.toInt() - 4, card.bottom.toInt() - 6) != white)
-        assert(composeTestRule.onAllNodesWithText("Ada Riva").fetchSemanticsNodes().size == 1)
-        val story = composeTestRule.onAllNodesWithTag("story_title").fetchSemanticsNodes().single()
-        assertEquals(
-            "Il faro sulla scogliera",
-            story.config[SemanticsProperties.Text].joinToString { it.text },
-        )
-        assertEquals(1, composeTestRule.onAllNodesWithTag("controls_hidden").fetchSemanticsNodes().size)
+    fun screenshotOfTheCast() {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+        val roles =
+            listOf("Ada Riva" to "Marta", "Bruno Sala" to "Il guardiano", "Carla Neri" to "La cartografa", "Dino Serra" to "Regia") +
+                listOf("Elsa Conti" to "Sceneggiatura", "Fabio Gallo" to "Il capitano", "Gina Leone" to "Ospite")
+        val people =
+            roles.mapIndexed { index, (name, role) ->
+                val photo = "person/$name".takeIf { index != 2 }
+                Person(UUID.nameUUIDFromBytes(name.toByteArray()), name, role, PersonKind.ACTOR, photo, false)
+            }
+        val cast = CastState().apply { entry("Cast", people).single().onClick() }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+                WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
+                    Page(movie.id.toString()) {
+                        CompositionLocalProvider(LocalStartMargin provides 48.dp) {
+                            MovieContent(movie = movie, state = state, showLogos = true, actions = actions())
+                        }
+                        CastPanel(cast, onClick = {}, onLongClick = {}, onBack = {})
+                    }
+                }
+            }
+        }
+        settle()
+        val roots = composeTestRule.onAllNodes(isRoot())
+        repeat(2) { roots[it].captureToImage() }
+        Thread.sleep(900L)
+        settle()
+        val panel = composeTestRule.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        val page =
+            (0..1)
+                .map { roots[it].captureToImage().asAndroidBitmap() }
+                .first { !it.sameAs(panel) }
+                .copy(Bitmap.Config.ARGB_8888, true)
+        android.graphics.Canvas(page).drawBitmap(panel, 0f, 0f, null)
+        File(dir, "film_cast.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** Only for the report: nothing is checked */

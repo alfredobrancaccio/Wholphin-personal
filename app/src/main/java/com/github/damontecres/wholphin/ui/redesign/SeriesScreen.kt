@@ -67,6 +67,8 @@ fun SeriesScreen(
 
     var overviewDialog by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
     var contextMenu by remember { mutableStateOf<ContextMenu?>(null) }
+    val cast = remember { CastState() }
+    val castLabel = stringResource(R.string.personal_cast)
     var confirmWatched by remember { mutableStateOf(false) }
     val playlistDialog = rememberAddToPlaylistDialog()
     val userDto by viewModel.serverRepository.currentUserDtoFlow.collectAsState(null)
@@ -107,6 +109,7 @@ fun SeriesScreen(
         episode: Boolean = false,
         onPage: Boolean = false,
         extraItems: List<DialogItem> = emptyList(),
+        firstItems: List<DialogItem> = emptyList(),
     ) = ContextMenu.ForBaseItem(
         fromLongClick = fromLongClick,
         item = item,
@@ -118,6 +121,7 @@ fun SeriesScreen(
         canRemoveNextUp = false,
         actions = contextActions,
         extraItems = extraItems,
+        firstItems = firstItems,
         onPage = onPage,
     )
 
@@ -155,7 +159,7 @@ fun SeriesScreen(
                         onShowOverview = { overviewDialog = ItemDetailsDialogInfo(series) },
                         onWatched = { confirmWatched = true },
                         onFavorite = { viewModel.setFavorite(series.id, !series.favorite) },
-                        onMore = {
+                        onMore = { people ->
                             val discover =
                                 current.discoverSeries?.let { found ->
                                     DialogItem(goToDiscover, R.string.fa_magnifying_glass_plus) {
@@ -169,6 +173,7 @@ fun SeriesScreen(
                                     canDelete = current.canDelete,
                                     showGoTo = false,
                                     onPage = true,
+                                    firstItems = cast.entry(castLabel, people),
                                     extraItems =
                                         listOfNotNull(
                                             discover,
@@ -177,6 +182,7 @@ fun SeriesScreen(
                                             },
                                         ),
                                 )
+                            cast.menu = contextMenu
                         },
                         onTrailer = {
                             TrailerService.onClick(
@@ -222,22 +228,6 @@ fun SeriesScreen(
                                 )
                         },
                         onEpisodeRested = viewModel::onEpisodeRested,
-                        onClickPerson = {
-                            onEpisode = false
-                            viewModel.navigateTo(Destination.MediaItem(it.id, BaseItemKind.PERSON))
-                        },
-                        onLongClickPerson = {
-                            contextMenu =
-                                ContextMenu.ForPerson(
-                                    fromLongClick = true,
-                                    person = it,
-                                    actions =
-                                        PersonContextActions(
-                                            navigateTo = viewModel::navigateTo,
-                                            onClickFavorite = { id, favorite -> viewModel.setFavorite(id, favorite) },
-                                        ),
-                                )
-                        },
                         onClickItem = {
                             onEpisode = false
                             viewModel.navigateTo(it.destination())
@@ -280,6 +270,35 @@ fun SeriesScreen(
                 )
             }
         }
+    }
+    if (cast.isOpen && contextMenu == null) {
+        CastPanel(
+            state = cast,
+            onClick = {
+                cast.isOpen = false
+                onEpisode = false
+                viewModel.navigateTo(Destination.MediaItem(it.id, BaseItemKind.PERSON))
+            },
+            onLongClick = {
+                contextMenu =
+                    ContextMenu.ForPerson(
+                        fromLongClick = true,
+                        person = it,
+                        actions =
+                            PersonContextActions(
+                                navigateTo = viewModel::navigateTo,
+                                onClickFavorite = { id, favorite ->
+                                    cast.setFavorite(id, favorite)
+                                    viewModel.setFavorite(id, favorite)
+                                },
+                            ),
+                    )
+            },
+            onBack = {
+                cast.isOpen = false
+                contextMenu = cast.menu
+            },
+        )
     }
     contextMenu?.let {
         CompositionLocalProvider(LocalContextMenuAsPanel provides true) {

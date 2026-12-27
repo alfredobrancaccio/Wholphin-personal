@@ -52,7 +52,9 @@ sealed interface ContextMenu {
         val canRemoveNextUp: Boolean,
         val actions: ContextMenuActions,
         val showRemoveFromPlaylist: Boolean = false,
-        /** Entries of the page which shows the menu, after the others */
+        /** Entries of the page which shows the menu, before the others */
+        val firstItems: List<DialogItem> = emptyList(),
+        /** The same, after the others */
         val extraItems: List<DialogItem> = emptyList(),
         /** Opened from the page of the item: what the page has a command for is not repeated */
         val onPage: Boolean = false,
@@ -353,6 +355,7 @@ private fun buildContextMenuItems(
     onDismiss: () -> Unit,
 ): List<DialogItem> =
     buildList {
+        addAll(contextMenu.firstItems)
         // Songs should not show Go to
         if (contextMenu.showGoTo && item.type != BaseItemKind.AUDIO) {
             add(

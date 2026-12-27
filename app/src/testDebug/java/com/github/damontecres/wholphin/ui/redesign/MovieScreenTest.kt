@@ -5,10 +5,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -22,6 +28,7 @@ import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.LocalTrailer
+import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.data.model.RemoteTrailer
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
 import com.github.damontecres.wholphin.data.model.SeerrItemType
@@ -41,7 +48,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.UserItemDataDto
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -241,6 +250,74 @@ class MovieScreenTest {
         click(string(R.string.delete))
         click(string(R.string.confirm))
         verify(exactly = 1) { viewModel.deleteItem(movie) }
+    }
+
+    private val people =
+        listOf("Ada Riva" to "Cartografa", "Bruno Sala" to null).map { (name, role) ->
+            Person(uuid(name), name, role, PersonKind.ACTOR, null, false)
+        }
+
+    /** To the window on top */
+    private fun inWindow(keys: KeyInjectionScope.() -> Unit) {
+        val roots = composeTestRule.onAllNodes(isRoot())
+        roots[roots.fetchSemanticsNodes().lastIndex].performKeyInput(keys)
+        settle()
+    }
+
+    private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    private fun focusedText(text: String) = composeTestRule.onNode(hasText(text) and isFocused()).assertExists()
+
+    /** First in the menu: a panel in its place, which goes back to it, & from there to the page */
+    @Test
+    fun theCastIsInMore() {
+        show(state { copy(people = this@MovieScreenTest.people) })
+        focusKey("control_more")
+        press("ok")
+        val cast = string(R.string.personal_cast)
+        focusedText(cast)
+        inWindow { pressKey(Key.DirectionCenter) }
+        focused("cast_0")
+        assertTrue(shown("Cartografa") && shown("Bruno Sala"))
+        // One panel at a time
+        assertEquals(1, composeTestRule.onAllNodesWithTag("player_panel").fetchSemanticsNodes().size)
+        inWindow { pressKey(Key.Back) }
+        focusedText(cast)
+        assertTrue(!shown("Cartografa"))
+        inWindow { pressKey(Key.Back) }
+        focused("control_more")
+
+        // OK held: the menu of the person, as on the cards of the row; closed, the person again
+        press("ok")
+        inWindow { pressKey(Key.DirectionCenter) }
+        inWindow { pressKey(Key.DirectionDown) }
+        focused("cast_1")
+        inWindow {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1500)
+        }
+        // Its release is for the new window, see MovieContentTest.otherPanel
+        verify(exactly = 0) { viewModel.navigateTo(any()) }
+        assertTrue(!shown("Cartografa"))
+        // The page has a key with the same name
+        composeTestRule
+            .onNode(hasText(string(R.string.add_favorite)) and hasClickAction() and hasAnyAncestor(hasTestTag("player_panel")))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        verify { viewModel.setFavorite(uuid("Bruno Sala"), true) }
+        focused("cast_1")
+        inWindow { pressKey(Key.DirectionCenter) }
+        verify { viewModel.navigateTo(Destination.MediaItem(uuid("Bruno Sala"), BaseItemKind.PERSON)) }
+        assertTrue(composeTestRule.onAllNodesWithTag("player_panel").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun withoutPeopleThereIsNoCast() {
+        show(state())
+        focusKey("control_more")
+        press("ok")
+        assertTrue(!shown(string(R.string.personal_cast)))
+        assertTrue(composeTestRule.onAllNodesWithTag("player_panel").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test

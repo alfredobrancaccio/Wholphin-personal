@@ -2,7 +2,7 @@ package com.github.damontecres.wholphin.ui.redesign
 
 /*
  * The rows of the movie page. Images, proportions, sizes, spacing, titles, order & content are the
- * ones of MovieDetails.kt and of the cards it uses (PersonRow, ChapterRow, ExtrasRow, ItemRow +
+ * ones of MovieDetails.kt and of the cards it uses (ChapterRow, ExtrasRow, ItemRow +
  * SeasonCard, DiscoverRow): only the frame & the focus are new. Keep them aligned with upstream
  */
 
@@ -62,31 +62,6 @@ import kotlin.time.Duration
 
 private val ChapterHeight = 120.dp
 
-@Composable
-fun peopleRow(
-    people: List<Person>,
-    memory: FocusMemory,
-    onClick: (Person) -> Unit,
-    onLongClick: (Person) -> Unit,
-): LiftRow {
-    val title = stringResource(R.string.people_title)
-    return LiftRow("people", rowHeight(Cards.height2x3, true), hidesControls = true) {
-        MediaRow(title = title, items = people, key = { it.id }) { index, person, modifier ->
-            MediaCard(
-                width = Cards.height2x3 * AspectRatios.TALL,
-                height = Cards.height2x3,
-                onClick = { onClick(person) },
-                onLongClick = { onLongClick(person) },
-                title = person.name,
-                subtitle = person.role,
-                modifier = modifier.then(memory.element("people:$index")).testTag("card_people_$index"),
-            ) {
-                PersonImage(person)
-            }
-        }
-    }
-}
-
 /** The first letters of the first and last word of a name */
 internal fun initials(name: String?): String? {
     val words = name.orEmpty().split(' ').filter { word -> word.any { it.isLetterOrDigit() } }
@@ -97,9 +72,12 @@ internal fun initials(name: String?): String? {
 
 /** A portrait 2:3, cropped from the bottom so that faces stay. The same in all the new pages */
 @Composable
-private fun PersonImage(person: Person) {
+internal fun PersonImage(
+    person: Person,
+    imageHeight: Dp,
+) {
     var failed by remember(person.imageUrl) { mutableStateOf(false) }
-    val height = with(LocalDensity.current) { Cards.height2x3.roundToPx() }
+    val height = with(LocalDensity.current) { imageHeight.roundToPx() }
     val imageUrl = remember(person.imageUrl, height) { sizedImageUrl(person.imageUrl, height) }
     if (imageUrl != null && !failed) {
         AsyncImage(
@@ -120,7 +98,7 @@ private fun PersonImage(person: Person) {
                 text = initials ?: stringResource(R.string.fa_user),
                 fontFamily = if (initials == null) FontAwesome else null,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 40.sp,
+                fontSize = with(LocalDensity.current) { (imageHeight * .24f).toSp() },
             )
         }
     }

@@ -72,8 +72,6 @@ class SeriesPageTest {
                 onEpisode = {},
                 onEpisodeMenu = {},
                 onEpisodeRested = {},
-                onClickPerson = {},
-                onLongClickPerson = {},
                 onClickItem = {},
                 onLongClickItem = {},
                 onClickExtra = {},

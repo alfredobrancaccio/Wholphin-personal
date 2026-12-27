@@ -16,7 +16,6 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
-import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.data.model.Trailer
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.components.DialogPopup
@@ -41,8 +40,6 @@ data class MovieActions(
     val onMore: () -> Unit,
     val onTrailer: (Trailer) -> Unit,
     val onChooseVersion: (MediaSourceInfo) -> Unit,
-    val onClickPerson: (Person) -> Unit,
-    val onLongClickPerson: (Person) -> Unit,
     val onClickItem: (BaseItem) -> Unit,
     val onLongClickItem: (BaseItem) -> Unit,
     val onClickExtra: (ExtrasItem) -> Unit,
@@ -84,9 +81,6 @@ fun MovieContent(
 
     val rows =
         buildList {
-            if (state.people.isNotEmpty()) {
-                add(peopleRow(state.people, memory, actions.onClickPerson, actions.onLongClickPerson))
-            }
             if (state.chapters.isNotEmpty()) {
                 add(chaptersRow(state.chapters, memory) { actions.onPlay(it.position) })
             }
@@ -228,8 +222,8 @@ fun MovieContent(
 }
 
 /**
- * The story while a row has the focus: it tells about the focused card. Chapters & people belong to
- * the movie, so its title stays above; nothing is invented for what a card does not have
+ * The story while a row has the focus: it tells about the focused card. Chapters belong to the
+ * movie, so its title stays above; nothing is invented for what a card does not have
  */
 @Composable
 private fun RowStory(
@@ -253,16 +247,6 @@ private fun RowStory(
         return
     }
     when (row) {
-        // People do not change what is above: it stays the open title
-        "people" -> {
-            TitleStory(
-                item = movie,
-                showLogos = showLogos,
-                badges = emptyList(),
-                level = level,
-            )
-        }
-
         "chapters" -> {
             state.chapters.getOrNull(index)?.let { chapter ->
                 val time = chapterTime(resources, chapter.position)

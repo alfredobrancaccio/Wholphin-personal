@@ -98,8 +98,6 @@ class CollectionRowsTest {
                 onMore = {},
                 onTrailer = {},
                 onChooseVersion = {},
-                onClickPerson = {},
-                onLongClickPerson = {},
                 onClickItem = { calls.add("open ${it.name}") },
                 onLongClickItem = { calls.add("menu ${it.name}") },
                 onClickExtra = {},

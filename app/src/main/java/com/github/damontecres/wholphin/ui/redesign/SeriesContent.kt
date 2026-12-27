@@ -42,7 +42,8 @@ data class SeriesActions(
     val onShowOverview: () -> Unit,
     val onWatched: () -> Unit,
     val onFavorite: () -> Unit,
-    val onMore: () -> Unit,
+    /** With the people of the series, of the season & of the chosen episode */
+    val onMore: (List<Person>) -> Unit,
     val onTrailer: (Trailer) -> Unit,
     val onSeason: (Int) -> Unit,
     val onSeasonMenu: (BaseItem) -> Unit,
@@ -50,8 +51,6 @@ data class SeriesActions(
     val onEpisodeMenu: (BaseItem) -> Unit,
     /** The focus rests on an episode: its people and tracks are wanted */
     val onEpisodeRested: (BaseItem) -> Unit,
-    val onClickPerson: (Person) -> Unit,
-    val onLongClickPerson: (Person) -> Unit,
     val onClickItem: (BaseItem) -> Unit,
     val onLongClickItem: (BaseItem) -> Unit,
     val onClickExtra: (ExtrasItem) -> Unit,
@@ -92,7 +91,7 @@ fun SeriesContent(
     var lastEpisode by rememberSaveable(state.episodesSeason) { mutableIntStateOf(-1) }
     // The same for every season seen
     val visited = rememberSaveable { HashMap<String, Int>() }
-    // The last episode which had the focus at all: its people are the ones shown
+    // The last episode which had the focus at all: its people are in the cast
     var picked by remember { mutableStateOf<BaseItem?>(null) }
     var appliedEntry by rememberSaveable { mutableIntStateOf(0) }
     val entry = state.entry
@@ -206,9 +205,6 @@ fun SeriesContent(
                         )
                     },
                 )
-            }
-            if (people.isNotEmpty()) {
-                add(peopleRow(people, memory, actions.onClickPerson, actions.onLongClickPerson))
             }
             if (extras.isNotEmpty()) {
                 add(extrasRow(extras, memory, actions.onClickExtra))
@@ -366,7 +362,7 @@ fun SeriesContent(
                                 icon = R.drawable.personal_ic_more,
                                 label = stringResource(R.string.more),
                                 testTag = "control_more",
-                                onClick = actions.onMore,
+                                onClick = { actions.onMore(people) },
                             ),
                         )
                     }.map { it.copy(modifier = memory.element(it.testTag)) },
@@ -443,7 +439,7 @@ private fun SeriesRowStory(
             state.discovered.getOrNull(index)?.let { DiscoverStory(it, showLogos, rested, level) }
         }
 
-        // Seasons & people do not change what is above
+        // Seasons do not change what is above
         else -> {
             TitleStory(series, showLogos, emptyList(), level, state.seasons.size)
         }

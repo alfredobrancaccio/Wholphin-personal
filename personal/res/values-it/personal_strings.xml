@@ -24,6 +24,7 @@
     <string name="personal_episodes_failed">Impossibile caricare gli episodi</string>
     <string name="personal_go_to_discover">Vai a Scopri</string>
     <string name="personal_plot_and_info">Trama e informazioni</string>
+    <string name="personal_cast">Cast</string>
     <string name="personal_role_guest">Ospite</string>
     <string name="personal_role_director">Regia</string>
     <string name="personal_role_writer">Sceneggiatura</string>

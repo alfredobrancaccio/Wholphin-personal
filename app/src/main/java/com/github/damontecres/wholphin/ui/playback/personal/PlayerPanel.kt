@@ -87,6 +87,7 @@ data class PanelRow(
     val image: (@Composable () -> Unit)? = null,
     /** For rows which are an action: the text lines up with the other rows */
     @param:DrawableRes val endIcon: Int? = null,
+    val onLongClick: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
@@ -214,6 +215,7 @@ private fun PanelRowItem(
 ) {
     Surface(
         onClick = row.onClick,
+        onLongClick = row.onLongClick,
         enabled = row.enabled,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
