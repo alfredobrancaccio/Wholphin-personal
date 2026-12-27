@@ -536,7 +536,7 @@ class MainMenuTest {
         assertTrue("$opening", settled.first() - settled.last() <= 6)
         val label = composeTestRule.onNodeWithTag("menu_search").getUnclippedBoundsInRoot()
         val lights = List(40) { light((label.left.value + 14 + it).toInt(), ((label.top + label.bottom) / 2).value.toInt()) }
-        assertTrue("$lights", lights.max() in 160..190)
+        assertTrue("$lights", lights.max() in 145..175)
         hit(Key.DirectionRight)
         val closing = List(20) { light(x, y).also { elapse(16) } }
         assertTrue("$closing after $opening", closing.first() - opening.last() <= 12)

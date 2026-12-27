@@ -104,7 +104,7 @@ private val RowPadding = 14.dp
 internal val MenuPictureSize = 24.dp
 private val GroupGap = 16.dp
 private val EnterFrom = 24.dp
-private const val REST_ALPHA = .7f
+private const val REST_ALPHA = .64f
 
 /** One row of the menu: its name, nothing else */
 data class MenuEntry(
@@ -330,7 +330,8 @@ private fun MenuRow(
                 text = entry.label,
                 fontSize = AppText.Heading,
                 lineHeight = AppText.Heading * 1.2f,
-                fontWeight = FontWeight.Medium,
+                // The section on screen is told apart when the focus is elsewhere
+                fontWeight = if (entry.current) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
