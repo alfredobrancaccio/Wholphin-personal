@@ -14,10 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -50,14 +47,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import androidx.tv.material3.Text
 import coil3.imageLoader
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -65,15 +60,12 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
-import com.github.damontecres.wholphin.ui.redesign.AppText
-import com.github.damontecres.wholphin.ui.redesign.BackedKey
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.Logos
-import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
+import com.github.damontecres.wholphin.ui.redesign.LongKey
+import com.github.damontecres.wholphin.ui.redesign.LongKeyHeight
+import com.github.damontecres.wholphin.ui.redesign.LongKeyWidth
 import com.github.damontecres.wholphin.ui.redesign.Motion
-import com.github.damontecres.wholphin.ui.redesign.PlayIcon
-import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
-import com.github.damontecres.wholphin.ui.redesign.SideKeySurface
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 import com.github.damontecres.wholphin.ui.redesign.TitleData
@@ -85,17 +77,16 @@ import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.ImageType
 
 /** The commands, one under the other, & their end above the first row */
-private val KeyHeight = 44.dp
 private val KeyGap = 8.dp
 private val KeysToRow = 24.dp
-private val KeysBottom = KeyHeight * 2 + KeyGap + KeysToRow
+private val KeysBottom = LongKeyHeight * 2 + KeyGap + KeysToRow
 
 /** Between the data & the commands */
 private val StoryGap = 20.dp
 
 /** From the top of the screen to the longest story, under the name of the section */
 private val LongestStoryTop = 56.dp
-private val IndicatorsBottom = 45.dp
+private val IndicatorsBottom = 43.dp
 private const val PLOT_LINES = 2
 
 internal const val FEATURED_MS = 8000
@@ -237,8 +228,7 @@ internal fun FeaturedBand(
             modifier =
                 Modifier
                     .padding(start = PlayerTheme.ScreenPadding, top = rowTop - KeysBottom)
-                    // As wide as each other
-                    .width(IntrinsicSize.Max)
+                    .width(LongKeyWidth)
                     .onFocusChanged { focused = it.hasFocus }
                     .onPreviewKeyEvent {
                         val down = it.type == KeyEventType.KeyDown
@@ -291,30 +281,26 @@ internal fun FeaturedBand(
                         }
                     }.testTag("featured_keys"),
         ) {
-            FeaturedKey(
+            LongKey(
                 label = stringResource(R.string.personal_key_play),
-                rest = MainKeySurface,
                 onClick = { actions.play(chosen()) },
                 onLongClick = { actions.menu(chosen()) },
-                icon = true,
+                playIcon = true,
                 modifier =
                     Modifier
                         .then(if (onDetails) Modifier else Modifier.focusRequester(requester))
-                        .fillMaxWidth()
                         .focusRequester(play)
                         .focusProperties { canFocus = active }
                         .onFocusChanged { if (it.isFocused) onDetails = false }
                         .testTag("featured_play"),
             )
-            FeaturedKey(
+            LongKey(
                 label = stringResource(R.string.personal_key_details),
-                rest = SideKeySurface,
                 onClick = { actions.open(chosen()) },
                 onLongClick = { actions.menu(chosen()) },
                 modifier =
                     Modifier
                         .then(if (onDetails) Modifier.focusRequester(requester) else Modifier)
-                        .fillMaxWidth()
                         .focusRequester(details)
                         .focusProperties { canFocus = active }
                         .onFocusChanged { if (it.isFocused) onDetails = true }
@@ -332,32 +318,6 @@ internal fun FeaturedBand(
                         .padding(top = rowTop - IndicatorsBottom, end = PlayerTheme.ScreenPadding),
             )
         }
-    }
-}
-
-@Composable
-private fun FeaturedKey(
-    label: String,
-    rest: Color,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: Boolean = false,
-) {
-    BackedKey(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        rest = rest,
-        height = KeyHeight,
-        // The names start at the same point, with the icon or not
-        contentModifier = Modifier.padding(start = if (icon) 16.dp else 24.dp + RedesignTokens.KeyIconSize, end = 20.dp),
-        modifier = modifier,
-    ) {
-        if (icon) {
-            PlayIcon()
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(text = label, fontSize = AppText.Body, lineHeight = AppText.BodyLine, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

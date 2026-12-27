@@ -298,7 +298,7 @@ class MovieContentTest {
     private fun Page(
         backdrop: String? = null,
         content: @Composable () -> Unit,
-    ) = Stage(backdrop, content)
+    ) = Stage(backdrop, content = content)
 
     private fun show(
         movieState: MovieState = state,

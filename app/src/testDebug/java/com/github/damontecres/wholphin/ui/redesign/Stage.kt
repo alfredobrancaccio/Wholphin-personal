@@ -36,6 +36,7 @@ import kotlin.random.Random
 @Composable
 fun Stage(
     backdrop: String?,
+    image: (String) -> Bitmap = { scene(it, 960, 540) },
     content: @Composable () -> Unit,
 ) {
     val state = remember { PageBackdropState() }
@@ -44,8 +45,8 @@ fun Stage(
     LaunchedEffect(state) {
         val titles = snapshotFlow { wanted }.map { title -> title?.let { BackdropWanted(it) { _, _ -> it } } }
         state.follow(titles, scope) {
-            val image = scene(it.itemId, 960, 540)
-            BackdropImage(it.itemId, image.asImageBitmap(), veilColor(image), imageColors(image).asImageBitmap())
+            val picture = image(it.itemId)
+            BackdropImage(it.itemId, picture.asImageBitmap(), veilColor(picture), imageColors(picture).asImageBitmap())
         }
     }
     NewLook {

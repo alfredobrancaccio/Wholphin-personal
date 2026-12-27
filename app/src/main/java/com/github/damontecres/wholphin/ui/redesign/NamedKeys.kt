@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,12 +48,16 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
-/** The main command, the only one with a background: it is where the page starts from */
+/** The main command of the player & of its windows */
 val MainKeySurface = Color(0xD953575D)
 
-/** The command next to it on the featured titles, over an image which can be bright */
-val SideKeySurface = Color(0xC72F3338)
-
+/** The long commands of a title at rest: only a light, the page darkens the image behind them */
+val LongKeySurface = Color.White.copy(alpha = .11f)
+val LongKeyWidth = 220.dp
+val LongKeyHeight = 36.dp
+private val LongKeyStart = 16.dp
+private val LongKeyIconSize = 16.dp
+private val LongKeyIconGap = 10.dp
 val TitleKeyHeight = 56.dp
 private val TitleKeyWidth = 84.dp
 val PlayerKeyHeight = PlayerTheme.CapsuleHeight
@@ -153,7 +159,7 @@ fun NamedKey(
 }
 
 /**
- * Play or resume: the name, the time left under it and how far it is along the bottom, in the color
+ * Play or resume: the name, the time left next to it and how far it is along the bottom, in the color
  * of the text
  *
  * @param progress from 0 to 1, no line at 0
@@ -167,47 +173,67 @@ fun MainKey(
     progress: Float = 0f,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    BackedKey(
+    LongKey(
+        label = label,
         onClick = onClick,
-        rest = MainKeySurface,
-        height = TitleKeyHeight,
-        modifier = modifier.widthIn(min = RedesignTokens.ResumeMinWidth).testTag("resume_button"),
-        contentModifier = Modifier.padding(start = 16.dp, end = 22.dp),
+        modifier = modifier.testTag("resume_button"),
+        playIcon = true,
+        note = remaining,
         progress = progress,
         rtl = rtl,
-    ) {
-        PlayIcon()
-        Column(Modifier.padding(start = 12.dp)) {
-            Text(text = label, fontSize = AppText.Body, lineHeight = AppText.Body * 1.2f, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            remaining?.let {
-                Text(
-                    text = it,
-                    fontSize = AppText.Note,
-                    lineHeight = AppText.Note * 1.2f,
-                    color = LocalContentColor.current.copy(alpha = .72f),
-                    maxLines = 1,
-                )
-            }
-        }
+    )
+}
+
+/**
+ * A main command of a title, long & thin. The names start at the same point, with the icon or not
+ *
+ * @param note next to the name: the key gets longer if it does not fit
+ */
+@Composable
+internal fun LongKey(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    playIcon: Boolean = false,
+    note: String? = null,
+    progress: Float = 0f,
+    rtl: Boolean = false,
+) = BackedKey(
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = modifier.widthIn(min = LongKeyWidth),
+    progress = progress,
+    rtl = rtl,
+) {
+    if (playIcon) {
+        Icon(
+            painter = painterResource(R.drawable.baseline_play_arrow_24),
+            contentDescription = null,
+            modifier = Modifier.size(LongKeyIconSize),
+        )
+    } else {
+        Spacer(Modifier.width(LongKeyIconSize))
+    }
+    Spacer(Modifier.width(LongKeyIconGap))
+    Text(text = label, fontSize = AppText.Body, lineHeight = AppText.Body * 1.2f, fontWeight = FontWeight.Medium, maxLines = 1)
+    note?.let {
+        Text(
+            text = it,
+            fontSize = AppText.Note,
+            lineHeight = AppText.Note * 1.2f,
+            color = LocalContentColor.current.copy(alpha = .72f),
+            maxLines = 1,
+            modifier = Modifier.padding(start = 12.dp),
+        )
     }
 }
 
+/** A long key without what is written on it */
 @Composable
-internal fun PlayIcon() =
-    Icon(
-        painter = painterResource(R.drawable.baseline_play_arrow_24),
-        contentDescription = null,
-        modifier = Modifier.size(RedesignTokens.KeyIconSize),
-    )
-
-/** A key with a background of its own at rest */
-@Composable
-internal fun BackedKey(
+private fun BackedKey(
     onClick: () -> Unit,
-    rest: Color,
-    height: Dp,
     modifier: Modifier = Modifier,
-    contentModifier: Modifier = Modifier,
     progress: Float = 0f,
     rtl: Boolean = false,
     onLongClick: (() -> Unit)? = null,
@@ -217,9 +243,9 @@ internal fun BackedKey(
         onClick = onClick,
         onLongClick = onLongClick,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors = keyColors(rest),
+        colors = keyColors(LongKeySurface),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.height(height),
+        modifier = modifier.height(LongKeyHeight),
     ) {
         val line = LocalContentColor.current
         Box(
@@ -238,7 +264,7 @@ internal fun BackedKey(
                     }
                 },
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = contentModifier, content = content)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = LongKeyStart), content = content)
         }
     }
 }

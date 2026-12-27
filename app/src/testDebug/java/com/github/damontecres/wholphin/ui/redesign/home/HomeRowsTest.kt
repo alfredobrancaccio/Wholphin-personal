@@ -15,6 +15,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
@@ -228,12 +231,16 @@ class HomeRowsTest {
             row("Consigliati", films("Consiglio", 8)),
         )
 
+    private var white = false
+
+    private fun whiteImage() = Bitmap.createBitmap(960, 540, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+
     private fun show() {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
                 WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
                     CompositionLocalProvider(LocalStartMargin provides 48.dp) {
-                        Stage(backdrop?.id?.toString()) {
+                        Stage(backdrop?.id?.toString(), if (white) { _ -> whiteImage() } else { name -> scene(name, 960, 540) }) {
                             if (inMenu) {
                                 MainMenuScaffold(
                                     destination = Destination.Home(),
@@ -528,6 +535,65 @@ class HomeRowsTest {
         focused("section_name")
         press(Key.DirectionDown)
         focused("featured_play")
+    }
+
+    /** Long & thin, as wide as each other, the names start at the same point */
+    @Test
+    fun theKeysAreLongAndThin() {
+        showBand()
+        val (play, details) = bounds("featured_play") to bounds("featured_details")
+        for (key in listOf(play, details)) {
+            assertEquals(220f, key.width, .5f)
+            assertEquals(36f, key.height, .5f)
+        }
+        assertEquals(8f, details.top - play.bottom, .5f)
+        val names =
+            listOf("featured_play", "featured_details").map { tag ->
+                composeTestRule
+                    .onNode(hasText("", substring = true) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .left / 2
+            }
+        assertEquals(names[0], names[1], .5f)
+        // The same size with the focus
+        press(Key.DirectionDown)
+        assertEquals(play, bounds("featured_play"))
+        assertEquals(details, bounds("featured_details"))
+    }
+
+    /** At rest a key is only a light: on a white image it is the page which darkens what is behind */
+    @Test
+    fun theKeysAreReadOnAWhiteImage() {
+        white = true
+        showBand()
+        repeat(4) {
+            elapse(500)
+            composeTestRule.onRoot().captureToImage()
+            Thread.sleep(250)
+        }
+        val image = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+        System.getenv("REDESIGN_SHOTS")?.let { save(image, "evidenza_bianca") }
+        val key = bounds("featured_details")
+        val y = ((key.top + 4) * 2).toInt()
+        val text =
+            androidx.core.graphics.ColorUtils.blendARGB(
+                image.getPixel(((key.left + 60) * 2).toInt(), y),
+                android.graphics.Color.WHITE,
+                .9f,
+            )
+        // Where the name is, & as far as the end of the key
+        for (x in listOf(key.left + 42, key.left + 110, key.right - 4)) {
+            val behind = image.getPixel((x * 2).toInt(), y) or 0xFF000000.toInt()
+            val contrast =
+                androidx.core.graphics.ColorUtils
+                    .calculateContrast(text or 0xFF000000.toInt(), behind)
+            assertTrue("$contrast at $x", contrast >= 4.5)
+        }
+        // & it is there
+        val outside = image.getPixel(((key.right + 6) * 2).toInt(), y)
+        val inside = image.getPixel(((key.right - 6) * 2).toInt(), y)
+        assertTrue(android.graphics.Color.green(inside) > android.graphics.Color.green(outside))
     }
 
     /** From either key, which keeps the focus */

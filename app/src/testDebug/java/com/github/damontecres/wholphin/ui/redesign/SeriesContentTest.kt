@@ -57,6 +57,7 @@ import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -367,6 +368,24 @@ class SeriesContentTest {
         focused("resume_button")
         press(listOf(Key.DirectionUp, Key.DirectionCenter))
         assertEquals(listOf("overview"), calls)
+    }
+
+    /** Two lines of plot, a series name & an episode name: all under the top margin */
+    @Test
+    fun aLongPlotStaysWithinThePage() {
+        val long = "Una trama lunga che non sta su due righe, e che per questo finisce con i puntini di sospensione. ".repeat(4)
+        state = state.copy(episodes = state.episodes.map { episode -> episode?.copy(data = episode.data.copy(overview = long)) })
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        shot("serie_trama_lunga")
+        val top =
+            composeTestRule
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasText("Le maree"),
+                ).fetchSemanticsNodes()
+                .minOf { it.boundsInRoot.top } / 2
+        assertTrue("$top", top >= 26f)
     }
 
     @Test
