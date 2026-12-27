@@ -20,18 +20,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -41,12 +45,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.findViewTreeViewModelStoreOwner
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.size.Scale
+import coil3.toBitmap
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.JellyfinServer
 import com.github.damontecres.wholphin.data.model.JellyfinUser
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.services.SetupDestination
+import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.TimeDisplay
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.nav.DestinationContent
@@ -56,10 +67,13 @@ import com.github.damontecres.wholphin.ui.nav.NavDrawerViewModel
 import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
+import com.github.damontecres.wholphin.ui.redesign.ImageQueue
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 
@@ -67,6 +81,40 @@ import org.jellyfin.sdk.model.api.CollectionType
 internal const val HOME_INDEX = -1
 internal const val SEARCH_INDEX = -2
 internal const val NOW_PLAYING_INDEX = -3
+
+internal const val PROFILE = "profile"
+
+/**
+ * The picture of the user, null until it is there & when there is none. Loaded once & small, after the
+ * cards: when the menu opens it is there already, so the name never moves
+ */
+@Composable
+private fun rememberUserPicture(user: JellyfinUser): ImageBitmap? {
+    val images = LocalImageUrlService.current
+    val context = LocalContext.current
+    val size = with(LocalDensity.current) { MenuPictureSize.roundToPx() }
+    val picture by produceState<ImageBitmap?>(null, user.id, size) {
+        value = null
+        delay(RedesignTokens.STORY_WAIT_MS)
+        ImageQueue.afterCards(PICTURE_WAIT_MS)
+        val request =
+            ImageRequest
+                .Builder(context)
+                .data(images.getUserImageUrl(user.id))
+                .size(size)
+                .scale(Scale.FILL)
+                .allowHardware(false)
+                .build()
+        value =
+            (SingletonImageLoader.get(context).execute(request) as? SuccessResult)
+                ?.image
+                ?.toBitmap()
+                ?.asImageBitmap()
+    }
+    return picture
+}
+
+private const val PICTURE_WAIT_MS = 5_000L
 
 /** As [com.github.damontecres.wholphin.ui.nav.NavDrawer], for the new interface */
 @Composable
@@ -91,6 +139,7 @@ fun MainMenuPage(
         items = serviceState,
         state = state,
         userName = user.name ?: user.id.toString(),
+        userPicture = rememberUserPicture(user),
         onProfile = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
         onNowPlaying = {
             viewModel.setIndex(NOW_PLAYING_INDEX)
@@ -211,6 +260,8 @@ private fun isLibraryPage(destination: Destination): Boolean =
  * The page at full width, the menu over it, and what opens the menu: the key towards the start from
  * the page's edge (a new press, never a held one), Back & ☰ on Home, or the name of the section. In the
  * settings only ☰ does
+ *
+ * @param userPicture beside the name, null when there is none
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -219,6 +270,7 @@ internal fun MainMenuScaffold(
     items: NavDrawerItemState,
     state: NavDrawerState,
     userName: String,
+    userPicture: ImageBitmap? = null,
     onProfile: () -> Unit,
     onNowPlaying: () -> Unit,
     onSearch: () -> Unit,
@@ -353,10 +405,11 @@ internal fun MainMenuScaffold(
                         label = stringResource(R.string.settings),
                         onClick = { choose(onSettings) },
                     ),
-                    MenuEntry(key = "profile", label = userName, onClick = { choose(onProfile) }),
                 )
+            val profile = MenuEntry(key = PROFILE, label = userName, picture = userPicture, onClick = { choose(onProfile) })
             val groups =
                 listOf(
+                    MenuGroup(PROFILE, listOf(profile)),
                     MenuGroup("main", first),
                     MenuGroup("libraries", libraries.map { entry(it.first, it.second) }),
                     MenuGroup("more", last),

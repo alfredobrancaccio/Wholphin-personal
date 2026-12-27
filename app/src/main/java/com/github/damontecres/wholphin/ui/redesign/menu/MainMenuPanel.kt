@@ -7,6 +7,7 @@ package com.github.damontecres.wholphin.ui.redesign.menu
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -44,12 +47,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -96,6 +101,7 @@ private fun veilStops(veil: Color) =
 private val Scrim = Color.Black.copy(alpha = .55f)
 private val RowHeight = 34.dp
 private val RowPadding = 14.dp
+internal val MenuPictureSize = 24.dp
 private val GroupGap = 16.dp
 private val EnterFrom = 24.dp
 private const val REST_ALPHA = .7f
@@ -105,6 +111,8 @@ data class MenuEntry(
     val key: String,
     val label: String,
     val subtitle: String? = null,
+    /** Round, before the name */
+    val picture: ImageBitmap? = null,
     /** The section of the page on screen */
     val current: Boolean = false,
     val onClick: () -> Unit,
@@ -223,7 +231,8 @@ private fun Panel(
     val groups = content.groups.filter { it.entries.isNotEmpty() }
     val focus = remember { FocusRequester() }
     val entries = groups.flatMap { it.entries }
-    val current = (entries.firstOrNull { it.current } ?: entries.firstOrNull())?.key
+    // Never the profile, which is above all the rest: up from the first entry gets there
+    val current = (entries.firstOrNull { it.current } ?: entries.firstOrNull { it.key != PROFILE })?.key
     if (live) {
         LaunchedEffect(Unit) {
             state.scroll.scrollTo(0)
@@ -309,6 +318,14 @@ private fun MenuRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.heightIn(min = RowHeight).padding(horizontal = RowPadding),
         ) {
+            entry.picture?.let {
+                Image(
+                    bitmap = it,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(MenuPictureSize).clip(CircleShape).testTag("menu_picture"),
+                )
+            }
             Text(
                 text = entry.label,
                 fontSize = AppText.Heading,

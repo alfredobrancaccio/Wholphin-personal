@@ -11,16 +11,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
@@ -61,6 +65,8 @@ class MainMenuTest {
     private var destination by mutableStateOf<Destination>(Destination.Home())
     private var items by mutableStateOf(NavDrawerItemState(items = libraries(2)))
     private var state by mutableStateOf(NavDrawerState())
+    private var userName by mutableStateOf("Anna")
+    private var picture by mutableStateOf<ImageBitmap?>(null)
     private val calls = mutableListOf<String>()
 
     private fun libraries(count: Int) =
@@ -76,7 +82,8 @@ class MainMenuTest {
                     destination = destination,
                     items = items,
                     state = state,
-                    userName = "Anna",
+                    userName = userName,
+                    userPicture = picture,
                     onProfile = { calls += "profile" },
                     onNowPlaying = { calls += "now" },
                     onSearch = { calls += "search" },
@@ -224,6 +231,46 @@ class MainMenuTest {
         focused("card_1")
     }
 
+    @Test
+    fun onHomeTheMenuKeyOpensItWhateverHasTheFocusAndClosesIt() {
+        show()
+        for (tag in listOf("card_0", "card_2", "section")) {
+            composeTestRule.onNodeWithTag(tag).requestFocus()
+            press(Key.Menu)
+            assert(open())
+            focused("menu_home")
+            press(Key.Menu)
+            assert(!open())
+            focused(tag)
+        }
+        // A panel over the page comes first, and elsewhere the key is for the focused element
+        assert(calls.isEmpty())
+        destination = Destination.Favorites
+        settle()
+        press(Key.Menu)
+        assert(!open())
+    }
+
+    @Test
+    fun theProfileIsAboveAllWithItsPictureIfThereIsOne() {
+        show()
+        press(Key.DirectionLeft)
+        focused("menu_home")
+        composeTestRule.onAllNodesWithTag("menu_picture", useUnmergedTree = true).assertCountEquals(0)
+        press(Key.DirectionUp, Key.DirectionUp)
+        focused("menu_profile")
+        press(Key.DirectionCenter)
+        assertEquals(listOf("profile"), calls)
+        picture = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).asImageBitmap()
+        press(Key.DirectionLeft)
+        focused("menu_home")
+        val row = composeTestRule.onNodeWithTag("menu_profile").getUnclippedBoundsInRoot()
+        val shown = composeTestRule.onAllNodesWithTag("menu_picture", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
+        assertEquals(24.dp, shown.right - shown.left)
+        assertEquals(5.dp, shown.top - row.top)
+        assertEquals(34.dp, row.bottom - row.top)
+    }
+
     /** The remote's key held down: one press, however long */
     @Test
     fun aHeldBackOpensItOnce() {
@@ -256,14 +303,15 @@ class MainMenuTest {
         show()
         press(Key.DirectionLeft)
         val order =
-            listOf("search", "home", "a_discover") +
+            listOf("profile", "search", "home", "a_discover") +
                 listOf(libraries(2)[0].id, libraries(2)[1].id) +
-                listOf("a_favorites", libraries(4)[2].id, libraries(4)[3].id, "settings", "profile")
+                listOf("a_favorites", libraries(4)[2].id, libraries(4)[3].id, "settings")
         val tops = order.map { top("menu_$it") }
         assertEquals(tops.sortedBy { it.value }, tops)
         // Room between the groups, and each row keeps its index
-        assertEquals(34.dp, tops[1] - tops[0])
-        assertEquals(50.dp, tops[3] - tops[2])
+        assertEquals(34.dp, tops[2] - tops[1])
+        assertEquals(50.dp, tops[4] - tops[3])
+        assertEquals(50.dp, tops[1] - tops[0])
         press(Key.DirectionDown, Key.DirectionDown)
         focused("menu_${libraries(2)[0].id}")
         press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
@@ -303,8 +351,8 @@ class MainMenuTest {
         assert(row.right - row.left < 100.dp) { "$row" }
         // Only what is inside scrolls, and the focused row is all there
         press(List(40) { Key.DirectionDown })
-        focused("menu_profile")
-        val last = composeTestRule.onNodeWithTag("menu_profile").getUnclippedBoundsInRoot()
+        focused("menu_settings")
+        val last = composeTestRule.onNodeWithTag("menu_settings").getUnclippedBoundsInRoot()
         assert(last.bottom <= panel.bottom && last.bottom - last.top == 34.dp) { "$last in $panel" }
     }
 
@@ -315,10 +363,10 @@ class MainMenuTest {
         press(Key.DirectionLeft)
         focused("menu_home")
         press(List(8) { Key.DirectionDown })
-        focused("menu_profile")
+        focused("menu_settings")
         press(List(8) { Key.DirectionUp })
-        focused("menu_search")
-        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
+        focused("menu_profile")
+        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter)
         assertEquals(listOf("item 0"), calls)
         assert(!open())
         focused("card_0")
