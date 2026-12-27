@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -83,14 +84,14 @@ fun CastPanel(
     onLongClick: (Person) -> Unit,
     onBack: () -> Unit,
 ) {
+    val view = LocalView.current
+    // Where the menu it comes from was
+    val pressed = remember { view.pressedElement() }
     Dialog(
         onDismissRequest = onBack,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Box(
-            contentAlignment = Alignment.CenterEnd,
-            modifier = Modifier.fillMaxSize().padding(PlayerTheme.ScreenPadding),
-        ) {
+        PlacedMenu(pressed, PanelWidth) {
             PlayerPanel(title = stringResource(R.string.personal_cast), width = PanelWidth, onBack = onBack) {
                 val rows =
                     remember(state.people) {

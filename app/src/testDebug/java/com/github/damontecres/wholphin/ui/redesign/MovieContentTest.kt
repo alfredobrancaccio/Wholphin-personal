@@ -69,6 +69,7 @@ import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.detail.movie.MovieState
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
 import com.github.damontecres.wholphin.ui.redesign.home.storyRowsMetrics
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -870,6 +871,72 @@ class MovieContentTest {
                 .copy(Bitmap.Config.ARGB_8888, true)
         android.graphics.Canvas(page).drawBitmap(panel, 0f, 0f, null)
         File(dir, "film_cast.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Of the page itself: a card at each side of the screen, a chapter & the commands */
+    @Test
+    fun theMenuOpensBesideWhatWasPressed() {
+        var menu by mutableStateOf<BaseItem?>(null)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides imageUrlService, LocalStartMargin provides 48.dp) {
+                WholphinTheme {
+                    Page(movie.id.toString()) {
+                        MovieContent(
+                            movie = movie,
+                            state = state.copy(similar = List(9) { item("Titolo ${it + 1}") }),
+                            showLogos = false,
+                            actions = actions(),
+                        )
+                        menu?.let {
+                            CompositionLocalProvider(LocalContextMenuAsPanel provides true, LocalPanelWindows provides true) {
+                                ContextMenuDialog(
+                                    onDismissRequest = { menu = null },
+                                    getMediaSource = null,
+                                    preferredSubtitleLanguage = null,
+                                    contextMenu =
+                                        ContextMenu.ForBaseItem(
+                                            fromLongClick = false,
+                                            item = it,
+                                            chosenStreams = null,
+                                            showGoTo = true,
+                                            showStreamChoices = false,
+                                            canDelete = true,
+                                            canRemoveContinueWatching = false,
+                                            canRemoveNextUp = false,
+                                            actions = mockk(relaxed = true),
+                                        ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        settle()
+
+        fun check(name: String) {
+            val pressed = composeTestRule.onNode(isFocused()).fetchSemanticsNode().boundsInWindow
+            val texts =
+                listOf("story_title", "story_plot").flatMap { tag ->
+                    composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().map { it.boundsInWindow }
+                }
+            menu = item(name)
+            settle()
+            val panel = composeTestRule.onNodeWithTag("player_panel").fetchSemanticsNode().boundsInWindow
+            (texts + pressed).forEach { assert(!panel.overlaps(it)) { "$name $panel $it" } }
+            assert(panel.left >= 48f && panel.right <= 1872f && panel.bottom <= 1032f) { "$name $panel" }
+            composeTestRule.withWindows("menu_$name")
+            menu = null
+            settle()
+        }
+        repeat(8) { press(Key.DirectionRight) }
+        check("Altro")
+        press(listOf(Key.DirectionDown))
+        check("Capitolo")
+        press(Key.DirectionDown)
+        check("Sinistra")
+        repeat(8) { press(Key.DirectionRight) }
+        check("Destra")
     }
 
     /** Along a row nothing moves up or down, not by a pixel: only another row does */

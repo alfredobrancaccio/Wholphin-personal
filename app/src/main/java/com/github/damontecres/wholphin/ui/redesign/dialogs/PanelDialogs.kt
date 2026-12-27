@@ -51,6 +51,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -73,8 +74,12 @@ import com.github.damontecres.wholphin.ui.components.DialogItemEntry
 import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
+import com.github.damontecres.wholphin.ui.redesign.MenuBeside
 import com.github.damontecres.wholphin.ui.redesign.menuKey
+import com.github.damontecres.wholphin.ui.redesign.menuWidth
+import com.github.damontecres.wholphin.ui.redesign.pressedElement
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.launch
@@ -102,21 +107,23 @@ fun PanelItemsDialog(
     dismissOnClick: Boolean,
     fromLongClick: Boolean,
 ) {
+    val view = LocalView.current
+    // What the menu of a title opens takes its place, beside the title. Any other list is at the end
+    val beside = LocalContextMenuAsPanel.current
+    val pressed = remember { if (beside) view.pressedElement() else null }
+    val listWidth = if (pressed != null) menuWidth(title, items) else ListWidth
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = pressed == null),
     ) {
         var armed by remember { mutableStateOf(!fromLongClick) }
         val focusManager = LocalFocusManager.current
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        Box(
-            contentAlignment = Alignment.CenterEnd,
-            modifier = Modifier.fillMaxSize().padding(PlayerTheme.ScreenPadding, PlayerTheme.TopPadding),
-        ) {
+        val list = @Composable {
             Column(
                 modifier =
                     Modifier
-                        .width(ListWidth)
+                        .width(listWidth)
                         .panelFrame()
                         // ☰ closes the menu of an element, not a list a key has opened
                         .menuKey(onClose = onDismiss.takeIf { fromLongClick })
@@ -146,6 +153,14 @@ fun PanelItemsDialog(
                     },
                 )
             }
+        }
+        if (pressed != null) {
+            MenuBeside(pressed, listWidth, list)
+        } else {
+            Box(
+                contentAlignment = Alignment.CenterEnd,
+                modifier = Modifier.fillMaxSize().padding(PlayerTheme.ScreenPadding, PlayerTheme.TopPadding),
+            ) { list() }
         }
     }
 }

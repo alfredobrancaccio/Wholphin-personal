@@ -98,6 +98,7 @@ data class PanelRow(
  *
  * The D-pad cannot leave it, and Back calls [onBack]. It sizes to its content up to the available height.
  *
+ * @param onMenu what ☰ does, null for the menu of the row with the focus
  * @param initialIndex the row which gets the focus when the panel opens
  * @param wrap whether moving past the first or last row jumps to the other end
  */
@@ -108,12 +109,13 @@ fun PlayerPanel(
     width: Dp,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onMenu: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Column(
         modifier =
             modifier
-                .menuKey()
+                .menuKey(onClose = onMenu)
                 .width(width)
                 .background(
                     // False in the player, which keeps its own

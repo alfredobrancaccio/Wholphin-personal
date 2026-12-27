@@ -56,6 +56,7 @@ import com.github.damontecres.wholphin.ui.nav.NavDrawerViewModel
 import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
+import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
@@ -120,12 +121,14 @@ fun MainMenuPage(
         showClock = preferences.appPreferences.interfacePreferences.showClock,
         modifier = modifier,
     ) { contentModifier ->
-        DestinationContent(
-            destination = destination,
-            preferences = preferences,
-            onClearBackdrop = onClearBackdrop,
-            modifier = contentModifier,
-        )
+        CompositionLocalProvider(LocalContextMenuAsPanel provides hasTitleMenus(destination)) {
+            DestinationContent(
+                destination = destination,
+                preferences = preferences,
+                onClearBackdrop = onClearBackdrop,
+                modifier = contentModifier,
+            )
+        }
     }
 }
 
@@ -171,6 +174,11 @@ internal fun isDetailsPage(destination: Destination): Boolean =
                 destination.type in
                 setOf(BaseItemKind.MOVIE, BaseItemKind.VIDEO, BaseItemKind.MUSIC_VIDEO, BaseItemKind.SERIES)
         )
+
+/** Pages not redesigned yet whose menus open beside the title as in the others, which say it themselves */
+private fun hasTitleMenus(destination: Destination): Boolean =
+    destination is Destination.DiscoveredItem ||
+        (destination is Destination.MediaItem && destination.type == BaseItemKind.EPISODE)
 
 /** Left & Back have their own way there: from the lines to the sections, then to the page before */
 internal fun isSettingsPage(destination: Destination): Boolean =

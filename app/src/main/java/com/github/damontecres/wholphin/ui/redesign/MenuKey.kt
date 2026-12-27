@@ -65,8 +65,10 @@ internal fun Modifier.menuKey(
     }
 }
 
-private fun View.focusedNode(): SemanticsNode? =
-    (this as? RootForTest)
-        ?.semanticsOwner
-        ?.getAllSemanticsNodes(mergingEnabled = false)
-        ?.lastOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }
+/** Everything the window of this view shows, as it is described */
+internal fun View.allNodes(): List<SemanticsNode> =
+    (this as? RootForTest)?.semanticsOwner?.getAllSemanticsNodes(mergingEnabled = false).orEmpty()
+
+internal fun View.focusedNode(): SemanticsNode? =
+    allNodes()
+        .lastOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }

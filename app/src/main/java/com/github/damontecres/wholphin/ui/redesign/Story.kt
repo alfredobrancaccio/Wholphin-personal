@@ -291,7 +291,7 @@ fun Story(
     rested: Boolean = true,
     details: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier) {
+    Column(modifier.keptClear()) {
         if (!kicker.isNullOrBlank() && level != StoryLevel.TITLE_ONLY) {
             StoryName(kicker)
             Spacer(Modifier.height(if (compact) 4.dp else 8.dp))

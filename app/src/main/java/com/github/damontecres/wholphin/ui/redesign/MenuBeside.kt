@@ -1,0 +1,213 @@
+package com.github.damontecres.wholphin.ui.redesign
+
+/*
+ * Wholphin-Personal redesign: where the menu of a title opens. Beside what was pressed, which stays lit
+ * while the rest of the page steps back
+ */
+
+import android.view.View
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.window.DialogWindowProvider
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+
+private val KeptClear = SemanticsPropertyKey<Unit>("KeptClear")
+
+/** What the focused title says: the menu of an element does not cover it */
+internal fun Modifier.keptClear(): Modifier = semantics { this[KeptClear] = Unit }
+
+/** What was pressed & the texts to leave in sight, when the menu opened */
+internal class PressedElement(
+    val bounds: IntRect,
+    val texts: List<IntRect>,
+)
+
+internal fun View.pressedElement(): PressedElement? {
+    val bounds = focusedNode()?.boundsInWindow?.roundToIntRect()?.takeIf { it.width > 0 && it.height > 0 } ?: return null
+    val texts = allNodes().filter { it.config.getOrNull(KeptClear) != null }.map { it.boundsInWindow.roundToIntRect() }
+    return PressedElement(bounds, texts.filter { it.width > 0 && it.height > 0 })
+}
+
+/** Which way the menu comes out of the element */
+internal enum class MenuSide { RIGHT, LEFT, BELOW, ABOVE }
+
+/**
+ * @param x the left edge of the menu
+ * @param from & [to]: the room it has in height
+ */
+internal data class MenuRoom(
+    val side: MenuSide,
+    val x: Int,
+    val from: Int,
+    val to: Int,
+) {
+    /** Lined up with the element, moved only as far as needed to stay whole */
+    fun top(
+        element: IntRect,
+        height: Int,
+    ): Int =
+        when (side) {
+            MenuSide.ABOVE -> to - height
+            else -> minOf(maxOf(element.top, from), to - height).coerceAtLeast(from)
+        }
+}
+
+/**
+ * On the right if it fits, otherwise on the left. An element as wide as the page has it below or above
+ *
+ * @param rtl the other way round
+ * @param margin at least this much from the edges of the screen
+ */
+internal fun menuRoom(
+    pressed: PressedElement,
+    width: Int,
+    screen: IntSize,
+    margin: Int,
+    gap: Int,
+    rtl: Boolean = false,
+): MenuRoom {
+    val element = pressed.bounds
+    val right = (element.right + gap).takeIf { it + width <= screen.width - margin }
+    val left = (element.left - gap - width).takeIf { it >= margin }
+    val x = (if (rtl) left ?: right else right ?: left)
+    if (x != null) {
+        // The texts above it only count if it would be under them
+        val texts = pressed.texts.filter { it.left < x + width && it.right > x && it.top < element.top }
+        // Never below the element's own top: a text may end lower than where it starts
+        val from = (texts.maxOfOrNull { it.bottom + gap } ?: margin).coerceIn(margin, maxOf(margin, element.top))
+        return MenuRoom(if (x == right) MenuSide.RIGHT else MenuSide.LEFT, x, from, screen.height - margin)
+    }
+    val end = if (rtl) maxOf(element.left, margin) else minOf(element.right, screen.width - margin) - width
+    val below = screen.height - margin - element.bottom - gap
+    val above = element.top - gap - margin
+    return if (below >= above) {
+        MenuRoom(MenuSide.BELOW, end, minOf(element.bottom + gap, screen.height / 2), screen.height - margin)
+    } else {
+        MenuRoom(MenuSide.ABOVE, end, margin, maxOf(element.top - gap, screen.height / 2))
+    }
+}
+
+private val ScreenMargin = 24.dp
+private val Gap = 12.dp
+
+/** What is left lit around the element: the white line of its focus */
+private val LitAround = 3.dp
+private val Shade = Color.Black.copy(alpha = .6f)
+private const val ENTER_MS = 160
+private const val FROM_SCALE = .94f
+
+/** Beside [pressed], or at the end of the screen when what was pressed is not known */
+@Composable
+internal fun PlacedMenu(
+    pressed: PressedElement?,
+    width: Dp,
+    menu: @Composable () -> Unit,
+) {
+    if (pressed != null) {
+        MenuBeside(pressed, width, menu)
+    } else {
+        Box(
+            contentAlignment = Alignment.CenterEnd,
+            modifier = Modifier.fillMaxSize().padding(PlayerTheme.ScreenPadding),
+        ) { menu() }
+    }
+}
+
+/** In a window of its own, as large as the screen: the page darker but for the element, & [menu] beside it */
+@Composable
+internal fun MenuBeside(
+    pressed: PressedElement,
+    width: Dp,
+    menu: @Composable () -> Unit,
+) {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    SideEffect {
+        // Darkened here, not by the system: it would darken the element too
+        window?.setDimAmount(0f)
+        window?.setWindowAnimations(0)
+    }
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(ENTER_MS, easing = LinearOutSlowInEasing)) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Where it comes out of the element, known once it is placed
+    val origin = remember { arrayOf(TransformOrigin.Center) }
+    Layout(
+        content = menu,
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val around = LitAround.toPx()
+                    val element = pressed.bounds
+                    val lit =
+                        Path().apply {
+                            addRoundRect(
+                                RoundRect(
+                                    element.left - around,
+                                    element.top - around,
+                                    element.right + around,
+                                    element.bottom + around,
+                                    CornerRadius(RedesignTokens.ImageRadius.toPx() + around),
+                                ),
+                            )
+                        }
+                    clipPath(lit, ClipOp.Difference) { drawRect(Shade, alpha = shown.value) }
+                },
+    ) { measurables, constraints ->
+        val screen = IntSize(constraints.maxWidth, constraints.maxHeight)
+        val room = menuRoom(pressed, width.roundToPx(), screen, ScreenMargin.roundToPx(), Gap.roundToPx(), rtl)
+        val placeable =
+            measurables.single().measure(
+                Constraints(maxWidth = width.roundToPx(), maxHeight = (room.to - room.from).coerceAtLeast(0)),
+            )
+        val top = room.top(pressed.bounds, placeable.height)
+        val along = ((pressed.bounds.center.y - top) / placeable.height.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+        origin[0] =
+            when (room.side) {
+                MenuSide.RIGHT -> TransformOrigin(0f, along)
+                MenuSide.LEFT -> TransformOrigin(1f, along)
+                MenuSide.BELOW -> TransformOrigin(1f, 0f)
+                MenuSide.ABOVE -> TransformOrigin(1f, 1f)
+            }
+        layout(screen.width, screen.height) {
+            placeable.placeWithLayer(room.x, top) {
+                val scale = FROM_SCALE + (1f - FROM_SCALE) * shown.value
+                scaleX = scale
+                scaleY = scale
+                alpha = shown.value
+                transformOrigin = origin[0]
+            }
+        }
+    }
+}
