@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,11 +94,11 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.Player
 import androidx.media3.common.listenTo
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.ui.SubtitleView
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
-import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.media3.ui.compose.state.rememberPresentationState
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
@@ -122,8 +124,8 @@ import com.github.damontecres.wholphin.ui.playback.personal.ExpandRequest
 import com.github.damontecres.wholphin.ui.playback.personal.FilmCrossfade
 import com.github.damontecres.wholphin.ui.playback.personal.LOADING_DELAY_MS
 import com.github.damontecres.wholphin.ui.playback.personal.LoadingWait
+import com.github.damontecres.wholphin.ui.playback.personal.LonePlayKey
 import com.github.damontecres.wholphin.ui.playback.personal.PanelData
-import com.github.damontecres.wholphin.ui.playback.personal.PauseBadge
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerError
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerLoading
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanelContent
@@ -143,6 +145,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.trickplaySheets
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyTo
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
 import com.github.damontecres.wholphin.ui.seasonEpisode
+import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
 import com.github.damontecres.wholphin.ui.util.StreamFormatting
@@ -151,6 +154,7 @@ import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.Media3SubtitleOverride
 import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -274,7 +278,6 @@ fun PlaybackPageContent(
     val scaledModifier =
         Modifier.resizeWithContentScale(contentScale, presentationState.videoSizeDp)
     val focusRequester = remember { FocusRequester() }
-    val playPauseState = rememberPlayPauseButtonState(player)
 
     val controllerViewState = remember { viewModel.controllerViewState }
 
@@ -302,6 +305,37 @@ fun PlaybackPageContent(
         playWhenReady = player.playWhenReady
         player.listenTo(Player.EVENT_PLAY_WHEN_READY_CHANGED) {
             playWhenReady = player.playWhenReady
+        }
+    }
+    // The icon of Play/Pause. Written by the presses too, so it is right before anything is drawn
+    var showPlay by remember(player) { mutableStateOf(Util.shouldShowPlayButton(player)) }
+    LaunchedEffect(player) {
+        showPlay = Util.shouldShowPlayButton(player)
+        player.listenTo(
+            Player.EVENT_PLAY_WHEN_READY_CHANGED,
+            Player.EVENT_PLAYBACK_STATE_CHANGED,
+            Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED,
+        ) {
+            showPlay = Util.shouldShowPlayButton(player)
+        }
+    }
+    // Play/Pause on its own, only after a press with the controls hidden
+    val loneKey = remember(player) { LonePlayKey() }
+    LaunchedEffect(skipIndicatorDuration == 0L) {
+        // The seconds, & the timeline which may come with them, take its place
+        if (skipIndicatorDuration != 0L && !controllerViewState.controlsVisible) loneKey.hide()
+    }
+    val showLoneKey = {
+        skipIndicatorDuration = 0L
+        loneKey.show()
+    }
+    // Play or Pause of the remote: the media session acts on them, shortly after. True is to play
+    var mediaKey by remember(player) { mutableStateOf<Pair<Int, Boolean>?>(null) }
+    val latestMediaKeyAllowed = remember { mutableStateOf(false) }
+    LaunchedEffect(mediaKey) {
+        mediaKey?.let { (_, play) ->
+            withTimeoutOrNull(MEDIA_KEY_MS) { snapshotFlow { playWhenReady }.first { it == play } }
+            if (latestMediaKeyAllowed.value && !controllerViewState.controlsVisible) showLoneKey()
         }
     }
     // Any jump in the video restarts the wait of the pause screen
@@ -403,6 +437,27 @@ fun PlaybackPageContent(
     }
     val scrubKeys = remember(scrubState) { ScrubKeyHandler(scrubState, confirmScrub, cancelScrub) }
 
+    val onOk = {
+        val oneClickPause = preferences.appPreferences.playbackPreferences.oneClickPause
+        if (loneKey.onScreen || oneClickPause) {
+            val play = Util.shouldShowPlayButton(player)
+            Util.handlePlayPauseButtonAction(player)
+            if (play) {
+                preferences.appPreferences.playbackPreferences.skipBackOnResume
+                    ?.let { player.seekBack(it) }
+            }
+            showPlay = !play
+            showLoneKey()
+        } else {
+            // Nothing to pause behind the loading screen
+            if (!presentationState.coverSurface && !Util.shouldShowPlayButton(player)) {
+                player.pause()
+                showPlay = true
+            }
+            controllerViewState.showControls()
+        }
+    }
+
     val keyHandler =
         remember(preferences, player) {
             PlaybackKeyHandler(
@@ -427,6 +482,7 @@ fun PlaybackPageContent(
                 onSeekToNext = viewModel::playNextUp,
                 onPSeekToPrevious = viewModel::playPrevious,
                 onLongPressSkip = startScrub,
+                onOk = onOk,
                 onHideControlsByBack = { if (!player.playWhenReady) cleanFrame = true },
                 onSkipKey = { forward -> skipKey = forward?.let { player.currentPosition to it } },
                 onDpadSkip = { deltaMs ->
@@ -648,6 +704,11 @@ fun PlaybackPageContent(
         }
     }
 
+    val loneKeyAllowed =
+        !upNext && !scrubState.isActive && !presentationState.coverSurface && !searchingSubtitles &&
+            expand == null && crossfade == null
+    SideEffect { latestMediaKeyAllowed.value = loneKeyAllowed }
+
     Box(
         modifier
             .background(if (stage) PlayerTheme.Stage else Color.Black)
@@ -661,6 +722,9 @@ fun PlaybackPageContent(
                     isPlayerControlKey(it)
                 } else {
                     if (it.type == KeyEventType.KeyUp && scrubState.isActive) viewModel.reportInteraction()
+                    if (loneKeyAllowed && !controllerViewState.controlsVisible) {
+                        playWanted(it, player.playWhenReady)?.let { play -> mediaKey = (mediaKey?.first ?: 0) + 1 to play }
+                    }
                     scrubKeys.onKeyEvent(it)
                 }
             },
@@ -803,21 +867,6 @@ fun PlaybackPageContent(
                 )
             }
 
-            val controlsVisible =
-                remember(controllerViewState.controlsVisible, playbackDialog, subtitleSearchState) {
-                    controllerViewState.controlsVisible ||
-                        playbackDialog != null ||
-                        subtitleSearchState.status != SubtitleSearchStatus.Inactive
-                }
-            PauseBadge(
-                player = player,
-                enabled =
-                    !controlsVisible && skipIndicatorDuration == 0L && !scrubState.isActive && !upNext && !cleanFrame,
-                modifier =
-                    Modifier
-                        .align(Alignment.Center),
-            )
-
             // The playback controls, which do not exist while Up Next is shown
             if (!upNext) {
                 PlaybackOverlay(
@@ -830,7 +879,7 @@ fun PlaybackPageContent(
                     nextItemType = state.nextItem()?.item?.type,
                     player = player,
                     controllerViewState = controllerViewState,
-                    showPlay = playPauseState.showPlay,
+                    showPlay = showPlay,
                     hasNext = state.hasNext,
                     hasPrevious = state.hasPrevious,
                     seekForward = preferences.appPreferences.playbackPreferences.skipForwardMs.milliseconds,
@@ -849,6 +898,8 @@ fun PlaybackPageContent(
                     currentSegment = state.currentSegment?.segment?.takeIf { videoShown },
                     videoShown = videoShown,
                     buffering = playbackState == PlayerState.BUFFERING,
+                    loneKey = loneKey,
+                    loneKeyAllowed = loneKeyAllowed,
                     skipPrompt = showSegment,
                     onSkipPrompt = { viewModel.updateSegment(state.currentSegment?.segment?.id, false) },
                     onSkipPromptTimeout = { viewModel.updateSegment(state.currentSegment?.segment?.id, true) },
@@ -1179,6 +1230,25 @@ private val STAGE_GAP = 14.dp
 private val STAGE_BOTTOM = 22.dp
 private const val NEW_VIDEO_POSITION_MS = 10_000L
 private const val STILL_TIMEOUT_MS = 300L
+
+/** How long to wait for the media session, before showing Play/Pause as it is */
+private const val MEDIA_KEY_MS = 1_000L
+
+/** Whether a key of the remote asks to play or to pause, null if it is another one */
+private fun playWanted(
+    event: KeyEvent,
+    playing: Boolean,
+): Boolean? =
+    if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount > 0) {
+        null
+    } else {
+        when (event.key) {
+            Key.MediaPlay -> true
+            Key.MediaPause -> false
+            Key.MediaPlayPause -> !playing
+            else -> null
+        }
+    }
 
 /** Paints [color] outside of a rounded rectangle, over content which cannot be clipped */
 private fun Modifier.roundCorners(

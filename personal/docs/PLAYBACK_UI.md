@@ -20,7 +20,7 @@ Percorsi relativi ad `app/src/main/java/com/github/damontecres/wholphin/ui/playb
 | `personal/PauseScreen.kt` | Schermata di pausa |
 | `personal/PlayerPanel.kt`, `PlayerPanels.kt`, `SubtitleSearchPanel.kt` | Pannelli |
 | `personal/PlayerWidgets.kt`, `PlayerTheme.kt`, `TechnicalInfo.kt` | Componenti e valori grafici |
-| `personal/SkipSeconds.kt`, `PauseBadge.kt`, `PlayerLoading.kt`, `PlayerError.kt`, `PlayerDebugInfo.kt` | Secondi saltati, icona di pausa, caricamento, errore, informazioni di debug |
+| `personal/SkipSeconds.kt`, `LonePlayKey.kt`, `ControlsMotion.kt`, `PlayerLoading.kt`, `PlayerError.kt`, `PlayerDebugInfo.kt` | Secondi saltati, Play/Pausa da solo, movimento dei controlli, caricamento, errore, informazioni di debug |
 | `personal/CinematicExpand.kt`, `FilmCrossfade.kt` | Transizioni di Up Next |
 
 I tasti dei pannelli usano `NamedKeys` di `../redesign/NamedKeys.kt`, lo stesso delle schede di film e serie: icona e nome sempre visibile, senza fondo a riposo. Dal 26 dicembre 2026 è cambiato **solo l'aspetto** (`app-ui/nuovo-stile.md`): disposizione, comandi e funzionamento sono quelli di prima.
@@ -38,9 +38,9 @@ I tasti dei pannelli usano `NamedKeys` di `../redesign/NamedKeys.kt`, lo stesso 
 
   La posizione e l'anteprima si aggiornano a ogni pressione; compaiono e spariscono insieme ai secondi saltati, con la stessa dissolvenza (`SkipFade`). Con Trickplay i secondi stanno poco più in alto, così l'anteprima non li copre mai (`seekPreviewLift`). Quando parte lo scorrimento veloce o compaiono i controlli, spariscono subito. Non compaiono con i controlli visibili, durante Up Next, sul fotogramma pulito, né con i tasti multimediali. Sempre da sinistra a destra, anche nelle lingue da destra a sinistra. Il salto in sé è identico nelle tre scelte.
 - **Sinistra/destra, pressione lunga** (alla prima ripetizione del tasto): scorrimento veloce. Lo stesso gesto non salta mai due volte.
-- **OK**: mostra i controlli; con «pausa con un clic» attiva, mette in pausa o riprende (con l'eventuale salto indietro alla ripresa).
-- **Su, giù** e gli altri tasti direzionali: mostrano i controlli.
-- **Tasti multimediali**: avanti/indietro saltano; successivo/precedente cambiano titolo; sottotitoli e audio aprono il pannello; stop esce.
+- **OK**: mette in pausa e mostra i controlli, con il focus su Play/Pausa. Se il video è già in pausa, o non è ancora comparso, li mostra soltanto. Con «pausa con un clic» attiva, o con il cerchio a schermo, mette in pausa o riprende senza aprirli (con l'eventuale salto indietro alla ripresa).
+- **Su, giù** e gli altri tasti direzionali: mostrano i controlli, senza mettere in pausa.
+- **Tasti multimediali**: Pausa, Play e Play/Pausa mostrano solo il cerchio; avanti/indietro saltano; successivo/precedente cambiano titolo; sottotitoli e audio aprono il pannello; stop esce.
 
 ## Controlli
 
@@ -67,7 +67,7 @@ In basso: riga con **Play/Pausa** (l'unico tasto rotondo), tempo trascorso, barr
 
 ### Scomparsa e Back
 
-- **Entrata e uscita**: tasti, titolo e informazioni di debug scendono dall'alto e risalgono; barra e tasti in basso salgono e riscendono. Stessa distanza e stessi tempi (`ControlsMotion` in `overlay/PlaybackOverlay.kt`). Il velo sfuma senza muoversi. Quando parte lo scorrimento veloce tutto sparisce subito.
+- **Entrata e uscita**: tasti, titolo e informazioni di debug scendono dall'alto e risalgono; barra e tasti in basso salgono e riscendono. Stessa distanza e stessi tempi (`personal/ControlsMotion.kt`). Il velo sfuma senza muoversi. Quando parte lo scorrimento veloce tutto sparisce subito.
 - I controlli si nascondono da soli dopo il tempo impostato. Restano in pausa, con un pannello aperto e con il focus nelle informazioni di debug.
 - **Back** a controlli visibili li nasconde. In pausa lascia il **solo fotogramma**, senza alcuna icona, finché non si preme un altro tasto o la riproduzione riprende.
 - Back con un pannello aperto chiude il pannello.
@@ -80,7 +80,15 @@ Dopo **2 secondi** di pausa con i controlli visibili, il video si scurisce (di p
 - La fanno sparire e ripartire: ripresa, salto nel video, controlli nascosti, apertura di un pannello (compreso il ritardo sottotitoli). Chiuso il pannello, l'attesa di 2 secondi ricomincia.
 - Non compare durante lo scorrimento veloce, il caricamento, Up Next, con un pannello aperto o con le informazioni di debug.
 
-A controlli nascosti, mettendo in pausa compare invece per un istante l'icona di pausa al centro: quella del tasto Play/Pausa, 40 dp, su un quadrato di 72 dp con raggio 6 e `MainKeySurface`, in sola dissolvenza (`personal/PauseBadge.kt`, stessi tempi di upstream).
+## Il cerchio di Play/Pausa da solo
+
+`personal/LonePlayKey.kt`, deciso dal proprietario il 27 dicembre 2026; sostituisce l'icona di pausa al centro. A controlli nascosti compare solo il cerchio del player, bianco pieno, nello stesso posto e della stessa misura.
+
+- **Quando**: con i tasti Pausa, Play e Play/Pausa del telecomando, e con OK se è attiva «pausa con un clic». Mai per avvio, caricamenti, salti, cambio di titolo o pause decise da altri. Il tasto lo esegue la sessione multimediale: la pagina lo osserva e aspetta l'effetto (al massimo un secondo), così il cerchio nasce con l'icona giusta.
+- **Tempi**: resta 2 s dopo la pausa e 1,3 s dopo la ripresa, da ogni pressione. Sale come i comandi in basso (180 ms) ma è opaco in 90; esce come loro.
+- **OK con il cerchio a schermo**, anche mentre esce: mette in pausa o riprende, con l'eventuale salto indietro alla ripresa. L'icona cambia sul posto e il tempo riparte.
+- **Aprendo i controlli** resta fermo dov'è e copre il tasto vero, che non si disegna finché tutto è al suo posto; poi gli lascia il posto.
+- Sparisce in dissolvenza quando si salta con ← o →, subito con scorrimento veloce, Up Next, schermo di caricamento e ricerca dei sottotitoli. Il pulsante Salta può stare insieme al cerchio e ha la precedenza su OK.
 
 ## Scorrimento veloce
 

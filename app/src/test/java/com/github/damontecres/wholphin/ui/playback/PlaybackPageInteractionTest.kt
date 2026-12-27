@@ -1,13 +1,22 @@
 package com.github.damontecres.wholphin.ui.playback
 
+import android.graphics.Bitmap
+import android.graphics.drawable.GradientDrawable
 import android.os.Looper
+import android.view.SurfaceView
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -15,6 +24,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -62,12 +72,14 @@ import org.jellyfin.sdk.model.api.TrickplayInfoDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import java.util.UUID
 
 private const val DURATION_MS = 3_600_000L
@@ -200,6 +212,9 @@ class PlaybackPageInteractionTest {
     private fun setPage(
         dpadSeek: DpadSeekMode? = null,
         loading: Boolean = false,
+        oneClick: Boolean = false,
+        backOnResumeMs: Long = 0L,
+        onView: (View) -> Unit = {},
     ) {
         val preferences =
             UserPreferences(
@@ -208,11 +223,14 @@ class PlaybackPageInteractionTest {
                     skipBackMs = 10_000L
                     controllerTimeoutMs = 60_000L
                     dpadSeek?.let { dpadSeekMode = it }
+                    oneClickPause = oneClick
+                    skipBackOnResumeSeconds = backOnResumeMs
                 },
                 null,
             )
         val imageUrlService = mockk<ImageUrlService>(relaxed = true)
         composeTestRule.setContent {
+            onView(LocalView.current)
             backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             WholphinTheme {
                 CompositionLocalProvider(
@@ -423,6 +441,382 @@ class PlaybackPageInteractionTest {
         assertEquals(listOf(0f, 0f, 0f, 0f), coming.last())
         // Leaving takes longer, as before
         assertTrue(leaving.count { it[0] != 0f } > coming.count { it[0] != 0f })
+    }
+
+    /** A key of the remote, on which the media session acts a moment later */
+    private fun remote(
+        key: Key,
+        play: Boolean,
+    ) {
+        press(key)
+        elapse(32L)
+        composeTestRule.runOnIdle { player.playWhenReady = play }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
+    }
+
+    private fun assertLone(
+        icon: String,
+        message: String = "",
+    ) {
+        assertTrue("$message circle", exists("lone_play_pause"))
+        assertTrue("$message $icon", icon(icon))
+        assertFalse(message, icon(if (icon == "icon_play") "icon_pause" else "icon_play"))
+        listOf("overlay_play_pause", "overlay_seek_bar", "overlay_title", "overlay_exit", "overlay_scrim", "overlay_settings")
+            .forEach { assertFalse("$message $it", exists(it)) }
+        assertFalse(message, controls.controlsVisible)
+    }
+
+    /** Inside of a key, so not a node of its own */
+    private fun icon(tag: String) = composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun assertNoLone() = assertFalse(exists("lone_play_pause"))
+
+    /** How bright the circle is at its top, where the icon is not, & just below it */
+    private fun circleLight(at: Rect): Pair<Float, Float> {
+        val image = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val x = at.center.x.toInt()
+        return image[x, (at.top + at.height * .15f).toInt()].red to image[x, (at.bottom + at.height * .2f).toInt()].red
+    }
+
+    private fun circle() = composeTestRule.onNodeWithTag("lone_play_pause").fetchSemanticsNode().boundsInRoot
+
+    private fun manualClock() {
+        composeTestRule.mainClock.autoAdvance = false
+    }
+
+    @Test
+    fun remotePauseAndPlayShowOnlyTheCircle() {
+        setPage()
+        manualClock()
+        remote(Key.MediaPause, play = false)
+        assertLone("icon_play")
+        elapse(1_900L)
+        assertLone("icon_play")
+        elapse(500L)
+        assertNoLone()
+
+        remote(Key.MediaPlay, play = true)
+        assertLone("icon_pause")
+        elapse(1_200L)
+        assertLone("icon_pause")
+        elapse(500L)
+        assertNoLone()
+
+        remote(Key.MediaPlayPause, play = false)
+        assertLone("icon_play")
+        // The icon changes where it is, & the time starts again
+        elapse(1_500L)
+        val place = circle()
+        remote(Key.MediaPlayPause, play = true)
+        assertLone("icon_pause")
+        assertEquals(place, circle())
+        elapse(1_000L)
+        assertLone("icon_pause")
+        elapse(700L)
+        assertNoLone()
+        // Already playing: nothing changes, it only shows how it is
+        remote(Key.MediaPlay, play = true)
+        assertLone("icon_pause")
+    }
+
+    @Test
+    fun theCircleComesFromBelowAlreadyWhiteWithItsIcon() {
+        setPage()
+        showControls()
+        val key = composeTestRule.onNodeWithTag("overlay_play_pause").fetchSemanticsNode().boundsInRoot
+        press(Key.Back)
+        settle()
+        manualClock()
+        remote(Key.MediaPause, play = false)
+        val moves = mutableListOf<Pair<Float, Float>>()
+        repeat(16) {
+            assertLone("icon_play", "$it")
+            val light = circleLight(circle()).first
+            moves += circle().top - key.top to light
+            // Whole up to its edge while it fades
+            val image = composeTestRule.onRoot().captureToImage().toPixelMap()
+            assertEquals("$it", light, image[circle().left.toInt() + 3, circle().center.y.toInt()].red, .05f)
+            elapse(16L)
+        }
+        assertEquals(key, circle())
+        assertTrue("$moves", moves.first().first > 40f)
+        assertEquals(moves.map { it.first }.sortedDescending(), moves.map { it.first })
+        // Fully opaque while it is still moving, in about half the time
+        val opaque = moves.indexOfFirst { it.second > .99f }
+        val still = moves.indexOfFirst { it.first == 0f }
+        assertTrue("$opaque $still $moves", opaque in 4..7 && still in 10..13)
+        assertEquals(1f, circleLight(key).first, .01f)
+    }
+
+    @Test
+    fun okPressesTheCircleWhileItIsOnScreen() {
+        setPage(backOnResumeMs = 5_000L)
+        manualClock()
+        remote(Key.MediaPause, play = false)
+        elapse(400L)
+        val place = circle()
+        press(Key.DirectionCenter)
+        elapse(16L)
+        assertTrue(player.playing)
+        assertLone("icon_pause")
+        assertEquals(place, circle())
+        // The setting to go back a little when playing again
+        assertPosition(START_MS - 5_000L)
+        elapse(1_000L)
+        press(Key.DirectionCenter)
+        elapse(16L)
+        assertFalse(player.playing)
+        assertLone("icon_play")
+        assertEquals(place, circle())
+        elapse(1_900L)
+        assertLone("icon_play")
+        // Even while it leaves
+        elapse(170L)
+        press(Key.DirectionCenter)
+        elapse(700L)
+        assertTrue(player.playing)
+        assertLone("icon_pause")
+        assertEquals(place, circle())
+    }
+
+    @Test
+    fun okWithoutTheCirclePausesAndOpensTheControls() {
+        setPage()
+        manualClock()
+        press(Key.DirectionCenter)
+        repeat(20) {
+            assertNoLone()
+            if (exists("overlay_play_pause")) {
+                assertTrue("$it", icon("icon_play"))
+                assertFalse("$it", icon("icon_pause"))
+            }
+            elapse(16L)
+        }
+        assertFalse(player.playing)
+        assertTrue(controls.controlsVisible)
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+
+        // Already paused: it stays so
+        press(Key.Back)
+        elapse(600L)
+        assertFalse(controls.controlsVisible)
+        press(Key.DirectionCenter)
+        elapse(600L)
+        assertTrue(controls.controlsVisible)
+        assertFalse(player.playing)
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+    }
+
+    @Test
+    fun otherKeysOpenTheControlsWithoutPausing() {
+        setPage()
+        listOf(Key.DirectionUp, Key.DirectionDown).forEach {
+            press(it)
+            settle()
+            assertTrue(controls.controlsVisible)
+            assertTrue(player.playing)
+            assertNoLone()
+            press(Key.Back)
+            settle()
+        }
+    }
+
+    @Test
+    fun oneClickPauseShowsOnlyTheCircle() {
+        setPage(oneClick = true, backOnResumeMs = 5_000L)
+        manualClock()
+        press(Key.DirectionCenter)
+        elapse(16L)
+        assertFalse(player.playing)
+        assertLone("icon_play")
+        elapse(2_500L)
+        assertNoLone()
+        press(Key.DirectionCenter)
+        elapse(16L)
+        assertTrue(player.playing)
+        assertLone("icon_pause")
+        assertPosition(START_MS - 5_000L)
+        elapse(1_800L)
+        assertNoLone()
+        assertFalse(controls.controlsVisible)
+    }
+
+    @Test
+    fun theCircleBecomesTheKeyOfTheControls() {
+        setPage()
+        manualClock()
+        // While it stays, comes & leaves
+        listOf(600L, 48L, 2_120L).forEach { wait ->
+            remote(Key.MediaPause, play = false)
+            elapse(wait)
+            val before = circle()
+            press(Key.DirectionUp)
+            val lights = mutableListOf<Pair<Float, Float>>()
+            var place = before
+            repeat(60) {
+                if (exists("lone_play_pause")) place = circle()
+                lights += circleLight(place)
+                assertFalse("$wait $it", icon("icon_pause"))
+                elapse(16L)
+            }
+            assertNoLone()
+            assertTrue(controls.controlsVisible)
+            composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+            assertEquals(composeTestRule.onNodeWithTag("overlay_play_pause").fetchSemanticsNode().boundsInRoot, place)
+            // It never blinks & there is no second circle below it. Taken while it was leaving, it turns back
+            val turn = if (wait > 1_000L) lights.indexOf(lights.minBy { it.first }) else 1
+            assertTrue("$wait $turn", turn < 5)
+            lights.drop(turn).zipWithNext().forEach { (a, b) -> assertTrue("$wait $lights", b.first >= a.first - .01f) }
+            assertEquals(1f, lights.last().first, .01f)
+            assertTrue("$wait $lights", lights.all { it.second < .1f })
+            assertFalse(player.playing)
+            press(Key.Back)
+            elapse(600L)
+        }
+    }
+
+    @Test
+    fun theCircleNeedsAPress() {
+        setPage(loading = true)
+        manualClock()
+
+        fun nothing(message: String) =
+            repeat(20) {
+                assertFalse(message, exists("lone_play_pause"))
+                elapse(16L)
+            }
+        composeTestRule.runOnIdle { player.renderFirstFrame() }
+        nothing("start")
+        composeTestRule.runOnIdle { player.buffer(true) }
+        nothing("loading")
+        composeTestRule.runOnIdle { player.buffer(false) }
+        nothing("loaded")
+        press(Key.DirectionRight)
+        nothing("skip")
+        composeTestRule.runOnIdle { player.playWhenReady = false }
+        nothing("paused by something else")
+        composeTestRule.runOnIdle { player.playWhenReady = true }
+        composeTestRule.runOnIdle { player.load("another") }
+        nothing("next item")
+        composeTestRule.runOnIdle { player.renderFirstFrame() }
+        nothing("next item started")
+    }
+
+    @Test
+    fun skippingTakesThePlaceOfTheCircle() {
+        withTrickplay()
+        setPage(DpadSeekMode.SEEKBAR_TRICKPLAY)
+        manualClock()
+        remote(Key.MediaPause, play = false)
+        elapse(400L)
+        press(Key.DirectionRight)
+        elapse(320L)
+        assertNoLone()
+        assertPosition(START_MS + 30_000L)
+        composeTestRule.onNodeWithText("+30 s").assertExists()
+        // And the other way round
+        remote(Key.MediaPlay, play = true)
+        assertLone("icon_pause")
+        composeTestRule.onNodeWithText("+30 s").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSkipButtonTakesOkEvenWithTheCircle() {
+        val segmentId = offerSegment()
+        setPage()
+        manualClock()
+        remote(Key.MediaPause, play = false)
+        elapse(300L)
+        assertLone("icon_play")
+        press(Key.DirectionCenter)
+        elapse(32L)
+        verify(exactly = 1) { viewModel.updateSegment(segmentId, false) }
+        assertFalse(player.playing)
+        assertFalse(controls.controlsVisible)
+    }
+
+    @Test
+    fun upNextTakesTheCircleAwayForGood() {
+        setPage()
+        manualClock()
+        remote(Key.MediaPause, play = false)
+        elapse(300L)
+        state.value = state.value.copy(nextUp = next)
+        elapse(600L)
+        assertNoLone()
+        press(Key.MediaPlay)
+        elapse(1_200L)
+        assertNoLone()
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        elapse(600L)
+        assertEquals(null, state.value.nextUp)
+        assertNoLone()
+        assertFalse(controls.controlsVisible)
+        // OK is as without the circle
+        composeTestRule.runOnIdle { player.playWhenReady = true }
+        elapse(100L)
+        press(Key.DirectionCenter)
+        elapse(400L)
+        assertTrue(controls.controlsVisible)
+        assertFalse(player.playing)
+        assertEquals(1f, circleLight(composeTestRule.onNodeWithTag("overlay_play_pause").fetchSemanticsNode().boundsInRoot).first, .01f)
+    }
+
+    /** Frame by frame, only when asked for with PLAYER_FILM */
+    @Test
+    fun film() {
+        val dir = System.getenv("PLAYER_FILM")
+        assumeTrue(dir != null)
+        lateinit var root: View
+        setPage(onView = { root = it })
+        composeTestRule.runOnIdle {
+            // In place of the video
+            fun surfaces(view: View): List<View> =
+                if (view is ViewGroup) {
+                    (0 until view.childCount).flatMap {
+                        surfaces(
+                            view.getChildAt(it),
+                        )
+                    }
+                } else {
+                    listOf(view).filter { it is SurfaceView }
+                }
+            surfaces(root.rootView).forEach {
+                it.background =
+                    GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF2F5D73.toInt(), 0xFFD9B27C.toInt()))
+            }
+        }
+        manualClock()
+        val presses =
+            mapOf(
+                8 to Key.DirectionUp,
+                50 to Key.Back,
+                80 to Key.MediaPause,
+                170 to Key.MediaPlay,
+                235 to Key.MediaPause,
+                255 to Key.DirectionCenter,
+                275 to Key.DirectionCenter,
+                360 to Key.MediaPlay,
+                425 to Key.DirectionCenter,
+            )
+        repeat(475) { frame ->
+            presses[frame]?.let { key ->
+                press(key)
+                if (key == Key.MediaPause || key == Key.MediaPlay) composeTestRule.runOnIdle { player.playWhenReady = key == Key.MediaPlay }
+            }
+            elapse(32L)
+            val image = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+            File(dir, "f%03d.jpg".format(frame)).outputStream().use {
+                val small = Bitmap.createScaledBitmap(image, 960, 540, true)
+                small.compress(Bitmap.CompressFormat.JPEG, 92, it)
+                small.recycle()
+            }
+            image.recycle()
+            if (frame % 40 == 0) System.gc()
+        }
     }
 
     private fun assertBarNotFocusable() =

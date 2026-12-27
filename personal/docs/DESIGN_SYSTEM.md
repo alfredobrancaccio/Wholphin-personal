@@ -26,7 +26,7 @@ Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»
 | `Veil` | `#08090B` | scurisce le immagini; con «Colore dinamico» prende un accenno del colore dell'immagine, sempre altrettanto scuro |
 | Pannelli | `#0F1012` al 95% nel player, pieno altrove, nel tema Neutro | |
 | Focus | bianco, testo `#111214` | tasti, righe |
-| `MainKeySurface` | `#53575D` all'85% | Play/Pausa, Salta, icona di pausa |
+| `MainKeySurface` | `#53575D` all'85% | Play/Pausa, Salta |
 | Tasto lungo | bianco all'11% | Riproduci/Riprendi della scheda, Riproduci e Dettagli in evidenza |
 | Testo | bianco; dati al 72%, secondario al 70% | |
 
@@ -140,6 +140,7 @@ Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capit
 | Menu: entrata / uscita | 320 / 200 ms |
 | Controlli del player: comparsa / scomparsa | 180 / 220 ms |
 | | in alto entrano dall'alto ed escono verso l'alto, in basso dal basso e verso il basso; tutti di 1/12 dello schermo (45 dp). Il velo sfuma soltanto |
+| Cerchio di Play/Pausa da solo | come i controlli in basso, ma opaco in 90 ms |
 | Pannelli | 200 ms |
 | Menu di un titolo | 160 ms |
 | Avanti e indietro: comparsa / scomparsa | 120 / 200 ms, dentro gli 800 di sempre |

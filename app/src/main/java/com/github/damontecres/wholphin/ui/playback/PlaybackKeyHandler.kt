@@ -36,7 +36,12 @@ class PlaybackKeyHandler(
     private val onSkipKey: (forward: Boolean?) -> Unit = {},
     /** Called before a short press of left or right seeks by the given amount, null when another key seeks */
     private val onDpadSkip: (deltaMs: Long?) -> Unit = {},
+    /** OK pressed & released with the controls hidden. Null to show the controls, or to pause with [oneClickPause] */
+    private val onOk: (() -> Unit)? = null,
 ) {
+    /** Whether OK went down here: it may have been elsewhere, such as on the controls just before they left */
+    private var okDown = false
+
     private val pressDetector =
         DirectionalPressDetector(
             onShortPress = { forward ->
@@ -49,6 +54,8 @@ class PlaybackKeyHandler(
 
     fun onKeyEvent(it: KeyEvent): Boolean {
         if (it.type == KeyEventType.KeyUp) onInteraction.invoke()
+        val okPressed = isEnterKey(it) && it.type == KeyEventType.KeyUp && okDown
+        if (isEnterKey(it)) okDown = it.type == KeyEventType.KeyDown && !controllerViewState.controlsVisible
 
         if (handleHoldSkip(it)) {
             return true
@@ -61,6 +68,8 @@ class PlaybackKeyHandler(
             if (!controllerViewState.controlsVisible) {
                 if (skipWithLeftRight && (isSkipBack(it) || isSkipForward(it))) {
                     // Handled by handleHoldSkip
+                } else if (onOk != null && isEnterKey(it)) {
+                    if (okPressed) onOk.invoke() else controllerViewState.showControls()
                 } else if (oneClickPause && isEnterKey(it)) {
                     clearSkipIndicator.invoke()
                     val wasPlaying = player.isPlaying

@@ -218,6 +218,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
   - **File nuovi** in `ui/redesign/`: `PageTheme`, `MenuBeside`, `FormField`, `StartLoading`, `settings/SettingsBackTo`, `settings/ValueRow`, con i test. Campo proto nuovo: 102 `page_theme` (100 e 101 invariati).
   - **File upstream toccati**: `MainActivity.kt` e `MainContent.kt` (solo l'aspetto del caricamento), `ui/components/CircularProgress.kt` (cerchio del player dentro `NewLook`), `ui/playback/PlaybackPage.kt` (`skipFade`), `ui/detail/PlaylistList.kt` (il fondo della finestra delle playlist segue il tema), `WholphinDataStore.proto`.
   - **Colore secondario** è il nome, solo nella nuova interfaccia, dell'impostazione di upstream per il tema; valori e chiave invariati. **Tema applicazione** è solo nostra.
+- **Comandi del player (27 dicembre 2026)**, rapporto `personal/docs/app-ui/player-comandi.md`. Vale sempre, anche con «Nuova interfaccia» spenta. File nuovi: `ui/playback/personal/{LonePlayKey,ControlsMotion}.kt`; tolto `PauseBadge.kt`. File upstream toccati: `PlaybackPage.kt` (OK, tasti Pausa e Play, icona), `PlaybackKeyHandler.kt` (`onOk`, nullo nella musica, che resta com'era), `overlay/PlaybackOverlay.kt`. Test in `PlaybackPageInteractionTest`.
 - **Regole e misure**: [`personal/docs/DESIGN_SYSTEM.md`](personal/docs/DESIGN_SYSTEM.md). **Rapporto, scelte e non verificato**: `personal/docs/app-ui/nuovo-stile.md`.
 - **Rimozione**: solo su richiesta del proprietario; i commit sono separati per argomento.
 

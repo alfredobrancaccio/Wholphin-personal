@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -148,14 +150,27 @@ fun PlayButton(
 ) {
     Box(Modifier.size(PlayerTheme.PlayButtonSize)) {
         KeyButton(onClick, modifier.requiredSize(PlayerTheme.PlayButtonDiameter), MainKeySurface, CircleShape) {
-            Icon(
-                painter = painterResource(if (showPlay) R.drawable.baseline_play_arrow_24 else R.drawable.baseline_pause_24),
-                contentDescription = stringResource(R.string.player_play_pause),
-                // The weight of the triangle is on its left: this way it looks in the middle
-                modifier = Modifier.offset(x = if (showPlay) PlayShift else 0.dp).size(28.dp),
-            )
+            PlayIcon(showPlay)
         }
     }
+}
+
+@Composable
+internal fun PlayIcon(
+    showPlay: Boolean,
+    tint: Color = LocalContentColor.current,
+) {
+    Icon(
+        painter = painterResource(if (showPlay) R.drawable.baseline_play_arrow_24 else R.drawable.baseline_pause_24),
+        contentDescription = stringResource(R.string.player_play_pause),
+        tint = tint,
+        // The weight of the triangle is on its left: this way it looks in the middle
+        modifier =
+            Modifier
+                .offset(x = if (showPlay) PlayShift else 0.dp)
+                .size(28.dp)
+                .testTag(if (showPlay) "icon_play" else "icon_pause"),
+    )
 }
 
 /**

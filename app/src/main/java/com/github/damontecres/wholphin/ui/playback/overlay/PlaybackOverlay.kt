@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -43,6 +45,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -68,7 +71,11 @@ import com.github.damontecres.wholphin.ui.playback.CurrentPlayback
 import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
 import com.github.damontecres.wholphin.ui.playback.isDpadLeft
 import com.github.damontecres.wholphin.ui.playback.isDpadRight
+import com.github.damontecres.wholphin.ui.playback.personal.CONTROLS_TRAVEL
+import com.github.damontecres.wholphin.ui.playback.personal.ControlsMotion
 import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
+import com.github.damontecres.wholphin.ui.playback.personal.LonePlayButton
+import com.github.damontecres.wholphin.ui.playback.personal.LonePlayKey
 import com.github.damontecres.wholphin.ui.playback.personal.OverlayHorizontalPadding
 import com.github.damontecres.wholphin.ui.playback.personal.PauseScreen
 import com.github.damontecres.wholphin.ui.playback.personal.PlayButton
@@ -109,7 +116,7 @@ private const val SKIP_TICK_MS = 100L
  * Not composed at all while Up Next or Thumbnail Scrubbing are shown, so it cannot take their input.
  */
 @Composable
-fun PlaybackOverlay(
+internal fun PlaybackOverlay(
     item: BaseItem?,
     nextItemType: BaseItemKind?,
     chapters: List<Chapter>,
@@ -149,6 +156,9 @@ fun PlaybackOverlay(
     videoShown: Boolean = true,
     /** The video stopped to load: the skip button stays, its time does not run */
     buffering: Boolean = false,
+    /** Play/Pause on its own with the controls hidden, & whether it may be on screen */
+    loneKey: LonePlayKey = remember { LonePlayKey() },
+    loneKeyAllowed: Boolean = false,
     panel: @Composable (PlaybackDialogType, Modifier) -> Unit = { _, _ -> },
 ) {
     val focus = remember { OverlayFocus() }
@@ -248,11 +258,31 @@ fun PlaybackOverlay(
                 onBottomHeight = { bottomHeight = it },
                 topModifier =
                     Modifier.animateEnterExit(fromTop.enter, if (scrubbing) ExitTransition.None else fromTop.exit),
+                playModifier = Modifier.graphicsLayer { alpha = if (loneKey.onScreen) 0f else 1f },
                 bottomModifier =
                     Modifier.animateEnterExit(fromBottom.enter, if (scrubbing) ExitTransition.None else fromBottom.exit),
                 modifier = Modifier.alpha(if (showChrome) 1f else 0f),
             )
         }
+
+        // In the place of the key of the controls, which it becomes when they open
+        LonePlayButton(
+            state = loneKey,
+            showPlay = showPlay,
+            controlsVisible = controllerViewState.controlsVisible,
+            allowed = loneKeyAllowed && !scrubbing,
+            focused = openPanel == null,
+            motion = fromBottom,
+            modifier =
+                Modifier
+                    .align(AbsoluteAlignment.BottomLeft)
+                    .absolutePadding(
+                        left = OverlayHorizontalPadding - 6.dp - PlayKeyOverhang,
+                        bottom =
+                            with(LocalDensity.current) { bottomHeight.toDp() } + PlayerTheme.BottomPadding -
+                                PlayerTheme.PlayButtonSize - PlayKeyOverhang,
+                    ),
+        )
 
         // A single button above the timeline, with or without the controls, so it never moves
         val inControls = controllerViewState.controlsVisible && currentSegment != null && openPanel == null
@@ -373,16 +403,8 @@ fun PlaybackOverlay(
     }
 }
 
-/** The controls move by this part of the height of the screen */
-private const val CONTROLS_TRAVEL = 12
-
-/** How a part of the controls comes & goes, [travel] pixels away from its place: the same way back */
-private class ControlsMotion(
-    travel: () -> Int,
-) {
-    val enter = slideInVertically(tween(PlayerTheme.OVERLAY_IN_MS)) { travel() }
-    val exit = slideOutVertically(tween(PlayerTheme.OVERLAY_OUT_MS)) { travel() }
-}
+/** How much larger than its room Play/Pause is, on each side */
+private val PlayKeyOverhang = (PlayerTheme.PlayButtonDiameter - PlayerTheme.PlayButtonSize) / 2
 
 /** Focus targets of the controller */
 private class OverlayFocus {
@@ -436,6 +458,7 @@ private fun ControllerContent(
     modifier: Modifier = Modifier,
     topModifier: Modifier = Modifier,
     bottomModifier: Modifier = Modifier,
+    playModifier: Modifier = Modifier,
 ) {
     var positionMs by remember(player) { mutableLongStateOf(player.currentPosition) }
     var bufferedMs by remember(player) { mutableLongStateOf(player.bufferedPosition) }
@@ -558,7 +581,7 @@ private fun ControllerContent(
                             showPlay = showPlay,
                             onClick = play,
                             modifier =
-                                Modifier
+                                playModifier
                                     .testTag("overlay_play_pause")
                                     .focusRequester(focus.play)
                                     .focusProperties {
