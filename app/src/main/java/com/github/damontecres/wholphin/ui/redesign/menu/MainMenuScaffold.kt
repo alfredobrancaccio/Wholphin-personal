@@ -209,7 +209,7 @@ private fun isLibraryPage(destination: Destination): Boolean =
 
 /**
  * The page at full width, the menu over it, and what opens the menu: the key towards the start from
- * the page's edge (a new press, never a held one), Back on Home, or the name of the section. In the
+ * the page's edge (a new press, never a held one), Back & ☰ on Home, or the name of the section. In the
  * settings only ☰ does
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -245,7 +245,7 @@ internal fun MainMenuScaffold(
                     // A held key stops on the first element
                     if (it.key == towardsStart && it.type == KeyEventType.KeyDown) menu.held = it.nativeKeyEvent.repeatCount > 0
                     // Before any element of the page
-                    val opens = inSettings && it.key == Key.Menu
+                    val opens = (inSettings || atHome) && it.key == Key.Menu
                     if (opens && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) menu.open()
                     opens
                 },
