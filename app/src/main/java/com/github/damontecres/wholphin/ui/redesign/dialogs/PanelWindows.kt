@@ -18,7 +18,9 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.LocalMenuKey
 import com.github.damontecres.wholphin.ui.redesign.OriginalLook
+import com.github.damontecres.wholphin.ui.redesign.keepsMenuKey
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 
@@ -61,6 +63,7 @@ fun PanelWindowsFor(
 ) {
     CompositionLocalProvider(
         LocalPanelWindows provides (LocalPanelWindows.current && !destination.keepsOwnWindows()),
+        LocalMenuKey provides (LocalMenuKey.current && !destination.keepsMenuKey()),
     ) {
         // The player is the only one of them with the new letters
         if (destination.keepsOwnWindows() && destination !is Destination.Playback && destination !is Destination.PlaybackList) {

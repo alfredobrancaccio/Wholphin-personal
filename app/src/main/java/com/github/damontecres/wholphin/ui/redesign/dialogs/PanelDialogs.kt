@@ -73,6 +73,7 @@ import com.github.damontecres.wholphin.ui.components.DialogItemEntry
 import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.launch
@@ -115,6 +116,8 @@ fun PanelItemsDialog(
                     Modifier
                         .width(ListWidth)
                         .panelFrame()
+                        // ☰ closes the menu of an element, not a list a key has opened
+                        .menuKey(onClose = onDismiss.takeIf { fromLongClick })
                         .onPreviewKeyEvent {
                             if (it.key.nativeKeyCode !in selectKeys) return@onPreviewKeyEvent false
                             if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) armed = true
@@ -346,6 +349,7 @@ fun PanelBasicDialog(
         CompositionLocalProvider(LocalContentColor provides PlayerTheme.Content) {
             Box(
                 Modifier
+                    .menuKey()
                     .panelFrame()
                     .clip(PlayerTheme.PanelShape)
                     .backGoesUp(onDismiss)

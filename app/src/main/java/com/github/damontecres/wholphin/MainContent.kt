@@ -35,7 +35,10 @@ import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.SetupDestination
 import com.github.damontecres.wholphin.ui.components.AppScreensaver
 import com.github.damontecres.wholphin.ui.nav.ApplicationContent
+import com.github.damontecres.wholphin.ui.redesign.LocalMenuKey
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.keepsMenuKey
+import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.redesign.setup.NewServerScreen
 import com.github.damontecres.wholphin.ui.redesign.setup.NewUserScreen
 import com.github.damontecres.wholphin.ui.setup.SwitchServerContent
@@ -68,8 +71,11 @@ fun MainContent(
         CompositionLocalProvider(
             LocalInterfaceCustomization provides interfaceCustomization,
             LocalPanelWindows provides preferences.appPreferences.interfacePreferences.newInterface,
+            LocalMenuKey provides preferences.appPreferences.interfacePreferences.newInterface,
         ) {
             NavDisplay(
+                // Wholphin-Personal: ☰ does what holding OK does
+                modifier = Modifier.menuKey { !navigationManager.backStack.lastOrNull().keepsMenuKey() },
                 backStack = backStack,
                 onBack = { backStack.removeLastOrNull() },
                 entryDecorators =

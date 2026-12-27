@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,7 +108,13 @@ internal fun Modifier.onHoldOk(
     held: androidx.compose.runtime.MutableState<Boolean>,
     onLongPress: () -> Unit,
 ): Modifier =
-    onPreviewKeyEvent {
+    semantics {
+        // Told as any long press, for ☰
+        onLongClick {
+            onLongPress()
+            true
+        }
+    }.onPreviewKeyEvent {
         if (it.key != Key.DirectionCenter && it.key != Key.Enter && it.key != Key.NumPadEnter) return@onPreviewKeyEvent false
         when {
             it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 1 -> {

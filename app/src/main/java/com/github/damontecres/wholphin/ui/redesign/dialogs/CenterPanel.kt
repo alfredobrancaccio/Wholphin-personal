@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.menuKey
 
 /**
  * Wholphin-Personal redesign: a panel in the middle of the screen, a window of its own. Back goes one
@@ -57,6 +58,7 @@ fun CenterPanel(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier =
                     modifier
+                        .menuKey()
                         .width(width)
                         .background(PlayerTheme.SurfaceSolid, PlayerTheme.PanelShape)
                         .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)

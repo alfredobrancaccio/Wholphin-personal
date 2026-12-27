@@ -74,6 +74,7 @@ import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelBasicDialog
 import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelItemsDialog
 import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelScrollableDialog
+import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.delay
@@ -255,6 +256,7 @@ fun DialogPopup(
                 dismissOnClick = dismissOnClick,
                 modifier =
                     Modifier
+                        .menuKey(onClose = onDismissRequest.takeIf { waitToLoad })
                         .onKeyEvent { event ->
                             val code = event.nativeKeyEvent.keyCode
                             if (event.nativeKeyEvent.action == KeyEvent.ACTION_UP &&
@@ -263,6 +265,8 @@ fun DialogPopup(
                                     KeyEvent.KEYCODE_ENTER,
                                     KeyEvent.KEYCODE_DPAD_CENTER,
                                     KeyEvent.KEYCODE_NUMPAD_ENTER,
+                                    // Wholphin-Personal: opened by ☰
+                                    KeyEvent.KEYCODE_MENU,
                                 )
                             ) {
                                 waiting = false

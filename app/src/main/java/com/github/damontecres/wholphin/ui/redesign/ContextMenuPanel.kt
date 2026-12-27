@@ -108,8 +108,9 @@ fun ContextMenuPanel(
         title = title,
         width = PanelWidth,
         onBack = onDismissRequest,
+        // Its own menu is already open: ☰ closes it
         modifier =
-            modifier.onPreviewKeyEvent {
+            modifier.menuKey(onClose = onDismissRequest).onPreviewKeyEvent {
                 if (it.key.nativeKeyCode !in selectKeys) return@onPreviewKeyEvent false
                 if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) armed = true
                 !armed

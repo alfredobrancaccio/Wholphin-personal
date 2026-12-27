@@ -62,6 +62,7 @@ import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
 
@@ -111,6 +112,7 @@ fun PlayerPanel(
     Column(
         modifier =
             modifier
+                .menuKey()
                 .width(width)
                 .background(
                     // False in the player, which keeps its own
