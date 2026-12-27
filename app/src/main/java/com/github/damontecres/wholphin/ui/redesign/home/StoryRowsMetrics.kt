@@ -11,17 +11,26 @@ import androidx.compose.ui.unit.min
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 
-/** Where the story starts, under the section's name */
-internal val StoryTop = 46.dp
+/** Where a page of rows puts them, on a 540 dp screen */
+internal data class RowPlaces(
+    val storyTop: Dp,
+    /** The top of the active row */
+    val rowTop: Dp,
+    /** How much of the next row is seen under its name, whatever the cards */
+    val nextSeen: Dp,
+) {
+    companion object {
+        /** The story is right under the section's name, the next row shows 40 dp of its images */
+        val Home = RowPlaces(storyTop = 46.dp, rowTop = 236.dp, nextSeen = RedesignTokens.FocusOutline + 40.dp)
 
-/** The top of the active row on a 540 dp screen */
-internal val ActiveRowTop = 236.dp
+        /** Discover & the recommended titles of a library, which have tabs above */
+        val UnderTabs = RowPlaces(storyTop = 58.dp, rowTop = 286.dp, nextSeen = 0.dp)
+    }
+}
 
-/** The same for the first row while the page is on the featured titles */
+/** The top of the first row while the page is on the featured titles */
 internal val BandRowTop = 392.dp
 
-/** How much of the images of the next row is seen */
-internal val NextRowSeen = 40.dp
 private val StoryToRow = 8.dp
 
 /** Kicker, logo, data & the spaces between them */
@@ -34,7 +43,7 @@ private const val TITLE_DP = 70
 
 internal data class StoryRowsMetrics(
     val rowTop: Dp,
-    /** The room between [StoryTop] and the row */
+    /** The room between the top of the story and the row */
     val storyRoom: Dp,
 )
 
@@ -46,12 +55,12 @@ internal fun storyRowsMetrics(
     screenHeight: Dp,
     tallestRow: Dp,
     fontScale: Float = 1f,
+    places: RowPlaces = RowPlaces.Home,
 ): StoryRowsMetrics {
-    val next = RedesignTokens.RowTitleHeight + RedesignTokens.FocusOutline + NextRowSeen
-    val withNext = screenHeight - tallestRow - RedesignTokens.RowGap - next
-    val lowest = StoryTop + TITLE_DP.dp * fontScale + StoryToRow
-    val rowTop = max(min(ActiveRowTop, withNext), lowest)
-    return StoryRowsMetrics(rowTop, rowTop - StoryTop - StoryToRow)
+    val withNext = screenHeight - tallestRow - RedesignTokens.RowGap - RedesignTokens.RowTitleHeight - places.nextSeen
+    val lowest = places.storyTop + TITLE_DP.dp * fontScale + StoryToRow
+    val rowTop = max(min(places.rowTop, withNext), lowest)
+    return StoryRowsMetrics(rowTop, rowTop - places.storyTop - StoryToRow)
 }
 
 internal data class StoryFit(

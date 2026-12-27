@@ -102,7 +102,7 @@ import com.github.damontecres.wholphin.ui.redesign.Motion
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.StayingSpec
 import com.github.damontecres.wholphin.ui.redesign.Story
-import com.github.damontecres.wholphin.ui.redesign.home.StoryTop
+import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
 import com.github.damontecres.wholphin.ui.redesign.home.storyFit
 import com.github.damontecres.wholphin.ui.redesign.home.storyRowsMetrics
 import com.github.damontecres.wholphin.ui.redesign.logoSize
@@ -315,10 +315,10 @@ internal fun DiscoverRowsTab(
 
     val fontScale = LocalDensity.current.fontScale
     val margin = LocalStartMargin.current
-    val storyTop by animateDpAsState(if (showTabs) StoryTopUnderTabs else StoryTop, tween(ROW_MOVE_MS))
+    val storyTop by animateDpAsState(if (showTabs) StoryTopUnderTabs else RowPlaces.UnderTabs.storyTop, tween(ROW_MOVE_MS))
     BoxWithConstraints(modifier.fillMaxSize()) {
         val tallest = mediaRowHeight(Cards.height2x3, true, fontScale)
-        val rowTop = storyRowsMetrics(maxHeight, tallest, fontScale).rowTop
+        val rowTop = storyRowsMetrics(maxHeight, tallest, fontScale, RowPlaces.UnderTabs).rowTop
         val room = (rowTop - storyTop - 8.dp).coerceAtLeast(0.dp)
 
         ToldStory(

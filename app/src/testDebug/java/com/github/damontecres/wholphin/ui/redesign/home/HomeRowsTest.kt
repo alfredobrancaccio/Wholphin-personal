@@ -856,6 +856,8 @@ class HomeRowsTest {
     fun theStoryGivesWayToTheCards() {
         val usual = storyRowsMetrics(540.dp, 182.dp)
         assertEquals(236.dp, usual.rowTop)
+        // The pages with tabs have their own places
+        assertEquals(286.dp, storyRowsMetrics(540.dp, 182.dp, places = RowPlaces.UnderTabs).rowTop)
         assertEquals(3, storyFit(usual.storyRoom, false).plotLines)
         // Whatever the cards, under them the name of the next row & the top of its images
         for (height in listOf(100.dp, 172.dp, 200.dp, 230.dp)) {

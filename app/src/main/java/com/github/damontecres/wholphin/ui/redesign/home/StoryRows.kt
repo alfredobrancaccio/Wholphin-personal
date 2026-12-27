@@ -123,7 +123,7 @@ private val HomeRowLoadingState.isEmptySuccess get() = this is HomeRowLoadingSta
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun StoryRows(
+internal fun StoryRows(
     homeRows: List<HomeRowLoadingState>,
     position: RowColumn,
     onFocusPosition: (RowColumn) -> Unit,
@@ -144,6 +144,7 @@ fun StoryRows(
     header: (@Composable (Modifier) -> Unit)? = null,
     featured: List<BaseItem> = emptyList(),
     featuredActions: FeaturedActions? = null,
+    places: RowPlaces = RowPlaces.Home,
 ) {
     val columns = rememberSaveable(saver = Columns.Saver) { Columns() }
     val focused = rememberSaveable { mutableStateOf<String?>(null) }
@@ -282,7 +283,7 @@ fun StoryRows(
                 .filter { it.items.isNotEmpty() }
                 .maxOfOrNull { mediaRowHeight(it.viewOptions.heightDp.dp, it.viewOptions.showTitles, fontScale) }
                 ?: mediaRowHeight(com.github.damontecres.wholphin.ui.Cards.height2x3, false, fontScale)
-        val metrics = storyRowsMetrics(maxHeight, tallest, fontScale)
+        val metrics = storyRowsMetrics(maxHeight, tallest, fontScale, places)
         // Under the featured titles the rows are lower: the first name & the top of its cards are seen
         val bandDrop = with(LocalDensity.current) { (BandRowTop - metrics.rowTop).toPx() }
         if (hasBand) {
@@ -322,7 +323,7 @@ fun StoryRows(
                 modifier =
                     Modifier
                         .graphicsLayer { alpha = 1f - lift }
-                        .padding(start = margin, top = StoryTop)
+                        .padding(start = margin, top = places.storyTop)
                         .height(metrics.storyRoom),
             )
         }

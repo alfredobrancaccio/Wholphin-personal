@@ -51,6 +51,7 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
 import com.github.damontecres.wholphin.ui.redesign.home.StoryRows
 import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
 import com.github.damontecres.wholphin.ui.rememberPosition
@@ -148,6 +149,7 @@ internal fun RecommendedScreen(
             CompositionLocalProvider(LocalStartMargin provides PlayerTheme.ScreenPadding) {
                 StoryRows(
                     homeRows = state.rows,
+                    places = RowPlaces.UnderTabs,
                     position = position,
                     onFocusPosition = { at ->
                         position = at
