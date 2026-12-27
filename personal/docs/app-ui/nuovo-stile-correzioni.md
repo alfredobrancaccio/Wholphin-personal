@@ -2,6 +2,8 @@
 
 27 dicembre 2026, ramo `feature/app-ui-redesign`, dopo `d0e583d7`. Otto punti, un commit ciascuno, più due rifiniture dopo i controlli. Regole e misure in [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md).
 
+> Altezze, tasti in evidenza e trama nelle righe sono poi cambiati: vedi [`evidenza-e-menu.md`](evidenza-e-menu.md). Qui sotto lo stato al commit `c89d1b0b`.
+
 ## Cause e correzioni
 
 | | Causa | Adesso | Commit |

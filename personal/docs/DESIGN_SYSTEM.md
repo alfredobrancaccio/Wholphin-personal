@@ -26,8 +26,8 @@ Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»
 | `Veil` | `#08090B` | scurisce le immagini; con «Colore dinamico» prende un accenno del colore dell'immagine, sempre altrettanto scuro |
 | Pannelli | `#0F1012` al 95% nel player, pieno altrove | |
 | Focus | bianco, testo `#111214` | tasti, righe |
-| `MainKeySurface` | `#53575D` all'85% | Riprendi, Riproduci, Play/Pausa, Salta, icona di pausa |
-| `SideKeySurface` | `#2F3338` al 78% | Dettagli |
+| `MainKeySurface` | `#53575D` all'85% | Play/Pausa, Salta, icona di pausa |
+| Tasto lungo | bianco all'11% | Riproduci/Riprendi della scheda, Riproduci e Dettagli in evidenza |
 | Testo | bianco; dati al 72%, secondario al 70% | |
 
 **L'accento del tema non colora più** focus, avanzamento, scelte e funzioni attive, né nel player né nelle pagine riviste: ciò che è attivo ha l'icona piena. Sottotitoli non cambia mai colore. I tasti squadrati `#555555` al 42% (`ControlSurface`) restano solo nelle pagine ancora da rivedere.
@@ -40,11 +40,11 @@ Raggi 4 (immagini), 6 (tasti e righe), 8 (pannelli). Spazi 4, 8, 16, 24, 48; mar
 
 | Tasto | Misura | A riposo |
 |---|---|---|
-| Riprendi/Riproduci (scheda) | 56 dp, almeno 130 di larghezza | `MainKeySurface` |
+| Riprendi/Riproduci (scheda) | tasto lungo (`LongKey`): 36 dp, almeno 220 di larghezza, icona 16, testo 16 sp; il tempo rimasto è accanto al nome | bianco all'11% |
 | Gli altri comandi della scheda | 56 dp, almeno 84 | icona e nome sotto, **niente fondo, bordo o contorno** |
 | Audio, Sottotitoli, Capitoli, Coda, Impostazioni (player) | 46 dp, almeno 62 | icona e nome **sempre visibile**, niente fondo |
 | Play/Pausa | **cerchio** di 52 dp nello spazio di uno da 46, così la barra non si sposta; triangolo 1 dp a destra | `MainKeySurface` |
-| Riproduci e Dettagli (in evidenza) | 44 dp, larghi uguali, **uno sotto l'altro** | `MainKeySurface`, `SideKeySurface` |
+| Riproduci e Dettagli (in evidenza) | tasto lungo: 220×36 dp, **uno sotto l'altro** | bianco all'11% |
 | Esci, Riavvia, Successivo | 42×42 dp | senza fondo |
 
 Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo tasto resta bianco e gli altri scendono al 45%. Ciò che non è disponibile non compare.
@@ -55,6 +55,10 @@ Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo t
 - **Tasto tenuto**: la riga scorre a velocità costante, una scheda ogni 150 ms, e al rilascio frena su una scheda intera. La pressione singola risponde subito (`FocusRow.kt`).
 - **Anticipo**: circa cinque copertine pronte nella direzione di marcia, più la riga seguente; poi i loghi, poi lo sfondo (`ImageQueue.kt`). Le misure chieste al server sono quelle di Wholphin.
 - **Un solo segno**, bianco, in alto a destra: visto, altrimenti quanti episodi restano, preferito, versioni, numero dell'episodio. Quali si vedono lo decidono le impostazioni di sempre. L'avanzamento è una linea bianca di 3 dp in basso.
+
+## Tasto ☰
+
+Fa ciò che fa OK tenuto premuto sull'elemento con il focus, subito e una volta sola; se non c'è un'azione non fa niente. A menu aperto lo chiude. Non vale nel player, nelle foto a tutto schermo e nei campi di testo; un comando della pagina per ☰ avrebbe la precedenza. È in un punto solo (`ui/redesign/MenuKey.kt`), che legge l'azione lunga dichiarata dall'elemento: **ogni nuovo elemento con OK tenuto premuto deve dichiararla** (`onLongClick`, o `onHoldOk`), e ogni nuova finestra deve usare `PlayerPanel`, `CenterPanel` o `Modifier.menuKey()`.
 
 ## Sfondo
 
@@ -68,14 +72,16 @@ A tutto schermo in Home, film e serie (`PageBackdrop.kt`):
 
 ## Posizioni
 
-Su 540 dp. In Home, in evidenza e dentro una riga, si vedono sempre il nome della riga sotto e almeno 40 dp delle sue immagini: se manca spazio si accorcia la trama, mai le schede.
+Su 540 dp. In Home, in evidenza e dentro una riga, si vedono sempre il nome della riga sotto e almeno 20 dp delle sue immagini: se manca spazio si accorcia la trama, mai le schede.
 
 | | Tasti | Prima riga | Riga con il focus |
 |---|---|---|---|
-| Home, in evidenza | 274 e 326 | 392 | |
-| Home, righe | | | 236, meno con schede alte |
-| Film | 326 | 418 | 220 |
-| Serie | 186 | 266 | episodi 266, le altre 220 |
+| Home, in evidenza | l'ultimo finisce a 400 | 424 | |
+| Home, righe | | | 262, meno con schede alte |
+| Film | 360 | 444 | 262, meno con schede alte |
+| Serie | 210 | 290 | episodi 290, le altre 262, meno con schede alte |
+
+**Una riga con il focus ha in alto logo o titolo, dati e trama**, con le stesse misure in Home e nelle schede (`storyRowsMetrics`, `RowPlaces`). Nelle righe del titolo aperto (capitoli, extra) sono quelli del film o della serie, in quelle di altri titoli (Simili, collezioni, Scopri) quelli della scheda con il focus. Nelle schede della riga dopo basta che si veda il nome.
 
 Nella serie tra tasti ed episodi servono almeno 80 dp: con meno, ↑ dalle stagioni salta i tasti e va alla trama.
 

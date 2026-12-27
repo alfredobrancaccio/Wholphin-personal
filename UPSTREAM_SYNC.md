@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-27 — Altezze, tasti lunghi, trama nelle righe, filtri dell'evidenza, tasto ☰ (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/evidenza-e-menu.md`.
+- Controlli: `testDefaultDebugUnitTest` 1136/0 falliti (13 saltati); `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 127 avvisi / 3 suggerimenti; ktlint 0. **Non provato su TV.**
+- Alla prossima sync: conservare in `MainContent.kt` `LocalMenuKey` e `Modifier.menuKey`, in `Dialogs.kt` le righe per ☰ di `DialogPopup`, in `Destination.kt` `FeaturedSettings`, in `MovieViewModel.kt` il genere nei campi di Simili; ricontrollare `GetItemsFilter.applyTo`, da cui passano i filtri dell'evidenza.
+
 ### 2026-12-27 — Nuovo stile, correzioni dopo la prova su Fire TV (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/nuovo-stile-correzioni.md`.
