@@ -136,6 +136,18 @@ enum AppThemeColors {
   BROWN = 7;
 }
 
+// Wholphin-Personal
+enum PageTheme {
+  PAGE_UNSET = 0;
+  PAGE_NEUTRAL = 1;
+  PAGE_BLACK = 2;
+  PAGE_PURPLE = 3;
+  PAGE_BLUE = 4;
+  PAGE_GREEN = 5;
+  PAGE_RED = 6;
+  PAGE_BROWN = 7;
+}
+
 enum EdgeStyle{
   EDGE_NONE = 0;
   EDGE_SOLID = 1;
@@ -225,6 +237,8 @@ message InterfacePreferences {
   bool new_interface = 100;
   // Wholphin-Personal: inverted, so that it is on by default
   bool home_featured_hidden = 101;
+  // Wholphin-Personal: the background of the new interface. Unset, it follows app_theme_colors
+  PageTheme page_theme = 102;
 }
 
 message CardInterfacePreferences {

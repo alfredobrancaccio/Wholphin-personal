@@ -111,6 +111,9 @@
     <string name="personal_featured_order_random">Casuale</string>
     <string name="personal_featured_count">Numero di titoli</string>
     <string name="personal_featured_reset">Azzera filtri</string>
+    <string name="personal_secondary_color">Colore secondario</string>
+    <string name="personal_theme_neutral">Neutro</string>
+    <string name="personal_theme_black">Nero OLED</string>
     <string name="personal_most">Massimo %1$s</string>
     <string name="personal_least">Minimo %1$s</string>
     <string name="personal_featured_any">Qualsiasi</string>

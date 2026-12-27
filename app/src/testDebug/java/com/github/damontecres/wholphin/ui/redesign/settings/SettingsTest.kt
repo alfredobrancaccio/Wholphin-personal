@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
@@ -30,15 +31,22 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.AppSliderPreference
 import com.github.damontecres.wholphin.preferences.AppThemeColors
+import com.github.damontecres.wholphin.preferences.PageTheme
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.LocalPageTheme
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.NewLook
+import com.github.damontecres.wholphin.ui.redesign.PageBackground
+import com.github.damontecres.wholphin.ui.redesign.PageColors
+import com.github.damontecres.wholphin.ui.redesign.shownPageTheme
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -514,6 +522,55 @@ class SettingsTest {
         assertEquals(0, dialogs())
         focused("Personalizza gli elementi del menu")
         io.mockk.verify(exactly = 1) { models.navItems.save() }
+    }
+
+    /** The background changes at each OK, with the panel still there; Back closes it on the line */
+    @Test
+    fun theThemeIsTriedOutOnThePage() {
+        var background = Color.Unspecified
+        var secondary = Color.Unspecified
+        setContent {
+            val prefs by models.store.state.collectAsState()
+            WholphinTheme(appThemeColors = prefs.interfacePreferences.appThemeColors) {
+                CompositionLocalProvider(LocalPageTheme provides prefs.interfacePreferences.shownPageTheme) {
+                    NewLook {
+                        background = MaterialTheme.colorScheme.background
+                        secondary = MaterialTheme.colorScheme.border
+                        AppSettingsPage(
+                            prefs,
+                            PreferenceScreenOption.BASIC,
+                            viewModel = models.preferences,
+                            updateVM = models.update,
+                            seerrVm = models.seerr,
+                        )
+                    }
+                }
+            }
+        }
+        val violet = secondary
+        assertEquals(PageBackground, background)
+        downTo("Tema Applicazione")
+        press(Key.DirectionCenter)
+        val seen = mutableSetOf(background)
+        repeat(6) {
+            press(Key.DirectionDown, Key.DirectionCenter)
+            assertEquals(1, dialogs())
+            seen += background
+        }
+        assertEquals(7, seen.size)
+        press(Key.Back)
+        assertEquals(0, dialogs())
+        focused("Tema Applicazione")
+        // The other setting leaves the background as it is
+        press(Key.DirectionDown)
+        focused("Colore secondario")
+        press(Key.DirectionCenter, Key.DirectionDown, Key.DirectionCenter)
+        assertEquals(1, dialogs())
+        assertEquals(AppThemeColors.BLUE, models.prefs.interfacePreferences.appThemeColors)
+        assertNotEquals(violet, secondary)
+        assertEquals(PageColors.of(PageTheme.PAGE_BROWN).background, background)
+        press(Key.DirectionLeft)
+        focused("Colore secondario")
     }
 
     @Test

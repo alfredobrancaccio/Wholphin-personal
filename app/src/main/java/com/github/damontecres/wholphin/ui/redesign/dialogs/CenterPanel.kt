@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.menuKey
 
 /**
@@ -60,7 +61,7 @@ fun CenterPanel(
                     modifier
                         .menuKey()
                         .width(width)
-                        .background(PlayerTheme.SurfaceSolid, PlayerTheme.PanelShape)
+                        .background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
                         .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                         .backGoesUp(onDismiss)
                         .focusGroup()

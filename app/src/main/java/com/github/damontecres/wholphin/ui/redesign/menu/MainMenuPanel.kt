@@ -72,8 +72,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.Motion
-import com.github.damontecres.wholphin.ui.redesign.Veil
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
 
@@ -86,12 +86,13 @@ private const val VEIL_STEPS = 8
 private const val VEIL_FULL = .55f
 
 /** Dark enough to read on any page: dark for longer, then softer & softer until there is no edge */
-private val veilStops =
+private fun veilStops(veil: Color) =
     (0..VEIL_STEPS)
         .map {
             val left = 1f - it / VEIL_STEPS.toFloat()
-            VEIL_FULL + (1f - VEIL_FULL) * (1f - left) to Veil.copy(alpha = VEIL_ALPHA * (1f - (1f - left) * (1f - left)))
+            VEIL_FULL + (1f - VEIL_FULL) * (1f - left) to veil.copy(alpha = VEIL_ALPHA * (1f - (1f - left) * (1f - left)))
         }.toTypedArray()
+
 private val Scrim = Color.Black.copy(alpha = .55f)
 private val RowHeight = 34.dp
 private val RowPadding = 14.dp
@@ -229,6 +230,9 @@ private fun Panel(
             focus.tryRequestFocus()
         }
     }
+
+    val veil = LocalPageColors.current.veil
+    val veilStops = remember(veil) { veilStops(veil) }
 
     fun rowModifier(key: String): Modifier =
         if (live) {

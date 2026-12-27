@@ -63,6 +63,7 @@ fun Modifier.focusOutline(
     }
 
 /** For an image: darker while the focus is on another card of [row] */
+@Composable
 fun Modifier.dimmedByOthers(
     row: RowScroll?,
     progress: () -> Float,
@@ -70,9 +71,10 @@ fun Modifier.dimmedByOthers(
     if (row == null) {
         this
     } else {
+        val background = LocalPageColors.current.background
         drawWithContent {
             drawContent()
             val dark = (1f - RedesignTokens.CARD_DIMMED) * row.others.value * (1f - progress())
-            if (dark > 0f) drawRect(PageBackground, alpha = dark)
+            if (dark > 0f) drawRect(background, alpha = dark)
         }
     }

@@ -61,6 +61,7 @@ import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -116,7 +117,7 @@ fun PlayerPanel(
                 .width(width)
                 .background(
                     // False in the player, which keeps its own
-                    if (LocalPanelWindows.current) PlayerTheme.SurfaceSolid else PlayerTheme.Surface,
+                    if (LocalPanelWindows.current) LocalPageColors.current.panel else PlayerTheme.Surface,
                     PlayerTheme.PanelShape,
                 ).focusProperties {
                     onExit = {

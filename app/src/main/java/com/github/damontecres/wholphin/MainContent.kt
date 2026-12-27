@@ -36,11 +36,13 @@ import com.github.damontecres.wholphin.services.SetupDestination
 import com.github.damontecres.wholphin.ui.components.AppScreensaver
 import com.github.damontecres.wholphin.ui.nav.ApplicationContent
 import com.github.damontecres.wholphin.ui.redesign.LocalMenuKey
+import com.github.damontecres.wholphin.ui.redesign.LocalPageTheme
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.keepsMenuKey
 import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.redesign.setup.NewServerScreen
 import com.github.damontecres.wholphin.ui.redesign.setup.NewUserScreen
+import com.github.damontecres.wholphin.ui.redesign.shownPageTheme
 import com.github.damontecres.wholphin.ui.setup.SwitchServerContent
 import com.github.damontecres.wholphin.ui.setup.SwitchUserContent
 import com.github.damontecres.wholphin.ui.util.InterfaceCustomization
@@ -72,6 +74,9 @@ fun MainContent(
             LocalInterfaceCustomization provides interfaceCustomization,
             LocalPanelWindows provides preferences.appPreferences.interfacePreferences.newInterface,
             LocalMenuKey provides preferences.appPreferences.interfacePreferences.newInterface,
+            // Null with the current interface: the player then follows the app's colors as it always did
+            LocalPageTheme provides
+                preferences.appPreferences.interfacePreferences.run { if (newInterface) shownPageTheme else null },
         ) {
             NavDisplay(
                 // Wholphin-Personal: ☰ does what holding OK does

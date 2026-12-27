@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
@@ -18,12 +20,15 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.LocalPageTheme
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.shownPageTheme
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
@@ -56,25 +61,29 @@ class SettingsShotsTest {
         theme: AppThemeColors = AppThemeColors.PURPLE,
     ) {
         val models = SettingsModels()
+        models.store.state.value = AppPreference.ThemeColors.setter(models.prefs, theme)
         composeTestRule.setContent {
             models.Provide {
-                WholphinTheme(appThemeColors = theme) {
-                    NewLook {
-                        // As in the app, where the panels hide what is behind them
-                        CompositionLocalProvider(
-                            LocalMainMenu provides MainMenu(),
-                            LocalPanelWindows provides true,
-                            LocalSettingsBackTo provides
-                                SettingsBackTo(if (option == PreferenceScreenOption.BASIC) R.string.home else R.string.settings) {},
-                        ) {
-                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                                AppSettingsPage(
-                                    models.prefs,
-                                    option,
-                                    viewModel = models.preferences,
-                                    updateVM = models.update,
-                                    seerrVm = models.seerr,
-                                )
+                val prefs by models.store.state.collectAsState()
+                WholphinTheme(appThemeColors = prefs.interfacePreferences.appThemeColors) {
+                    CompositionLocalProvider(LocalPageTheme provides prefs.interfacePreferences.shownPageTheme) {
+                        NewLook {
+                            // As in the app, where the panels hide what is behind them
+                            CompositionLocalProvider(
+                                LocalMainMenu provides MainMenu(),
+                                LocalPanelWindows provides true,
+                                LocalSettingsBackTo provides
+                                    SettingsBackTo(if (option == PreferenceScreenOption.BASIC) R.string.home else R.string.settings) {},
+                            ) {
+                                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                    AppSettingsPage(
+                                        models.prefs,
+                                        option,
+                                        viewModel = models.preferences,
+                                        updateVM = models.update,
+                                        seerrVm = models.seerr,
+                                    )
+                                }
                             }
                         }
                     }
@@ -99,7 +108,10 @@ class SettingsShotsTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun picture(name: String) {
+    private fun picture(
+        name: String,
+        dimmed: Boolean = true,
+    ) {
         val folder = File(System.getenv("SETTINGS_SHOTS")!!).apply { mkdirs() }
         // A panel is a window of its own: draw it over the page, as on the television
         val page =
@@ -116,7 +128,7 @@ class SettingsShotsTest {
             ?.let {
                 val canvas = android.graphics.Canvas(page)
                 // The system dims the page behind a window, which this drawing does not
-                canvas.drawColor(0x99000000.toInt())
+                if (dimmed) canvas.drawColor(0x99000000.toInt())
                 it.draw(canvas)
             }
         File(folder, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -151,6 +163,24 @@ class SettingsShotsTest {
     fun otherTheme() {
         show(PreferenceScreenOption.BASIC, AppThemeColors.OLED_BLACK)
         picture("impostazioni-oled")
+    }
+
+    @Test
+    fun themes() {
+        show(PreferenceScreenOption.BASIC)
+        key(Key.DirectionDown, 5)
+        key(Key.DirectionCenter)
+        listOf("neutro", "nero", "viola", "blu", "verde", "rosso", "marrone").forEach {
+            key(Key.DirectionCenter)
+            picture("tema-$it", dimmed = false)
+            key(Key.DirectionDown)
+        }
+        key(Key.Back)
+        key(Key.DirectionDown)
+        key(Key.DirectionCenter)
+        key(Key.DirectionDown, 2)
+        key(Key.DirectionCenter)
+        picture("colore-secondario", dimmed = false)
     }
 
     /** One picture after each press, for the video */

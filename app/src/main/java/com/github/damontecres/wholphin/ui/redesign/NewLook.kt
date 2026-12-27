@@ -22,6 +22,7 @@ import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.preferences.PageTheme
 
 /**
  * Instrument Sans, one file for each weight: Android 7 cannot choose the weight of a variable font.
@@ -65,9 +66,6 @@ val PageBackground = Color(0xFF0B0C0E)
 /** What images & text are darkened with */
 val Veil = Color(0xFF08090B)
 
-/** In place of an image which is missing or on its way */
-private val EmptyImage = Color(0xFF1D1F23)
-
 private class Look(
     val colors: ColorScheme,
     val typography: Typography,
@@ -103,9 +101,16 @@ private fun Typography.inAppFont() =
         labelSmall = labelSmall.inAppFont(),
     )
 
-/** Letters & background of the new interface. A black theme stays black */
+/**
+ * Letters & background of the new interface
+ *
+ * @param plain for the player: nothing is colored by the theme, only a black one stays black
+ */
 @Composable
-fun NewLook(content: @Composable () -> Unit) {
+fun NewLook(
+    plain: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     if (LocalOriginalLook.current != null) {
         content()
         return
@@ -114,14 +119,25 @@ fun NewLook(content: @Composable () -> Unit) {
     val typography = MaterialTheme.typography
     val text = LocalTextStyle.current
     val newTypography = remember(typography) { typography.inAppFont() }
-    val newColors =
-        remember(colors) {
-            colors.copy(
-                background = if (colors.background == Color.Black) Color.Black else PageBackground,
-                surfaceVariant = EmptyImage,
-            )
+    val theme = LocalPageTheme.current
+    val page =
+        when {
+            theme == null -> if (colors.background == Color.Black) PageColors.Black else PageColors.Neutral
+            plain -> if (theme == PageTheme.PAGE_BLACK) PageColors.Black else PageColors.Neutral
+            else -> PageColors.of(theme)
         }
-    CompositionLocalProvider(LocalOriginalLook provides Look(colors, typography, text)) {
+    // Not remembered: the theme keeps one scheme & changes the colors in it, so it is always equal
+    val newColors =
+        colors.copy(
+            background = page.background,
+            // What the pages still to be redesigned are drawn on
+            surface = if (page.neutral) colors.surface else page.panel,
+            surfaceVariant = page.emptyImage,
+        )
+    CompositionLocalProvider(
+        LocalOriginalLook provides Look(colors, typography, text),
+        LocalPageColors provides page,
+    ) {
         MaterialTheme(colorScheme = newColors, typography = newTypography) {
             CompositionLocalProvider(LocalTextStyle provides text.inAppFont(), content = content)
         }

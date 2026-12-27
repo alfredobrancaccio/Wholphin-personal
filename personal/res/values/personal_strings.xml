@@ -102,6 +102,18 @@
     <string name="personal_featured_order_random">Random</string>
     <string name="personal_featured_count">Number of titles</string>
     <string name="personal_featured_reset">Reset filters</string>
+    <string name="personal_secondary_color">Secondary color</string>
+    <string name="personal_theme_neutral">Neutral</string>
+    <string name="personal_theme_black">OLED black</string>
+    <string-array name="personal_page_themes">
+        <item>@string/personal_theme_neutral</item>
+        <item>@string/personal_theme_black</item>
+        <item>@string/purple</item>
+        <item>@string/blue</item>
+        <item>@string/green</item>
+        <item>@string/red</item>
+        <item>@string/brown</item>
+    </string-array>
     <string name="personal_most">Maximum %1$s</string>
     <string name="personal_least">Minimum %1$s</string>
     <string name="personal_featured_any">Any</string>

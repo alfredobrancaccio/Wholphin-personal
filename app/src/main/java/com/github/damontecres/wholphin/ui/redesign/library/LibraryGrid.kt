@@ -44,6 +44,7 @@ import com.github.damontecres.wholphin.ui.detail.GridItemDetails
 import com.github.damontecres.wholphin.ui.playback.isBackwardButton
 import com.github.damontecres.wholphin.ui.playback.isForwardButton
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import kotlinx.coroutines.delay
 import kotlin.math.floor
 
@@ -138,7 +139,7 @@ private fun PositionCounter(
             fontSize = PlayerTheme.CaptionSize,
             modifier =
                 Modifier
-                    .background(PlayerTheme.Surface, PlayerTheme.RowShape)
+                    .background(LocalPageColors.current.panel.copy(alpha = .95f), PlayerTheme.RowShape)
                     .padding(horizontal = 12.dp, vertical = 6.dp)
                     .testTag("library_counter"),
         )

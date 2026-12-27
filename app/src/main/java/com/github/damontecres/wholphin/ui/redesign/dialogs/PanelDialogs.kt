@@ -73,6 +73,7 @@ import com.github.damontecres.wholphin.ui.components.DialogItemEntry
 import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.ExceptionHandler
@@ -83,8 +84,9 @@ private val ListWidth = 380.dp
 private val selectKeys =
     setOf(Key.DirectionCenter.nativeKeyCode, Key.Enter.nativeKeyCode, Key.NumPadEnter.nativeKeyCode)
 
+@Composable
 private fun Modifier.panelFrame(): Modifier =
-    background(PlayerTheme.SurfaceSolid, PlayerTheme.PanelShape)
+    background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
         .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
 
 /**

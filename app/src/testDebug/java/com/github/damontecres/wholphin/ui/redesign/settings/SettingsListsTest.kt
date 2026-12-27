@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.updateExperimentalPreferences
@@ -144,6 +145,8 @@ class SettingsListsTest(
             }
 
         assertEquals(titles, newLines.flatten())
-        assertEquals(old, newLines.flatMapIndexed { index, rows -> listOf(headers[index]) + rows })
+        // The app's theme is two lines of the new page
+        val theme = context.getString(R.string.personal_secondary_color)
+        assertEquals(old, (newLines.map { rows -> rows - theme }).flatMapIndexed { index, rows -> listOf(headers[index]) + rows })
     }
 }

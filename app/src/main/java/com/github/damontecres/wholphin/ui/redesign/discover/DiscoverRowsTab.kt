@@ -95,6 +95,7 @@ import com.github.damontecres.wholphin.ui.listToDotString
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.FocusRow
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.Logos
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
@@ -539,7 +540,7 @@ private fun GenreTile(
             }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().background(PlayerTheme.Surface.copy(alpha = .4f)).padding(8.dp),
+                modifier = Modifier.fillMaxSize().background(LocalPageColors.current.panel.copy(alpha = .4f)).padding(8.dp),
             ) {
                 Text(
                     text = genre.name,

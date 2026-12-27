@@ -368,8 +368,10 @@ class PageVeil(
 fun Modifier.pageVeil(veil: PageVeil): Modifier {
     val state = LocalPageBackdrop.current ?: return this
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // With a theme of its own the page is darkened with it, otherwise with the image's color
+    val page = LocalPageColors.current
     return drawWithCache {
-        val color = state.veil
+        val color = if (page.neutral) state.veil else page.veil
 
         fun stops(list: List<Pair<Float, Float>>) = list.map { (at, alpha) -> at to color.copy(alpha = alpha) }
         val side = stops(veil.side)
@@ -432,7 +434,8 @@ fun EntryLook(
     content: @Composable () -> Unit,
 ) {
     if (newInterface || destination is Destination.Playback || destination is Destination.PlaybackList) {
-        NewLook { CompositionLocalProvider(LocalPageBackdrop provides state, content = content) }
+        val player = destination is Destination.Playback || destination is Destination.PlaybackList
+        NewLook(plain = player) { CompositionLocalProvider(LocalPageBackdrop provides state, content = content) }
     } else {
         content()
     }

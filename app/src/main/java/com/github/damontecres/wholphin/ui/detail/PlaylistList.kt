@@ -65,6 +65,7 @@ import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.SearchEditTextBox
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelNewPlaylist
 import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelPlaylists
@@ -241,7 +242,7 @@ fun PlaylistDialog(
     // Wholphin-Personal: the new interface's frame
     val panel = LocalPanelWindows.current
     val elevatedContainerColor =
-        if (panel) PlayerTheme.SurfaceSolid else MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
+        if (panel) LocalPageColors.current.panel else MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
     val shape = if (panel) PlayerTheme.PanelShape else RoundedCornerShape(24.0.dp)
 
     val placeholderFocusRequester = remember { FocusRequester() }

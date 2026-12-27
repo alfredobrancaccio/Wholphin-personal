@@ -63,6 +63,9 @@ internal val LocalPreviewInPage = compositionLocalOf { false }
 
 internal val SidePanelWidth = 340.dp
 
+/** For few words, to see more of the page */
+private val NarrowPanelWidth = 240.dp
+
 /** For options which explain themselves in a line below */
 internal val WidePanelWidth = 420.dp
 private val PanelTop = 72.dp
@@ -117,7 +120,7 @@ internal fun SidePanel(
     }
 }
 
-/** One choice: OK takes it & closes */
+/** One choice: OK takes it & closes, or with [tryOut] stays to take another */
 @Composable
 internal fun ChoicePanel(
     title: String,
@@ -127,11 +130,18 @@ internal fun ChoicePanel(
     onDismiss: () -> Unit,
     subtitles: List<String?> = emptyList(),
     images: List<(@Composable () -> Unit)?> = emptyList(),
+    tryOut: Boolean = false,
 ) {
     SidePanel(
         title = title,
         onBack = onDismiss,
-        width = if (subtitles.any { !it.isNullOrBlank() }) WidePanelWidth else SidePanelWidth,
+        width =
+            when {
+                tryOut -> NarrowPanelWidth
+                subtitles.any { !it.isNullOrBlank() } -> WidePanelWidth
+                else -> SidePanelWidth
+            },
+        pageLit = tryOut,
     ) {
         PanelList(
             rows =
@@ -143,7 +153,7 @@ internal fun ChoicePanel(
                         image = images.getOrNull(index),
                         onClick = {
                             onSelect(index)
-                            onDismiss()
+                            if (!tryOut) onDismiss()
                         },
                     )
                 },

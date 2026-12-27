@@ -7,7 +7,11 @@ package com.github.damontecres.wholphin.ui.redesign.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,17 +21,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.tv.material3.LocalContentColor
 import coil3.SingletonImageLoader
 import coil3.imageLoader
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.preferences.AppChoicePreference
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
+import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.preferences.ExoPlayerPreferences
 import com.github.damontecres.wholphin.preferences.ExperimentalPreference
 import com.github.damontecres.wholphin.preferences.HdrFormatPreferences
@@ -55,7 +63,11 @@ import com.github.damontecres.wholphin.ui.preferences.PreferenceValidation
 import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
 import com.github.damontecres.wholphin.ui.preferences.ProfileProtection
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings
+import com.github.damontecres.wholphin.ui.redesign.PageColors
+import com.github.damontecres.wholphin.ui.redesign.PageThemePreference
+import com.github.damontecres.wholphin.ui.redesign.SecondaryColorPreference
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
+import com.github.damontecres.wholphin.ui.redesign.pageThemes
 import com.github.damontecres.wholphin.ui.redesign.setup.PinFlowPanel
 import com.github.damontecres.wholphin.ui.redesign.setup.SeerrPanels
 import com.github.damontecres.wholphin.ui.serverSupportedMessage
@@ -65,6 +77,7 @@ import com.github.damontecres.wholphin.ui.setup.rememberIdColor
 import com.github.damontecres.wholphin.ui.setup.seerr.SeerrDialogMode
 import com.github.damontecres.wholphin.ui.setup.seerr.SwitchSeerrViewModel
 import com.github.damontecres.wholphin.ui.showToast
+import com.github.damontecres.wholphin.ui.theme.getThemeColors
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
@@ -76,8 +89,24 @@ import timber.log.Timber
 import java.util.Locale
 import kotlin.enums.EnumEntries
 
-/** The groups of each settings screen, the same lists the current pages use */
+/**
+ * The groups of each settings screen, the same lists the current pages use. Only the app's theme is
+ * here two lines: the background, and the color it has always changed
+ */
 internal fun settingsGroups(option: PreferenceScreenOption): List<PreferenceGroup<AppPreferences>> =
+    currentGroups(option).map { group ->
+        if (AppPreference.ThemeColors !in group.preferences) return@map group
+        PreferenceGroup(
+            title = group.title,
+            preferences =
+                group.preferences.flatMap {
+                    if (it == AppPreference.ThemeColors) listOf(PageThemePreference, SecondaryColorPreference) else listOf(it)
+                },
+            conditionalPreferences = group.conditionalPreferences,
+        )
+    }
+
+private fun currentGroups(option: PreferenceScreenOption): List<PreferenceGroup<AppPreferences>> =
     when (option) {
         PreferenceScreenOption.BASIC -> basicPreferences
         PreferenceScreenOption.ADVANCED -> advancedPreferences
@@ -257,6 +286,26 @@ fun AppSettingsPage(
                             ?.toString()
                             ?.takeIf { updateAvailable }
                             ?.let { { RowValue(it) } },
+                )
+            }
+
+            PageThemePreference -> {
+                ColorsRow(
+                    PageThemePreference,
+                    preferences.value,
+                    pageThemes.map { PageColors.of(it).run { if (neutral) background else emptyImage } },
+                    ::save,
+                    rowModifier,
+                )
+            }
+
+            SecondaryColorPreference -> {
+                ColorsRow(
+                    SecondaryColorPreference,
+                    preferences.value,
+                    AppThemeColors.entries.filter { it != AppThemeColors.UNRECOGNIZED }.map { getThemeColors(it).darkScheme.border },
+                    ::save,
+                    rowModifier,
                 )
             }
 
@@ -609,6 +658,40 @@ private fun <E> LevelRow(
         selected = current.ordinal,
         subtitles = values.indices.map { if (it == detected.ordinal) defaultWord else null },
         onSelect = { onSelect(entries[it]) },
+        modifier = modifier,
+    )
+}
+
+/** Each OK colors the whole page, which stays lit, and the panel stays to try another one */
+@Suppress("UNCHECKED_CAST")
+@Composable
+private fun <T : Any> ColorsRow(
+    preference: AppChoicePreference<AppPreferences, T>,
+    preferences: AppPreferences,
+    colors: List<Color>,
+    onChange: (AppPreference<AppPreferences, Any>, Any) -> Unit,
+    modifier: Modifier,
+) {
+    val names = stringArrayResource(preference.displayValues).toList()
+    val selected = preference.valueToIndex(preference.getter(preferences))
+    ChoiceRow(
+        title = stringResource(preference.title),
+        value = names.getOrNull(selected),
+        options = names,
+        selected = selected,
+        images =
+            colors.map { color ->
+                {
+                    Box(
+                        Modifier
+                            .size(20.dp)
+                            .background(color, CircleShape)
+                            .border(1.dp, LocalContentColor.current.copy(alpha = .4f), CircleShape),
+                    )
+                }
+            },
+        tryOut = true,
+        onSelect = { onChange(preference as AppPreference<AppPreferences, Any>, preference.indexToValue(it)) },
         modifier = modifier,
     )
 }

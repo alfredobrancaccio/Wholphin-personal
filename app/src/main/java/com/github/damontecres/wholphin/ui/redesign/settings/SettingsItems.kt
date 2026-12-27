@@ -229,6 +229,8 @@ internal fun ChoiceRow(
     description: String? = null,
     subtitles: List<String?> = emptyList(),
     images: List<(@Composable () -> Unit)?> = emptyList(),
+    /** The panel stays open, and the page behind it lit */
+    tryOut: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     SettingRow(
@@ -247,6 +249,7 @@ internal fun ChoiceRow(
             subtitles = subtitles,
             images = images,
             onSelect = onSelect,
+            tryOut = tryOut,
             onDismiss = { open = false },
         )
     }

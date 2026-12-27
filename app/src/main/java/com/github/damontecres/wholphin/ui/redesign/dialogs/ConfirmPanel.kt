@@ -38,6 +38,7 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.settings.PanelButton
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
@@ -64,7 +65,7 @@ fun ConfirmPanel(
             modifier =
                 Modifier
                     .width(400.dp)
-                    .background(PlayerTheme.SurfaceSolid, PlayerTheme.PanelShape)
+                    .background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
                     .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                     .backGoesUp(onCancel)
                     .leftGoesUp(focusManager, rtl, onCancel)
