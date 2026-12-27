@@ -102,6 +102,7 @@ class HomeRowsTest {
     private var drawer = NavDrawerItemState()
     private var drawerState = NavDrawerState()
     private var featured by mutableStateOf(emptyList<BaseItem>())
+    private var featuredWaiting by mutableStateOf(false)
     private val menu = MainMenu()
     private val backdrops = mutableListOf<String>()
     private var backdrop by mutableStateOf<BaseItem?>(null)
@@ -291,6 +292,7 @@ class HomeRowsTest {
                     onClickViewMore = { at, row -> calls += "more ${at.row}:${at.column}" },
                     header = { SectionName("Home", it.testTag("section_name")) },
                     featured = featured,
+                    featuredWaiting = featuredWaiting,
                     featuredActions =
                         FeaturedActions(
                             open = { calls += "open ${it.name}" },
@@ -535,6 +537,50 @@ class HomeRowsTest {
         focused("section_name")
         press(Key.DirectionDown)
         focused("featured_play")
+    }
+
+    /** With the user's filters the titles come after the rows, which do not move for them */
+    @Test
+    fun theRowsLeaveTheTitlesTheirPlace() {
+        featuredWaiting = true
+        showBand(names = emptyArray())
+        focused("featured_place")
+        val before = bounds("row_0")
+        assertEquals(424f, before.top, 1f)
+        press(Key.DirectionCenter)
+        assertTrue(calls.isEmpty())
+        featured = titles("Uno", "Due")
+        featuredWaiting = false
+        settle()
+        focused("featured_play")
+        assertEquals(before, bounds("row_0"))
+    }
+
+    @Test
+    fun whoIsInTheRowsStaysThere() {
+        featuredWaiting = true
+        showBand(names = emptyArray())
+        press(Key.DirectionDown)
+        focused("card_0_0")
+        val before = bounds("card_0_0")
+        featured = titles("Uno", "Due")
+        featuredWaiting = false
+        settle()
+        focused("card_0_0")
+        assertEquals(before, bounds("card_0_0"))
+        press(Key.DirectionUp)
+        composeTestRule.onNodeWithTag("featured_details").assertExists()
+    }
+
+    @Test
+    fun withoutATitleTheFirstRowTakesTheFocus() {
+        featuredWaiting = true
+        showBand(names = emptyArray())
+        featuredWaiting = false
+        settle()
+        focused("card_0_0")
+        assertTrue(bounds("row_0").top < 300)
+        assertTrue(!exists("featured_place"))
     }
 
     /** Long & thin, as wide as each other, the names start at the same point */

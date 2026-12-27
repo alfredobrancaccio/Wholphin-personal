@@ -70,21 +70,38 @@ fun HomeScreen(
     val featuredOn = !preferences.appPreferences.interfacePreferences.homeFeaturedHidden
     // Without "Recently added" rows they are asked for, & the page waits: nothing jumps after
     val featuredModel: FeaturedViewModel? = if (featuredOn) hiltViewModel() else null
-    val asked = featuredOn && state.loadingState == LoadingState.Success && needsFeaturedRequest(homeRows)
+    val filters = featuredModel?.filters?.collectAsStateWithLifecycle()?.value
+    // The user's filters ask for them after the rows, which leave them their place
+    val filtered = filters?.asksServer == true
+    val loaded = state.loadingState == LoadingState.Success
+    val asked = featuredOn && !filtered && loaded && needsFeaturedRequest(homeRows)
     val featured: List<BaseItem>? =
         when {
             !featuredOn -> {
                 emptyList()
             }
 
+            // Read while the rows load
+            filters == null -> {
+                null
+            }
+
+            filtered -> {
+                val model = featuredModel!!
+                val ready = loaded && state.refreshState == LoadingState.Success
+                LaunchedEffect(filters, ready, homeRows) { if (ready) model.loadFiltered(filters, homeRows) }
+                val titles by model.filtered.collectAsStateWithLifecycle()
+                titles?.takeIf { it.filters == filters }?.items
+            }
+
             asked -> {
                 val model = featuredModel!!
-                LaunchedEffect(Unit) { model.load() }
+                LaunchedEffect(filters.count) { model.load(filters.count) }
                 model.items.collectAsStateWithLifecycle().value
             }
 
             else -> {
-                remember(homeRows) { featuredFromRows(homeRows) }
+                remember(homeRows, filters.count) { featuredFromRows(homeRows, filters.count) }
             }
         }
 
@@ -100,7 +117,7 @@ fun HomeScreen(
         }
 
         LoadingState.Success -> {
-            if (featured == null) {
+            if (featured == null && !filtered) {
                 LoadingPage(modifier)
                 return
             }
@@ -185,7 +202,8 @@ fun HomeScreen(
                 loadingState = state.refreshState,
                 onRetry = viewModel::init,
                 header = { SectionName(title, it) },
-                featured = featured,
+                featured = featured.orEmpty(),
+                featuredWaiting = featured == null,
                 featuredActions =
                     FeaturedActions(
                         open = { viewModel.navigationManager.navigateTo(it.destination()) },

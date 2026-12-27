@@ -1,0 +1,331 @@
+@file:UseSerializers(UUIDSerializer::class)
+
+package com.github.damontecres.wholphin.ui.redesign.home
+
+/*
+ * Which titles the user wants at the top of the Home. The server filters them, with the same filters
+ * as the libraries: one request for each library at most
+ */
+
+import com.github.damontecres.wholphin.data.ServerRepository
+import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
+import com.github.damontecres.wholphin.data.filter.FilterVideoType
+import com.github.damontecres.wholphin.data.filter.GenreFilter
+import com.github.damontecres.wholphin.data.filter.ItemFilterBy
+import com.github.damontecres.wholphin.data.filter.PlayedFilter
+import com.github.damontecres.wholphin.data.filter.VideoTypeFilter
+import com.github.damontecres.wholphin.data.filter.YearFilter
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.GetItemsFilter
+import com.github.damontecres.wholphin.services.FilterOptionCache
+import com.github.damontecres.wholphin.services.KeyValueService
+import com.github.damontecres.wholphin.services.NavDrawerService
+import com.github.damontecres.wholphin.ui.HomeItemFields
+import com.github.damontecres.wholphin.ui.main.settings.Library
+import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.ItemFields
+import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.SortOrder
+import org.jellyfin.sdk.model.api.request.GetItemsRequest
+import org.jellyfin.sdk.model.serializer.UUIDSerializer
+import timber.log.Timber
+import java.time.LocalDate
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Serializable
+enum class FeaturedType { ALL, MOVIES, SERIES }
+
+@Serializable
+enum class FeaturedQuality { ANY, HD, UHD }
+
+@Serializable
+enum class FeaturedOrder { RECENT, RATING, RANDOM }
+
+/**
+ * As the user left them, saved for each user of each server. The defaults are the titles of always
+ *
+ * @param libraries none for all of them, as [genres]
+ */
+@Serializable
+data class FeaturedFilters(
+    val libraries: Set<UUID> = emptySet(),
+    val type: FeaturedType = FeaturedType.ALL,
+    val minRating: Int? = null,
+    val quality: FeaturedQuality = FeaturedQuality.ANY,
+    val genres: Set<UUID> = emptySet(),
+    val fromYear: Int? = null,
+    val onlyUnwatched: Boolean = true,
+    val order: FeaturedOrder = FeaturedOrder.RECENT,
+    val count: Int = FEATURED_MAX,
+) {
+    /** The rows of the Home have what the defaults ask, also for another number of titles */
+    val asksServer: Boolean get() = copy(count = FEATURED_MAX) != FeaturedFilters()
+}
+
+/** From a small answer: only what a library of both films & series cannot ask */
+private const val CHECKED_HERE = 30
+private const val HD_WIDTH = 1200
+private const val UHD_WIDTH = 3800
+
+private val filmsAndSeries = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
+
+/** The libraries which may have featured titles: of films, of series & those of both */
+internal fun List<Library>.withFeatured(): List<Library> =
+    filter {
+        !it.isRecordingFolder &&
+            it.collectionType in setOf(CollectionType.MOVIES, CollectionType.TVSHOWS, CollectionType.UNKNOWN)
+    }
+
+/** What a library has, null if both */
+private val Library.onlyKind: BaseItemKind?
+    get() =
+        when (collectionType) {
+            CollectionType.MOVIES -> BaseItemKind.MOVIE
+            CollectionType.TVSHOWS -> BaseItemKind.SERIES
+            else -> null
+        }
+
+/**
+ * The requests for [filters], never more than the libraries. A chosen library which is gone is ignored
+ *
+ * @param libraries those [withFeatured]
+ */
+internal fun featuredRequests(
+    filters: FeaturedFilters,
+    libraries: List<Library>,
+    userId: UUID?,
+    thisYear: Int = LocalDate.now().year,
+): List<GetItemsRequest> {
+    val wanted =
+        when (filters.type) {
+            FeaturedType.ALL -> filmsAndSeries
+            FeaturedType.MOVIES -> listOf(BaseItemKind.MOVIE)
+            FeaturedType.SERIES -> listOf(BaseItemKind.SERIES)
+        }
+    val chosen = libraries.filter { it.itemId in filters.libraries }
+
+    // Series have no quality: only with films alone the server can be asked for it
+    fun request(
+        parentId: UUID?,
+        kinds: List<BaseItemKind>,
+    ): GetItemsRequest {
+        val checkedHere = filters.quality != FeaturedQuality.ANY && kinds.size > 1
+        return filters
+            .itemsFilter(withQuality = kinds == listOf(BaseItemKind.MOVIE), thisYear = thisYear)
+            .applyTo(
+                GetItemsRequest(
+                    userId = userId,
+                    parentId = parentId,
+                    includeItemTypes = kinds,
+                    recursive = true,
+                    sortBy =
+                        listOf(
+                            when (filters.order) {
+                                FeaturedOrder.RECENT -> ItemSortBy.DATE_CREATED
+                                FeaturedOrder.RATING -> ItemSortBy.COMMUNITY_RATING
+                                FeaturedOrder.RANDOM -> ItemSortBy.RANDOM
+                            },
+                        ),
+                    sortOrder = listOf(SortOrder.DESCENDING),
+                    imageTypes = listOf(ImageType.BACKDROP),
+                    // A library which shows its collections would answer with them
+                    collapseBoxSetItems = false,
+                    fields =
+                        HomeItemFields + ItemFields.DATE_CREATED +
+                            if (checkedHere) listOf(ItemFields.WIDTH) else emptyList(),
+                    limit = if (checkedHere) CHECKED_HERE else filters.count,
+                ),
+                overwriteIncludeTypes = false,
+            )
+    }
+
+    if (chosen.isNotEmpty()) {
+        return chosen.mapNotNull { library ->
+            wanted
+                .filter { library.onlyKind == null || library.onlyKind == it }
+                .takeIf { it.isNotEmpty() }
+                ?.let { request(library.itemId, it) }
+        }
+    }
+    // All of them at once, or films & series on their own when each has its libraries
+    val apart =
+        filters.quality != FeaturedQuality.ANY && wanted.size > 1 && libraries.isNotEmpty() &&
+            libraries.none { it.onlyKind == null }
+    return if (apart) {
+        wanted.filter { kind -> libraries.any { it.onlyKind == kind } }.map { request(null, listOf(it)) }
+    } else {
+        listOf(request(null, wanted))
+    }
+}
+
+private fun FeaturedFilters.itemsFilter(
+    withQuality: Boolean,
+    thisYear: Int,
+): GetItemsFilter {
+    fun <T> GetItemsFilter.with(
+        by: ItemFilterBy<T>,
+        value: T?,
+    ) = by.set(value, this)
+    return GetItemsFilter()
+        .with(GenreFilter, genres.toList().takeIf { it.isNotEmpty() })
+        .with(CommunityRatingFilter, minRating)
+        .with(PlayedFilter, false.takeIf { onlyUnwatched })
+        // What is about to come out has next year's date
+        .with(YearFilter, fromYear?.let { (it..maxOf(it, thisYear + 1)).toList() })
+        .with(
+            VideoTypeFilter,
+            when (quality) {
+                FeaturedQuality.ANY -> null
+                FeaturedQuality.HD -> listOf(FilterVideoType.HD)
+                FeaturedQuality.UHD -> listOf(FilterVideoType.FOUR_K)
+            }?.takeIf { withQuality },
+        )
+}
+
+/** The films of a small answer whose quality the server could not be asked for. Series have none */
+internal fun List<BaseItem>.withQuality(
+    filters: FeaturedFilters,
+    request: GetItemsRequest,
+): List<BaseItem> {
+    if (request.fields?.contains(ItemFields.WIDTH) != true) return this
+    val minWidth = if (filters.quality == FeaturedQuality.UHD) UHD_WIDTH else HD_WIDTH
+    return filter { it.type != BaseItemKind.MOVIE || (it.data.width ?: 0) >= minWidth }
+}
+
+/** The answers as one list, each title once */
+internal fun featuredFromAnswers(
+    answers: List<List<BaseItem>>,
+    filters: FeaturedFilters,
+): List<BaseItem> {
+    val items =
+        answers
+            .flatten()
+            .distinctBy { it.id }
+            .filter { isFeaturable(it, filters.onlyUnwatched) }
+    val ordered =
+        when {
+            answers.size < 2 -> items
+            filters.order == FeaturedOrder.RECENT -> items.sortedByDescending { it.data.dateCreated }
+            filters.order == FeaturedOrder.RATING -> items.sortedByDescending { it.data.communityRating ?: 0f }
+            else -> items.shuffled()
+        }
+    return ordered.take(filters.count)
+}
+
+/** The filters of the current user & the titles they choose, for the Home & for the page which sets them */
+@Singleton
+class FeaturedTitles
+    @Inject
+    constructor(
+        private val api: ApiClient,
+        private val serverRepository: ServerRepository,
+        private val keyValueService: KeyValueService,
+        private val navDrawerService: NavDrawerService,
+        private val filterOptionCache: FilterOptionCache,
+    ) {
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val filters: Flow<FeaturedFilters> =
+            serverRepository.current
+                .map { current -> current?.let { it.user.id to it.server.id } }
+                .distinctUntilChanged()
+                .flatMapLatest { ids ->
+                    if (ids == null) {
+                        flowOf(FeaturedFilters())
+                    } else {
+                        keyValueService
+                            .get(ids.first, key(ids.second), FeaturedFilters())
+                            .catch {
+                                Timber.w(it, "Cannot read the featured filters")
+                                emit(FeaturedFilters())
+                            }
+                    }
+                }.distinctUntilChanged()
+
+        /** Known since the user came in: nothing is asked for them */
+        val libraries: Flow<List<Library>> =
+            navDrawerService.state.map { it.allLibraries.withFeatured() }.distinctUntilChanged()
+
+        suspend fun save(filters: FeaturedFilters) {
+            val current = serverRepository.current.value ?: return
+            keyValueService.save(current.user.id, key(current.server.id), filters)
+        }
+
+        /** The names of the genres of the server by their ID, empty if it does not answer */
+        suspend fun genres(): Map<UUID, String> =
+            filterOptionCache
+                .getFilterOptionValues(null, GenreFilter)
+                .mapNotNull { option -> (option.value as? UUID)?.let { it to option.name } }
+                .toMap()
+
+        /** Throws if the server does not answer */
+        suspend fun find(filters: FeaturedFilters): List<BaseItem> {
+            val libraries =
+                navDrawerService.state
+                    .first { it.allLibraries.isNotEmpty() }
+                    .allLibraries
+                    .withFeatured()
+            val found = ask(filters, libraries)
+            if (found.isNotEmpty() || filters.genres.isEmpty()) return found
+            // Nothing: maybe the chosen genres are gone. The page of the filters forgets them
+            val known = genres().keys
+            val left = filters.genres.filterTo(mutableSetOf()) { it in known }
+            if (known.isEmpty() || left.size == filters.genres.size) return found
+            return ask(filters.copy(genres = left), libraries)
+        }
+
+        private suspend fun ask(
+            filters: FeaturedFilters,
+            libraries: List<Library>,
+        ): List<BaseItem> =
+            coroutineScope {
+                val answers =
+                    featuredRequests(filters, libraries, serverRepository.currentUser?.id)
+                        .map { request -> async { answer(request).withQuality(filters, request) } }
+                        .awaitAll()
+                featuredFromAnswers(answers, filters)
+            }
+
+        /** The same titles in the same order, as they are now, without those just watched */
+        suspend fun refresh(
+            items: List<BaseItem>,
+            filters: FeaturedFilters,
+        ): List<BaseItem> {
+            if (items.isEmpty()) return items
+            val now =
+                answer(
+                    GetItemsRequest(
+                        userId = serverRepository.currentUser?.id,
+                        ids = items.map { it.id },
+                        fields = HomeItemFields,
+                    ),
+                ).associateBy { it.id }
+            return items.mapNotNull { now[it.id] }.filter { isFeaturable(it, filters.onlyUnwatched) }
+        }
+
+        private suspend fun answer(request: GetItemsRequest): List<BaseItem> =
+            GetItemsRequestHandler
+                .execute(api, request)
+                .content.items
+                .map { BaseItem(it, false) }
+
+        private fun key(serverId: UUID) = "featured_$serverId"
+    }

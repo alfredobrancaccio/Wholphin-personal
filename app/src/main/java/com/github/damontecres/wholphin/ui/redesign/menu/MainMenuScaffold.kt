@@ -153,6 +153,7 @@ private fun isWholeScreen(destination: Destination): Boolean =
         destination is Destination.Settings ||
         destination is Destination.SubtitleSettings ||
         destination == Destination.CardSettings ||
+        destination == Destination.FeaturedSettings ||
         destination == Destination.UserAppPreferences ||
         destination is Destination.DiscoveredItem ||
         destination == Destination.Discover ||

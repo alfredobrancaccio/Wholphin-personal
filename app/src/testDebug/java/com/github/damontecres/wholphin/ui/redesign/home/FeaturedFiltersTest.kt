@@ -1,0 +1,296 @@
+package com.github.damontecres.wholphin.ui.redesign.home
+
+import com.github.damontecres.wholphin.data.CurrentUser
+import com.github.damontecres.wholphin.data.ServerRepository
+import com.github.damontecres.wholphin.data.filter.FilterValueOption
+import com.github.damontecres.wholphin.data.filter.GenreFilter
+import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.services.FilterOptionCache
+import com.github.damontecres.wholphin.services.NavDrawerItemState
+import com.github.damontecres.wholphin.services.NavDrawerService
+import com.github.damontecres.wholphin.ui.main.settings.Library
+import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import com.github.damontecres.wholphin.util.WholphinDispatchers
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import org.jellyfin.sdk.api.client.Response
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.request.GetItemsRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDateTime
+import java.util.UUID
+
+/** What the filters of the featured titles ask the server. Only made up data */
+@OptIn(ExperimentalCoroutinesApi::class)
+@Config(sdk = [34])
+@RunWith(RobolectricTestRunner::class)
+class FeaturedFiltersTest {
+    private fun uuid(name: String): UUID = UUID.nameUUIDFromBytes(name.toByteArray())
+
+    private fun library(
+        name: String,
+        type: CollectionType,
+        recordings: Boolean = false,
+    ) = Library(uuid(name), name, BaseItemKind.COLLECTION_FOLDER, type, recordings)
+
+    private val films = library("Film", CollectionType.MOVIES)
+    private val series = library("Serie", CollectionType.TVSHOWS)
+    private val mixed = library("Mista", CollectionType.UNKNOWN)
+
+    private fun title(
+        name: String,
+        type: BaseItemKind = BaseItemKind.MOVIE,
+        added: Int = 1,
+        rating: Float? = null,
+        width: Int? = null,
+    ) = BaseItemDto(
+        id = uuid(name),
+        type = type,
+        name = name,
+        backdropImageTags = listOf("tag"),
+        dateCreated = LocalDateTime.of(2026, 1, added, 0, 0),
+        communityRating = rating,
+        width = width,
+    )
+
+    private fun ask(
+        filters: FeaturedFilters,
+        libraries: List<Library> = listOf(films, series),
+    ) = featuredRequests(filters, libraries, null, thisYear = 2026)
+
+    @Test
+    fun theDefaultsAreTheTitlesOfAlways() {
+        assertFalse(FeaturedFilters().asksServer)
+        // The rows have enough for another number
+        assertFalse(FeaturedFilters(count = 10).asksServer)
+        assertTrue(FeaturedFilters(minRating = 7).asksServer)
+        assertTrue(FeaturedFilters(onlyUnwatched = false).asksServer)
+        assertTrue(FeaturedFilters(order = FeaturedOrder.RANDOM).asksServer)
+    }
+
+    @Test
+    fun oneRequestForAllTheLibraries() {
+        val genre = uuid("Fantascienza")
+        val request =
+            ask(FeaturedFilters(minRating = 7, genres = setOf(genre), fromYear = 2024, order = FeaturedOrder.RATING, count = 8)).single()
+        assertNull(request.parentId)
+        assertEquals(listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), request.includeItemTypes?.toList())
+        assertEquals(7.0, request.minCommunityRating)
+        assertEquals(listOf(genre), request.genreIds?.toList())
+        assertEquals(listOf(2024, 2025, 2026, 2027), request.years?.toList())
+        assertEquals(false, request.isPlayed)
+        assertEquals(listOf(ItemSortBy.COMMUNITY_RATING), request.sortBy?.toList())
+        assertEquals(listOf(ImageType.BACKDROP), request.imageTypes?.toList())
+        assertEquals(8, request.limit)
+        assertNull(ask(FeaturedFilters(onlyUnwatched = false)).single().isPlayed)
+    }
+
+    @Test
+    fun oneRequestForEachChosenLibraryAndNoneForThoseGone() {
+        val filters = FeaturedFilters(libraries = setOf(films.itemId, series.itemId, uuid("Tolta")))
+        assertEquals(
+            listOf(films.itemId to listOf(BaseItemKind.MOVIE), series.itemId to listOf(BaseItemKind.SERIES)),
+            ask(filters).map { it.parentId to it.includeItemTypes?.toList() },
+        )
+        assertEquals(listOf(series.itemId), ask(filters.copy(type = FeaturedType.SERIES)).map { it.parentId })
+        // All of those chosen are gone: as if none had been
+        assertNull(ask(FeaturedFilters(libraries = setOf(uuid("Tolta")))).single().parentId)
+    }
+
+    @Test
+    fun theQualityIsForFilmsOnly() {
+        val asked = ask(FeaturedFilters(quality = FeaturedQuality.UHD))
+        assertEquals(listOf(true, null), asked.map { it.is4k })
+        assertEquals(listOf(BaseItemKind.SERIES), asked[1].includeItemTypes?.toList())
+        assertEquals(true, ask(FeaturedFilters(quality = FeaturedQuality.HD, type = FeaturedType.MOVIES)).single().isHd)
+
+        // Both in one library: still one request, the few titles of its answer are looked at here
+        val filters = FeaturedFilters(quality = FeaturedQuality.HD, libraries = setOf(mixed.itemId))
+        val request = ask(filters, listOf(mixed)).single()
+        assertNull(request.isHd)
+        val answer =
+            listOf(title("SD", width = 720), title("HD", width = 1920), title("Ignota"), title("Serie", BaseItemKind.SERIES))
+                .map { BaseItem(it, false) }
+        assertEquals(listOf("HD", "Serie"), answer.withQuality(filters, request).map { it.name })
+    }
+
+    @Test
+    fun onlyLibrariesOfFilmsAndSeries() {
+        val all =
+            listOf(
+                films,
+                series,
+                mixed,
+                library("Musica", CollectionType.MUSIC),
+                library("Registrazioni", CollectionType.TVSHOWS, recordings = true),
+            )
+        assertEquals(listOf(films, series, mixed), all.withFeatured())
+    }
+
+    @Test
+    fun theAnswersBecomeOneList() {
+        val first = listOf(title("A", added = 5, rating = 6f), title("B", added = 1, rating = 9f)).map { BaseItem(it, false) }
+        val second =
+            listOf(title("C", BaseItemKind.SERIES, added = 3, rating = 8f), title("A", added = 5), title("Puntata", BaseItemKind.EPISODE))
+                .map { BaseItem(it, false) }
+
+        fun names(filters: FeaturedFilters) = featuredFromAnswers(listOf(first, second), filters).map { it.name }
+        assertEquals(listOf("A", "C", "B"), names(FeaturedFilters()))
+        assertEquals(listOf("B", "C", "A"), names(FeaturedFilters(order = FeaturedOrder.RATING)))
+        assertEquals(setOf("A", "B", "C"), names(FeaturedFilters(order = FeaturedOrder.RANDOM)).toSet())
+        assertEquals(2, names(FeaturedFilters(count = 2)).size)
+    }
+
+    @Test
+    fun theyAreKeptAsTheyWere() {
+        val filters =
+            FeaturedFilters(
+                libraries = setOf(films.itemId),
+                type = FeaturedType.MOVIES,
+                minRating = 8,
+                quality = FeaturedQuality.UHD,
+                genres = setOf(uuid("Giallo")),
+                fromYear = 2000,
+                onlyUnwatched = false,
+                order = FeaturedOrder.RANDOM,
+                count = 3,
+            )
+        assertEquals(filters, Json.decodeFromString<FeaturedFilters>(Json.encodeToString(filters)))
+    }
+
+    // The requests as they go out
+
+    private val asked = mutableListOf<GetItemsRequest>()
+    private var answer: (GetItemsRequest) -> List<BaseItemDto> = { emptyList() }
+    private val genres = mockk<FilterOptionCache>()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        WholphinDispatchers.IO = UnconfinedTestDispatcher()
+        mockkObject(GetItemsRequestHandler)
+        coEvery { GetItemsRequestHandler.execute(any(), any()) } answers {
+            val request = secondArg<GetItemsRequest>()
+            asked += request
+            val items = answer(request)
+            Response(BaseItemDtoQueryResult(items, items.size, 0), 200, emptyMap())
+        }
+        coEvery { genres.getFilterOptionValues(null, GenreFilter) } returns listOf(FilterValueOption("Giallo", uuid("Giallo")))
+    }
+
+    @After
+    fun tearDown() {
+        unmockkAll()
+        Dispatchers.resetMain()
+        WholphinDispatchers.IO = Dispatchers.IO
+    }
+
+    private fun titles(): FeaturedTitles {
+        val server =
+            mockk<ServerRepository>(relaxed = true) {
+                every { current } returns MutableStateFlow<CurrentUser?>(null)
+                every { currentUser } returns null
+            }
+        val drawer =
+            mockk<NavDrawerService> {
+                every { state } returns MutableStateFlow(NavDrawerItemState(allLibraries = listOf(films, series)))
+            }
+        return FeaturedTitles(mockk(), server, mockk(), drawer, genres)
+    }
+
+    @Test
+    fun aGenreWhichIsGoneIsIgnored() =
+        runBlocking {
+            answer = { if (uuid("Tolto") in it.genreIds.orEmpty()) emptyList() else listOf(title("A")) }
+            val found = titles().find(FeaturedFilters(genres = setOf(uuid("Tolto"))))
+            assertEquals(listOf("A"), found.map { it.name })
+            // One which exists is what the user wants, also with nothing in it
+            asked.clear()
+            answer = { emptyList() }
+            assertTrue(titles().find(FeaturedFilters(genres = setOf(uuid("Giallo")))).isEmpty())
+            assertEquals(1, asked.size)
+        }
+
+    @Test
+    fun randomTitlesStayUntilTheHomeIsMadeAgain() {
+        val filters = FeaturedFilters(order = FeaturedOrder.RANDOM)
+        val pool = listOf("A", "B", "C", "D").map { title(it) }
+        val seen = mutableSetOf<UUID>()
+        answer = { request ->
+            // The server's own order for the same titles, & another one each time for the random ones
+            request.ids?.let { ids -> pool.filter { it.id in ids && it.id !in seen }.reversed() } ?: pool.shuffled()
+        }
+
+        fun home() = FeaturedViewModel(mockk(), mockk(relaxed = true), titles())
+
+        fun FeaturedViewModel.shown() = filtered.value!!.items.map { it.id }
+        val home = home()
+        val rows = listOf("righe")
+        home.loadFiltered(filters, rows)
+        val first = home.shown()
+        assertEquals(4, first.size)
+
+        // Looked at again without a new load: nothing is asked
+        home.loadFiltered(filters, rows)
+        assertEquals(1, asked.size)
+
+        // Back from a film just watched, which leaves
+        seen += first[1]
+        home.loadFiltered(filters, listOf("righe"))
+        assertEquals(first - first[1], home.shown())
+        assertEquals(2, asked.size)
+
+        // Made again: a new draw
+        home().loadFiltered(filters, rows)
+        assertEquals(listOf(ItemSortBy.RANDOM), asked.last().sortBy?.toList())
+        assertNull(asked.last().ids)
+    }
+
+    @Test
+    fun withoutAnAnswerTheHomeHasNoneAndThoseOnScreenStay() {
+        val filters = FeaturedFilters(minRating = 5)
+        val home = FeaturedViewModel(mockk(), mockk(relaxed = true), titles())
+        answer = { error("offline") }
+        home.loadFiltered(filters, listOf(1))
+        assertEquals(emptyList<BaseItem>(), home.filtered.value!!.items)
+        answer = { listOf(title("A")) }
+        home.loadFiltered(filters, listOf(2))
+        assertEquals(
+            1,
+            home.filtered.value!!
+                .items.size,
+        )
+        answer = { error("offline") }
+        home.loadFiltered(filters, listOf(3))
+        assertEquals(
+            1,
+            home.filtered.value!!
+                .items.size,
+        )
+    }
+}

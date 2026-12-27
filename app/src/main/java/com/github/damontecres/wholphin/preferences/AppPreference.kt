@@ -15,7 +15,7 @@ import com.github.damontecres.wholphin.ui.preferences.ConditionalPreferences
 import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.preferences.PreferenceValidation
-import com.github.damontecres.wholphin.ui.redesign.HomeFeaturedPreference
+import com.github.damontecres.wholphin.ui.redesign.HomeFeaturedPagePreference
 import com.github.damontecres.wholphin.ui.redesign.NewInterfacePreference
 import com.github.damontecres.wholphin.util.DebugLogTree
 import kotlin.time.Duration.Companion.hours
@@ -1381,7 +1381,7 @@ val advancedPreferences =
                 preferences =
                     listOf(
                         NewInterfacePreference,
-                        HomeFeaturedPreference,
+                        HomeFeaturedPagePreference,
                         AppPreference.ShowClock,
                         AppPreference.BackdropStylePref,
                         AppPreference.ShowLogos,

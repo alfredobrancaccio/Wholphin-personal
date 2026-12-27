@@ -127,6 +127,7 @@ private fun DestinationPage(
         is Destination.Settings,
         is Destination.SubtitleSettings,
         Destination.CardSettings,
+        Destination.FeaturedSettings,
         Destination.UserAppPreferences,
         -> {
             SettingsRoute(

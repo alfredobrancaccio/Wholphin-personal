@@ -18,7 +18,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.showApi
@@ -38,8 +40,10 @@ private const val LOOKED_AT = 30
 
 private val featuredTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
 
-internal fun isFeaturable(item: BaseItem): Boolean =
-    item.type in featuredTypes && !item.played && !item.data.backdropImageTags.isNullOrEmpty()
+internal fun isFeaturable(
+    item: BaseItem,
+    onlyUnwatched: Boolean = true,
+): Boolean = item.type in featuredTypes && !(onlyUnwatched && item.played) && !item.data.backdropImageTags.isNullOrEmpty()
 
 private fun HomeRowLoadingState.isRecentlyAdded() = this is HomeRowLoadingState.Success && rowType is HomeRowConfig.RecentlyAdded
 
@@ -48,43 +52,104 @@ internal fun needsFeaturedRequest(rows: List<HomeRowLoadingState>): Boolean =
     rows.none { it.isRecentlyAdded() || (it is HomeRowLoadingState.Error) }
 
 /** From the "Recently added" rows, one library after the other, each title once */
-internal fun featuredFromRows(rows: List<HomeRowLoadingState>): List<BaseItem> {
+internal fun featuredFromRows(
+    rows: List<HomeRowLoadingState>,
+    count: Int = FEATURED_MAX,
+): List<BaseItem> {
     val libraries =
         rows.filter { it.isRecentlyAdded() }.map { row ->
             val items = (row as HomeRowLoadingState.Success).items
-            (0 until minOf(items.size, LOOKED_AT)).mapNotNull { items[it] }.filter(::isFeaturable)
+            (0 until minOf(items.size, LOOKED_AT)).mapNotNull { items[it] }.filter { isFeaturable(it) }
         }
     return (0 until (libraries.maxOfOrNull { it.size } ?: 0))
         .flatMap { at -> libraries.mapNotNull { it.getOrNull(at) } }
         .distinctBy { it.id }
-        .take(FEATURED_MAX)
+        .take(count)
 }
 
 private const val REQUEST_TIMEOUT_MS = 3000L
 
-/** One request, only for a Home without "Recently added" rows */
+/** The rows are already there: a slow server may take longer */
+private const val FILTERED_TIMEOUT_MS = 8000L
+
+/** The titles [filters] have chosen */
+data class FilteredTitles(
+    val filters: FeaturedFilters,
+    val items: List<BaseItem>,
+)
+
+/** One request for a Home without "Recently added" rows, or those of the user's filters */
 @HiltViewModel
 class FeaturedViewModel
     @Inject
     constructor(
         private val api: ApiClient,
         private val serverRepository: ServerRepository,
+        private val titles: FeaturedTitles,
     ) : ViewModel() {
+        /** Null until they are read */
+        val filters: StateFlow<FeaturedFilters?> = titles.filters.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        private val _filtered = MutableStateFlow<FilteredTitles?>(null)
+
+        /** Null until the first answer. Those of other filters are not to be shown */
+        val filtered: StateFlow<FilteredTitles?> = _filtered
+
+        private var filtering: Job? = null
+        private var filteredFor: Pair<FeaturedFilters, Any>? = null
+
         private val _items = MutableStateFlow<List<BaseItem>?>(null)
 
         /** Null until the answer */
         val items: StateFlow<List<BaseItem>?> = _items
 
-        private var asked = false
+        private var askedCount = 0
         private var starting: Job? = null
 
-        fun load() {
-            if (asked) return
-            asked = true
+        /**
+         * Once for each load of the Home. Random titles stay the same until the Home is made again or
+         * the filters change: only those just watched leave
+         *
+         * @param rows the rows of that load
+         */
+        fun loadFiltered(
+            filters: FeaturedFilters,
+            rows: Any,
+        ) {
+            if (filteredFor?.first == filters && filteredFor?.second === rows) return
+            filteredFor = filters to rows
+            filtering?.cancel()
+            filtering =
+                viewModelScope.launchIO {
+                    val shown = _filtered.value?.takeIf { it.filters == filters }?.items
+                    val items =
+                        try {
+                            withTimeoutOrNull(FILTERED_TIMEOUT_MS) {
+                                if (!shown.isNullOrEmpty() && filters.order == FeaturedOrder.RANDOM) {
+                                    titles.refresh(shown, filters)
+                                } else {
+                                    titles.find(filters)
+                                }
+                            }
+                        } catch (ex: CancellationException) {
+                            throw ex
+                        } catch (ex: Exception) {
+                            Timber.w(ex, "No featured titles")
+                            null
+                        }
+                    // Without an answer those on screen stay
+                    _filtered.value = FilteredTitles(filters, items ?: shown.orEmpty())
+                }
+        }
+
+        /** @param count how many, for a Home which asks for no more than that */
+        fun load(count: Int = FEATURED_MAX) {
+            if (askedCount == count) return
+            askedCount = count
             viewModelScope.launchIO {
                 _items.value =
                     try {
-                        withTimeoutOrNull(REQUEST_TIMEOUT_MS) { request() }.orEmpty()
+                        withTimeoutOrNull(REQUEST_TIMEOUT_MS) { request(count) }.orEmpty()
                     } catch (ex: Exception) {
                         Timber.w(ex, "No featured titles")
                         emptyList()
@@ -129,7 +194,7 @@ class FeaturedViewModel
                         .firstOrNull()
             )?.let { BaseItem(it) }
 
-        private suspend fun request(): List<BaseItem> =
+        private suspend fun request(count: Int): List<BaseItem> =
             GetItemsRequestHandler
                 .execute(
                     api,
@@ -142,9 +207,9 @@ class FeaturedViewModel
                         isPlayed = false,
                         imageTypes = listOf(ImageType.BACKDROP),
                         fields = HomeItemFields,
-                        limit = FEATURED_MAX,
+                        limit = count,
                     ),
                 ).content.items
                 .map { BaseItem(it, false) }
-                .filter(::isFeaturable)
+                .filter { isFeaturable(it) }
     }

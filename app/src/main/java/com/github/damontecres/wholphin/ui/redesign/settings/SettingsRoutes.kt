@@ -92,6 +92,10 @@ private fun NewSettings(
             CardSettingsPage(preferences.appPreferences, modifier)
         }
 
+        Destination.FeaturedSettings -> {
+            FeaturedSettingsPage(preferences.appPreferences, modifier)
+        }
+
         Destination.UserAppPreferences -> {
             ProfileSettingsPage(modifier)
         }
@@ -117,6 +121,11 @@ private fun CurrentSettings(
 
         Destination.CardSettings -> {
             CardInterfacePreferencesPage(preferences.appPreferences, modifier)
+        }
+
+        // Of the new interface only: there is no other page
+        Destination.FeaturedSettings -> {
+            FeaturedSettingsPage(preferences.appPreferences, modifier)
         }
 
         Destination.UserAppPreferences -> {

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
@@ -110,6 +111,9 @@ private class RowsFocus(
             focused.value = value
         }
     var started = false
+
+    /** Whether the page has the focus on the place of titles still to come */
+    var waiting = false
     var lastStep = 0L
 
     fun entry(row: Int) = entries.getOrPut(row) { FocusRequester() }
@@ -144,6 +148,8 @@ internal fun StoryRows(
     header: (@Composable (Modifier) -> Unit)? = null,
     featured: List<BaseItem> = emptyList(),
     featuredActions: FeaturedActions? = null,
+    /** They are about to come: their place is kept */
+    featuredWaiting: Boolean = false,
     places: RowPlaces = RowPlaces.Home,
 ) {
     val columns = rememberSaveable(saver = Columns.Saver) { Columns() }
@@ -152,7 +158,7 @@ internal fun StoryRows(
     val scope = rememberCoroutineScope()
     val headerRequester = remember { FocusRequester() }
     // The featured titles, the first row of the page: where it starts
-    val hasBand = featured.isNotEmpty() && featuredActions != null
+    val hasBand = (featured.isNotEmpty() || featuredWaiting) && featuredActions != null
     val bandRequester = remember { FocusRequester() }
     var onBand by rememberSaveable { mutableStateOf(hasBand && position.row < 0) }
     var bandItem by rememberSaveable { mutableStateOf<String?>(null) }
@@ -224,7 +230,10 @@ internal fun StoryRows(
 
     // Read before the rows change: a card which goes takes the focus with it
     val hadFocus = remember(homeRows) { Snapshot.withoutReadObservation { focus.inRows } }
-    LaunchedEffect(homeRows) {
+    LaunchedEffect(homeRows, featuredWaiting) {
+        // What had the focus is gone: the titles take it or, without any, the first row
+        if (focus.waiting && !featuredWaiting && onBand) focus.started = false
+        focus.waiting = featuredWaiting && hasBand
         if (hasBand && onBand) {
             if (takeFocus && !focus.started) {
                 focus.started = true
@@ -286,7 +295,21 @@ internal fun StoryRows(
         val metrics = storyRowsMetrics(maxHeight, tallest, fontScale, places)
         // Under the featured titles the rows are lower: the first name & the top of its cards are seen
         val bandDrop = with(LocalDensity.current) { (BandRowTop - metrics.rowTop).toPx() }
-        if (hasBand) {
+        val leaveBand = {
+            shown.firstOrNull()?.let {
+                onBand = false
+                column = focus.columns[it]
+                moveTo(it)
+            }
+        }
+        if (hasBand && featured.isEmpty()) {
+            FeaturedPlace(
+                requester = bandRequester,
+                onUp = { if (header != null) headerRequester.tryRequestFocus() },
+                onDown = { leaveBand() },
+                modifier = Modifier.padding(start = margin, top = places.storyTop),
+            )
+        } else if (hasBand) {
             FeaturedBand(
                 items = featured,
                 index = bandIndex,
@@ -301,13 +324,7 @@ internal fun StoryRows(
                 active = onBand,
                 onUpdateBackdrop = onUpdateBackdrop,
                 onUp = { if (header != null) headerRequester.tryRequestFocus() },
-                onDown = {
-                    shown.firstOrNull()?.let {
-                        onBand = false
-                        column = focus.columns[it]
-                        moveTo(it)
-                    }
-                },
+                onDown = { leaveBand() },
                 modifier = Modifier.graphicsLayer { alpha = lift },
             )
         }
@@ -429,7 +446,7 @@ internal fun StoryRows(
             }
         }
 
-        if (loadingState == LoadingState.Pending || loadingState == LoadingState.Loading) {
+        if (featuredWaiting || loadingState == LoadingState.Pending || loadingState == LoadingState.Loading) {
             // Beside the clock
             CircularProgress(
                 Modifier
@@ -440,6 +457,32 @@ internal fun StoryRows(
             )
         }
     }
+}
+
+/** Holds the focus where the featured titles are about to be, with nothing to choose yet */
+@Composable
+private fun FeaturedPlace(
+    requester: FocusRequester,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .size(1.dp)
+            .focusRequester(requester)
+            .onPreviewKeyEvent {
+                val go =
+                    when (it.key) {
+                        Key.DirectionUp -> onUp
+                        Key.DirectionDown -> onDown
+                        else -> return@onPreviewKeyEvent false
+                    }
+                if (it.type == KeyEventType.KeyDown) go()
+                true
+            }.focusable()
+            .testTag("featured_place"),
+    )
 }
 
 /** The story & the backdrop of the focused card: only they follow every move */

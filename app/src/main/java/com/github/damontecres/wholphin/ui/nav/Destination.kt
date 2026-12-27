@@ -56,6 +56,10 @@ sealed class Destination(
     @Serializable
     data object CardSettings : Destination(true)
 
+    /** Wholphin-Personal: the titles at the top of the Home */
+    @Serializable
+    data object FeaturedSettings : Destination(true)
+
     @Serializable
     data class Search(
         val query: String = "",

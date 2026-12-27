@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.preferences.AppDestinationPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.AppSwitchPreference
 import com.github.damontecres.wholphin.preferences.BackdropStyle
@@ -37,10 +38,17 @@ val NewInterfacePreference =
         summaryOff = R.string.disabled,
     )
 
+/** The page of the titles at the top of the Home */
+val HomeFeaturedPagePreference =
+    AppDestinationPreference<AppPreferences>(
+        title = R.string.personal_home_featured,
+        destination = Destination.FeaturedSettings,
+    )
+
 /** The titles at the top of the Home of the new interface. On by default */
 val HomeFeaturedPreference =
     AppSwitchPreference<AppPreferences>(
-        title = R.string.personal_home_featured,
+        title = R.string.personal_featured_show,
         defaultValue = true,
         getter = { !it.interfacePreferences.homeFeaturedHidden },
         setter = { prefs, value ->

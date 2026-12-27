@@ -1,0 +1,217 @@
+package com.github.damontecres.wholphin.ui.redesign.settings
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import com.github.damontecres.wholphin.ui.main.settings.Library
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedFilters
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedQuality
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedTitles
+import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import java.io.File
+import java.util.UUID
+
+/** The page of the featured titles. Only made up data */
+@OptIn(ExperimentalTestApi::class)
+@Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@RunWith(RobolectricTestRunner::class)
+class FeaturedSettingsTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun uuid(name: String): UUID = UUID.nameUUIDFromBytes(name.toByteArray())
+
+    private val libraries =
+        listOf("Film" to CollectionType.MOVIES, "Serie TV" to CollectionType.TVSHOWS, "Documentari" to CollectionType.MOVIES)
+            .map { (name, type) -> Library(uuid(name), name, BaseItemKind.COLLECTION_FOLDER, type, false) }
+    private var saved = FeaturedFilters()
+    private var found = 1
+    private val titles =
+        mockk<FeaturedTitles> {
+            every { filters } answers { flowOf(saved) }
+            every { libraries } returns flowOf(this@FeaturedSettingsTest.libraries)
+            coEvery { genres() } returns listOf("Giallo", "Azione", "Fantascienza").associateBy { uuid(it) }
+            coEvery { find(any()) } answers { List(found) { mockk() } }
+            coEvery { save(any()) } answers { saved = firstArg() }
+        }
+    private lateinit var models: SettingsModels
+
+    private fun show() {
+        models = SettingsModels()
+        val viewModel = FeaturedSettingsViewModel(titles, models.store)
+        composeTestRule.setContent {
+            models.Provide {
+                WholphinTheme {
+                    CompositionLocalProvider(LocalMainMenu provides MainMenu(), LocalPanelWindows provides true) {
+                        Box(Modifier.fillMaxSize()) { FeaturedSettingsPage(models.prefs, viewModel = viewModel) }
+                    }
+                }
+            }
+        }
+        settle { composeTestRule.onAllNodes(hasText("Librerie")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun settle(until: () -> Boolean) {
+        composeTestRule.waitUntil(5000, until)
+        composeTestRule.waitForIdle()
+    }
+
+    private fun dialogs() = composeTestRule.onAllNodes(isDialog()).fetchSemanticsNodes().size
+
+    private fun press(
+        key: Key,
+        times: Int = 1,
+    ) = repeat(times) {
+        val target =
+            if (dialogs() > 0) {
+                composeTestRule.onAllNodes(isFocused()).let { it[it.fetchSemanticsNodes().size - 1] }
+            } else {
+                composeTestRule.onAllNodes(isRoot())[0]
+            }
+        target.performKeyInput { pressKey(key) }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun focused(text: String) = composeTestRule.onNode(isFocused() and hasText(text, substring = true)).assertExists()
+
+    private fun shows(text: String) = composeTestRule.onNodeWithText(text, substring = true).assertExists()
+
+    @Test
+    fun oneChoiceAndSeveral() {
+        show()
+        composeTestRule.onNodeWithTag("featured_show").assertIsFocused()
+        shows("Vale solo per i film")
+        press(Key.DirectionDown)
+        focused("Tutte")
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown, 2)
+        press(Key.DirectionCenter)
+        settle { saved.libraries == setOf(uuid("Serie TV")) }
+        // It stays open for more
+        assertEquals(1, dialogs())
+        press(Key.Back)
+        focused("Serie TV")
+        press(Key.DirectionDown, 2)
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown, 3)
+        press(Key.DirectionCenter)
+        assertEquals(0, dialogs())
+        settle { saved.minRating == 7 }
+        focused("7 o più")
+
+        press(Key.DirectionDown, 7)
+        composeTestRule.onNodeWithTag("featured_reset").assertIsFocused()
+        press(Key.DirectionCenter)
+        settle { saved == FeaturedFilters() }
+    }
+
+    @Test
+    fun itSaysWhenNoTitleIsLeft() {
+        found = 0
+        show()
+        // The titles of always are not checked
+        coVerify(exactly = 0) { titles.find(any()) }
+        assertTrue(composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isEmpty())
+        press(Key.DirectionDown, 7)
+        press(Key.DirectionCenter)
+        settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.onNodeWithTag("featured_unwatched").assertIsFocused()
+    }
+
+    @Test
+    fun whatIsGoneIsIgnored() {
+        saved = FeaturedFilters(libraries = setOf(uuid("Film"), uuid("Tolta")), genres = setOf(uuid("Tolto")))
+        show()
+        settle { composeTestRule.onAllNodes(hasText("Tutte")).fetchSemanticsNodes().isEmpty() }
+        press(Key.DirectionDown)
+        focused("Film")
+        press(Key.DirectionDown, 6)
+        press(Key.DirectionCenter)
+        settle { !saved.onlyUnwatched }
+        assertEquals(setOf(uuid("Film")), saved.libraries)
+        assertEquals(emptySet<UUID>(), saved.genres)
+    }
+
+    @Test
+    fun turnedOffOnlyItsSwitchIsLeft() {
+        show()
+        press(Key.DirectionCenter)
+        assertTrue(models.prefs.interfacePreferences.homeFeaturedHidden)
+        composeTestRule.onNodeWithTag("featured_show").assertIsFocused()
+        assertTrue(composeTestRule.onAllNodes(hasText("Librerie")).fetchSemanticsNodes().isEmpty())
+        press(Key.DirectionCenter)
+        assertFalse(models.prefs.interfacePreferences.homeFeaturedHidden)
+        shows("Librerie")
+    }
+
+    @Test
+    fun screenshots() {
+        saved = FeaturedFilters(minRating = 7, quality = FeaturedQuality.HD, genres = setOf(uuid("Giallo"), uuid("Azione")))
+        show()
+        press(Key.DirectionDown, 4)
+        shot("impostazioni_evidenza")
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        shot("impostazioni_evidenza_generi")
+        press(Key.Back)
+        found = 0
+        press(Key.DirectionDown, 2)
+        press(Key.DirectionCenter)
+        settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shot("impostazioni_evidenza_nessuno")
+    }
+
+    private fun shot(name: String) {
+        val dir = System.getenv("REDESIGN_SHOTS") ?: return
+        val page =
+            composeTestRule
+                .onAllNodes(isRoot())[0]
+                .captureToImage()
+                .asAndroidBitmap()
+                .copy(Bitmap.Config.ARGB_8888, true)
+        ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.let {
+            val canvas = android.graphics.Canvas(page)
+            canvas.drawColor(0x99000000.toInt())
+            it.draw(canvas)
+        }
+        File(dir, "$name.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}
