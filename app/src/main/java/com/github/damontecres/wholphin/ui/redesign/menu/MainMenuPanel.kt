@@ -81,8 +81,17 @@ private val PanelStart = 48.dp
 private val PanelVertical = 26.dp
 private val PanelMaxWidth = 340.dp
 private val VeilWidth = 420.dp
-private const val VEIL_ALPHA = .97f
+private const val VEIL_ALPHA = .999f
+private const val VEIL_STEPS = 8
 private const val VEIL_FULL = .55f
+
+/** Dark enough to read on any page: dark for longer, then softer & softer until there is no edge */
+private val veilStops =
+    (0..VEIL_STEPS)
+        .map {
+            val left = 1f - it / VEIL_STEPS.toFloat()
+            VEIL_FULL + (1f - VEIL_FULL) * (1f - left) to Veil.copy(alpha = VEIL_ALPHA * (1f - (1f - left) * (1f - left)))
+        }.toTypedArray()
 private val Scrim = Color.Black.copy(alpha = .55f)
 private val RowHeight = 34.dp
 private val RowPadding = 14.dp
@@ -234,13 +243,11 @@ private fun Panel(
             .fillMaxSize()
             .drawBehind {
                 if (live) return@drawBehind
-                // Dark enough to read on any page, without an edge
                 val width = VeilWidth.toPx()
-                val full = Veil.copy(alpha = VEIL_ALPHA)
                 val from = if (rtl) size.width else 0f
                 val to = if (rtl) size.width - width else width
                 drawRect(
-                    brush = Brush.horizontalGradient(0f to full, VEIL_FULL to full, 1f to Color.Transparent, startX = from, endX = to),
+                    brush = Brush.horizontalGradient(*veilStops, startX = from, endX = to),
                     topLeft = Offset(if (rtl) to else 0f, 0f),
                     size = Size(width, size.height),
                     alpha = state.panel.value,
