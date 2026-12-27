@@ -222,8 +222,8 @@ fun MovieContent(
 }
 
 /**
- * The story while a row has the focus: it tells about the focused card. Chapters belong to the
- * movie, so its title stays above; nothing is invented for what a card does not have
+ * The story while a row has the focus: it tells about the focused card if it is of
+ * another title, about the movie if it is a part of it
  */
 @Composable
 private fun RowStory(
@@ -236,7 +236,6 @@ private fun RowStory(
 ) {
     val row = focused.substringBefore(':')
     val index = focused.substringAfter(':', "").toIntOrNull() ?: 0
-    val resources = LocalResources.current
     // While scrolling fast only the title follows, the rest comes when the focus rests
     val rested = rememberRested(focused)
 
@@ -247,22 +246,9 @@ private fun RowStory(
         return
     }
     when (row) {
-        "chapters" -> {
-            state.chapters.getOrNull(index)?.let { chapter ->
-                val time = chapterTime(resources, chapter.position)
-                Story(
-                    title = chapter.name ?: time,
-                    compact = true,
-                    level = level,
-                    kicker = movie.title,
-                    rested = rested,
-                    details = if (chapter.name != null) ({ StoryText(time) }) else null,
-                )
-            }
-        }
-
-        "extras" -> {
-            state.extras.getOrNull(index)?.let { ExtraStory(it, rested, level) }
+        // They are of the movie, which stays above. Their names are under their images
+        "chapters", "extras" -> {
+            TitleStory(movie, showLogos, emptyList(), level)
         }
 
         "similar" -> {
@@ -273,21 +259,6 @@ private fun RowStory(
             state.discovered.getOrNull(index)?.let { DiscoverStory(it, showLogos, rested, level) }
         }
     }
-}
-
-@Composable
-internal fun ExtraStory(
-    extra: ExtrasItem,
-    rested: Boolean,
-    level: StoryLevel,
-) {
-    Story(
-        title = extra.title,
-        compact = true,
-        level = level,
-        rested = rested,
-        details = extra.subtitle?.let { subtitle -> { StoryText(subtitle) } },
-    )
 }
 
 @Composable

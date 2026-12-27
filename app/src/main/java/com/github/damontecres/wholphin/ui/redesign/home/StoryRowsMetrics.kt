@@ -12,7 +12,7 @@ import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 
 /** Where a page of rows puts them, on a 540 dp screen */
-internal data class RowPlaces(
+data class RowPlaces(
     val storyTop: Dp,
     /** The top of the active row */
     val rowTop: Dp,
@@ -23,6 +23,9 @@ internal data class RowPlaces(
         /** The story has some air under the section's name, the next row shows 20 dp of its images */
         val Home = RowPlaces(storyTop = 58.dp, rowTop = 262.dp, nextSeen = RedesignTokens.FocusOutline + 20.dp)
 
+        /** Under a row of an open title the name of the next one is enough: its story has that room */
+        val OfATitle = RowPlaces(storyTop = 58.dp, rowTop = 262.dp, nextSeen = 0.dp)
+
         /** Discover & the recommended titles of a library, which have tabs above */
         val UnderTabs = RowPlaces(storyTop = 58.dp, rowTop = 286.dp, nextSeen = 0.dp)
     }
@@ -31,7 +34,7 @@ internal data class RowPlaces(
 /** The top of the first row while the page is on the featured titles */
 internal val BandRowTop = 424.dp
 
-private val StoryToRow = 8.dp
+internal val StoryToRow = 8.dp
 
 /** Kicker, logo, data & the spaces between them */
 private const val BASE_DP = 104

@@ -63,6 +63,7 @@ class LiftMetricsTest {
             val row = mediaRowHeight(172.dp, showLabels = true)
             val metrics = liftMetrics(540.dp, row, places = places)
             assertEquals(StoryLevel.FULL, metrics.story)
+            assertEquals(2, metrics.plotLines)
             val next = metrics.rowTop + rowExtents(listOf(row, row), 540.dp, listOf(metrics.rowTop, places.firstRowTop)).first()
             assertTrue("$next", next + RedesignTokens.RowTitleHeight <= 540.dp)
         }

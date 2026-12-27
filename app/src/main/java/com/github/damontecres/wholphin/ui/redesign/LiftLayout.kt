@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.home.StoryToRow
 
 /** A row below the controls. [height] includes its title, cards and labels, see [mediaRowHeight] */
 data class LiftRow(
@@ -131,14 +132,15 @@ fun LiftLayout(
         backdrop()
 
         // At rest it grows up from the controls, compact it starts at a fixed height
+        val storyToRow = if (places.lifted != null) StoryToRow else StoryGap
         val storyBottom =
             when {
-                controlsHidden -> metrics.rowTop - StoryGap
+                controlsHidden -> metrics.rowTop - storyToRow
                 lifted -> controlsTop - StoryGap
                 else -> places.controlsTop - places.storyGap
             }
         val storyTop =
-            if (lifted) storyBottom - compactStoryHeight(metrics.story, fontScale) else PlayerTheme.TopPadding
+            if (lifted) storyBottom - metrics.storyHeight else PlayerTheme.TopPadding
         Box(
             contentAlignment = Alignment.BottomStart,
             modifier =
@@ -148,14 +150,16 @@ fun LiftLayout(
                     .fillMaxWidth()
                     .drawWithContent {
                         // Never under the controls while they are still on their way down
-                        val below = if (controlsHidden) StoryGap else places.controlsToRow + StoryGap
+                        val below = if (controlsHidden) storyToRow else places.controlsToRow + StoryGap
                         val limit = animatedTop.value - below - storyTop
                         clipRect(top = -storyTop.toPx(), bottom = limit.toPx()) { this@drawWithContent.drawContent() }
                     }.padding(horizontal = LocalStartMargin.current)
                     .graphicsLayer { alpha = storyAlpha.value }
                     .testTag("story"),
         ) {
-            story(lifted, if (lifted) metrics.story else StoryLevel.FULL)
+            CompositionLocalProvider(LocalCompactPlotLines provides metrics.plotLines) {
+                story(lifted, if (lifted) metrics.story else StoryLevel.FULL)
+            }
         }
 
         Box(

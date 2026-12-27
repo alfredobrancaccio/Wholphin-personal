@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -259,6 +260,9 @@ fun TechBadge(badge: Badge) {
     }
 }
 
+/** How many lines of plot there is room for above the rows */
+internal val LocalCompactPlotLines = compositionLocalOf { RedesignTokens.PLOT_LINES_COMPACT }
+
 /**
  * Title, data and plot of the focused content. Missing data is simply not shown
  *
@@ -315,7 +319,7 @@ fun Story(
         if (level == StoryLevel.FULL) {
             if (!compact && !tagline.isNullOrBlank()) StoryLine(tagline)
             if (!plot.isNullOrBlank()) {
-                val lines = plotLines ?: if (compact) RedesignTokens.PLOT_LINES_COMPACT else RedesignTokens.PLOT_LINES
+                val lines = plotLines ?: if (compact) LocalCompactPlotLines.current else RedesignTokens.PLOT_LINES
                 Spacer(Modifier.height(4.dp))
                 if (rested) {
                     StoryPlot(

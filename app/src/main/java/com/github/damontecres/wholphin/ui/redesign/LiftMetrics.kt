@@ -5,6 +5,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
+import com.github.damontecres.wholphin.ui.redesign.home.storyFit
+import com.github.damontecres.wholphin.ui.redesign.home.storyRowsMetrics
 
 /** How much of the story fits above the controls. The card is never shrunk, the story is */
 enum class StoryLevel {
@@ -16,6 +19,8 @@ enum class StoryLevel {
 data class LiftMetrics(
     val rowTop: Dp,
     val story: StoryLevel,
+    val storyHeight: Dp,
+    val plotLines: Int = RedesignTokens.PLOT_LINES_COMPACT,
 )
 
 /** Where a page puts its commands & its first row at rest, on a 960x540 dp screen */
@@ -24,18 +29,13 @@ data class LiftPlaces(
     val firstRowTop: Dp,
     /** Between the story and the commands */
     val storyGap: Dp = StoryGap,
-    /** The focused row when lifted, unless it is too tall to fit */
-    val liftedRowTop: Dp = RedesignTokens.LiftedRowTop,
-    /** Every row which is lifted takes the place of the commands: the story has their room too */
-    val withoutControls: Boolean = false,
+    /** Every row which is lifted takes the place of the commands: then all is where a page of rows has it */
+    val lifted: RowPlaces? = null,
 ) {
     val controlsToRow: Dp get() = firstRowTop - controlsTop
 
     companion object {
         val Default = LiftPlaces(RedesignTokens.ControlsTop, RedesignTokens.FirstRowTop)
-
-        /** Lifted so that under a row of posters there is the name of the next one */
-        private val WithNextName = 220.dp
 
         /** The image has the screen, the first row starts to be seen */
         val Movie =
@@ -43,8 +43,7 @@ data class LiftPlaces(
                 controlsTop = 360.dp,
                 firstRowTop = 444.dp,
                 storyGap = 20.dp,
-                liftedRowTop = WithNextName,
-                withoutControls = true,
+                lifted = RowPlaces.OfATitle,
             )
 
         /** Room for the seasons, a whole row of episodes & the name of the next row */
@@ -53,8 +52,7 @@ data class LiftPlaces(
                 controlsTop = 210.dp,
                 // Closer than this ↑ from the seasons goes past the commands
                 firstRowTop = 290.dp,
-                liftedRowTop = WithNextName,
-                withoutControls = true,
+                lifted = RowPlaces.OfATitle,
             )
     }
 }
@@ -91,10 +89,15 @@ fun liftMetrics(
     fontScale: Float = 1f,
     places: LiftPlaces = LiftPlaces.Default,
 ): LiftMetrics {
+    if (places.lifted != null) {
+        val rows = storyRowsMetrics(screenHeight, tallestRow, fontScale, places.lifted)
+        val fit = storyFit(rows.storyRoom, false, fontScale)
+        return LiftMetrics(rows.rowTop, fit.level, rows.storyRoom, fit.plotLines)
+    }
     val lowestTop = screenHeight - tallestRow - BottomGap
-    val between = if (places.withoutControls) StoryGap else places.controlsToRow + StoryGap
+    val between = places.controlsToRow + StoryGap
     val minTop = PlayerTheme.TopPadding + MinStoryHeight * fontScale + between
-    val rowTop = max(min(places.liftedRowTop, lowestTop), minTop)
+    val rowTop = max(min(RedesignTokens.LiftedRowTop, lowestTop), minTop)
     val available = rowTop - between - PlayerTheme.TopPadding
     val story =
         when {
@@ -102,7 +105,7 @@ fun liftMetrics(
             available >= CompactNoPlotHeight * fontScale -> StoryLevel.NO_PLOT
             else -> StoryLevel.TITLE_ONLY
         }
-    return LiftMetrics(rowTop, story)
+    return LiftMetrics(rowTop, story, compactStoryHeight(story, fontScale))
 }
 
 /**

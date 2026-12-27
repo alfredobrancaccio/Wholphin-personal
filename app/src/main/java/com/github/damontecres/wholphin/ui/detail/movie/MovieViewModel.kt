@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.request.GetSimilarItemsRequest
 import timber.log.Timber
@@ -186,7 +187,8 @@ class MovieViewModel
                                 GetSimilarItemsRequest(
                                     userId = serverRepository.currentUser?.id,
                                     itemId = itemId,
-                                    fields = ItemRowFields,
+                                    // Wholphin-Personal: with their kind, for the line of data above the row
+                                    fields = ItemRowFields + ItemFields.GENRES,
                                     limit = 25,
                                 ),
                             ).content.items

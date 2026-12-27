@@ -27,6 +27,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
@@ -63,6 +64,8 @@ import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.detail.movie.MovieState
+import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
+import com.github.damontecres.wholphin.ui.redesign.home.storyRowsMetrics
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
@@ -412,6 +415,36 @@ class MovieContentTest {
         focused("control_favorite")
         press(listOf(Key.DirectionDown, Key.DirectionUp))
         focused("control_favorite")
+    }
+
+    /** Above a row there is all, as on the Home: of the movie on its chapters, of each title on the others */
+    @Test
+    fun theRowsTellTheWholeStory() {
+        fun shown(text: String) = composeTestRule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+        show(state.copy(collections = emptyList()))
+        press(Key.DirectionDown)
+        focused("card_chapters_0")
+        repeat(2) {
+            assert(shown("Il faro sulla scogliera"))
+            assert(shown("Trama di esempio di «Il faro sulla scogliera»"))
+            assert(shown("Drammatico"))
+            press(Key.DirectionRight)
+        }
+        // The name of the chapter is only under its image
+        assertEquals(1, composeTestRule.onAllNodesWithText("Capitolo 3").fetchSemanticsNodes().size)
+
+        press(Key.DirectionDown)
+        for (name in listOf("La marea lunga", "Le saline")) {
+            assert(shown("Trama di esempio di «$name»"))
+            assert(shown("Drammatico"))
+            press(Key.DirectionRight)
+        }
+        // The same place as on the Home, over the row
+        val story = composeTestRule.onNodeWithTag("story").fetchSemanticsNode().boundsInRoot
+        val rows = storyRowsMetrics(540.dp, mediaRowHeight(172.dp, true), places = RowPlaces.OfATitle)
+        assertEquals(RowPlaces.Home.storyTop.value, story.top / 2, 1f)
+        assertEquals(rows.rowTop.value, top("rows"), 1f)
     }
 
     @Test

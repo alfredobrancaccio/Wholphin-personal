@@ -351,7 +351,7 @@ class SeriesPageViewModel
                                 GetSimilarItemsRequest(
                                     userId = serverRepository.currentUser?.id,
                                     itemId = seriesId,
-                                    fields = ItemRowFields,
+                                    fields = ItemRowFields + ItemFields.GENRES,
                                     limit = 25,
                                 ),
                             ).content.items

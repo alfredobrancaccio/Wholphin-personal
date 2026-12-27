@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.LocationType
 import org.jellyfin.sdk.model.api.SortOrder
@@ -67,7 +68,7 @@ internal fun collectionRequest(
         excludeItemIds = listOf(openTitle),
         sortBy = listOf(sort),
         sortOrder = listOf(SortOrder.ASCENDING),
-        fields = ItemRowFields,
+        fields = ItemRowFields + ItemFields.GENRES,
         enableImageTypes = listOf(ImageType.PRIMARY, ImageType.LOGO),
         excludeLocationTypes = listOf(LocationType.VIRTUAL),
         limit = COLLECTION_ROW_LIMIT,

@@ -426,10 +426,6 @@ private fun SeriesRowStory(
             }
         }
 
-        "extras" -> {
-            state.extras.getOrNull(index)?.let { ExtraStory(it, rested, level) }
-        }
-
         "similar" -> {
             state.similar.getOrNull(index)?.let { ItemStory(it, showLogos, rested, level) }
         }
@@ -438,7 +434,7 @@ private fun SeriesRowStory(
             state.discovered.getOrNull(index)?.let { DiscoverStory(it, showLogos, rested, level) }
         }
 
-        // Seasons do not change what is above
+        // Seasons & extras are of the series, which stays above
         else -> {
             TitleStory(series, showLogos, emptyList(), level, state.seasons.size)
         }

@@ -370,6 +370,19 @@ class SeriesContentTest {
         assertEquals(listOf("overview"), calls)
     }
 
+    @Test
+    fun aSimilarSeriesTellsTheWholeStory() {
+        state = state.copy(similar = listOf("Le isole", "Il porto").map { item(it, BaseItemKind.SERIES) })
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        focused("card_similar_0")
+        assertEquals("Le isole", storyTitle())
+        assert(shown("Trama di Le isole"))
+        press(Key.DirectionRight)
+        assertEquals("Il porto", storyTitle())
+        assert(shown("Trama di Il porto"))
+    }
+
     /** Two lines of plot, a series name & an episode name: all under the top margin */
     @Test
     fun aLongPlotStaysWithinThePage() {
@@ -669,6 +682,8 @@ class SeriesContentTest {
         shot("ritocchi_02_stagione_con_focus")
         press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
         shot("ritocchi_03_episodi")
+        press(Key.DirectionDown)
+        shot("serie_simili")
     }
 
     @Test
