@@ -90,8 +90,7 @@ internal fun discoverTitlesRow(
         val width = Cards.height2x3 * AspectRatios.TALL
         val (widthPx, heightPx) = with(LocalDensity.current) { width.roundToPx() to Cards.height2x3.roundToPx() }
         val logos = remember(items, showLogos) { items.map { item -> item.logoUrl.takeIf { showLogos } } }
-        val posters = remember(items, widthPx, heightPx) { items.map { posterUrl(it.posterUrl, widthPx, heightPx) } }
-        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }, logos = logos, posters = posters) { index, item, modifier ->
+        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }, logos = logos) { index, item, modifier ->
             DiscoverCard(
                 item = item,
                 width = width,

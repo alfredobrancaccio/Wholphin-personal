@@ -19,6 +19,7 @@ import coil3.request.crossfade
 import coil3.util.DebugLogger
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
+import com.github.damontecres.wholphin.ui.redesign.ImageQueue
 import okhttp3.OkHttpClient
 import timber.log.Timber
 import kotlin.time.ExperimentalTime
@@ -90,6 +91,8 @@ fun CoilConfig(
                     diskCache(null)
                 }
             }.crossfade(false)
+            // Wholphin-Personal: the order of the images in the new interface
+            .eventListenerFactory { ImageQueue.listener() }
             .logger(if (debugLogging) DebugLogger() else null)
             .components {
                 add(

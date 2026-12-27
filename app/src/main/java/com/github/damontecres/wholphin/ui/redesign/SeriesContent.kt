@@ -86,7 +86,7 @@ fun SeriesContent(
     val resume = remember { FocusRequester() }
     val target = remember { FocusRequester() }
     val seasonList = rememberLazyListState()
-    val episodeList = rememberLazyListState()
+    val episodeList = rememberCardListState()
 
     // The last episode which had the focus in this season: entering the row goes back to it
     var lastEpisode by rememberSaveable(state.episodesSeason) { mutableIntStateOf(-1) }

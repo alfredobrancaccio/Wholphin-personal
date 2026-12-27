@@ -244,13 +244,7 @@ fun itemsRow(
             remember(items, showLogos, density) {
                 items.map { if (showLogos) sizedLogoUrl(imageUrlService, it, logoSize(density)) else null }
             }
-        // The same addresses as the cards ask for
-        val posters =
-            remember(items, imageHeight, density) {
-                val height = with(density) { imageHeight.roundToPx() }
-                items.map { imageUrlService.getItemImageUrl(it, ImageType.PRIMARY, fillHeight = height) }
-            }
-        MediaRow(title = title, items = items, key = { it.id }, logos = logos, posters = posters) { index, item, modifier ->
+        MediaRow(title = title, items = items, key = { it.id }, logos = logos) { index, item, modifier ->
             ItemCard(
                 item = item,
                 imageHeight = imageHeight,
@@ -334,17 +328,11 @@ fun collectionRow(
             remember(cards, showLogos, density) {
                 cards.map { item -> item?.takeIf { showLogos }?.let { sizedLogoUrl(imageUrlService, it, logoSize(density)) } }
             }
-        val posters =
-            remember(cards, imageHeight, density) {
-                val height = with(density) { imageHeight.roundToPx() }
-                cards.map { item -> item?.let { imageUrlService.getItemImageUrl(it, ImageType.PRIMARY, fillHeight = height) } }
-            }
         MediaRow(
             title = collection.name.orEmpty(),
             items = cards.indices.toList(),
             key = { it },
             logos = logos,
-            posters = posters,
         ) { _, index, modifier ->
             val item = cards[index]
             val opens = item == null && items != null
@@ -373,8 +361,7 @@ fun discoverRow(
     val title = stringResource(R.string.discover)
     return LiftRow("discover", rowHeight(Cards.height2x3, true), hidesControls = true) {
         val logos = remember(items, showLogos) { items.map { it.logoUrl.takeIf { _ -> showLogos } } }
-        val posters = remember(items) { items.map { it.posterUrl } }
-        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }, logos = logos, posters = posters) { index, item, modifier ->
+        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }, logos = logos) { index, item, modifier ->
             MediaCard(
                 width = Cards.height2x3 * AspectRatios.TALL,
                 height = Cards.height2x3,

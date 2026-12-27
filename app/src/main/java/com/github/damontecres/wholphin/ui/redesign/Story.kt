@@ -52,6 +52,9 @@ import kotlinx.coroutines.delay
 
 private val LogoCompactHeight = 44.dp
 
+/** How long at most the logo being looked at gives way to the cards */
+private const val CARDS_WAIT_MS = 300L
+
 /**
  * The logo, or the title when there is no logo. One is never swapped for the other while looking:
  * a logo already loaded is drawn at once, else its place stays empty until it arrives. If it fails,
@@ -78,7 +81,10 @@ fun StoryTitle(
         var gaveUp by remember { mutableStateOf(logo == Logo.Failed) }
         LaunchedEffect(Unit) {
             // Not for a title only passed by: cancelling would not stop the request
-            if (Logos[logoUrl] == null) delay(RedesignTokens.STORY_WAIT_MS)
+            if (Logos[logoUrl] == null) {
+                delay(RedesignTokens.STORY_WAIT_MS)
+                ImageQueue.afterCards(CARDS_WAIT_MS)
+            }
             Logos.load(context, logoUrl, logoSize(density))
         }
         if (logo == Logo.Failed) {

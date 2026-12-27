@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,10 +45,6 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
 /** The title & the note under a card */
 val CardLabelsHeight = 46.dp
-
-// Of the row's width: about three posters ahead, two of the wider cards
-private const val AHEAD_FRACTION = .45f
-private const val BEHIND_FRACTION = .3f
 
 /** The side margin of story, commands and rows: smaller where the app's menu is already at the side */
 val LocalStartMargin = compositionLocalOf { PlayerTheme.ScreenPadding }
@@ -168,7 +162,7 @@ private fun CardLabel(
  *
  * @param key what identifies an item, repeated values are told apart
  * @param spacing the space between images, the user's setting
- * @param logos the logo of each item, loaded ahead for the story. [posters] are waited for first
+ * @param logos the logo of each item, loaded ahead for the story
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -179,18 +173,16 @@ fun <T> MediaRow(
     modifier: Modifier = Modifier,
     spacing: Dp = 16.dp,
     logos: List<String?>? = null,
-    posters: List<String?> = emptyList(),
     card: @Composable (index: Int, item: T, modifier: Modifier) -> Unit,
 ) {
     val first = remember { FocusRequester() }
     val keys = remember(items) { uniqueKeys(items.map(key)) }
-    // Cards past the edges are ready before the focus gets there
-    val listState = rememberLazyListState(cacheWindow = remember { LazyLayoutCacheWindow(AHEAD_FRACTION, BEHIND_FRACTION) })
+    val listState = rememberCardListState()
     val scroll = rememberRowScroll(listState)
     if (logos != null && logos.any { it != null }) {
         val context = LocalContext.current
         val size = logoSize(LocalDensity.current)
-        LaunchedEffect(logos, posters, size) { Logos.prefetch(context, listState, logos, posters, size) }
+        LaunchedEffect(logos, size) { Logos.prefetch(context, listState, logos, size) }
     }
     Column(modifier) {
         Text(

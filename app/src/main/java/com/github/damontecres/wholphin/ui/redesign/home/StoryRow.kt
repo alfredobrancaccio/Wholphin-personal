@@ -125,7 +125,7 @@ internal fun StoryRow(
             val logos = remember(items, density) { items.map { it?.let { sizedLogoUrl(imageUrlService, it, logoSize(density)) } } }
             if (logos.any { it != null }) {
                 val context = LocalContext.current
-                LaunchedEffect(logos) { Logos.prefetch(context, listState, logos, emptyList(), logoSize(density)) }
+                LaunchedEffect(logos) { Logos.prefetch(context, listState, logos, logoSize(density)) }
             }
         }
         val keys = remember(items) { uniqueKeys(items.mapIndexed { index, item -> item?.id ?: "at$index" }) }

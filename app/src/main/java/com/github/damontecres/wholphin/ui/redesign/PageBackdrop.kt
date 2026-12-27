@@ -74,6 +74,9 @@ internal const val BACKDROP_REST_MS = 200L
 
 private const val HIDE_MS = 280
 
+/** How long at most it gives way to the images of the cards */
+private const val CARDS_WAIT_MS = 500L
+
 /** An image ready to be drawn, with the color to darken it with */
 internal class BackdropImage(
     val itemId: String,
@@ -212,6 +215,7 @@ private suspend fun loadBackdrop(
     withContext(WholphinDispatchers.IO) {
         val url = wanted.url(screen.width, screen.height)
         if (url.isNullOrBlank()) return@withContext null
+        ImageQueue.afterCards(CARDS_WAIT_MS)
         val request =
             ImageRequest
                 .Builder(context)

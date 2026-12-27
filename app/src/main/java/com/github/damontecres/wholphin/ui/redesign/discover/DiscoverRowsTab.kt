@@ -85,7 +85,6 @@ import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.components.Genre
 import com.github.damontecres.wholphin.ui.components.QuickDetails
-import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.discover.DiscoverFocusedItem
 import com.github.damontecres.wholphin.ui.discover.DiscoverRowData
 import com.github.damontecres.wholphin.ui.discover.DiscoverState
@@ -108,6 +107,7 @@ import com.github.damontecres.wholphin.ui.redesign.home.storyFit
 import com.github.damontecres.wholphin.ui.redesign.home.storyRowsMetrics
 import com.github.damontecres.wholphin.ui.redesign.logoSize
 import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
+import com.github.damontecres.wholphin.ui.redesign.rememberCardListState
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberRowScroll
 import com.github.damontecres.wholphin.ui.redesign.uniqueKeys
@@ -363,7 +363,7 @@ internal fun DiscoverRowsTab(
             ) {
                 itemsIndexed(shown, key = { _, row -> row }) { index, row ->
                     val data = currentRows.getOrNull(row) ?: return@itemsIndexed
-                    val rowList = rememberLazyListState()
+                    val rowList = rememberCardListState()
                     focus.lists[row] = rowList
                     DiscoverStoryRow(
                         index = row,
@@ -469,11 +469,7 @@ private fun DiscoverStoryRow(
         val logos = remember(entries, showLogos) { entries.map { e -> (e as? Entry.Title)?.item?.logoUrl.takeIf { showLogos } } }
         if (logos.any { it != null }) {
             val context = LocalContext.current
-            val posters =
-                remember(entries, widthPx, heightPx) {
-                    entries.map { e -> (e as? Entry.Title)?.let { posterUrl(it.item.posterUrl, widthPx, heightPx) } }
-                }
-            LaunchedEffect(logos) { Logos.prefetch(context, listState, logos, posters, logoSize(density)) }
+            LaunchedEffect(logos) { Logos.prefetch(context, listState, logos, logoSize(density)) }
         }
         val scroll = rememberRowScroll(listState)
         val keys = remember(entries) { uniqueKeys(entries.map { it.key }) }

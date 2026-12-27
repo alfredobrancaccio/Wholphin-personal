@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +63,8 @@ import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.redesign.StayingSpec
 import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
+import com.github.damontecres.wholphin.ui.redesign.rememberCardListState
+import com.github.damontecres.wholphin.ui.redesign.rememberRowsListState
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
@@ -135,7 +136,7 @@ fun StoryRows(
     showViewMore: Boolean,
     modifier: Modifier = Modifier,
     loadingState: LoadingState? = null,
-    listState: LazyListState = rememberLazyListState(),
+    listState: LazyListState = rememberRowsListState(),
     takeFocus: Boolean = true,
     showEmptyRows: Boolean = false,
     onClickViewMore: (RowColumn, HomeRowLoadingState.Success) -> Unit = { _, _ -> },
@@ -380,7 +381,7 @@ fun StoryRows(
             ) {
                 itemsIndexed(shown, key = { _, row -> row }) { index, row ->
                     val state = currentRows.getOrNull(row) ?: return@itemsIndexed
-                    val rowList = rememberLazyListState()
+                    val rowList = rememberCardListState()
                     focus.lists[row] = rowList
                     StoryRow(
                         row = row,

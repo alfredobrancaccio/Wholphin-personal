@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -22,13 +23,11 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 
@@ -44,8 +43,9 @@ private const val MAX_BYTES = 12L * 1024 * 1024
  */
 private const val AHEAD = 6
 private const val PREFETCHES = 2
-private const val POSTERS_WAIT_MS = 600L
-private const val POSTERS_POLL_MS = 50L
+
+/** How long at most a logo loaded ahead gives way to the cards */
+private const val CARDS_WAIT_MS = 2000L
 
 internal sealed interface Logo {
     data class Ready(
@@ -118,14 +118,13 @@ internal object Logos {
 
     /**
      * While a row is on screen: loads the logos of the first visible cards and of the next ones in
-     * the direction of travel, [AHEAD] in all, two at a time and after the posters. Each set of cards
+     * the direction of travel, [AHEAD] in all, two at a time and after the cards. Each set of cards
      * is loaded once: a logo dropped from the cache is asked for again only when the set changes
      */
     suspend fun prefetch(
         context: Context,
         listState: LazyListState,
         logos: List<String?>,
-        posters: List<String?>,
         size: IntSize,
     ) = coroutineScope {
         fun visible() = listState.layoutInfo.visibleItemsInfo.map { it.index }
@@ -147,17 +146,20 @@ internal object Logos {
             }
         }
 
-        val shown = snapshotFlow { visible() }.first { it.isNotEmpty() }
-        val cache = SingletonImageLoader.get(context).memoryCache
-        withTimeoutOrNull(POSTERS_WAIT_MS) {
-            while (cache != null && !cache.keys.map { it.key }.containsAll(shown.mapNotNull { posters.getOrNull(it) })) {
-                delay(POSTERS_POLL_MS)
-            }
-        }
+        snapshotFlow { visible() }.first { it.isNotEmpty() }
+        // The cards just laid out ask for their images now
+        withFrameNanos {}
         snapshotFlow { wanted() }.collectLatest { range ->
             val missing = range.mapNotNull { logos.getOrNull(it) }.filter { it !in loaded }
             coroutineScope {
-                missing.forEach { url -> launch { prefetches.withPermit { load(context, url, size) } } }
+                missing.forEach { url ->
+                    launch {
+                        prefetches.withPermit {
+                            ImageQueue.afterCards(CARDS_WAIT_MS)
+                            load(context, url, size)
+                        }
+                    }
+                }
             }
         }
     }
