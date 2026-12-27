@@ -24,9 +24,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
@@ -53,6 +57,7 @@ import coil3.request.ErrorResult
 import coil3.request.SuccessResult
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ChosenStreams
+import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
 import com.github.damontecres.wholphin.data.model.Person
@@ -75,6 +80,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ExtraType
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStream
@@ -864,6 +870,62 @@ class MovieContentTest {
                 .copy(Bitmap.Config.ARGB_8888, true)
         android.graphics.Canvas(page).drawBitmap(panel, 0f, 0f, null)
         File(dir, "film_cast.png").outputStream().use { page.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Along a row nothing moves up or down, not by a pixel: only another row does */
+    @Test
+    fun alongARowItsHeightDoesNotChange() {
+        val extras =
+            List(8) {
+                ExtrasItem.Group(movie.id, ExtraType.SCENE, emptyList(), null, "Extra ${it + 1}", "3", false, 16f / 9)
+            }
+        val saga = item("La saga del faro", BaseItemKind.BOX_SET)
+        val many = List(9) { item("Titolo ${it + 1}") }
+        val rows =
+            object : CollectionRows {
+                override fun get(collection: UUID) = many.map { item("Raccolta ${it.name}") }
+
+                override fun request(
+                    collection: BaseItem,
+                    openTitle: UUID,
+                ) = Unit
+            }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides imageUrlService, LocalStartMargin provides 48.dp) {
+                WholphinTheme {
+                    MovieContent(
+                        movie = movie,
+                        state = state.copy(extras = extras, collections = listOf(saga), similar = many),
+                        showLogos = false,
+                        actions = actions(),
+                        collectionRows = rows,
+                    )
+                }
+            }
+        }
+        settle()
+        val seen = mutableSetOf<String>()
+        repeat(4) {
+            press(Key.DirectionDown)
+            val row =
+                composeTestRule
+                    .onNode(hasAnyAncestor(hasTestTag("rows")) and isFocused())
+                    .fetchSemanticsNode()
+                    .let { node -> generateSequence(node) { it.parent } }
+                    .firstNotNullOf { node ->
+                        node.config.getOrNull(SemanticsProperties.TestTag)?.takeIf { it.startsWith("lift_row_") }
+                    }
+            seen += row
+            for ((key, held) in listOf(Key.DirectionRight to 50L, Key.DirectionLeft to 50L, Key.DirectionRight to 1500L)) {
+                val before =
+                    composeTestRule
+                        .onNodeWithTag(row)
+                        .fetchSemanticsNode()
+                        .positionInRoot.y
+                assertEquals("$row $key $held", setOf(before), composeTestRule.topsWhile(row, key, held).toSet())
+            }
+        }
+        assertEquals(4, seen.size)
     }
 
     /** Only for the report: nothing is checked */

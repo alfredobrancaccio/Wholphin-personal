@@ -25,6 +25,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.services.BackdropWanted
@@ -113,4 +119,28 @@ fun scene(
         canvas.drawPath(hills, paint)
     }
     return bitmap
+}
+
+/** Where the element is at each frame while [key] is pressed for [heldMs] and then as long again to settle */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeContentTestRule.topsWhile(
+    tag: String,
+    key: Key,
+    heldMs: Long,
+): List<Float> {
+    val tops = mutableListOf<Float>()
+
+    fun frames(ms: Long) =
+        repeat((ms / 16).toInt()) {
+            mainClock.advanceTimeByFrame()
+            tops += onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
+        }
+    mainClock.autoAdvance = false
+    onRoot().performKeyInput { keyDown(key) }
+    frames(heldMs)
+    onRoot().performKeyInput { keyUp(key) }
+    frames(900)
+    mainClock.autoAdvance = true
+    waitForIdle()
+    return tops
 }

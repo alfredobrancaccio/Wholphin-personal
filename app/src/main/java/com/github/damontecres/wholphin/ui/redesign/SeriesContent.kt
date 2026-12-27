@@ -179,7 +179,7 @@ fun SeriesContent(
             // Its place is there while loading: nothing moves when the episodes arrive
             if (state.seasons.isNotEmpty() || state.episodesLoading) {
                 add(
-                    LiftRow("episodes", episodeRowHeight(), headerHeight = EpisodeHeaderHeight, stays = true) {
+                    LiftRow("episodes", episodeRowHeight(), stays = true) {
                         SeasonsAndEpisodes(
                             state = state,
                             memory = memory,

@@ -383,6 +383,31 @@ class SeriesContentTest {
         assert(shown("Trama di Il porto"))
     }
 
+    /** Episodes & similar titles move only sideways, from the seasons to the episodes too */
+    @Test
+    fun alongARowItsHeightDoesNotChange() {
+        state = state.copy(episodes = episodes(1, 12), similar = List(9) { item("Serie ${it + 1}", BaseItemKind.SERIES) })
+        show()
+        press(Key.DirectionDown)
+        val before =
+            composeTestRule
+                .onNodeWithTag("lift_row_episodes")
+                .fetchSemanticsNode()
+                .positionInRoot.y
+        assertEquals(setOf(before), composeTestRule.topsWhile("lift_row_episodes", Key.DirectionDown, 50).toSet())
+        for (row in listOf("lift_row_episodes", "lift_row_similar")) {
+            for ((key, held) in listOf(Key.DirectionRight to 50L, Key.DirectionLeft to 50L, Key.DirectionRight to 1500L)) {
+                val top =
+                    composeTestRule
+                        .onNodeWithTag(row)
+                        .fetchSemanticsNode()
+                        .positionInRoot.y
+                assertEquals("$row $key $held", setOf(top), composeTestRule.topsWhile(row, key, held).toSet())
+            }
+            if (row == "lift_row_episodes") press(Key.DirectionDown)
+        }
+    }
+
     /** Two lines of plot, a series name & an episode name: all under the top margin */
     @Test
     fun aLongPlotStaysWithinThePage() {
