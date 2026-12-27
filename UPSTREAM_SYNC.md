@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-27 — Perfezionamenti dopo la prova su Fire TV (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/perfezionamenti.md`.
+- Controlli: `testDefaultDebugUnitTest` 1179/0 falliti (12 saltati); `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 127 avvisi / 3 suggerimenti; ktlint 0. **Non riprovato su TV.**
+- Alla prossima sync: conservare il campo proto 102 `page_theme` (mai rinumerarlo), in `MainActivity.kt` e `MainContent.kt` `StartLoading`, in `CircularProgress.kt` il ramo `isNewLook()`, in `PlaybackPage.kt` `skipFade`, in `PlaylistList.kt` il fondo del tema. Ogni nuova impostazione di upstream con `AppSliderPreference` va controllata nel pannello (`ValueRow`).
+
 ### 2026-12-27 — Altezze, tasti lunghi, trama nelle righe, filtri dell'evidenza, tasto ☰ (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/evidenza-e-menu.md`.

@@ -1,8 +1,8 @@
 # Design system
 
-Aggiornato il 27 dicembre 2026: stile approvato dal proprietario il 26 ([`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)) e correzioni dopo la prova su Fire TV ([`app-ui/nuovo-stile-correzioni.md`](app-ui/nuovo-stile-correzioni.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
+Aggiornato il 27 dicembre 2026: stile approvato dal proprietario il 26 ([`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)) e correzioni dopo la prova su Fire TV ([`app-ui/nuovo-stile-correzioni.md`](app-ui/nuovo-stile-correzioni.md), [`app-ui/perfezionamenti.md`](app-ui/perfezionamenti.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
 
-Vale per il player (sempre) e per le pagine con «Nuova interfaccia». Home, film, serie e menu sono già nello stile nuovo. Librerie, pannelli, Scopri, playlist, impostazioni e accesso prendono caratteri, fondo, schede e focus comuni, ma la loro revisione è **da fare**. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
+Vale per il player (sempre) e per le pagine con «Nuova interfaccia». Home, film, serie, menu, impostazioni e accesso sono nello stile nuovo. Librerie, i loro pannelli, Scopri e playlist prendono caratteri, fondo, schede e focus comuni, ma la loro revisione è **da fare**. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
 
 ## Caratteri
 
@@ -22,15 +22,23 @@ Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»
 
 | Nome | Valore | Uso |
 |---|---|---|
-| `PageBackground` | `#0B0C0E` (nero con il tema OLED) | fondo delle pagine |
+| `PageBackground` | `#0B0C0E` nel tema Neutro | fondo delle pagine |
 | `Veil` | `#08090B` | scurisce le immagini; con «Colore dinamico» prende un accenno del colore dell'immagine, sempre altrettanto scuro |
-| Pannelli | `#0F1012` al 95% nel player, pieno altrove | |
+| Pannelli | `#0F1012` al 95% nel player, pieno altrove, nel tema Neutro | |
 | Focus | bianco, testo `#111214` | tasti, righe |
 | `MainKeySurface` | `#53575D` all'85% | Play/Pausa, Salta, icona di pausa |
 | Tasto lungo | bianco all'11% | Riproduci/Riprendi della scheda, Riproduci e Dettagli in evidenza |
 | Testo | bianco; dati al 72%, secondario al 70% | |
 
 **L'accento del tema non colora più** focus, avanzamento, scelte e funzioni attive, né nel player né nelle pagine riviste: ciò che è attivo ha l'icona piena. Sottotitoli non cambia mai colore. I tasti squadrati `#555555` al 42% (`ControlSurface`) restano solo nelle pagine ancora da rivedere.
+
+### Tema applicazione e Colore secondario
+
+**Tema applicazione** (`PageTheme.kt`, campo 102) cambia fondo, pannelli, menu, superfici, veli e immagini mancanti: Neutro (predefinito), Nero OLED, Viola, Blu, Verde, Rosso, Marrone. I colori si leggono da `LocalPageColors.current`, mai da costanti. Toni scuri e poco saturi; testi con contrasto di almeno 4,5:1 in ogni tema (`PageThemeTest`). Focus e barra di avanzamento restano bianchi; player e immagini a tutto schermo non prendono dominanti.
+
+**Colore secondario** è l'impostazione di sempre (`Tema dell'applicazione` con la nuova interfaccia spenta), con gli stessi valori. Chi aveva scelto Nero OLED ha il tema Nero OLED finché non ne sceglie un altro.
+
+`MaterialTheme` di tv-material modifica sempre la stessa istanza di `ColorScheme`: un `remember` che ha i colori come chiave non si aggiorna.
 
 ## Forme e spazi
 
@@ -62,9 +70,30 @@ Muovendosi lungo una riga niente si sposta in verticale, nemmeno di un pixel. La
 
 ## Tasto ☰
 
-Nelle pagine delle impostazioni apre e chiude il menu principale, ed è l'unico modo di aprirlo: Indietro va dalle voci alle sezioni e poi alla pagina precedente, ← si ferma alle sezioni, il titolo è solo testo.
+Nella Home e nelle pagine delle impostazioni apre e chiude il menu principale, qualunque elemento abbia il focus; chiudendolo il focus torna dov'era. Con un pannello aperto vale prima quello. Nelle impostazioni è l'unico modo di aprirlo: Indietro va dalle voci alle sezioni e poi alla pagina precedente, ← si ferma alle sezioni, il titolo è solo testo.
 
 Nelle altre pagine fa ciò che fa OK tenuto premuto sull'elemento con il focus, subito e una volta sola; se non c'è un'azione non fa niente. A menu aperto lo chiude. Non vale nel player, nelle foto a tutto schermo e nei campi di testo; un comando della pagina per ☰ avrebbe la precedenza. È in un punto solo (`ui/redesign/MenuKey.kt`), che legge l'azione lunga dichiarata dall'elemento: **ogni nuovo elemento con OK tenuto premuto deve dichiararla** (`onLongClick`, o `onHoldOk`), e ogni nuova finestra deve usare `PlayerPanel`, `CenterPanel` o `Modifier.menuKey()`.
+
+## Menu principale
+
+In alto il profilo, con la foto tonda di 24 dp se esiste; il focus iniziale non è mai lì, ma sulla sezione corrente. A riposo le voci hanno trasparenza .64; la sezione corrente è bianca piena e semi grassetto, anche con il focus altrove.
+
+## Menu di un titolo
+
+Si apre accanto alla scheda premuta (`MenuBeside.kt`): a destra se c'è spazio, altrimenti a sinistra; sotto o sopra per gli elementi larghi come la pagina. Larghezza secondo le voci, da 180 a 320 dp, a 12 dp dalla scheda e almeno 24 dal bordo; se è lungo scorre. Non copre la scheda né il testo in alto: ciò che va tenuto libero lo dichiara `keptClear()`. La scheda resta illuminata, il resto della pagina va sotto un nero al 60%. Entra in 160 ms dal lato della scheda. «Altro» si apre allo stesso modo accanto al suo tasto.
+
+## Impostazioni
+
+- In alto un tasto con freccia e destinazione; sotto il titolo, che è solo testo.
+- **I valori non si cambiano mai nella riga**: ← torna sempre alle sezioni. OK o → aprono il pannello a destra: elenco fino a 12 valori, altrimenti numero grande con ↑ e ↓, sempre più veloce a tasto tenuto. OK, ← o Indietro chiudono. Una voce nuova con valori numerici usa `ValueRow`.
+
+## Accesso
+
+Server e profili usano gli stessi caratteri, colori e campi (`FormField`: 44 dp, angoli della riga, contorno bianco con il focus). Profili tondi; PIN con le posizioni in vista, almeno quattro e sempre una libera: quante sono non dice quanto è lungo il PIN.
+
+## Caricamento
+
+Un solo cerchio, quello del player (`PlayerSpinner`), dal lancio alla Home. L'angolo viene dall'orologio dei fotogrammi: passando da una schermata alla successiva il giro continua. Prima di leggere le preferenze il fondo è neutro per tutti.
 
 ## Sfondo
 
@@ -111,6 +140,8 @@ Larghezze: audio, sottotitoli e scelte 320 dp; impostazioni e ritardo 340; capit
 | Menu: entrata / uscita | 320 / 200 ms |
 | Controlli del player: comparsa / scomparsa | 180 / 220 ms |
 | Pannelli | 200 ms |
+| Menu di un titolo | 160 ms |
+| Avanti e indietro: comparsa / scomparsa | 120 / 200 ms, dentro gli 800 di sempre |
 | Schermata di pausa | attesa 2 s, comparsa 600 ms, scomparsa 220 ms |
 | Scorrimento veloce: cambio di anteprima | immediato, 18 al secondo |
 | Up Next | 400 ms; espansione serie 650 ms; dissolvenza film 400 ms |

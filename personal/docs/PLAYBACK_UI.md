@@ -27,7 +27,7 @@ I tasti dei pannelli usano `NamedKeys` di `../redesign/NamedKeys.kt`, lo stesso 
 
 ## Telecomando a controlli nascosti
 
-- **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano. Tre punte al tratto, nella direzione del salto, si accendono in sequenza a ogni pressione, con sotto il totale («+30 s», «−10 s») a 20 sp semi grassetto; ombra leggera (bordo scuro delle punte al 70%), nessun riquadro, 800 ms dall'ultima pressione (`personal/SkipSeconds.kt`).
+- **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano. Tre punte al tratto, nella direzione del salto, attraversate da una luce a ogni pressione, con sotto il totale («+30 s», «−10 s») a 20 sp semi grassetto; bordo scuro delle punte e delle cifre, nessun riquadro, 800 ms dall'ultima pressione (`personal/SkipSeconds.kt`). Compare in 120 ms e svanisce negli ultimi 200. Premendo ancora la luce prosegue da dov'è, senza ripartire. Cifre di larghezza uguale e punte ferme mentre il totale cresce. Cambiando direzione un lato svanisce mentre compare l'altro. Lo spostamento parte sempre subito.
   Con la preferenza **«Modalità barra di avanzamento con D-Pad»** (Avanzate, Riproduzione, dopo il salto dei segmenti; rimessa dal proprietario il 23 dicembre 2026) alla quantità saltata si aggiunge (`personal/DpadSeekPreview.kt`):
 
   | Scelta | Cosa si aggiunge |
@@ -36,7 +36,7 @@ I tasti dei pannelli usano `NamedKeys` di `../redesign/NamedKeys.kt`, lo stesso 
   | Trickplay | barra e tempi (trascorso e rimanente) nello stesso posto dello scorrimento, con **una** anteprima sopra il punto di arrivo, senza vicine, che non esce dallo schermo; senza trickplay, solo la barra |
   | Nessuno | niente |
 
-  La posizione e l'anteprima si aggiornano a ogni pressione e spariscono insieme ai secondi saltati. Niente dissolvenze: quando parte lo scorrimento veloce o compaiono i controlli, spariscono subito. Non compaiono con i controlli visibili, durante Up Next, sul fotogramma pulito, né con i tasti multimediali. Sempre da sinistra a destra, anche nelle lingue da destra a sinistra. Il salto in sé è identico nelle tre scelte.
+  La posizione e l'anteprima si aggiornano a ogni pressione; compaiono e spariscono insieme ai secondi saltati, con la stessa dissolvenza (`SkipFade`). Con Trickplay i secondi stanno poco più in alto, così l'anteprima non li copre mai (`seekPreviewLift`). Quando parte lo scorrimento veloce o compaiono i controlli, spariscono subito. Non compaiono con i controlli visibili, durante Up Next, sul fotogramma pulito, né con i tasti multimediali. Sempre da sinistra a destra, anche nelle lingue da destra a sinistra. Il salto in sé è identico nelle tre scelte.
 - **Sinistra/destra, pressione lunga** (alla prima ripetizione del tasto): scorrimento veloce. Lo stesso gesto non salta mai due volte.
 - **OK**: mostra i controlli; con «pausa con un clic» attiva, mette in pausa o riprende (con l'eventuale salto indietro alla ripresa).
 - **Su, giù** e gli altri tasti direzionali: mostrano i controlli.
@@ -142,7 +142,7 @@ Nella ricerca il campo della lingua ha l'aspetto di una voce del pannello (bianc
 
 `LoadingPage`, `ErrorMessage`, `PlaybackDebugOverlay`, `PauseIndicator` e `SkipIndicator` di upstream restano intatti: il player usa i componenti di `personal/`.
 
-- **Caricamento**: anello di 40 dp, tratto 3 dp, bianco su traccia bianca al 20%, solo se l'attesa supera **400 ms**. All'avvio su nero (l'attesa non riparte tra una schermata di caricamento e la successiva), durante il film senza scurire lo schermo. Sotto il tratto c'è un bordo scuro fermo (nero 50%) per le scene bianche.
+- **Caricamento** (lo stesso anello delle altre pagine della nuova interfaccia): anello di 40 dp, tratto 3 dp, bianco su traccia bianca al 20%, solo se l'attesa supera **400 ms**. All'avvio su nero (l'attesa non riparte tra una schermata di caricamento e la successiva), durante il film senza scurire lo schermo. Sotto il tratto c'è un bordo scuro fermo (nero 50%) per le scene bianche.
 - **Errore**: a sinistra con i margini del player su fondo scuro; titolo, tasto squadrato «Invia i log» (con il focus), poi messaggio e tutte le cause.
 - **Informazioni di debug**: stessi dati, con fondo, raggio e carattere dei pannelli. Se upstream aggiunge righe a `PlaybackDebugOverlay`, vanno riportate in `PlayerDebugInfo`. Le righe delle tracce restano `PlaybackTrackInfo` di upstream.
 
