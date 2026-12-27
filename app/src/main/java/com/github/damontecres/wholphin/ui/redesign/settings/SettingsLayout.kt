@@ -211,7 +211,7 @@ internal fun <T> SettingsLayout(
         onSections = { sectionRequesters[section].tryRequestFocus() },
     )
 
-    CompositionLocalProvider(LocalLeftPress provides left) {
+    CompositionLocalProvider(LocalLeftPress provides left, LocalPreviewInPage provides (preview != null)) {
         Column(
             modifier =
                 modifier
@@ -241,6 +241,7 @@ internal fun <T> SettingsLayout(
             // Only words: here the menu opens with its own key alone
             Text(
                 text = title,
+                color = PlayerTheme.Content,
                 fontSize = AppText.Heading,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -263,7 +264,7 @@ internal fun <T> SettingsLayout(
             ) {
                 if (columns) {
                     LazyColumn(
-                        contentPadding = PaddingValues(vertical = 8.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier =
                             Modifier
@@ -324,7 +325,7 @@ internal fun <T> SettingsLayout(
                                     }
                                 }.focusGroup()
                                 .onKeyEvent {
-                                    // A line which uses left, such as an active slider, keeps it
+                                    // Always back to the sections: no line uses it
                                     if (!columns || it.key != towardsStart) return@onKeyEvent false
                                     if (it.type == KeyEventType.KeyDown && !left.isSpent(it)) {
                                         sectionRequesters[section].tryRequestFocus()

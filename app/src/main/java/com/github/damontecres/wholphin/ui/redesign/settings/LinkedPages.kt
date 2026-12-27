@@ -320,6 +320,7 @@ fun ProfileSettingsPage(
                 SettingRow(
                     title = stringResource(preference.title),
                     onClick = { choosing = isAudio },
+                    opensPanel = true,
                     modifier = rowModifier,
                     trailing = {
                         RowValue((if (isAudio) audio else subtitle).selected.displayString.getString())

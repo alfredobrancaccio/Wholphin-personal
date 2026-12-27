@@ -5,37 +5,21 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  * & effect as ComposablePreference. A line reads its own value only, so a change composes it alone
  */
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.AppChoicePreference
@@ -73,6 +57,7 @@ internal fun <S : Any> SettingItem(
             SettingRow(
                 title = title,
                 description = pref.summary(context, value),
+                opensPanel = true,
                 onClick = {
                     val confFile = File(context.filesDir, "mpv.conf")
                     input =
@@ -137,6 +122,7 @@ internal fun <S : Any> SettingItem(
                 title = title,
                 description =
                     pref.summary(context, value) ?: pref.summary?.let { stringResource(it) },
+                opensPanel = true,
                 onClick = {
                     input =
                         StringInput(
@@ -185,6 +171,7 @@ internal fun <S : Any> SettingItem(
                 title = title,
                 description = multi.summary?.let { stringResource(it) } ?: multi.summary(context, value as List<Any>),
                 onClick = { open = true },
+                opensPanel = true,
                 modifier = modifier,
                 trailing = { RowArrow() },
             )
@@ -206,11 +193,10 @@ internal fun <S : Any> SettingItem(
         }
 
         is AppSliderPreference<*> -> {
-            val words = pref.summary?.let { stringResource(it) }
-            SliderRow(
+            ValueRow(
                 title = title,
-                description = words.takeIf { pref.summarizer != null },
-                label = (pref as AppSliderPreference<S>).summary(context, value as Long) ?: words,
+                description = pref.summary?.let { stringResource(it) },
+                label = { pref.summarizer?.invoke(it) ?: it.toString() },
                 value = value as Long,
                 min = pref.min,
                 max = pref.max,
@@ -249,6 +235,7 @@ internal fun ChoiceRow(
         title = title,
         description = description,
         onClick = { open = true },
+        opensPanel = true,
         modifier = modifier,
         trailing = value?.let { { RowValue(it) } },
     )
@@ -263,71 +250,4 @@ internal fun ChoiceRow(
             onDismiss = { open = false },
         )
     }
-}
-
-/**
- * OK turns it on, then left & right change the value, saved at each step as today, until OK or Back.
- * While it is off the arrows move about the page, so left cannot change it by mistake
- */
-@Composable
-internal fun SliderRow(
-    title: String,
-    label: String?,
-    value: Long,
-    min: Long,
-    max: Long,
-    interval: Int,
-    onChange: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-) {
-    var active by remember { mutableStateOf(false) }
-    var current by remember(value) { mutableLongStateOf(value) }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    BackHandler(enabled = active) { active = false }
-    SettingRow(
-        title = title,
-        description = description,
-        onClick = { active = !active },
-        modifier =
-            modifier
-                .testTag(if (active) "slider_active" else "slider")
-                .onFocusChanged { if (!it.hasFocus) active = false }
-                .onPreviewKeyEvent {
-                    if (!active) return@onPreviewKeyEvent false
-                    val step =
-                        when (it.key) {
-                            Key.DirectionLeft -> if (rtl) interval else -interval
-                            Key.DirectionRight -> if (rtl) -interval else interval
-                            Key.DirectionUp, Key.DirectionDown -> return@onPreviewKeyEvent true
-                            else -> return@onPreviewKeyEvent false
-                        }
-                    if (it.type == KeyEventType.KeyDown) {
-                        current = (current + step).coerceIn(min, max)
-                        onChange(current)
-                    }
-                    true
-                },
-        trailing = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SliderMark("‹", active && current > min)
-                label?.let { RowValue(it) }
-                SliderMark("›", active && current < max)
-            }
-        },
-    )
-}
-
-@Composable
-private fun SliderMark(
-    mark: String,
-    lit: Boolean,
-) {
-    Text(
-        text = mark,
-        color = if (lit) MaterialTheme.colorScheme.border else quietColor(),
-    )
 }

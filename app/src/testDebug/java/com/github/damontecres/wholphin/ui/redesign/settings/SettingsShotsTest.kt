@@ -17,10 +17,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.tv.material3.MaterialTheme
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.junit.Assume.assumeTrue
@@ -57,19 +59,23 @@ class SettingsShotsTest {
         composeTestRule.setContent {
             models.Provide {
                 WholphinTheme(appThemeColors = theme) {
-                    // As in the app, where the panels hide what is behind them
-                    CompositionLocalProvider(
-                        LocalMainMenu provides MainMenu(),
-                        LocalPanelWindows provides true,
-                    ) {
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                            AppSettingsPage(
-                                models.prefs,
-                                option,
-                                viewModel = models.preferences,
-                                updateVM = models.update,
-                                seerrVm = models.seerr,
-                            )
+                    NewLook {
+                        // As in the app, where the panels hide what is behind them
+                        CompositionLocalProvider(
+                            LocalMainMenu provides MainMenu(),
+                            LocalPanelWindows provides true,
+                            LocalSettingsBackTo provides
+                                SettingsBackTo(if (option == PreferenceScreenOption.BASIC) R.string.home else R.string.settings) {},
+                        ) {
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                AppSettingsPage(
+                                    models.prefs,
+                                    option,
+                                    viewModel = models.preferences,
+                                    updateVM = models.update,
+                                    seerrVm = models.seerr,
+                                )
+                            }
                         }
                     }
                 }
@@ -125,7 +131,8 @@ class SettingsShotsTest {
         picture("impostazioni-sezione")
         key(Key.DirectionRight)
         key(Key.DirectionCenter)
-        picture("impostazioni-cursore")
+        key(Key.DirectionUp, 2)
+        picture("impostazioni-numero")
     }
 
     @Test
@@ -134,6 +141,10 @@ class SettingsShotsTest {
         key(Key.DirectionDown, 3)
         key(Key.DirectionCenter)
         picture("impostazioni-scelta")
+        key(Key.Back)
+        picture("impostazioni-avanzate")
+        key(Key.DirectionUp, 6)
+        picture("impostazioni-freccia")
     }
 
     @Test

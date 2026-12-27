@@ -76,6 +76,7 @@ internal fun NavItemsRow(
         title = title,
         description = description,
         onClick = { open = true },
+        opensPanel = true,
         modifier = modifier,
         trailing = { RowArrow() },
     )

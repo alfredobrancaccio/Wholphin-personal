@@ -409,6 +409,7 @@ fun AppSettingsPage(
                 SettingRow(
                     title = stringResource(pref.title),
                     onClick = { showLocaleChoice = true },
+                    opensPanel = true,
                     modifier = rowModifier,
                     trailing = { RowValue(locale.getDisplayName(locale)) },
                 )

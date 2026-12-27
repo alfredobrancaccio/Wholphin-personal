@@ -25,12 +25,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -56,9 +63,12 @@ internal fun SettingRow(
     modifier: Modifier = Modifier,
     description: String? = null,
     onLongClick: (() -> Unit)? = null,
+    /** The value is chosen in a panel: the key towards the end opens it too, as if it were beside */
+    opensPanel: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -74,7 +84,20 @@ internal fun SettingRow(
                 pressedContentColor = PlayerTheme.FocusContent,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.fillMaxWidth(),
+        modifier =
+            modifier
+                .then(
+                    if (opensPanel) {
+                        Modifier.onKeyEvent {
+                            if (it.key != towardsEnd) return@onKeyEvent false
+                            // Not while held from the sections
+                            if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) onClick()
+                            true
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

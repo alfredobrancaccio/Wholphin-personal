@@ -18,6 +18,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,9 @@ import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
+/** Whether the page has a preview of its settings, which the panels then leave lit */
+internal val LocalPreviewInPage = compositionLocalOf { false }
+
 internal val SidePanelWidth = 340.dp
 
 /** For options which explain themselves in a line below */
@@ -64,6 +69,7 @@ private val PanelTop = 72.dp
 
 /**
  * @param onBack one level up, also asked by left unless [leftIsBack] says no
+ * @param pageLit the page is not darkened: what is chosen is seen on it
  */
 @Composable
 internal fun SidePanel(
@@ -71,14 +77,18 @@ internal fun SidePanel(
     onBack: () -> Unit,
     width: Dp = SidePanelWidth,
     leftIsBack: Boolean = true,
+    pageLit: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val left = LocalLeftPress.current
+    val lit = LocalPreviewInPage.current || pageLit
     Dialog(
         onDismissRequest = onBack,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.setGravity(Gravity.END)
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        window?.setGravity(Gravity.END)
+        if (lit) SideEffect { window?.setDimAmount(0f) }
         val towardsStart =
             if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
         Box(

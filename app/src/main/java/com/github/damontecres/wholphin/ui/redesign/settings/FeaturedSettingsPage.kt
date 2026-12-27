@@ -249,6 +249,7 @@ fun FeaturedSettingsPage(
                     title = title,
                     description = if (preference == Quality) stringResource(R.string.personal_featured_quality_about) else null,
                     onClick = { open = preference as AppClickablePreference<FeaturedSettings> },
+                    opensPanel = true,
                     modifier = rowModifier,
                     trailing = {
                         RowValue(
