@@ -1,6 +1,6 @@
 # Design system
 
-Aggiornato il 26 dicembre 2026 con lo stile approvato dal proprietario (rapporto in [`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
+Aggiornato il 27 dicembre 2026: stile approvato dal proprietario il 26 ([`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)) e correzioni dopo la prova su Fire TV ([`app-ui/nuovo-stile-correzioni.md`](app-ui/nuovo-stile-correzioni.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
 
 Vale per il player (sempre) e per le pagine con «Nuova interfaccia». Home, film, serie e menu sono già nello stile nuovo. Librerie, pannelli, Scopri, playlist, impostazioni e accesso prendono caratteri, fondo, schede e focus comuni, ma la loro revisione è **da fare**. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
 
@@ -43,25 +43,41 @@ Raggi 4 (immagini), 6 (tasti e righe), 8 (pannelli). Spazi 4, 8, 16, 24, 48; mar
 | Riprendi/Riproduci (scheda) | 56 dp, almeno 130 di larghezza | `MainKeySurface` |
 | Gli altri comandi della scheda | 56 dp, almeno 84 | icona e nome sotto, **niente fondo, bordo o contorno** |
 | Audio, Sottotitoli, Capitoli, Coda, Impostazioni (player) | 46 dp, almeno 62 | icona e nome **sempre visibile**, niente fondo |
-| Play/Pausa | 46×46 dp | `MainKeySurface` |
+| Play/Pausa | **cerchio** di 52 dp nello spazio di uno da 46, così la barra non si sposta; triangolo 1 dp a destra | `MainKeySurface` |
+| Riproduci e Dettagli (in evidenza) | 44 dp, larghi uguali, **uno sotto l'altro** | `MainKeySurface`, `SideKeySurface` |
 | Esci, Riavvia, Successivo | 42×42 dp | senza fondo |
 
 Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo tasto resta bianco e gli altri scendono al 45%. Ciò che non è disponibile non compare.
 
 ## Schede
 
-- Focus: ingrandimento 1,06, filo bianco di 2 dp attorno all'immagine, altre schede della riga al 62%. È solo disegno: nessuna nuova composizione. Le persone sono come le altre.
+- Focus: ingrandimento 1,06, filo bianco di 2 dp attorno all'immagine, altre schede della riga al 62%. È solo disegno: nessuna nuova composizione.
+- **Tasto tenuto**: la riga scorre a velocità costante, una scheda ogni 150 ms, e al rilascio frena su una scheda intera. La pressione singola risponde subito (`FocusRow.kt`).
+- **Anticipo**: circa cinque copertine pronte nella direzione di marcia, più la riga seguente; poi i loghi, poi lo sfondo (`ImageQueue.kt`). Le misure chieste al server sono quelle di Wholphin.
 - **Un solo segno**, bianco, in alto a destra: visto, altrimenti quanti episodi restano, preferito, versioni, numero dell'episodio. Quali si vedono lo decidono le impostazioni di sempre. L'avanzamento è una linea bianca di 3 dp in basso.
 
 ## Sfondo
 
 A tutto schermo in Home, film e serie (`PageBackdrop.kt`):
 
-- resta l'ultima immagine finché la nuova non è pronta, poi dissolvenza di 400 ms;
+- al primo spostamento l'immagine sfuma in 280 ms e restano i suoi colori, a tutto schermo e mai neri: mai l'immagine di un altro titolo. La nuova entra in 400 ms;
 - si chiede solo dopo 200 ms di focus fermo, alla misura dello schermo; mai più di due in memoria, fuori dalla cache delle immagini; nessuna dietro il player;
-- senza immagine, il fondo.
+- senza immagine propria restano i colori di prima; senza titolo, il fondo.
 
 «Stile sfondo»: *Colore dinamico* tinge il velo, *Solo immagine* lo tiene neutro, *Nessuno* lascia il fondo. Le altre pagine tengono il fondale di prima.
+
+## Posizioni
+
+Su 540 dp. In Home, in evidenza e dentro una riga, si vedono sempre il nome della riga sotto e almeno 40 dp delle sue immagini: se manca spazio si accorcia la trama, mai le schede.
+
+| | Tasti | Prima riga | Riga con il focus |
+|---|---|---|---|
+| Home, in evidenza | 274 e 326 | 392 | |
+| Home, righe | | | 236, meno con schede alte |
+| Film | 326 | 418 | 220 |
+| Serie | 186 | 266 | episodi 266, le altre 220 |
+
+Nella serie tra tasti ed episodi servono almeno 80 dp: con meno, ↑ dalle stagioni salta i tasti e va alla trama.
 
 ## Barra di avanzamento
 

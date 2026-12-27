@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-27 — Nuovo stile, correzioni dopo la prova su Fire TV (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/nuovo-stile-correzioni.md`.
+- Controlli: `testDefaultDebugUnitTest` 1103/0 falliti (13 saltati); `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 127 avvisi / 3 suggerimenti; ktlint 0. **Non riprovato su TV.**
+- Alla prossima sync: conservare in `CoilConfig.kt` `ImageQueue.listener()` e in `ContextMenu.kt` `firstItems`.
+
 ### 2026-12-26 — Nuovo stile, prima parte (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/nuovo-stile.md`.
