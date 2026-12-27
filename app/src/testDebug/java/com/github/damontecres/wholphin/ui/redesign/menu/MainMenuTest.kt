@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign.menu
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.Column
@@ -9,11 +11,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -34,6 +38,7 @@ import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -435,6 +440,45 @@ class MainMenuTest {
         assert(back > REST - 24.dp && back < REST) { "$there then $back" }
         elapse(350)
         assertEquals(REST, left("main_menu"))
+    }
+
+    /** How light a point of a white page looks, under all the windows there are */
+    private fun light(
+        x: Int,
+        y: Int,
+    ): Int {
+        val white = Bitmap.createBitmap(960, 540, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFFFFFFF.toInt()) }
+        val roots = composeTestRule.onAllNodes(isRoot())
+        val canvas = Canvas(white)
+        roots.fetchSemanticsNodes().indices.forEach { canvas.drawBitmap(roots[it].captureToImage().asAndroidBitmap(), 0f, 0f, null) }
+        return white.getPixel(x, y) and 0xFF
+    }
+
+    /** The shade & the names are drawn once: nothing gets darker, or lighter, all of a sudden */
+    @Test
+    fun itsShadeChangesWithoutSteps() {
+        show()
+        composeTestRule.mainClock.autoAdvance = false
+        // Beside the names, where the shade fades away
+        val (x, y) = 300 to 500
+        val opening = mutableListOf(light(x, y))
+        hit(Key.DirectionLeft)
+        repeat(30) {
+            opening += light(x, y)
+            elapse(16)
+        }
+        assertTrue("$opening", opening.zipWithNext().all { (a, b) -> b <= a })
+        // It slows down until it stops
+        val settled = opening.drop(20)
+        assertTrue("$opening", settled.first() - settled.last() <= 6)
+        val label = composeTestRule.onNodeWithTag("menu_search").getUnclippedBoundsInRoot()
+        val lights = List(40) { light((label.left.value + 14 + it).toInt(), ((label.top + label.bottom) / 2).value.toInt()) }
+        assertTrue("$lights", lights.max() in 160..190)
+        hit(Key.DirectionRight)
+        val closing = List(20) { light(x, y).also { elapse(16) } }
+        assertTrue("$closing after $opening", closing.first() - opening.last() <= 12)
+        assertTrue("$closing", closing.zipWithNext().all { (a, b) -> b >= a })
+        assertEquals(opening.first(), closing.last())
     }
 
     @Test

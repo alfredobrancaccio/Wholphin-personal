@@ -123,9 +123,10 @@ private class MenuState {
 }
 
 /**
- * The menu in its own window while open. When it closes the window is gone at once, so the page has
- * the focus & the keys again, and what leaves is a picture of the panel drawn over the page: it has
- * been there, under the window, all along. The darkening of the page is drawn with it
+ * What is seen of the menu, its shade included, is drawn over the page from the first moment to the
+ * last: once, so nothing changes when it has come in. Its own window, there while it is open, only has
+ * the focus & the keys: when it closes the window is gone at once, and the page has them again while
+ * the menu leaves
  *
  * @param open whether it is open
  * @param content what it shows
@@ -165,11 +166,7 @@ fun MainMenuPanel(
             .fillMaxSize()
             .drawBehind { drawRect(Scrim, alpha = state.shade.value) },
     ) {
-        // Under the window of the open menu, once it is in
-        val still by remember(open) { derivedStateOf { !open || state.panel.value == 1f } }
-        if (still) {
-            Panel(state, content, live = false, modifier = Modifier.clearAndSetSemantics { testTag = "menu_leaving" })
-        }
+        Panel(state, content, live = false, modifier = Modifier.clearAndSetSemantics { testTag = "menu_leaving" })
     }
 
     if (open) {
@@ -200,8 +197,8 @@ fun MainMenuPanel(
 }
 
 /**
- * @param live the one with the focus & the keys, or its picture: the same, with the same row lit and
- * scrolled as far
+ * @param live the one with the focus & the keys, which is not drawn, or the one which is: the same,
+ * with the same row lit and scrolled as far
  */
 @Composable
 private fun Panel(
@@ -236,6 +233,7 @@ private fun Panel(
         Modifier
             .fillMaxSize()
             .drawBehind {
+                if (live) return@drawBehind
                 // Dark enough to read on any page, without an edge
                 val width = VeilWidth.toPx()
                 val full = Veil.copy(alpha = VEIL_ALPHA)
@@ -263,7 +261,7 @@ private fun Panel(
                 .graphicsLayer {
                     val away = EnterFrom.toPx()
                     translationX = (if (rtl) away else -away) * (1f - state.panel.value)
-                    alpha = state.panel.value
+                    alpha = if (live) 0f else state.panel.value
                 }.padding(start = PanelStart - RowPadding)
                 .fillMaxHeight()
                 .widthIn(max = PanelMaxWidth)
