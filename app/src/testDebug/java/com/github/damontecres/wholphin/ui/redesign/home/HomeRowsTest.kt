@@ -364,7 +364,7 @@ class HomeRowsTest {
         show()
         focused("card_0_0")
         val top = bounds("row_0").top
-        assertEquals(236f, top, 30f)
+        assertEquals(262f, top, 30f)
         press(Key.DirectionRight, 2)
         press(Key.DirectionDown)
         focused("card_1_0")
@@ -507,9 +507,9 @@ class HomeRowsTest {
         shownTitle("Uno")
         // Its image is the page's one, & the first row is under the commands
         assertEquals(listOf("Uno"), backdrops)
-        assertEquals(392f, bounds("row_0").top, 1f)
-        assertEquals(370f, bounds("featured_details").bottom, 1f)
-        assertTrue(540f - bounds("card_0_0").top >= 40f)
+        assertEquals(424f, bounds("row_0").top, 1f)
+        assertEquals(400f, bounds("featured_details").bottom, 1f)
+        assertEquals(78f, 540f - bounds("card_0_0").top, 2f)
         assertEquals(48f, bounds("featured_play").left, 1f)
         assertTrue(bounds("title_data").bottom <= bounds("featured_play").top - 20)
 
@@ -855,7 +855,7 @@ class HomeRowsTest {
     @Test
     fun theStoryGivesWayToTheCards() {
         val usual = storyRowsMetrics(540.dp, 182.dp)
-        assertEquals(236.dp, usual.rowTop)
+        assertEquals(262.dp, usual.rowTop)
         // The pages with tabs have their own places
         assertEquals(286.dp, storyRowsMetrics(540.dp, 182.dp, places = RowPlaces.UnderTabs).rowTop)
         assertEquals(3, storyFit(usual.storyRoom, false).plotLines)
@@ -864,11 +864,11 @@ class HomeRowsTest {
             for (titles in listOf(true, false)) {
                 val row = mediaRowHeight(height, titles)
                 val next = storyRowsMetrics(540.dp, row).rowTop + row + RedesignTokens.RowGap + RedesignTokens.RowTitleHeight
-                assertTrue("$height $titles $next", 540.dp - next >= 40.dp)
+                assertTrue("$height $titles $next", 540.dp - next >= 20.dp)
             }
         }
         val tall = storyRowsMetrics(540.dp, 300.dp)
-        assert(tall.rowTop < 236.dp)
+        assert(tall.rowTop < 262.dp)
         assert(storyFit(tall.storyRoom, false).plotLines < 3)
     }
 }

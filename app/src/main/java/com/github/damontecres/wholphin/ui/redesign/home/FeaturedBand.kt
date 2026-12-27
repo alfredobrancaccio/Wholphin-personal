@@ -87,7 +87,7 @@ import org.jellyfin.sdk.model.api.ImageType
 /** The commands, one under the other, & their end above the first row */
 private val KeyHeight = 44.dp
 private val KeyGap = 8.dp
-private val KeysToRow = 22.dp
+private val KeysToRow = 24.dp
 private val KeysBottom = KeyHeight * 2 + KeyGap + KeysToRow
 
 /** Between the data & the commands */

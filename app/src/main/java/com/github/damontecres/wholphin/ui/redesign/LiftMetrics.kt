@@ -40,8 +40,8 @@ data class LiftPlaces(
         /** The image has the screen, the first row starts to be seen */
         val Movie =
             LiftPlaces(
-                controlsTop = 326.dp,
-                firstRowTop = 418.dp,
+                controlsTop = 360.dp,
+                firstRowTop = 444.dp,
                 storyGap = 20.dp,
                 liftedRowTop = WithNextName,
                 withoutControls = true,
@@ -50,9 +50,9 @@ data class LiftPlaces(
         /** Room for the seasons, a whole row of episodes & the name of the next row */
         val Series =
             LiftPlaces(
-                controlsTop = 186.dp,
+                controlsTop = 210.dp,
                 // Closer than this ↑ from the seasons goes past the commands
-                firstRowTop = 266.dp,
+                firstRowTop = 290.dp,
                 liftedRowTop = WithNextName,
                 withoutControls = true,
             )

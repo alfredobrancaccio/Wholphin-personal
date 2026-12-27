@@ -20,8 +20,8 @@ internal data class RowPlaces(
     val nextSeen: Dp,
 ) {
     companion object {
-        /** The story is right under the section's name, the next row shows 40 dp of its images */
-        val Home = RowPlaces(storyTop = 46.dp, rowTop = 236.dp, nextSeen = RedesignTokens.FocusOutline + 40.dp)
+        /** The story has some air under the section's name, the next row shows 20 dp of its images */
+        val Home = RowPlaces(storyTop = 58.dp, rowTop = 262.dp, nextSeen = RedesignTokens.FocusOutline + 20.dp)
 
         /** Discover & the recommended titles of a library, which have tabs above */
         val UnderTabs = RowPlaces(storyTop = 58.dp, rowTop = 286.dp, nextSeen = 0.dp)
@@ -29,7 +29,7 @@ internal data class RowPlaces(
 }
 
 /** The top of the first row while the page is on the featured titles */
-internal val BandRowTop = 392.dp
+internal val BandRowTop = 424.dp
 
 private val StoryToRow = 8.dp
 
