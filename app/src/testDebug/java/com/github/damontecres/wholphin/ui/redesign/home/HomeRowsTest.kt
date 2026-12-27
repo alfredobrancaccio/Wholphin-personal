@@ -508,15 +508,20 @@ class HomeRowsTest {
         // Its image is the page's one, & the first row is under the commands
         assertEquals(listOf("Uno"), backdrops)
         assertEquals(392f, bounds("row_0").top, 1f)
-        assertEquals(370f, bounds("featured_play").bottom, 1f)
+        assertEquals(370f, bounds("featured_details").bottom, 1f)
         assertTrue(540f - bounds("card_0_0").top >= 40f)
         assertEquals(48f, bounds("featured_play").left, 1f)
         assertTrue(bounds("title_data").bottom <= bounds("featured_play").top - 20)
 
         press(Key.DirectionDown)
+        focused("featured_details")
+        assertEquals(bounds("featured_play").left, bounds("featured_details").left, .5f)
+        press(Key.DirectionDown)
         focused("card_0_0")
         assertTrue(exists("home_story"))
         assertTrue(bounds("row_0").top < 300)
+        press(Key.DirectionUp)
+        focused("featured_details")
         press(Key.DirectionUp)
         focused("featured_play")
         press(Key.DirectionUp)
@@ -525,35 +530,31 @@ class HomeRowsTest {
         focused("featured_play")
     }
 
+    /** From either key, which keeps the focus */
     @Test
-    fun leftAndRightGoThroughTheKeysThenTheTitles() {
+    fun leftAndRightChangeTheTitle() {
         showBand()
-        press(Key.DirectionRight)
-        focused("featured_details")
-        shownTitle("Uno")
-        press(Key.DirectionRight)
-        focused("featured_play")
-        shownTitle("Due")
-        press(Key.DirectionRight, 4)
-        shownTitle("Uno")
-        assertTrue(!menu.isOpen)
-        // Back: from the second key to the first, then the title before
-        press(Key.DirectionRight, 3)
-        focused("featured_details")
-        shownTitle("Due")
-        press(Key.DirectionLeft)
-        focused("featured_play")
-        shownTitle("Due")
-        press(Key.DirectionLeft)
-        focused("featured_play")
-        shownTitle("Uno")
-        assertTrue(!menu.isOpen)
-        // On the first one, the menu; closed, the same key again
-        press(Key.DirectionLeft)
-        assertTrue(menu.isOpen)
-        backInMenu()
-        focused("featured_play")
-        shownTitle("Uno")
+        for (key in listOf("featured_play", "featured_details")) {
+            focused(key)
+            press(Key.DirectionRight)
+            focused(key)
+            shownTitle("Due")
+            press(Key.DirectionRight, 2)
+            focused(key)
+            shownTitle("Uno")
+            press(Key.DirectionRight)
+            press(Key.DirectionLeft)
+            focused(key)
+            shownTitle("Uno")
+            assertTrue(!menu.isOpen)
+            // On the first one, the menu; closed, the same key again
+            press(Key.DirectionLeft)
+            assertTrue(menu.isOpen)
+            backInMenu()
+            focused(key)
+            shownTitle("Uno")
+            press(Key.DirectionDown)
+        }
     }
 
     @Test
@@ -565,8 +566,8 @@ class HomeRowsTest {
             keyUp(Key.DirectionRight)
         }
         settle()
-        focused("featured_details")
-        shownTitle("Uno")
+        focused("featured_play")
+        shownTitle("Due")
     }
 
     private fun hold(key: Key) {
@@ -581,10 +582,10 @@ class HomeRowsTest {
     @Test
     fun whatTheKeysDoOnATitle() {
         showBand()
-        press(Key.DirectionRight, 2)
+        press(Key.DirectionRight)
         press(Key.DirectionCenter)
         hold(Key.DirectionCenter)
-        press(Key.DirectionRight)
+        press(Key.DirectionDown)
         press(Key.DirectionCenter)
         press(Key.MediaPlay)
         hold(Key.DirectionCenter)
@@ -596,10 +597,12 @@ class HomeRowsTest {
         settle()
         focused("featured_details")
         shownTitle("Due")
-        // From the rows it starts again from the first key
-        press(Key.DirectionDown)
+        // From the rows it is the key next to them
         press(Key.DirectionUp)
-        focused("featured_play")
+        press(Key.DirectionDown, 2)
+        focused("card_0_0")
+        press(Key.DirectionUp)
+        focused("featured_details")
     }
 
     @Test
@@ -609,7 +612,7 @@ class HomeRowsTest {
         shownTitle("Due")
         // Any press starts the eight seconds again
         elapse(5000)
-        press(Key.DirectionRight)
+        press(Key.DirectionDown)
         elapse(5000)
         shownTitle("Due")
         press(Key.DirectionRight)
@@ -625,11 +628,10 @@ class HomeRowsTest {
         backInMenu()
         shownTitle("Uno")
         // Still with the focus elsewhere
-        press(Key.DirectionUp)
+        press(Key.DirectionUp, 2)
         elapse(20_000)
         shownTitle("Uno")
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
+        press(Key.DirectionDown, 3)
         elapse(20_000)
         press(Key.DirectionUp)
         shownTitle("Uno")
@@ -648,7 +650,7 @@ class HomeRowsTest {
         shownTitle("Uno")
         // Once it has changed it is for the new one
         calls.clear()
-        press(Key.DirectionRight, 2)
+        press(Key.DirectionRight)
         elapse(1000)
         press(Key.DirectionCenter)
         assertEquals(listOf("watch Due"), calls)
@@ -723,9 +725,9 @@ class HomeRowsTest {
         showBand("Interstellar", "Due", "Quattro", "Cinque", "Sette")
         elapse(2000)
         shot("evidenza")
-        press(Key.DirectionDown)
+        press(Key.DirectionDown, 2)
         shot("evidenza_dopo_giu")
-        press(Key.DirectionUp, 2)
+        press(Key.DirectionUp, 3)
         shot("nome_con_focus")
         press(Key.DirectionDown)
         shot("nome_a_riposo")

@@ -13,9 +13,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -70,6 +72,7 @@ import com.github.damontecres.wholphin.ui.redesign.Logos
 import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
 import com.github.damontecres.wholphin.ui.redesign.Motion
 import com.github.damontecres.wholphin.ui.redesign.PlayIcon
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SideKeySurface
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
@@ -81,10 +84,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.ImageType
 
-/** The commands: between their end & the bottom of a 540 dp screen there is the title of the first row */
-private val KeysBottom = 66.dp
+/** The commands, one under the other, & their end above the first row */
 private val KeyHeight = 44.dp
 private val KeyGap = 8.dp
+private val KeysToRow = 22.dp
+private val KeysBottom = KeyHeight * 2 + KeyGap + KeysToRow
 
 /** Between the data & the commands */
 private val StoryGap = 20.dp
@@ -149,7 +153,8 @@ internal fun FeaturedBand(
 
     val currentOnUpdateBackdrop by rememberUpdatedState(onUpdateBackdrop)
     LaunchedEffect(item.id, active) {
-        if (active) currentOnUpdateBackdrop(item) else onDetails = false
+        // From the rows ↑ finds the key next to them
+        if (active) currentOnUpdateBackdrop(item) else onDetails = true
     }
 
     // It moves on by itself only while it is looked at
@@ -202,7 +207,6 @@ internal fun FeaturedBand(
     fun move(step: Int) {
         leaving = null
         onIndex((at + step + items.size) % items.size)
-        play.tryRequestFocus()
     }
 
     val towardsStart = if (rtl) Key.DirectionRight else Key.DirectionLeft
@@ -228,11 +232,13 @@ internal fun FeaturedBand(
                 )
             }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(KeyGap),
+        Column(
+            verticalArrangement = Arrangement.spacedBy(KeyGap),
             modifier =
                 Modifier
                     .padding(start = PlayerTheme.ScreenPadding, top = rowTop - KeysBottom)
+                    // As wide as each other
+                    .width(IntrinsicSize.Max)
                     .onFocusChanged { focused = it.hasFocus }
                     .onPreviewKeyEvent {
                         val down = it.type == KeyEventType.KeyDown
@@ -245,37 +251,37 @@ internal fun FeaturedBand(
                         when (it.key) {
                             towardsEnd -> {
                                 // A held key does not run through the titles
-                                if (first) {
-                                    if (!onDetails) {
-                                        details.tryRequestFocus()
-                                    } else if (items.size > 1) {
-                                        move(1)
-                                    }
-                                }
+                                if (first && items.size > 1) move(1)
                                 true
                             }
 
                             towardsStart -> {
                                 // On the first one, as in any page: the menu
                                 if (first) {
-                                    if (onDetails) {
-                                        play.tryRequestFocus()
-                                    } else if (at > 0) {
-                                        move(-1)
-                                    } else {
-                                        menu?.open()
-                                    }
+                                    if (at > 0) move(-1) else menu?.open()
                                 }
                                 true
                             }
 
                             Key.DirectionUp -> {
-                                if (down) onUp()
+                                if (down) {
+                                    if (onDetails) {
+                                        play.tryRequestFocus()
+                                    } else {
+                                        onUp()
+                                    }
+                                }
                                 true
                             }
 
                             Key.DirectionDown -> {
-                                if (down) onDown()
+                                if (down) {
+                                    if (onDetails) {
+                                        onDown()
+                                    } else {
+                                        details.tryRequestFocus()
+                                    }
+                                }
                                 true
                             }
 
@@ -294,6 +300,7 @@ internal fun FeaturedBand(
                 modifier =
                     Modifier
                         .then(if (onDetails) Modifier else Modifier.focusRequester(requester))
+                        .fillMaxWidth()
                         .focusRequester(play)
                         .focusProperties { canFocus = active }
                         .onFocusChanged { if (it.isFocused) onDetails = false }
@@ -307,6 +314,7 @@ internal fun FeaturedBand(
                 modifier =
                     Modifier
                         .then(if (onDetails) Modifier.focusRequester(requester) else Modifier)
+                        .fillMaxWidth()
                         .focusRequester(details)
                         .focusProperties { canFocus = active }
                         .onFocusChanged { if (it.isFocused) onDetails = true }
@@ -341,7 +349,8 @@ private fun FeaturedKey(
         onLongClick = onLongClick,
         rest = rest,
         height = KeyHeight,
-        contentModifier = Modifier.padding(start = if (icon) 16.dp else 20.dp, end = 20.dp),
+        // The names start at the same point, with the icon or not
+        contentModifier = Modifier.padding(start = if (icon) 16.dp else 24.dp + RedesignTokens.KeyIconSize, end = 20.dp),
         modifier = modifier,
     ) {
         if (icon) {
