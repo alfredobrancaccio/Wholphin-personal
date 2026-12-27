@@ -6,13 +6,16 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  */
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.preferences.PreferencesPage
 import com.github.damontecres.wholphin.ui.preferences.card.CardInterfacePreferencesPage
@@ -28,6 +31,7 @@ class SettingsMenuViewModel
     @Inject
     constructor(
         serverRepository: ServerRepository,
+        val navigationManager: NavigationManager,
     ) : ViewModel() {
         val current = serverRepository.current
     }
@@ -42,7 +46,12 @@ fun SettingsRoute(
     if (!preferences.appPreferences.interfacePreferences.newInterface) {
         CurrentSettings(preferences, destination, modifier)
     } else if (LocalMainMenu.current != null) {
-        NewSettings(preferences, destination, modifier)
+        val viewModel: SettingsMenuViewModel = hiltViewModel()
+        // Kept as it is while the page leaves
+        val backTo = remember(destination) { settingsBackTo(destination, viewModel.navigationManager) }
+        CompositionLocalProvider(LocalSettingsBackTo provides backTo) {
+            NewSettings(preferences, destination, modifier)
+        }
     } else {
         SettingsWithMenu(preferences, destination, onClearBackdrop, modifier)
     }

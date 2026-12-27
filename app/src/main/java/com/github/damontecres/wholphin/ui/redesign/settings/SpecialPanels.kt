@@ -52,6 +52,7 @@ import com.github.damontecres.wholphin.ui.preferences.LocaleChoiceViewModel
 import com.github.damontecres.wholphin.ui.preferences.NavDrawerPin
 import com.github.damontecres.wholphin.ui.preferences.NavDrawerPreferencesViewModel
 import com.github.damontecres.wholphin.ui.preferences.user.PreferredLanguageType
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
@@ -259,7 +260,7 @@ internal fun QuickConnectPanel(
             if (showError) {
                 Text(
                     text = stringResource(R.string.quick_connect_code_error),
-                    fontSize = PlayerTheme.CaptionSize,
+                    fontSize = AppText.Note,
                     color = MaterialTheme.colorScheme.error,
                 )
             }

@@ -52,6 +52,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.StringInput
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
@@ -199,7 +200,7 @@ internal fun PanelButton(
     ) {
         Text(
             text = text,
-            fontSize = PlayerTheme.BodySize,
+            fontSize = AppText.Body,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
         )
     }

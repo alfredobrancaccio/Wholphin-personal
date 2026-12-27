@@ -17,6 +17,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
@@ -27,12 +28,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.NavigationManager
+import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -56,6 +61,7 @@ class SettingsTest {
 
     private val models = SettingsModels()
     private val menu = MainMenu()
+    private val navigation = NavigationManager()
     private var left = 0
     private var dispatcher: OnBackPressedDispatcher? = null
 
@@ -174,6 +180,50 @@ class SettingsTest {
         press(Key.Back)
         assertFalse(menu.isOpen)
         assertEquals(1, left)
+    }
+
+    private fun showAt(destination: Destination) {
+        navigation.backStack.add(destination)
+        val backTo = settingsBackTo(destination, navigation)
+        setContent {
+            CompositionLocalProvider(LocalSettingsBackTo provides backTo) {
+                AppSettingsPage(
+                    models.prefs,
+                    (destination as Destination.Settings).screen,
+                    viewModel = models.preferences,
+                    updateVM = models.update,
+                    seerrVm = models.seerr,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theFirstPageGoesHomeFromAnywhere() {
+        navigation.backStack.add(Destination.Search())
+        showAt(Destination.Settings(PreferenceScreenOption.BASIC))
+        // The focus is where it was, the key is above the lines & the sections
+        focused("Accedi automaticamente")
+        press(Key.DirectionUp)
+        composeTestRule.onNode(hasTestTag("settings_back") and hasText("Home")).assertIsFocused()
+        press(Key.DirectionRight, Key.DirectionLeft, Key.DirectionUp)
+        composeTestRule.onNodeWithTag("settings_back").assertIsFocused()
+        press(Key.DirectionDown)
+        composeTestRule.onNodeWithTag("section_0").assertIsFocused()
+        press(Key.DirectionUp, Key.DirectionCenter)
+        assertEquals(listOf(Destination.Home()), navigation.backStack.toList())
+    }
+
+    @Test
+    fun theOtherPagesGoToTheSettingsBeforeThem() {
+        navigation.backStack.add(Destination.Settings(PreferenceScreenOption.BASIC))
+        navigation.backStack.add(Destination.Settings(PreferenceScreenOption.ADVANCED))
+        showAt(Destination.Settings(PreferenceScreenOption.EXO_PLAYER))
+        press(Key.DirectionUp)
+        composeTestRule.onNode(hasTestTag("settings_back") and hasText("Impostazioni Avanzate")).assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(Destination.Settings(PreferenceScreenOption.ADVANCED), navigation.backStack.last())
+        assertEquals(R.string.settings, settingsBackTo(navigation.backStack.last(), navigation).title)
     }
 
     @Test
@@ -394,6 +444,7 @@ class SettingsTest {
 
     @Test
     fun theSwitchOfTheNewInterfaceGoesToTheCurrentPageAndBack() {
+        models.provide(SettingsMenuViewModel::class.java, SettingsMenuViewModel(mockk(relaxed = true), navigation))
         models.store.state.value =
             models.prefs
                 .toBuilder()
@@ -404,8 +455,7 @@ class SettingsTest {
             SettingsRoute(
                 preferences = UserPreferences(prefs, null),
                 destination =
-                    com.github.damontecres.wholphin.ui.nav.Destination
-                        .Settings(PreferenceScreenOption.ADVANCED),
+                    Destination.Settings(PreferenceScreenOption.ADVANCED),
                 onClearBackdrop = {},
                 modifier = Modifier.fillMaxSize(),
             )

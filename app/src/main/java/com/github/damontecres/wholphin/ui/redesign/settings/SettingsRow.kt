@@ -40,6 +40,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 
 private val RowMinHeight = 38.dp
 private val ValueMaxWidth = 220.dp
@@ -85,9 +86,9 @@ internal fun SettingRow(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(text = title, fontSize = PlayerTheme.BodySize)
+                Text(text = title, fontSize = AppText.Body)
                 if (!description.isNullOrBlank()) {
-                    Text(text = description, color = quietColor(), fontSize = PlayerTheme.CaptionSize)
+                    Text(text = description, color = quietColor(), fontSize = AppText.Note)
                 }
             }
             trailing?.invoke(this)
@@ -100,7 +101,7 @@ internal fun RowValue(value: String) {
     Text(
         text = value,
         color = quietColor(),
-        fontSize = PlayerTheme.CaptionSize,
+        fontSize = AppText.Note,
         textAlign = TextAlign.End,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,

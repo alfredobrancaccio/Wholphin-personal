@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -64,7 +65,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -73,7 +73,6 @@ import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.redesign.AppText
-import com.github.damontecres.wholphin.ui.redesign.SectionNameHeight
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
@@ -202,6 +201,7 @@ internal fun <T> SettingsLayout(
         }
     }
 
+    val backTo = LocalSettingsBackTo.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val towardsStart = if (rtl) Key.DirectionRight else Key.DirectionLeft
     val towardsEnd = if (rtl) Key.DirectionLeft else Key.DirectionRight
@@ -220,13 +220,38 @@ internal fun <T> SettingsLayout(
                     .onKeyEvent { left.isSpent(it) && it.key == towardsStart },
         ) {
             Spacer(Modifier.height(PlayerTheme.TopPadding))
-            SettingsTitle(title)
-            Spacer(Modifier.height(16.dp))
+            backTo?.let { to ->
+                BackToKey(
+                    to,
+                    Modifier
+                        .padding(start = PlayerTheme.ScreenPadding - BackPadding)
+                        .focusProperties { right = FocusRequester.Cancel }
+                        .onFocusChanged { if (it.isFocused) inLines = false }
+                        .onKeyEvent {
+                            // To where it came from, not to what is nearest
+                            if (it.key != Key.DirectionDown) return@onKeyEvent false
+                            if (it.type == KeyEventType.KeyDown) {
+                                if (columns) sectionRequesters[section].tryRequestFocus() else focusLine()
+                            }
+                            true
+                        },
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+            // Only words: here the menu opens with its own key alone
+            Text(
+                text = title,
+                fontSize = AppText.Heading,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = PlayerTheme.ScreenPadding),
+            )
+            Spacer(Modifier.height(12.dp))
             notice?.let {
                 Text(
                     text = it,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = PlayerTheme.BodySize,
+                    fontSize = AppText.Body,
                     modifier = Modifier.padding(horizontal = PlayerTheme.ScreenPadding, vertical = 4.dp),
                 )
             }
@@ -313,7 +338,7 @@ internal fun <T> SettingsLayout(
                                     Text(
                                         text = stringResource(it),
                                         color = PlayerTheme.ContentMuted,
-                                        fontSize = PlayerTheme.CaptionSize,
+                                        fontSize = AppText.Note,
                                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
                                     )
                                 }
@@ -334,17 +359,6 @@ internal fun <T> SettingsLayout(
                 }
             }
         }
-    }
-}
-
-/** Only words: here the menu opens with its own key alone */
-@Composable
-private fun SettingsTitle(title: String) {
-    Box(
-        contentAlignment = Alignment.CenterStart,
-        modifier = Modifier.height(SectionNameHeight).padding(start = PlayerTheme.ScreenPadding),
-    ) {
-        Text(text = title, fontSize = AppText.Body, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -389,7 +403,7 @@ private fun SectionItem(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(36.dp)
+                    .heightIn(min = 38.dp)
                     .drawBehind {
                         if (open) {
                             val width = 3.dp.toPx()
@@ -405,7 +419,7 @@ private fun SectionItem(
         ) {
             Text(
                 text = title,
-                fontSize = 14.sp,
+                fontSize = AppText.Body,
                 fontWeight = if (open) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 2,
             )
