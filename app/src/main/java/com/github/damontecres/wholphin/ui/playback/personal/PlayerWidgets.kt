@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +38,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -70,13 +73,14 @@ internal fun playerButtonColors(containerColor: Color = Color.Transparent) =
     )
 
 /**
- * A square key with round corners: [containerColor] until focused, then white with a dark icon, with a soft transition
+ * A key, square with round corners unless it has another [shape]: [containerColor] until focused, then white with a dark icon, with a soft transition
  */
 @Composable
 private fun KeyButton(
     onClick: () -> Unit,
     modifier: Modifier,
     containerColor: Color,
+    shape: Shape = PlayerTheme.RowShape,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -94,7 +98,7 @@ private fun KeyButton(
     Surface(
         onClick = onClick,
         interactionSource = interactionSource,
-        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
+        shape = ClickableSurfaceDefaults.shape(shape),
         colors =
             ClickableSurfaceDefaults.colors(
                 containerColor = container,
@@ -130,8 +134,11 @@ fun SquareButton(
     }
 }
 
+private val PlayShift = 1.dp
+
 /**
- * Play/pause: the surface of the main keys, full white only while focused
+ * Play/pause: a circle with the surface of the main keys, full white only while focused. It is a little
+ * larger than the room it takes, so the timeline beside it is where it would be
  */
 @Composable
 fun PlayButton(
@@ -139,12 +146,15 @@ fun PlayButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    KeyButton(onClick, modifier.size(PlayerTheme.PlayButtonSize), MainKeySurface) {
-        Icon(
-            painter = painterResource(if (showPlay) R.drawable.baseline_play_arrow_24 else R.drawable.baseline_pause_24),
-            contentDescription = stringResource(R.string.player_play_pause),
-            modifier = Modifier.size(28.dp),
-        )
+    Box(Modifier.size(PlayerTheme.PlayButtonSize)) {
+        KeyButton(onClick, modifier.requiredSize(PlayerTheme.PlayButtonDiameter), MainKeySurface, CircleShape) {
+            Icon(
+                painter = painterResource(if (showPlay) R.drawable.baseline_play_arrow_24 else R.drawable.baseline_pause_24),
+                contentDescription = stringResource(R.string.player_play_pause),
+                // The weight of the triangle is on its left: this way it looks in the middle
+                modifier = Modifier.offset(x = if (showPlay) PlayShift else 0.dp).size(28.dp),
+            )
+        }
     }
 }
 

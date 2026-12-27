@@ -572,6 +572,33 @@ class PlayerPanelsTest {
         assertTrue(exists("overlay_settings"))
     }
 
+    /** Larger than the room it takes: the timeline is where it was with the 46 dp square */
+    @Test
+    fun playPauseIsACircleAlignedWithTheTimeline() {
+        setContent()
+        showControls()
+
+        fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val key = bounds("overlay_play_pause")
+        assertEquals(104f, key.width, 1f)
+        assertEquals(104f, key.height, 1f)
+        val bar = bounds("overlay_seek_bar")
+        assertEquals(bar.center.y, key.center.y, 1f)
+        // 8 dp & half of the square above the keys
+        assertEquals(bounds("overlay_subtitles").top - 62f, bar.center.y, 1f)
+        // Focused: white, in the circle only
+        focused("overlay_play_pause")
+        val image = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+
+        fun white(
+            x: Float,
+            y: Float,
+        ) = image.getPixel(x.toInt(), y.toInt()) == android.graphics.Color.WHITE
+        assertTrue(white(key.left + 6, key.center.y) && white(key.right - 6, key.center.y))
+        assertTrue(white(key.center.x, key.top + 6) && white(key.center.x, key.bottom - 6))
+        assertFalse(white(key.left + 10, key.top + 10) || white(key.right - 10, key.bottom - 10))
+    }
+
     /** Only for the report: nothing is checked. Set REDESIGN_SHOTS to a folder to save images */
     @Test
     @Config(qualifiers = "it-w960dp-h540dp-land-xhdpi")

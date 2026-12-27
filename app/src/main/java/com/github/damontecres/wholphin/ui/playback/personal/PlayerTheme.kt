@@ -21,8 +21,10 @@ object PlayerTheme {
 
     val CapsuleHeight = 46.dp
     val IconButtonSize = 38.dp
-    val PlayButtonSize = 46.dp
 
+    /** The room Play/Pause takes beside the timeline, & how large it is */
+    val PlayButtonSize = 46.dp
+    val PlayButtonDiameter = 52.dp
     val Surface = Color(0xF20F1012)
 
     /** The panels of the new interface's pages hide what is behind them */
