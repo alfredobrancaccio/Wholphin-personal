@@ -1,8 +1,10 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 /*
- * Wholphin-Personal redesign: the image behind Home, movies & series. It fills the screen and stays
- * until the next one is ready, then the two cross. There are never more than two, at the screen's size
+ * Wholphin-Personal redesign: the image behind Home, movies & series. It fills the screen. As soon as
+ * the focus goes to another title it fades into its own colors, which stay until the next image is
+ * ready: never the image of another title, never the plain background. There are never more than two
+ * images, at the screen's size
  */
 
 import android.content.Context
@@ -19,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -42,6 +45,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.scale
 import androidx.palette.graphics.Palette
 import androidx.tv.material3.MaterialTheme
 import coil3.BitmapImage
@@ -60,7 +64,6 @@ import com.github.damontecres.wholphin.ui.redesign.menu.isDetailsPage
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -77,26 +80,51 @@ private const val HIDE_MS = 280
 /** How long at most it gives way to the images of the cards */
 private const val CARDS_WAIT_MS = 500L
 
-/** An image ready to be drawn, with the color to darken it with */
+/** An image ready to be drawn, with its colors & the one to darken it with */
 internal class BackdropImage(
     val itemId: String,
     val bitmap: ImageBitmap,
     val veil: Color = Veil,
+    val colors: ImageBitmap = bitmap,
 )
 
-/** The image shown and, while they cross, the one before it */
+/** What is left of an image without it: a few pixels, drawn as large as the screen */
+internal class BackdropColors(
+    val bitmap: ImageBitmap,
+    val veil: Color,
+)
+
+/** An image coming in or fading away */
+@Stable
+internal class BackdropLayer(
+    val image: BackdropImage,
+) {
+    val alpha = Animatable(0f)
+
+    /** Where [alpha] is going */
+    var goal = 0f
+    var fading: Job? = null
+}
+
+/** The colors & the images over them, the last one on top */
 @Stable
 class PageBackdropState internal constructor() {
-    internal var current by mutableStateOf<BackdropImage?>(null)
-        private set
-    internal var previous by mutableStateOf<BackdropImage?>(null)
-        private set
-    internal val fade = Animatable(1f)
-    private var fading: Job? = null
+    internal val layers = mutableStateListOf<BackdropLayer>()
 
-    /** What the pages darken the image with, it changes together with the image */
+    internal var colors by mutableStateOf<BackdropColors?>(null)
+        private set
+    internal var colorsBefore by mutableStateOf<BackdropColors?>(null)
+        private set
+
+    /** From the colors before to these ones */
+    internal var mix by mutableStateOf(Animatable(1f))
+        private set
+
+    internal val isEmpty: Boolean get() = layers.isEmpty() && colors == null && colorsBefore == null
+
+    /** What the pages darken the image with, it changes together with the colors */
     val veil: Color
-        get() = lerp(previous?.veil ?: Veil, current?.veil ?: Veil, fade.value)
+        get() = lerp(colorsBefore?.veil ?: Veil, colors?.veil ?: Veil, mix.value)
 
     /** Follows what is wanted, one image at a time: a newer title takes the place of the one on its way */
     internal suspend fun follow(
@@ -105,39 +133,65 @@ class PageBackdropState internal constructor() {
         load: suspend (BackdropWanted) -> BackdropImage?,
     ) {
         wanted.collectLatest { next ->
-            if (next?.itemId == current?.itemId) return@collectLatest
+            val last = layers.lastOrNull()
+            if (last != null && last.image.itemId == next?.itemId) {
+                // Still wanted, or wanted again before it had gone
+                if (last.goal != 1f) fade(last, 1f, scope)
+                return@collectLatest
+            }
+            layers.filter { it.goal != 0f }.forEach { fade(it, 0f, scope) }
+            if (next == null) {
+                mixTo(null, scope)
+                return@collectLatest
+            }
             // The first one is not waited for
-            if (current != null) delay(BACKDROP_REST_MS)
-            // A third image is not even decoded while two are crossing
-            fading?.join()
-            show(next?.let { load(it) }, scope)
+            if (colors != null) delay(BACKDROP_REST_MS)
+            // A third image is not even decoded while there are two
+            while (layers.size > 1) layers.first().fading?.join() ?: break
+            // Without one of its own the colors stay
+            val image = load(next) ?: return@collectLatest
+            val layer = BackdropLayer(image)
+            layers += layer
+            fade(layer, 1f, scope)
+            mixTo(BackdropColors(image.colors, image.veil), scope)
         }
     }
 
-    private suspend fun show(
-        image: BackdropImage?,
+    private fun fade(
+        layer: BackdropLayer,
+        to: Float,
         scope: CoroutineScope,
     ) {
-        if (image == null && current == null) return
-        // Whole or not at all, even if another title is wanted right now
-        withContext(NonCancellable) {
-            fade.snapTo(0f)
-            previous = current
-            current = image
-            fading =
-                scope.launch {
-                    fade.animateTo(1f, tween(Motion.IMAGE_MS))
-                    previous = null
-                }
+        layer.goal = to
+        layer.fading?.cancel()
+        layer.fading =
+            scope.launch {
+                layer.alpha.animateTo(to, tween(if (to == 0f) Motion.MOVE_MS else Motion.IMAGE_MS))
+                if (to == 0f) layers -= layer
+            }
+    }
+
+    private fun mixTo(
+        next: BackdropColors?,
+        scope: CoroutineScope,
+    ) {
+        if (next == null && colors == null) return
+        colorsBefore = colors
+        colors = next
+        val change = Animatable(0f)
+        mix = change
+        scope.launch {
+            change.animateTo(1f, tween(Motion.IMAGE_MS))
+            if (mix === change) colorsBefore = null
         }
     }
 
     /** Nothing is kept behind a page which does not show it, the player above all */
     internal fun drop() {
-        fading?.cancel()
-        fading = null
-        previous = null
-        current = null
+        layers.forEach { it.fading?.cancel() }
+        layers.clear()
+        colors = null
+        colorsBefore = null
     }
 }
 
@@ -181,9 +235,13 @@ internal fun PageBackdropImages(
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier.fillMaxSize().testTag("page_backdrop")) {
-        val fade = state.fade.value
-        state.previous?.let { drawCover(it.bitmap, if (state.current == null) 1f - fade else 1f) }
-        state.current?.let { drawCover(it.bitmap, fade) }
+        // Under an image which is all there nothing is seen
+        if (state.layers.none { it.alpha.value == 1f }) {
+            val mix = state.mix.value
+            state.colorsBefore?.let { drawCover(it.bitmap, if (state.colors == null) 1f - mix else 1f) }
+            state.colors?.let { drawCover(it.bitmap, mix) }
+        }
+        state.layers.forEach { drawCover(it.image.bitmap, it.alpha.value) }
     }
 }
 
@@ -224,12 +282,48 @@ private suspend fun loadBackdrop(
                 .scale(Scale.FILL)
                 .memoryCachePolicy(CachePolicy.DISABLED)
                 // Its colors cannot be read from a hardware bitmap
-                .allowHardware(!colored)
+                .allowHardware(false)
                 .build()
         val image = (context.imageLoader.execute(request) as? SuccessResult)?.image ?: return@withContext null
         val bitmap = (image as? BitmapImage)?.bitmap ?: return@withContext null
-        BackdropImage(wanted.itemId, bitmap.asImageBitmap(), if (colored) veilColor(bitmap) else Veil)
+        BackdropImage(
+            itemId = wanted.itemId,
+            bitmap = bitmap.asImageBitmap(),
+            veil = if (colored) veilColor(bitmap) else Veil,
+            colors = imageColors(bitmap).asImageBitmap(),
+        )
     }
+
+/**
+ * The colors of an image, each more or less where it is: so few pixels that no shape is left, then
+ * larger again a step at a time, so that they blend. Neither black nor dazzling
+ */
+internal fun imageColors(bitmap: Bitmap): Bitmap {
+    var small =
+        bitmap
+            .scale(
+                COLORS_WIDTH * 8,
+                COLORS_HEIGHT * 8,
+            ).scale(COLORS_WIDTH * 2, COLORS_HEIGHT * 2)
+            .scale(COLORS_WIDTH, COLORS_HEIGHT)
+    val hsl = FloatArray(3)
+    val pixels = IntArray(COLORS_WIDTH * COLORS_HEIGHT)
+    small.getPixels(pixels, 0, COLORS_WIDTH, 0, 0, COLORS_WIDTH, COLORS_HEIGHT)
+    pixels.indices.forEach {
+        ColorUtils.colorToHSL(pixels[it], hsl)
+        hsl[2] = hsl[2].coerceIn(COLORS_DARKEST, COLORS_LIGHTEST)
+        pixels[it] = ColorUtils.HSLToColor(hsl)
+    }
+    small = Bitmap.createBitmap(pixels, COLORS_WIDTH, COLORS_HEIGHT, Bitmap.Config.ARGB_8888)
+    repeat(COLORS_STEPS) { small = small.scale(small.width * 2, small.height * 2) }
+    return small
+}
+
+private const val COLORS_WIDTH = 8
+private const val COLORS_HEIGHT = 5
+private const val COLORS_STEPS = 4
+private const val COLORS_DARKEST = .13f
+private const val COLORS_LIGHTEST = .4f
 
 /** The veil with a hint of the image's color, always as dark */
 internal fun veilColor(bitmap: Bitmap): Color {
@@ -287,7 +381,7 @@ fun Modifier.pageVeil(veil: PageVeil): Modifier {
             }
         val up = Brush.verticalGradient(*stops(veil.bottom).reversed().map { (at, it) -> 1f - at to it }.toTypedArray())
         onDrawBehind {
-            if (state.current != null || state.previous != null) {
+            if (!state.isEmpty) {
                 drawRect(across)
                 drawRect(up)
             }

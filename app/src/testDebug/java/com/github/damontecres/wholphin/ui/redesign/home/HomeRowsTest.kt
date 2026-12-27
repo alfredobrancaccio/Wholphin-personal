@@ -667,12 +667,15 @@ class HomeRowsTest {
         }
     }
 
-    private fun shot(name: String) {
+    private fun shot(
+        name: String,
+        wait: Long = 100,
+    ) {
         val dir = System.getenv("REDESIGN_SHOTS") ?: return
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().captureToImage()
         Thread.sleep(900L)
-        composeTestRule.mainClock.advanceTimeBy(100)
+        composeTestRule.mainClock.advanceTimeBy(wait)
         composeTestRule.waitForIdle()
         val bitmap = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -689,6 +692,12 @@ class HomeRowsTest {
         shot("home_02_seconda_riga_episodio_con_logo")
         press(Key.DirectionRight)
         shot("home_03_episodio_senza_logo")
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+        composeTestRule.mainClock.advanceTimeBy(190)
+        shot("home_03b_scorrendo", 0)
+        composeTestRule.onRoot().performKeyInput { keyUp(Key.DirectionRight) }
+        composeTestRule.mainClock.autoAdvance = true
         rows = listOf(row("Panoramiche con titoli", episodes, landscape.copy(heightDp = 200)), standard()[1])
         settle()
         press(Key.DirectionUp)

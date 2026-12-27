@@ -45,7 +45,7 @@ fun Stage(
         val titles = snapshotFlow { wanted }.map { title -> title?.let { BackdropWanted(it) { _, _ -> it } } }
         state.follow(titles, scope) {
             val image = scene(it.itemId, 960, 540)
-            BackdropImage(it.itemId, image.asImageBitmap(), veilColor(image))
+            BackdropImage(it.itemId, image.asImageBitmap(), veilColor(image), imageColors(image).asImageBitmap())
         }
     }
     NewLook {

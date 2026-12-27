@@ -1,6 +1,8 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -12,7 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -21,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.random.Random
 
 /** Which images the full screen backdrop asks for, and how many it keeps */
 @Config(sdk = [34])
@@ -69,79 +71,131 @@ class PageBackdropTest {
         elapse(32)
     }
 
-    private fun shown() = state.previous?.itemId to state.current?.itemId
+    /** The images there are, the ones fading away with a minus */
+    private fun shown() = state.layers.map { (if (it.goal == 0f) "-" else "") + it.image.itemId }
 
     @Test
-    fun theFirstIsNotWaitedForAndTheOthersCross() {
+    fun theFirstIsNotWaitedForAndTheNextComesInAsSoonAsTheFocusRests() {
         want("a")
         assertEquals(listOf("a"), asked)
         elapse(500)
-        assertEquals(null to "a", shown())
+        assertEquals(listOf("a"), shown())
         want("b")
-        // The one before stays until the new one is ready, then the two cross and only one is kept
-        assertEquals(null to "a", shown())
         elapse(BACKDROP_REST_MS)
-        assertEquals("a" to "b", shown())
+        assertEquals("b", shown().last())
         elapse(500)
-        assertEquals(null to "b", shown())
+        assertEquals(listOf("b"), shown())
+        assertEquals(
+            1f,
+            state.layers
+                .single()
+                .alpha.value,
+        )
     }
 
     @Test
-    fun theTitlesPassedByAreNeverAskedFor() {
+    fun theImageGoesAtTheFirstMoveAndItsColorsStay() {
         want("a")
         elapse(500)
-        for (id in listOf("b", "c", "d", "e")) {
+        val colors = state.colors
+        want("b")
+        // At once, not when the next one is ready
+        assertEquals(listOf("-a"), shown())
+        assertTrue(state.layers[0].alpha.value < 1f)
+        for (id in listOf("c", "d", "e")) {
             want(id)
-            elapse(60)
-            assertEquals("a", state.current?.itemId)
+            elapse(110)
         }
+        assertEquals(emptyList<String>(), shown())
+        assertEquals(colors, state.colors)
+        // None of the titles passed by was asked for
         elapse(1000)
         assertEquals(listOf("a", "e"), asked)
-        assertEquals(null to "e", shown())
+        assertEquals(listOf("e"), shown())
+        assertTrue(state.colors != colors)
     }
 
     @Test
-    fun aLateImageLeavesTheLastOne() {
+    fun aLateImageLeavesTheColorsOfTheLastOne() {
         want("a")
         elapse(500)
+        val colors = state.colors
         late["b"] = CompletableDeferred()
         want("b")
         elapse(5000)
-        assertEquals(null to "a", shown())
+        assertEquals(emptyList<String>(), shown())
+        assertEquals(colors, state.colors)
         // No longer wanted before it was ready: it never shows
         want("c")
         late["b"]!!.complete(Unit)
         elapse(1000)
-        assertEquals(null to "c", shown())
+        assertEquals(listOf("c"), shown())
+    }
+
+    @Test
+    fun backBeforeItHasGone() {
+        want("a")
+        elapse(500)
+        want("b")
+        elapse(60)
+        want("a")
+        elapse(500)
+        assertEquals(listOf("a"), shown())
+        assertEquals(
+            1f,
+            state.layers
+                .single()
+                .alpha.value,
+        )
+        assertEquals(listOf("a"), asked)
     }
 
     @Test
     fun neverMoreThanTwoImages() {
+        val random = Random(7)
         want("a")
-        elapse(500)
-        want("b")
-        elapse(BACKDROP_REST_MS)
-        want("c")
-        // While two are crossing the third is not even asked for
-        elapse(BACKDROP_REST_MS)
-        assertEquals("a" to "b", shown())
-        assertEquals(listOf("a", "b"), asked)
-        elapse(1000)
-        assertEquals(null to "c", shown())
+        repeat(200) {
+            want("t${random.nextInt(5)}")
+            repeat(random.nextInt(40)) {
+                elapse(16)
+                assertTrue("${shown()}", state.layers.size <= 2)
+            }
+        }
+        want("z")
+        elapse(2000)
+        assertEquals(listOf("z"), shown())
     }
 
     @Test
-    fun withoutAnImageThePlainBackground() {
+    fun withoutAnImageTheColorsAndWithoutATitleThePlainBackground() {
         want("a")
         elapse(500)
         want("none")
         elapse(1000)
-        assertEquals(null to null, shown())
+        assertEquals(emptyList<String>(), shown())
+        assertTrue(!state.isEmpty)
+        wanted.value = null
+        elapse(1000)
+        assertTrue(state.isEmpty)
         want("b")
         elapse(1000)
-        assertEquals("b", state.current?.itemId)
+        assertEquals(listOf("b"), shown())
         state.drop()
-        assertNull(state.current)
+        assertTrue(state.isEmpty)
+    }
+
+    /** Whatever the image, what is behind the page is neither black nor white, and has its hue */
+    @Test
+    fun theColorsAreTheOnesOfTheImage() {
+        val image = Bitmap.createBitmap(192, 108, Bitmap.Config.ARGB_8888)
+        image.eraseColor(0xFF04060A.toInt())
+        Canvas(image).drawRect(96f, 0f, 192f, 108f, Paint().apply { color = 0xFFFF9020.toInt() })
+        val colors = imageColors(image)
+        assertTrue(colors.width <= 128)
+        val left = Color(colors.getPixel(2, colors.height / 2))
+        val right = Color(colors.getPixel(colors.width - 3, colors.height / 2))
+        assertTrue("$left", maxOf(left.red, left.green, left.blue) > .12f)
+        assertTrue("$right", right.red > right.blue + .3f && right.luminance() < .4f)
     }
 
     @Test
