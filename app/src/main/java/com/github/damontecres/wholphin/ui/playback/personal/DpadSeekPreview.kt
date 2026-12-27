@@ -40,6 +40,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -49,6 +51,24 @@ import com.github.damontecres.wholphin.ui.redesign.Veil
 import org.jellyfin.sdk.model.api.TrickplayInfoDto
 import kotlin.math.roundToInt
 
+private const val BOTTOM_FRACTION = .17f
+private val PreviewGap = 16.dp
+
+/** The times beside the bar */
+private val TimelineHeight = 22.dp
+
+/** How far the seconds go up not to be under the preview, which passes there near both ends of the video */
+internal fun seekPreviewLift(
+    mode: DpadSeekMode,
+    info: TrickplayInfoDto?,
+    screen: DpSize,
+): Dp {
+    if (mode != DpadSeekMode.SEEKBAR_TRICKPLAY || info == null) return 0.dp
+    val preview = screen.width * THUMBNAIL_WIDTH_FRACTION * (info.height.toFloat() / info.width.coerceAtLeast(1))
+    val top = screen.height * (1f - BOTTOM_FRACTION) - TimelineHeight - PreviewGap - preview
+    return (screen.height / 2 + SkipHeight / 2 + PreviewGap - top).coerceIn(0.dp, screen.height / 2 - SkipHeight)
+}
+
 /** Draws nothing for [DpadSeekMode.SEEKBAR_NONE] */
 @Composable
 internal fun DpadSeekPreview(
@@ -57,15 +77,19 @@ internal fun DpadSeekPreview(
     durationMs: Long,
     trickplayInfo: TrickplayInfoDto?,
     sheets: Map<Int, ImageBitmap>,
+    fade: SkipFade,
 ) {
     if (durationMs <= 0 || mode == DpadSeekMode.SEEKBAR_NONE) return
     val progress = (positionMs.toDouble() / durationMs).toFloat().coerceIn(0f, 1f)
     // Left to right in every language, like the timeline
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        if (mode == DpadSeekMode.SEEKBAR_TRICKPLAY) {
-            TrickplaySeek(positionMs, durationMs, progress, trickplayInfo, sheets)
-        } else {
-            MinimalSeek(progress)
+        // It comes & goes with the seconds
+        Box(Modifier.fillMaxSize().fadesWith(fade)) {
+            if (mode == DpadSeekMode.SEEKBAR_TRICKPLAY) {
+                TrickplaySeek(positionMs, durationMs, progress, trickplayInfo, sheets)
+            } else {
+                MinimalSeek(progress)
+            }
         }
     }
 }
@@ -109,12 +133,12 @@ private fun TrickplaySeek(
         val screenHeight = maxHeight
         val previewWidth = maxWidth * THUMBNAIL_WIDTH_FRACTION
         Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(PreviewGap),
             modifier =
                 Modifier
                     .align(Alignment.BottomStart)
                     // The same place as while scrubbing
-                    .padding(bottom = screenHeight * .17f),
+                    .padding(bottom = screenHeight * BOTTOM_FRACTION),
         ) {
             if (info != null) {
                 val width = previewWidth

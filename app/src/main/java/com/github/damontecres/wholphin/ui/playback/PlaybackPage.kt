@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -83,6 +84,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.children
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -130,11 +132,13 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubKeyHandler
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubOverlay
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubState
+import com.github.damontecres.wholphin.ui.playback.personal.SkipFade
 import com.github.damontecres.wholphin.ui.playback.personal.SkipSeconds
 import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
 import com.github.damontecres.wholphin.ui.playback.personal.copyVideoFrame
 import com.github.damontecres.wholphin.ui.playback.personal.rememberTrickplaySheets
 import com.github.damontecres.wholphin.ui.playback.personal.scrubStepMs
+import com.github.damontecres.wholphin.ui.playback.personal.seekPreviewLift
 import com.github.damontecres.wholphin.ui.playback.personal.trickplaySheets
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyTo
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
@@ -275,6 +279,7 @@ fun PlaybackPageContent(
     val controllerViewState = remember { viewModel.controllerViewState }
 
     var skipIndicatorDuration by remember { mutableLongStateOf(0L) }
+    val skipFade = remember(skipIndicatorDuration == 0L) { SkipFade() }
     LaunchedEffect(controllerViewState.controlsVisible) {
         // If controller shows/hides, immediately cancel the skip indicator
         skipIndicatorDuration = 0L
@@ -762,17 +767,28 @@ fun PlaybackPageContent(
             if (!controllerViewState.controlsVisible && skipIndicatorDuration != 0L && !cleanFrame) {
                 SkipSeconds(
                     durationMs = skipIndicatorDuration,
+                    fade = skipFade,
+                    lift =
+                        if (dpadTargetMs == null) {
+                            0.dp
+                        } else {
+                            seekPreviewLift(
+                                dpadSeekMode,
+                                trickplayInfo,
+                                with(LocalDensity.current) {
+                                    LocalWindowInfo.current.containerSize
+                                        .toSize()
+                                        .toDpSize()
+                                },
+                            )
+                        },
                     onFinish = {
                         skipIndicatorDuration = 0L
                     },
-                    modifier =
-                        Modifier
-                            .align(if (skipIndicatorDuration < 0) Alignment.CenterStart else Alignment.CenterEnd)
-                            .padding(horizontal = 96.dp),
                 )
             }
 
-            // Not animated: it must be gone at once when scrubbing or the controls take over
+            // With the seconds, but gone at once when scrubbing or the controls take over
             val dpadTarget = dpadTargetMs
             if (dpadTarget != null && skipIndicatorDuration != 0L && !controllerViewState.controlsVisible &&
                 !upNext && !cleanFrame && !scrubState.isActive
@@ -783,6 +799,7 @@ fun PlaybackPageContent(
                     durationMs = player.duration,
                     trickplayInfo = state.currentMediaInfo.trickPlayInfo,
                     sheets = trickplayBitmaps,
+                    fade = skipFade,
                 )
             }
 
