@@ -676,6 +676,7 @@ class SeriesContentTest {
     fun screenshots() {
         if (System.getenv("REDESIGN_SHOTS") == null) return
         prepareShots()
+        state = state.copy(similar = listOf("Le isole", "Il porto", "Alta quota", "Il bosco").map { item(it, BaseItemKind.SERIES) })
         show()
         shot("ritocchi_01_apertura")
         press(listOf(Key.DirectionDown, Key.DirectionRight))
