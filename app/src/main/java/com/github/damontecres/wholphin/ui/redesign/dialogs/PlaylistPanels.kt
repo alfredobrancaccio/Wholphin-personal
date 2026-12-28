@@ -82,7 +82,7 @@ fun PlaylistPanel(
     val keyboard = LocalSoftwareKeyboardController.current
     val search = stringResource(R.string.search)
     // Left moves the caret in the field, from the list it closes
-    SidePanel(title = title, onBack = onDismiss, leftIsBack = false) {
+    SidePanel(title = title, onBack = onDismiss, leftIsBack = false, wholeTexts = false) {
         FormField(
             value = query,
             onValueChange = { query = it },

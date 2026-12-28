@@ -40,6 +40,7 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.playback.isEnterKey
+import com.github.damontecres.wholphin.ui.playback.personal.LocalWholeTexts
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PinFlowState
 import com.github.damontecres.wholphin.ui.redesign.AppText
@@ -140,7 +141,12 @@ private fun PinHead(
         ) {
             ProfilePicture(name, imageUrl, initialSize = 30)
         }
-        Text(text = name, color = PlayerTheme.Content, fontSize = AppText.Heading, maxLines = 1)
+        Text(
+            text = name,
+            color = PlayerTheme.Content,
+            fontSize = AppText.Heading,
+            maxLines = if (LocalWholeTexts.current) Int.MAX_VALUE else 1,
+        )
     }
     Text(text = title, color = PlayerTheme.ContentMuted, fontSize = AppText.Body)
     PinPlaces(count, Modifier.testTag("pin_dots_$count"))

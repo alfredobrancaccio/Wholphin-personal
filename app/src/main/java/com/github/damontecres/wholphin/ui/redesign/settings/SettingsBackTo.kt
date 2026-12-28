@@ -6,7 +6,7 @@ package com.github.damontecres.wholphin.ui.redesign.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -84,12 +84,12 @@ internal fun BackToKey(
                 pressedContentColor = PlayerTheme.FocusContent,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.height(BackHeight).testTag("settings_back"),
+        modifier = modifier.heightIn(min = BackHeight).testTag("settings_back"),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.height(BackHeight).padding(start = BackPadding, end = BackPadding + 2.dp),
+            modifier = Modifier.heightIn(min = BackHeight).padding(start = BackPadding, end = BackPadding + 2.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.personal_ic_back),
@@ -100,7 +100,6 @@ internal fun BackToKey(
                 text = stringResource(to.title),
                 fontSize = AppText.Note,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
             )
         }
     }

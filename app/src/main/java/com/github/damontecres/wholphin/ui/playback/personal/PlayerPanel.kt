@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -159,13 +160,23 @@ fun PlayerPanel(
             fontSize = AppText.Body,
             lineHeight = AppText.BodyLine,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = linesOrWhole(1),
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
         content()
     }
 }
+
+/**
+ * Whether the texts of the panel are never cut: the lines grow & the panel scrolls. Only the settings do, where the words
+ * explain what is chosen
+ */
+val LocalWholeTexts = compositionLocalOf { false }
+
+/** The most lines of a text, unless the panel shows them whole */
+@Composable
+private fun linesOrWhole(lines: Int) = if (LocalWholeTexts.current) Int.MAX_VALUE else lines
 
 /** A long value, such as several genres, leaves its room to the name */
 private val ValueMaxWidth = 180.dp
@@ -288,7 +299,7 @@ private fun PanelRowItem(
                     fontSize = AppText.Body,
                     lineHeight = AppText.Body * 1.25f,
                     fontWeight = if (row.selected) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 2,
+                    maxLines = linesOrWhole(2),
                     overflow = TextOverflow.Ellipsis,
                 )
                 row.secondary?.let {
@@ -297,7 +308,7 @@ private fun PanelRowItem(
                         color = LocalContentColor.current.copy(alpha = .65f),
                         fontSize = AppText.Note,
                         lineHeight = AppText.Note * 1.25f,
-                        maxLines = 1,
+                        maxLines = linesOrWhole(1),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -330,7 +341,7 @@ private fun PanelRowItem(
                     color = LocalContentColor.current.copy(alpha = if (row.chosenValue) 1f else .65f),
                     fontSize = AppText.Note,
                     fontWeight = if (row.chosenValue) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1,
+                    maxLines = linesOrWhole(1),
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = ValueMaxWidth),
                 )

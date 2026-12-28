@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -48,6 +49,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.components.EditTextBox
+import com.github.damontecres.wholphin.ui.playback.personal.LocalWholeTexts
 import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
@@ -74,6 +76,7 @@ private val PanelTop = 72.dp
 /**
  * @param onBack one level up, also asked by left unless [leftIsBack] says no
  * @param pageLit the page is not darkened: what is chosen is seen on it
+ * @param wholeTexts no text is cut, as in all the settings
  */
 @Composable
 internal fun SidePanel(
@@ -82,6 +85,7 @@ internal fun SidePanel(
     width: Dp = SidePanelWidth,
     leftIsBack: Boolean = true,
     pageLit: Boolean = false,
+    wholeTexts: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val left = LocalLeftPress.current
@@ -102,21 +106,23 @@ internal fun SidePanel(
                     .fillMaxSize()
                     .padding(top = PanelTop, end = PlayerTheme.ScreenPadding, bottom = 24.dp),
         ) {
-            PlayerPanel(
-                title = title,
-                width = width,
-                onBack = onBack,
-                modifier =
-                    Modifier.onPreviewKeyEvent {
-                        if (!leftIsBack || it.key != towardsStart) return@onPreviewKeyEvent false
-                        if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
-                            left.use()
-                            onBack()
-                        }
-                        true
-                    },
-                content = content,
-            )
+            CompositionLocalProvider(LocalWholeTexts provides wholeTexts) {
+                PlayerPanel(
+                    title = title,
+                    width = width,
+                    onBack = onBack,
+                    modifier =
+                        Modifier.onPreviewKeyEvent {
+                            if (!leftIsBack || it.key != towardsStart) return@onPreviewKeyEvent false
+                            if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
+                                left.use()
+                                onBack()
+                            }
+                            true
+                        },
+                    content = content,
+                )
+            }
         }
     }
 }

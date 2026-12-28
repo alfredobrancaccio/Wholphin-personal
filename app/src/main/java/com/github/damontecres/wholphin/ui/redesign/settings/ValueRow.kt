@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
@@ -184,7 +185,13 @@ private fun NumberPanel(
 
 @Composable
 private fun Limit(text: String) {
-    Text(text = text, color = PlayerTheme.ContentMuted, fontSize = AppText.Note, lineHeight = AppText.NoteLine)
+    Text(
+        text = text,
+        color = PlayerTheme.ContentMuted,
+        fontSize = AppText.Note,
+        lineHeight = AppText.NoteLine,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -215,7 +222,7 @@ private fun BigValue(text: String) {
                     .title(if (parts != null) AppText.Title else AppText.Heading)
                     .copy(fontFeatureSettings = "tnum", lineHeight = AppText.Title),
             color = PlayerTheme.Content,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
             modifier = Modifier.testTag("number"),
         )
         Text(
@@ -224,7 +231,7 @@ private fun BigValue(text: String) {
             fontSize = AppText.Body,
             lineHeight = AppText.BodyLine,
             fontWeight = FontWeight.Medium,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
         )
     }
 }

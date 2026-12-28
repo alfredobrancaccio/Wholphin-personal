@@ -148,6 +148,23 @@ class SettingsShotsTest {
     }
 
     @Test
+    fun wholeTexts() {
+        show(PreferenceScreenOption.BASIC)
+        key(Key.DirectionLeft)
+        key(Key.DirectionDown, 2)
+        key(Key.DirectionRight)
+        repeat(4) { line ->
+            val title = "impostazioni-testi-$line"
+            key(Key.DirectionRight)
+            if (composeTestRule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) {
+                picture(title)
+                key(Key.Back)
+            }
+            key(Key.DirectionDown)
+        }
+    }
+
+    @Test
     fun advanced() {
         show(PreferenceScreenOption.ADVANCED)
         key(Key.DirectionDown, 3)

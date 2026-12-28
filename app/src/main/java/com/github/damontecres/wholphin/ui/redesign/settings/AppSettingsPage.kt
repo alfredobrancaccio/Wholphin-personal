@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +58,7 @@ import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.ScrollableDialog
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.personal.LocalWholeTexts
 import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.preferences.PreferenceValidation
@@ -543,21 +545,23 @@ fun AppSettingsPage(
 
     currentUser?.takeIf { showPinFlow }?.let { user ->
         val images = LocalImageUrlService.current
-        PinFlowPanel(
-            currentPin = user.pin,
-            name = user.name ?: user.id.toString(),
-            color = rememberIdColor(user.id),
-            imageUrl = remember(user.id) { images.getUserImageUrl(user.id) },
-            onAddPin = {
-                viewModel.setPin(user, it)
-                showPinFlow = false
-            },
-            onRemovePin = {
-                viewModel.setPin(user, null)
-                showPinFlow = false
-            },
-            onDismiss = { showPinFlow = false },
-        )
+        CompositionLocalProvider(LocalWholeTexts provides true) {
+            PinFlowPanel(
+                currentPin = user.pin,
+                name = user.name ?: user.id.toString(),
+                color = rememberIdColor(user.id),
+                imageUrl = remember(user.id) { images.getUserImageUrl(user.id) },
+                onAddPin = {
+                    viewModel.setPin(user, it)
+                    showPinFlow = false
+                },
+                onRemovePin = {
+                    viewModel.setPin(user, null)
+                    showPinFlow = false
+                },
+                onDismiss = { showPinFlow = false },
+            )
+        }
     }
 
     SeerrPanels(

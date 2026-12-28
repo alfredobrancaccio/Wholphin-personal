@@ -244,7 +244,6 @@ internal fun <T> SettingsLayout(
                 color = PlayerTheme.Content,
                 fontSize = AppText.Heading,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
                 modifier = Modifier.padding(horizontal = PlayerTheme.ScreenPadding),
             )
             Spacer(Modifier.height(12.dp))
@@ -416,13 +415,12 @@ private fun SectionItem(
                                 cornerRadius = CornerRadius(width / 2),
                             )
                         }
-                    }.padding(horizontal = 12.dp),
+                    }.padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
             Text(
                 text = title,
                 fontSize = AppText.Body,
                 fontWeight = if (open) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2,
             )
         }
     }
