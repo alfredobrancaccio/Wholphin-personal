@@ -5,6 +5,7 @@ import android.security.keystore.KeyProperties
 import kotlinx.serialization.Serializable
 import timber.log.Timber
 import java.security.KeyStore
+import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -20,12 +21,26 @@ const val ENCRYPTED_PREFIX = "enc$"
 
 /**
  * Gets or creates the [SecretKey] used in [encrypt] and [decrypt]. This key is created via Android's [KeyStore] and is device-specific.
+ *
+ * Wholphin-Personal: synchronized, otherwise at the first start two threads could each create a key & what the first
+ * one encrypted would be lost
+ *
+ * @param replaceLost create another key if the existing one can no longer be read. Otherwise no one could log in again
  */
-private fun getOrCreateSecretKey(): SecretKey {
+@Synchronized
+private fun getOrCreateSecretKey(replaceLost: Boolean): SecretKey {
     val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
     keyStore.load(null)
 
-    val existingKey = keyStore.getKey(KEY_ALIAS, null)
+    val existingKey =
+        try {
+            keyStore.getKey(KEY_ALIAS, null)
+        } catch (ex: UnrecoverableKeyException) {
+            if (!replaceLost) throw ex
+            Timber.e(ex, "The key is lost, creating another")
+            keyStore.deleteEntry(KEY_ALIAS)
+            null
+        }
     if (existingKey != null && existingKey is SecretKey) {
         return existingKey
     }
@@ -56,7 +71,7 @@ private fun getOrCreateSecretKey(): SecretKey {
  */
 fun encrypt(text: String): String {
     val cipher = Cipher.getInstance(TRANSFORMATION)
-    cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
+    cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey(replaceLost = true))
     val iv = cipher.iv
     val cipherText = cipher.doFinal(text.toByteArray(Charsets.UTF_8))
     return ENCRYPTED_PREFIX + Base64.UrlSafe.encode(iv) + "$" + Base64.UrlSafe.encode(cipherText)
@@ -76,7 +91,7 @@ fun decrypt(encText: String): String? =
                 .map { Base64.UrlSafe.decode(it) }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         val params = GCMParameterSpec(128, iv)
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(), params)
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(replaceLost = false), params)
         cipher.doFinal(cipherText).toString(Charsets.UTF_8)
     } catch (ex: Exception) {
         Timber.e(ex, "Error decrypting")
