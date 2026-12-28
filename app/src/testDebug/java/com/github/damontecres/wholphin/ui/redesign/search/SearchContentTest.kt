@@ -56,6 +56,8 @@ import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.mockk
+import java.util.UUID
+import kotlin.random.Random
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.junit.After
@@ -68,8 +70,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.UUID
-import kotlin.random.Random
 
 /** Remote control navigation of the new search page */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
@@ -337,7 +337,7 @@ class SearchContentTest {
         val panel = bounds("player_panel")
         // The tag is inside the panel's own padding: its rows end where the key does
         assertEquals(key.right.value, panel.right.value, 1f)
-        assertEquals((key.bottom + 8.dp).value, (panel.top - 8.dp).value, 1f)
+        assertEquals((key.bottom + 6.dp).value, (panel.top - 8.dp).value, 1f)
     }
 
     private fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()

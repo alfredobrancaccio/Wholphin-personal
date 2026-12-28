@@ -245,7 +245,11 @@ internal fun DiscoverRowsTab(
     val scope = rememberCoroutineScope()
 
     // A genre row with no genres has nothing to show, the others have at least "View more"
-    val shown = rows.indices.filter { !(rows[it].genres && rows[it].state is DataLoadingState.Success && rows[it].entries.isEmpty()) }
+    // The same list until the data change: with another one every row would be composed again at each press
+    val shown =
+        remember(rows) {
+            rows.indices.filter { !(rows[it].genres && rows[it].state is DataLoadingState.Success && rows[it].entries.isEmpty()) }
+        }
     val currentShown by rememberUpdatedState(shown)
     val currentRows by rememberUpdatedState(rows)
 
@@ -677,51 +681,43 @@ private fun ToldStory(
         focused?.let { viewModel.updateBackdrop(it) }
     }
     Box(modifier.testTag("discover_story")) {
-        when (entry) {
-            is Entry.Title -> {
-                TitleStory(viewModel, entry.item, room, showLogos)
-            }
-
-            is Entry.Kind -> {
-                NameStory(entry.genre.name, room)
-            }
-
-            Entry.ViewMore -> {
-                NameStory(stringResource(R.string.view_more), room)
-            }
-
-            null -> {}
+        // One place for every kind of card, so that changing kind does not build the story anew
+        if (entry != null) {
+            val item = (entry as? Entry.Title)?.item
+            val name =
+                when (entry) {
+                    is Entry.Title -> entry.item.title.orEmpty()
+                    is Entry.Kind -> entry.genre.name
+                    Entry.ViewMore -> stringResource(R.string.view_more)
+                }
+            CardStory(viewModel, name, item, entry.key.toString(), room, showLogos)
         }
     }
 }
 
+/** @param item null for a genre or "View more", which only have a name */
 @Composable
-private fun NameStory(
-    name: String,
-    room: Dp,
-) {
-    Story(title = name, compact = true, level = storyFit(room + NoKicker, false).level)
-}
-
-@Composable
-private fun TitleStory(
+private fun CardStory(
     viewModel: SeerrDiscoverViewModel,
-    item: DiscoverItem,
+    name: String,
+    item: DiscoverItem?,
+    key: String,
     room: Dp,
     showLogos: Boolean,
 ) {
-    val fit = storyFit(room + NoKicker, false, LocalDensity.current.fontScale)
+    val fontScale = LocalDensity.current.fontScale
+    val fit = remember(room, fontScale) { storyFit(room + NoKicker, false, fontScale) }
     // The title at once, the rest once the focus rests
-    val rested = rememberRested("${item.type}_${item.id}")
+    val rested = rememberRested(key)
     Story(
-        title = item.title.orEmpty(),
+        title = name,
         compact = true,
         level = fit.level,
-        logoUrl = item.logoUrl.takeIf { showLogos },
-        plot = item.overview,
+        logoUrl = item?.logoUrl.takeIf { showLogos },
+        plot = item?.overview,
         plotLines = fit.plotLines,
         rested = rested,
-        details = { Ratings(viewModel, item) },
+        details = item?.let { { Ratings(viewModel, it) } },
     )
 }
 

@@ -137,15 +137,21 @@ internal fun DiscoverCard(
 ) {
     // With the focus the state is told in words, unless the page already does it above the rows
     var focused by remember { mutableStateOf(false) }
-    val status = statusText(item.availability)?.let { stringResource(it) }?.takeIf { focused }
-    val facts = listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString()).joinToString(DATA_SEPARATOR)
+    val status = if (focused) statusText(item.availability) else null
+    val subtitle =
+        when {
+            // Every card of a row is made while it moves: nothing is prepared for what does not show
+            !showLabels -> null
+            status != null -> stringResource(status)
+            else -> listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString()).joinToString(DATA_SEPARATOR)
+        }
     MediaCard(
         width = width,
         height = height,
         onClick = onClick,
         onLongClick = onLongClick,
         title = item.title,
-        subtitle = status ?: facts,
+        subtitle = subtitle,
         showLabels = showLabels,
         modifier = if (showLabels) modifier.onFocusChanged { focused = it.isFocused } else modifier,
     ) {

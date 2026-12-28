@@ -149,11 +149,11 @@ class DiscoverShotsTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true)) {
                 WholphinTheme {
-                    val colors = MaterialTheme.colorScheme
-                    CompositionLocalProvider(
-                        LocalContentColor provides colors.onSurface,
-                    ) {
-                        Box(Modifier.fillMaxSize().background(colors.background)) { NewLook { content() } }
+                    NewLook {
+                        val colors = MaterialTheme.colorScheme
+                        CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
+                            Box(Modifier.fillMaxSize().background(colors.background)) { content() }
+                        }
                     }
                 }
             }

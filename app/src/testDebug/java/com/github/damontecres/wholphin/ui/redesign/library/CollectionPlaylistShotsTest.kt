@@ -27,7 +27,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
@@ -289,14 +291,18 @@ class CollectionPlaylistShotsTest {
     ) {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
-                WholphinTheme { NewLook {
-                    // The app's surface gives the text its color
-                    Surface(shape = RectangleShape, modifier = Modifier.fillMaxSize()) {
-                        Box(Modifier.padding(room)) {
-                            page()
+                WholphinTheme {
+                    NewLook {
+                        // The app's surface gives the text its color
+                        Surface(
+                            shape = RectangleShape,
+                            colors = SurfaceDefaults.colors(MaterialTheme.colorScheme.background),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(Modifier.padding(room)) { page() }
                         }
                     }
-                } }
+                }
             }
         }
         settle()
