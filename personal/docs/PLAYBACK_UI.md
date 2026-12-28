@@ -127,7 +127,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 | Sottotitoli: Nessuno, Solo forzati, tracce | Sottotitoli | sempre |
 | Cerca e scarica sottotitoli (lingua, risultati, download) | Sottotitoli | attivo con il permesso di gestione sottotitoli |
 | Capitoli (miniatura, orario, capitolo in corso) | Capitoli | se ci sono capitoli |
-| Coda completa, compresi gli elementi già visti, con avanzamento | Coda | con più di un elemento, intro escluse |
+| Coda completa, compresi gli elementi già visti, con avanzamento | Coda | con più di un elemento, intro escluse; gli elementi hanno solo i dati da mostrare (`QueueItemFields`), il resto si legge quando stanno per partire |
 | Velocità di riproduzione | Impostazioni | disattivata con il passthrough audio (salvo MPV) |
 | Adattamento video | Impostazioni | non con MPV |
 | Ritardo sottotitoli | Impostazioni | solo con MPV; durante la regolazione si vede solo il suo pannello |

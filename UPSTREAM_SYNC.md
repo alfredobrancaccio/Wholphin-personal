@@ -5,7 +5,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Sincronizzazione corrente — 2026-12-28 (sul ramo `feature/app-ui-redesign`, `main` non toccato)
 
 - **Upstream integrato**: `main` @ `993188ddde026df7a4e5338cf82d2f57d78a48fe` (`v1.1.2-77`). **È l'hash di partenza della prossima sincronizzazione.** Tag `v*`/`p*`: 63.
-- **Commit da compilare**: `c157da0d3f767c84053c703fd6aab0487fa1b6c2` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
+- **Commit da compilare**: `565ef2ac30b88487fce7f3edfd9ad1686b47b671` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
 - **Novità**: `33b7acc9` credenziali cifrate nel database e nelle preferenze; `f048c368` «Riproduci» nel menu di album e brani; `993188dd` limite di canali audio anche nella transcodifica. Nessun altro commit.
 - **Conflitti**: nessuno nel testo. Adattati a mano: test di accesso (`accessToken` è un `EncryptedString`), `ContextMenuMusicPlayTest` (il nostro menu ha `onDismiss`), menu della nuova interfaccia per la musica.
 - **Difetti trovati nell'aggiornamento e corretti**: password vuota inviata a Seerr, doppia chiave al primo avvio, chiave illeggibile (`PERSONAL_CHANGES.md`, voce 16).
@@ -15,6 +15,13 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - **Non provato su TV**: elenco in [`personal/docs/PROVA_TV.md`](personal/docs/PROVA_TV.md).
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
+
+### 2026-12-28 — Sei correzioni: coda, tracce, voce, sottotitolo mancante, testi, «Adattivo» (nessuna nuova sync upstream)
+
+- Voce 17 di `PERSONAL_CHANGES.md`. Issue di origine 2393, 2029, 2401; pull request 2030 e 2252, adattate e non unite.
+- **Alla prossima sync**: per ognuna controllare se upstream l'ha corretta e seguire la sua *Rimozione*. Punti di attrito: `PlaylistCreator.kt`, `PlaybackViewModel.kt` (`play`, `changeStreams`, `onPlayerError`), `StreamChoiceService.kt`, `VoiceInputManager.kt`. Se upstream aggiunge campi mostrati dalla coda, aggiungerli a `QueueItemFields`, mai versioni, tracce, capitoli o trickplay.
+- **Controlli**: `testDefaultDebugUnitTest` 1263 test, 0 falliti, 19 saltati (producono solo schermate); ktlint 0 sui file modificati; `assembleDefaultRelease` riuscito (senza chiave di firma, APK eliminato); `lintDefaultRelease` 252 errori / 124 avvisi / 3 suggerimenti, come prima.
+- **Non provato su TV né con un server vero**: `personal/docs/PROVA_TV.md`.
 
 ### 2026-12-28 — Nove correzioni dopo la prova su Fire TV (nessuna nuova sync upstream)
 - Player fermo fino al primo fotogramma, altezza dei menu, fine del giro continuo, sfondo nella pagina delle persone, sfondi che non arrivano, cast dell'episodio e della stagione, «Vai alla serie», volume della musica tema: `PERSONAL_CHANGES.md` (voce 15).
@@ -212,7 +219,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - Verifiche 2026-12-22: `assembleDefaultRelease` OK (APK non firmato, non distribuito, cancellato); `aapt2 dump badging`: applicationId `io.github.alfredobrancaccio.wholphin.personal`, label "Wholphin Personal", `versionCode` 63001 (revisione 1 invariata), `LAUNCHER`+`LEANBACK_LAUNCHER` presenti; `aapt2 dump resources`: `mipmap/ic_banner` = PNG xhdpi (320×180) + XML `anydpi-v26` (adaptive-icon fornito), nessun `ic_banner_wide`. `lintDefaultRelease`: 252 errori / **108** avvisi (baseline upstream 252/107; +1 = `MonochromeLauncherIcon` contato due volte per l'override dell'icona), `IconDuplicates` assente. Test unitari e ktlint non rieseguiti: nessun codice Kotlin toccato.
 
 ### 2026-12-21 — Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up (nessuna nuova sync upstream)
-- Requisiti permanenti (voce 7 di `PERSONAL_CHANGES.md`): "Show next up" ordinato Fine/Credits/Automatico/Mai con predefinito Automatico (numeri enum protobuf invariati); toggle collezioni film attivo; auto play Disabilitato; traduzioni italiane in `personal/res/values-it/personal_strings.xml`. Logica di Next Up invariata.
+- Requisiti permanenti (voce 7 di `PERSONAL_CHANGES.md`): "Show next up" ordinato Fine/Credits/Automatico/Mai con predefinito Automatico (dal 28 dicembre 2026 si chiama «Adattivo») (numeri enum protobuf invariati); toggle collezioni film attivo; auto play Disabilitato; traduzioni italiane in `personal/res/values-it/personal_strings.xml`. Logica di Next Up invariata.
 - **I nuovi predefiniti valgono solo per un DataStore nuovo** (prima installazione o dati app cancellati): le installazioni già avviate conservano i valori salvati (nessuna migrazione aggiunta). Sull'installazione esistente del proprietario restano quindi i valori attuali (tipicamente: Fine riproduzione, toggle spento, auto play "Solo episodi") finché non vengono cambiati a mano in Impostazioni → Riproduzione → Next Up.
 - Verifiche: `testDefaultDebugUnitTest` **558 test, 0 falliti** (557 + 1 nuovo per i predefiniti; il test sull'ordine/valori enum è stato adattato); ktlint 1.8.0 sui 3 file `.kt` toccati: 0 violazioni; `lintDefaultRelease`: 252 errori, 109 avvisi (nessun errore nuovo; vedi sotto); stringhe italiane presenti nelle risorse impacchettate di `defaultRelease`; nessuna lingua definisce `show_next_up_when_options`. Nessun APK generato; `PERSONAL_REVISION` invariato (1). Non verificato visivamente su dispositivo.
 - **Baseline lint aggiornata**: `lintDefaultRelease` su `main` = 252 errori / **109** avvisi (upstream puro: 252 / 107). (Aggiornamento 2026-12-22: dopo la rimozione del workaround r2 la baseline di `main` è 252 errori / 108 avvisi; `IconDuplicates` non c'è più.)

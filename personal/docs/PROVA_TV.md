@@ -27,6 +27,18 @@ Oppure, da un computer collegato alla Fire TV:
 adb logcat -d | grep -i "backdrop"
 ```
 
+## Le sei correzioni del 28 dicembre
+
+- [ ] **Serie lunga** (più di 100 episodi): a fine episodio compare il prossimo e parte; titolo, immagine e durata giusti
+- [ ] Nella coda di quella serie: «Precedente» funziona; dopo il cambio, tracce, capitoli, anteprime e ripresa sono dell'episodio giusto
+- [ ] La schermata del prossimo episodio è identica a prima, con risoluzione e audio
+- [ ] Prossimo film di una raccolta, e una playlist
+- [ ] **Bazarr**: scegli un audio e un sottotitolo, esci, fai aggiungere un sottotitolo, rientra: sono ancora quelli. Prova anche con la scelta ricordata per la serie. Se un titolo era già sbagliato, scegli di nuovo una volta
+- [ ] **Ricerca a voce**, più volte di fila: dopo il risultato non resta «in elaborazione»
+- [ ] **Sottotitolo esterno mancante** (togli il file dal server durante una conversione): avviso breve e il video va avanti
+- [ ] **Impostazioni**: nessun testo finisce con «…», anche in «Riproduci automaticamente il prossimo episodio»; con spiegazioni lunghe il pannello scorre
+- [ ] «Mostra prossimo episodio»: chi aveva Automatico trova «Adattivo» già scelto, con la spiegazione
+
 ## Schede e menu
 
 - [ ] Serie: OK tenuto su un episodio appena raggiunto → «Cast» è la prima voce e mostra le persone di quell'episodio; Indietro torna al menu, poi all'episodio

@@ -110,6 +110,7 @@ Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPa
 
 - In alto un tasto con freccia e destinazione; sotto il titolo, che è solo testo.
 - **I valori non si cambiano mai nella riga**: ← torna sempre alle sezioni. OK o → aprono il pannello a destra: elenco fino a 12 valori, altrimenti numero grande con ↑ e ↓, sempre più veloce a tasto tenuto. OK, ← o Indietro chiudono. Una voce nuova con valori numerici usa `ValueRow`.
+- **Nessun testo tagliato**: titoli, spiegazioni, valori e titoli dei pannelli vanno a capo (percorsi e indirizzi anche a metà parola), la riga cresce e il pannello scorre. Vale solo qui (`LocalWholeTexts`): Cast, player e altri pannelli hanno ancora un limite di righe. Controllo: `WholeTextsTest`.
 
 ## Accesso
 
