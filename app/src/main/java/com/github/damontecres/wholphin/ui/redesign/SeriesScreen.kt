@@ -110,6 +110,7 @@ fun SeriesScreen(
         onPage: Boolean = false,
         extraItems: List<DialogItem> = emptyList(),
         firstItems: List<DialogItem> = emptyList(),
+        ofSeries: Boolean = false,
     ) = ContextMenu.ForBaseItem(
         fromLongClick = fromLongClick,
         item = item,
@@ -123,6 +124,8 @@ fun SeriesScreen(
         extraItems = extraItems,
         firstItems = firstItems,
         onPage = onPage,
+        // Already there. A title of a row may be an episode of another series
+        showGoToSeries = !ofSeries,
     )
 
     when (val loading = state.loading) {
@@ -201,6 +204,7 @@ fun SeriesScreen(
                                     fromLongClick = true,
                                     canDelete = viewModel.canDelete(it, preferences.appPreferences),
                                     showGoTo = false,
+                                    ofSeries = true,
                                 )
                         },
                         onEpisode = {
@@ -225,6 +229,7 @@ fun SeriesScreen(
                                     showGoTo = false,
                                     episode = true,
                                     extraItems = listOfNotNull(info),
+                                    ofSeries = true,
                                 )
                         },
                         onEpisodeRested = viewModel::onEpisodeRested,

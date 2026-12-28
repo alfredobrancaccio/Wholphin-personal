@@ -58,6 +58,8 @@ sealed interface ContextMenu {
         val extraItems: List<DialogItem> = emptyList(),
         /** Opened from the page of the item: what the page has a command for is not repeated */
         val onPage: Boolean = false,
+        /** False on the page of that very series */
+        val showGoToSeries: Boolean = true,
     ) : ContextMenu
 
     data class ForPerson(
@@ -604,7 +606,7 @@ private fun buildContextMenuItems(
                 },
             )
         }
-        seriesId?.let {
+        seriesId?.takeIf { contextMenu.showGoToSeries }?.let {
             add(
                 DialogItem(
                     resources.getString(R.string.go_to_series),
