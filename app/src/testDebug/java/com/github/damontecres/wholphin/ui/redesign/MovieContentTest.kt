@@ -916,14 +916,11 @@ class MovieContentTest {
 
         fun check(name: String) {
             val pressed = composeTestRule.onNode(isFocused()).fetchSemanticsNode().boundsInWindow
-            val texts =
-                listOf("story_title", "story_plot").flatMap { tag ->
-                    composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().map { it.boundsInWindow }
-                }
             menu = item(name)
             settle()
             val panel = composeTestRule.onNodeWithTag("player_panel").fetchSemanticsNode().boundsInWindow
-            (texts + pressed).forEach { assert(!panel.overlaps(it)) { "$name $panel $it" } }
+            // It may cover the texts, rather than be low: see MenuBesideTest
+            assert(!panel.overlaps(pressed)) { "$name $panel $pressed" }
             assert(panel.left >= 48f && panel.right <= 1872f && panel.bottom <= 1032f) { "$name $panel" }
             composeTestRule.withWindows("menu_$name")
             menu = null
