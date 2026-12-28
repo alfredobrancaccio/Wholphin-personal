@@ -521,6 +521,37 @@ class TestVoiceInputManager {
     }
 
     @Test
+    fun `what arrives after the result or the error is ignored`() {
+        val endings =
+            listOf<(android.speech.RecognitionListener) -> Unit>(
+                { it.onResults(createResultsBundle("hello")) },
+                { it.onError(SpeechRecognizer.ERROR_NO_MATCH) },
+            )
+        endings.forEach { end ->
+            manager.startListening()
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
+            val listener = capturedListener
+            end(listener)
+            idleMainLooper()
+            val state = manager.state.value
+
+            listener.onEndOfSpeech()
+            listener.onReadyForSpeech(null)
+            listener.onPartialResults(createResultsBundle("late"))
+            listener.onError(SpeechRecognizer.ERROR_CLIENT)
+            idleMainLooper()
+            assertEquals(state, manager.state.value)
+        }
+
+        // The next one is not affected
+        manager.startListening()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
+        capturedListener.onEndOfSpeech()
+        idleMainLooper()
+        assertEquals(VoiceInputState.Processing, manager.state.value)
+    }
+
+    @Test
     fun `onRmsChanged updates soundLevel with normalized value`() {
         manager.startListening()
         idleMainLooper()

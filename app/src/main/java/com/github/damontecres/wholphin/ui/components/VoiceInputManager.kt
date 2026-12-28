@@ -350,7 +350,10 @@ class VoiceInputManager
         private fun createRecognitionListener(activeRecognizer: SpeechRecognizer) =
             object : RecognitionListener {
                 // Guard against callbacks from zombie recognizers
-                private fun isValid() = recognizer === activeRecognizer
+                // Wholphin-Personal: & those which come after the result or the error, such as a late onEndOfSpeech (upstream issue 2401)
+                private var finished = false
+
+                private fun isValid() = recognizer === activeRecognizer && !finished
 
                 override fun onReadyForSpeech(params: Bundle?) {
                     if (!isValid()) return
@@ -377,6 +380,7 @@ class VoiceInputManager
 
                 override fun onError(error: Int) {
                     if (!isValid()) return
+                    finished = true
                     Timber.e("Voice recognition error code: $error")
                     cancelTimeout()
                     destroyRecognizer()
@@ -406,6 +410,7 @@ class VoiceInputManager
 
                 override fun onResults(results: Bundle?) {
                     if (!isValid()) return
+                    finished = true
                     cancelTimeout()
                     val spokenText =
                         results
