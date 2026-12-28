@@ -58,13 +58,13 @@ import com.github.damontecres.wholphin.ui.redesign.sizedImageUrl
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
+import kotlinx.coroutines.delay
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ImageType
 import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.delay
-import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.ImageType
 
 private const val SLOW_MS = 8_000L
 

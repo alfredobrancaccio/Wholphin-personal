@@ -71,9 +71,9 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.tryRequestFocus
-import kotlin.coroutines.cancellation.CancellationException
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
+import kotlin.coroutines.cancellation.CancellationException
 
 private val PanelWidth = 340.dp
 

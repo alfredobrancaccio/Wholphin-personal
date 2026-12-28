@@ -51,8 +51,6 @@ import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-import java.util.UUID
-import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -70,6 +68,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.UUID
+import kotlin.random.Random
 
 /** The new collection & playlist pages, with the remote */
 @OptIn(ExperimentalTestApi::class)

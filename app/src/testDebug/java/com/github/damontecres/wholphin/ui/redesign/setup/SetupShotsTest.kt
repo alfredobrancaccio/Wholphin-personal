@@ -72,7 +72,13 @@ class SetupShotsTest {
         name: String = "Utente $number",
         known: Boolean = true,
     ) = JellyfinUserAndImage(
-        JellyfinUser(id = UUID(2, number.toLong()), name = name, serverId = server.id, accessToken = token?.let(::mockAccessToken), pin = pin),
+        JellyfinUser(
+            id = UUID(2, number.toLong()),
+            name = name,
+            serverId = server.id,
+            accessToken = token?.let(::mockAccessToken),
+            pin = pin,
+        ),
         imageUrl = null,
         known = known,
     )

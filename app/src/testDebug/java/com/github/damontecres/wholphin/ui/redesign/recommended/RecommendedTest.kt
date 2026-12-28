@@ -64,9 +64,6 @@ import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import java.io.File
-import java.util.UUID
-import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -81,6 +78,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.UUID
+import kotlin.random.Random
 
 /** The Recommended tab under a library's tabs, with the remote. REDESIGN_SHOTS saves screenshots */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)

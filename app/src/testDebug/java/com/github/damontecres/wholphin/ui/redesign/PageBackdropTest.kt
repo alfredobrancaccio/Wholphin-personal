@@ -239,7 +239,12 @@ class PageBackdropTest {
         assertTrue(page.layers.isEmpty())
         elapse(2_000)
         assertEquals(listOf("a0", "a1"), times)
-        assertEquals("a", page.layers.single().image.itemId)
+        assertEquals(
+            "a",
+            page.layers
+                .single()
+                .image.itemId,
+        )
 
         // Never more than three times
         works = 9
@@ -297,7 +302,9 @@ class PageBackdropTest {
                                     val reader = it.getInputStream().bufferedReader()
                                     heads += generateSequence { reader.readLine().takeIf { line -> !line.isNullOrEmpty() } }.joinToString()
                                     Thread.sleep(700)
-                                    it.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                                    it.getOutputStream().write(
+                                        "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(),
+                                    )
                                 }
                             }
                         }

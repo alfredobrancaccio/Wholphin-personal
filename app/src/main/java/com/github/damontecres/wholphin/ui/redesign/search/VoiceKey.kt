@@ -77,20 +77,21 @@ fun VoiceKey(
 
     NamedKeys(
         height = PlayerKeyHeight,
-        keys = listOf(
-            ActionKey(
-                icon = R.drawable.personal_ic_mic,
-                label = stringResource(R.string.voice_search),
-                testTag = "voice",
-                modifier = modifier,
-                onClick = {
-                    when {
-                        listening -> voice.stopListening()
-                        voice.hasPermission -> voice.startListening()
-                        else -> permission.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                },
+        keys =
+            listOf(
+                ActionKey(
+                    icon = R.drawable.personal_ic_mic,
+                    label = stringResource(R.string.voice_search),
+                    testTag = "voice",
+                    modifier = modifier,
+                    onClick = {
+                        when {
+                            listening -> voice.stopListening()
+                            voice.hasPermission -> voice.startListening()
+                            else -> permission.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
+                ),
             ),
-        ),
     )
 }

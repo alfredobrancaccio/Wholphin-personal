@@ -142,7 +142,9 @@ internal fun DiscoverCard(
         when {
             // Every card of a row is made while it moves: nothing is prepared for what does not show
             !showLabels -> null
+
             status != null -> stringResource(status)
+
             else -> listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString()).joinToString(DATA_SEPARATOR)
         }
     MediaCard(

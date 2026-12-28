@@ -40,7 +40,6 @@ import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
-import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.junit.Assert.assertEquals
@@ -52,6 +51,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import java.util.UUID
 
 /** How the menu of the new interface opens & closes, and where the focus is after */
 @OptIn(ExperimentalTestApi::class)

@@ -43,9 +43,9 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
 import com.github.damontecres.wholphin.ui.redesign.discover.discoverTitlesRow
 import com.github.damontecres.wholphin.ui.roundSeconds
+import org.jellyfin.sdk.model.api.ImageType
 import java.util.UUID
 import kotlin.time.Duration
-import org.jellyfin.sdk.model.api.ImageType
 
 private val ChapterHeight = 120.dp
 

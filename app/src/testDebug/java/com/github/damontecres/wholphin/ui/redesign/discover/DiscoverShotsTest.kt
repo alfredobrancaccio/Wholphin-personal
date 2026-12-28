@@ -48,7 +48,6 @@ import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.mockk
-import java.io.File
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -60,6 +59,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import java.io.File
 
 /**
  * Screenshots of the Discover pages on sample data, saved only when REDESIGN_SHOTS names a folder,

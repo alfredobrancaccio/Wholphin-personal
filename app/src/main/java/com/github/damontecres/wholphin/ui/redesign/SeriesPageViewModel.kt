@@ -123,6 +123,7 @@ class SeriesPageViewModel
 
         /** The seasons already opened and the ones beside them, ready to be shown */
         private val episodeCache = ConcurrentHashMap<UUID, List<BaseItem?>>()
+
         /** By season & episode */
         private val peopleCache = LruCache<UUID, List<Person>>(PEOPLE_CACHE)
         private var peopleJob: Job? = null

@@ -59,7 +59,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jellyfin.sdk.api.client.ApiClient
@@ -67,6 +66,7 @@ import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import timber.log.Timber
+import java.util.UUID
 
 /** The library's name, known before any tab has loaded, and where its titles lead */
 @HiltViewModel(assistedFactory = LibraryPageViewModel.Factory::class)

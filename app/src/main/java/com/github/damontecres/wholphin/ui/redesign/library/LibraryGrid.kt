@@ -50,8 +50,8 @@ import com.github.damontecres.wholphin.ui.playback.isForwardButton
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
-import kotlin.math.floor
 import kotlinx.coroutines.delay
+import kotlin.math.floor
 
 private const val SCROLL_MS = 250
 

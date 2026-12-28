@@ -25,12 +25,12 @@ import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverData
 import com.github.damontecres.wholphin.ui.redesign.discover.typeText
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
-import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
+import kotlin.time.Duration
 
 /** What the movie page does, see MovieDetails.kt */
 data class MovieActions(

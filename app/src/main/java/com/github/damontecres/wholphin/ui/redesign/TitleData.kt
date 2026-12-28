@@ -28,9 +28,9 @@ import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.seriesProductionYears
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
-import kotlin.time.Duration
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.extensions.ticks
+import kotlin.time.Duration
 
 /** Between two data, wherever they are on the same line */
 const val DATA_SEPARATOR = "\u2002·\u2002"

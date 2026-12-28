@@ -64,9 +64,9 @@ import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.dialogs.PlaylistPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.MediaType
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlaylistList(

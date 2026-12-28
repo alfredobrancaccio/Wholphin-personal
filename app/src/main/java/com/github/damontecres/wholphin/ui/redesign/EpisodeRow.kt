@@ -62,10 +62,10 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
-import java.util.UUID
-import kotlin.time.Duration
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.extensions.ticks
+import java.util.UUID
+import kotlin.time.Duration
 
 /** The height of the episode cards, as in the episodes page */
 internal val EpisodeHeight = 120.dp

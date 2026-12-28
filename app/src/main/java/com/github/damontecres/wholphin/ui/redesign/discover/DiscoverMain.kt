@@ -298,7 +298,8 @@ fun DiscoverMainScreen(
                     onClick = { viewModel.navigationManager.navigateTo(Destination.DiscoveredItem(it)) },
                     onAtTop = { atTop = it },
                     above = tab.tabFocusRequester,
-                    modifier = Modifier.weight(1f).onFocusChanged {
+                    modifier =
+                        Modifier.weight(1f).onFocusChanged {
                             inGrid = it.hasFocus
                             below = it.hasFocus
                         },
@@ -606,8 +607,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SearchTab(
             .onFocusChanged {
                 inResults = it.hasFocus
                 onBelow(it.hasFocus)
-            }
-            .focusRequester(resultsArea)
+            }.focusRequester(resultsArea)
             .focusGroup(),
     ) {
         when (found) {

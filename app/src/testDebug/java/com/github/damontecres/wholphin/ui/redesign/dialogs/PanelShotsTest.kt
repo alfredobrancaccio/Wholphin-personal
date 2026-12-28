@@ -29,8 +29,6 @@ import com.github.damontecres.wholphin.ui.redesign.settings.UpdateContent
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.entity.License
-import java.io.File
-import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaType
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
@@ -41,6 +39,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import java.io.File
+import java.util.UUID
 
 /** Pictures of the windows in the new look, only drawn when PANEL_SHOTS names a folder */
 @Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")

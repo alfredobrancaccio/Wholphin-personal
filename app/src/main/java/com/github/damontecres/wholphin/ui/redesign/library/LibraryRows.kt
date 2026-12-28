@@ -106,14 +106,14 @@ import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
 import com.github.damontecres.wholphin.util.WholphinDispatchers
-import java.util.UUID
-import kotlin.time.Duration
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.extensions.ticks
+import java.util.UUID
+import kotlin.time.Duration
 
 private val DetailsWidth = 236.dp
 private val DetailsGap = 28.dp
@@ -509,7 +509,12 @@ private fun RowText(
     modifier: Modifier,
 ) {
     val resources = LocalResources.current
-    val left = item?.data?.userData?.unplayedItemCount?.takeIf { it > 0 && item.type != BaseItemKind.EPISODE }
+    val left =
+        item
+            ?.data
+            ?.userData
+            ?.unplayedItemCount
+            ?.takeIf { it > 0 && item.type != BaseItemKind.EPISODE }
     val toWatch = left?.let { stringResource(R.string.personal_left_to_watch, it) }
     val note =
         remember(item, resources, toWatch) {
@@ -617,10 +622,14 @@ internal fun wideImage(
     val type =
         when {
             hasPrimary && wide -> ImageType.PRIMARY
+
             ImageType.THUMB in data.imageTags.orEmpty() -> ImageType.THUMB
+
             !data.backdropImageTags.isNullOrEmpty() -> ImageType.BACKDROP
+
             // Of the series
             item.type == BaseItemKind.EPISODE && !data.parentBackdropImageTags.isNullOrEmpty() -> ImageType.BACKDROP
+
             else -> null
         }
     return if (type != null) WideUrl(url(type), true) else WideUrl(url(ImageType.PRIMARY), false)

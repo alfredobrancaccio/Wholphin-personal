@@ -174,17 +174,33 @@ class SeriesPageViewModelTest {
         viewModel.selectSeason(0)
         // The focus went to "More" before resting on the season
         viewModel.askSeasonPeople()
-        assertEquals(CastContent.Loading, viewModel.state.value.seasonPeople.of(uuid("S1")))
+        assertEquals(
+            CastContent.Loading,
+            viewModel.state.value.seasonPeople
+                .of(uuid("S1")),
+        )
         fixture.peopleGate = gates[2]
         viewModel.selectSeason(1)
         viewModel.askSeasonPeople()
-        assertEquals(CastContent.Loading, viewModel.state.value.seasonPeople.of(uuid("S2")))
+        assertEquals(
+            CastContent.Loading,
+            viewModel.state.value.seasonPeople
+                .of(uuid("S2")),
+        )
         // The late answers of the others are not shown
         gates[1].complete(Unit)
         gates[0].complete(Unit)
-        assertEquals(CastContent.Loading, viewModel.state.value.seasonPeople.of(uuid("S2")))
+        assertEquals(
+            CastContent.Loading,
+            viewModel.state.value.seasonPeople
+                .of(uuid("S2")),
+        )
         gates[2].complete(Unit)
-        assertEquals(listOf("Cast di S2"), viewModel.state.value.seasonPeople.names("S2"))
+        assertEquals(
+            listOf("Cast di S2"),
+            viewModel.state.value.seasonPeople
+                .names("S2"),
+        )
     }
 
     @Test
@@ -200,22 +216,46 @@ class SeriesPageViewModelTest {
         // Opening the panel does not ask twice
         viewModel.askEpisodePeople(uuid("S2E3"))
         late.complete(Unit)
-        assertEquals(CastContent.Loading, viewModel.state.value.episodePeople.of(uuid("S2E3")))
+        assertEquals(
+            CastContent.Loading,
+            viewModel.state.value.episodePeople
+                .of(uuid("S2E3")),
+        )
         next.complete(Unit)
-        assertEquals(listOf("Cast di S2E3"), viewModel.state.value.episodePeople.names("S2E3"))
-        assertEquals(CastContent.Loading, viewModel.state.value.episodePeople.of(uuid("S2E1")))
+        assertEquals(
+            listOf("Cast di S2E3"),
+            viewModel.state.value.episodePeople
+                .names("S2E3"),
+        )
+        assertEquals(
+            CastContent.Loading,
+            viewModel.state.value.episodePeople
+                .of(uuid("S2E1")),
+        )
         assertEquals(listOf("S2E1", "S2E3"), fixture.askedPeople)
 
         // Kept, & asked again only after a failure
         fixture.peopleFailing = uuid("S2E2")
         viewModel.askEpisodePeople(uuid("S2E2"))
-        assertEquals(CastContent.Failed, viewModel.state.value.episodePeople.of(uuid("S2E2")))
+        assertEquals(
+            CastContent.Failed,
+            viewModel.state.value.episodePeople
+                .of(uuid("S2E2")),
+        )
         fixture.peopleFailing = null
         viewModel.askEpisodePeople(uuid("S2E2"))
-        assertEquals(listOf("Cast di S2E2"), viewModel.state.value.episodePeople.names("S2E2"))
+        assertEquals(
+            listOf("Cast di S2E2"),
+            viewModel.state.value.episodePeople
+                .names("S2E2"),
+        )
         fixture.askedPeople.clear()
         viewModel.askEpisodePeople(uuid("S2E3"))
-        assertEquals(listOf("Cast di S2E3"), viewModel.state.value.episodePeople.names("S2E3"))
+        assertEquals(
+            listOf("Cast di S2E3"),
+            viewModel.state.value.episodePeople
+                .names("S2E3"),
+        )
         assertEquals(emptyList<String>(), fixture.askedPeople)
     }
 

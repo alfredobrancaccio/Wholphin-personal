@@ -267,7 +267,13 @@ internal fun LibraryScaffold(
                 onBottom = { panelTop = it },
             )
         }
-        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(focus.content).onFocusChanged { belowFocused = it.hasFocus }) {
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .focusRequester(focus.content)
+                .onFocusChanged { belowFocused = it.hasFocus },
+        ) {
             if (model == null) {
                 content()
             } else {
@@ -420,18 +426,24 @@ internal fun LibraryHeader(
                                 .focusProperties {
                                     onExit = {
                                         when (requestedFocusDirection) {
-                                            towardsEnd -> if (keys.isNotEmpty()) firstKey(keys, focus)?.requestFocus()
-                                            FocusDirection.Up -> (if (named) focus.name else firstKey(keys, focus))?.requestFocus()
+                                            towardsEnd -> {
+                                                if (keys.isNotEmpty()) firstKey(keys, focus)?.requestFocus()
+                                            }
+
+                                            FocusDirection.Up -> {
+                                                (if (named) focus.name else firstKey(keys, focus))?.requestFocus()
+                                            }
+
                                             else -> {}
                                         }
                                     }
                                 }.focusGroup(),
                         ) { tabs?.invoke() }
                         if (state != null) {
-                                // The tabs are whole: the state takes what they leave
-                                val tabsWidth = if (tabs == null) SideRoom else libraryTabsWidth(tabLabels)
-                                state(room - tabsWidth - SideRoom - RowGap)
-                            }
+                            // The tabs are whole: the state takes what they leave
+                            val tabsWidth = if (tabs == null) SideRoom else libraryTabsWidth(tabLabels)
+                            state(room - tabsWidth - SideRoom - RowGap)
+                        }
                     }
                 }
             }

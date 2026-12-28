@@ -56,8 +56,6 @@ import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.mockk
-import java.util.UUID
-import kotlin.random.Random
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.junit.After
@@ -70,6 +68,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.UUID
+import kotlin.random.Random
 
 /** Remote control navigation of the new search page */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)

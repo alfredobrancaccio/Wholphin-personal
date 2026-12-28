@@ -44,9 +44,9 @@ import com.github.damontecres.wholphin.ui.redesign.IconMark
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.redesign.initials
-import java.time.OffsetDateTime
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
+import java.time.OffsetDateTime
 
 /** The size of the image of a card */
 data class CardShape(

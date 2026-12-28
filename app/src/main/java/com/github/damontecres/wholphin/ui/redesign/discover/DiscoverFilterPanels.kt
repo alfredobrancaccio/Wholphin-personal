@@ -41,8 +41,8 @@ import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
 import com.github.damontecres.wholphin.ui.redesign.library.PanelWindow
 import com.github.damontecres.wholphin.ui.tryRequestFocus
-import kotlin.coroutines.cancellation.CancellationException
 import org.jellyfin.sdk.model.api.SortOrder
+import kotlin.coroutines.cancellation.CancellationException
 
 internal enum class DiscoverGridPanel { FILTER, SORT }
 

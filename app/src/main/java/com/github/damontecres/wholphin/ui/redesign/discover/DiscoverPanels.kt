@@ -225,7 +225,10 @@ internal fun SeriesRequestPanel(
             val checked = number in selected || number in taken
             val episodes =
                 season.season.episodeCount?.let { resources.getQuantityString(R.plurals.episodes_count, it, it) }
-            val status = statusText(season.availability).takeIf { season.availability != SeerrAvailability.BLOCKLISTED }?.let { stringResource(it) }
+            val status =
+                statusText(
+                    season.availability,
+                ).takeIf { season.availability != SeerrAvailability.BLOCKLISTED }?.let { stringResource(it) }
             PanelRow(
                 title = season.season.name ?: number?.let { formatSeasonNumber(it) }.orEmpty(),
                 secondary = listOfNotNull(episodes, status).joinToString("  ·  ").takeIf { it.isNotEmpty() },

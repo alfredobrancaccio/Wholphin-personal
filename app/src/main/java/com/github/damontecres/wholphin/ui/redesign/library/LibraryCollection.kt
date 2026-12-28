@@ -107,10 +107,10 @@ import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
-import java.util.UUID
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
+import java.util.UUID
 
 private const val PLAY = "collection_play"
 private const val FOCUS_RETRIES = 20

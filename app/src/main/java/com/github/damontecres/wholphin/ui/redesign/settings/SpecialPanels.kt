@@ -58,11 +58,11 @@ import com.github.damontecres.wholphin.ui.redesign.FormField
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
-import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The entries of the menu: OK shows or hides one, the arrows at its end move it. Saved on closing */
 @Composable

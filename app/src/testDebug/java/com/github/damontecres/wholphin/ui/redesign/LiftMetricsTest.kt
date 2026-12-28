@@ -31,7 +31,6 @@ class LiftMetricsTest {
         assertEquals(listOf(142.dp, 116.dp, 100.dp), small)
     }
 
-    /** The same rule for every theme, this is what it gives today */
     /** A row of posters with its names, in a movie & in a series: its story is whole & the next name is seen */
     @Test
     fun underAPosterRowOfATitleThereIsTheNextName() {

@@ -93,8 +93,7 @@ private val selectKeys =
     setOf(Key.DirectionCenter.nativeKeyCode, Key.Enter.nativeKeyCode, Key.NumPadEnter.nativeKeyCode)
 
 @Composable
-private fun Modifier.panelFrame(): Modifier =
-    background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
+private fun Modifier.panelFrame(): Modifier = background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
 
 /**
  * The entries of a list window, at the end of the screen

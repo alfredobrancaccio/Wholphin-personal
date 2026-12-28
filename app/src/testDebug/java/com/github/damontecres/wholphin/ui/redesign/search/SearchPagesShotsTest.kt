@@ -34,7 +34,6 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
-import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
@@ -42,6 +41,7 @@ import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.redesign.person.PersonActions
 import com.github.damontecres.wholphin.ui.redesign.person.PersonContent
 import com.github.damontecres.wholphin.ui.redesign.person.PersonInfo
@@ -182,10 +182,10 @@ class SearchPagesShotsTest {
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 ) {
                     NewLook {
-                    // The whole screen, as under the app's menu: see pagePadding()
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        if (person) Person() else Search()
-                    }
+                        // The whole screen, as under the app's menu: see pagePadding()
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                            if (person) Person() else Search()
+                        }
                     }
                 }
             }

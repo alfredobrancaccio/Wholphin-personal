@@ -51,7 +51,12 @@ internal fun lightBackdropUrl(url: String?): String? =
 internal class BackdropFailure(
     val cause: Throwable?,
 ) {
-    private val code = generateSequence(cause) { it.cause }.filterIsInstance<HttpException>().firstOrNull()?.response?.code
+    private val code =
+        generateSequence(cause) { it.cause }
+            .filterIsInstance<HttpException>()
+            .firstOrNull()
+            ?.response
+            ?.code
 
     /** What it is asked for again would answer the same: it is not there, or may not be seen */
     val isFinal = code != null && code in 400..499 && code != 408 && code != 429

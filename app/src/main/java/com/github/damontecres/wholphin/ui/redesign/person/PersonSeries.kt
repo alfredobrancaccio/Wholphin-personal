@@ -21,10 +21,10 @@ import com.github.damontecres.wholphin.ui.redesign.search.missingSeries
 import com.github.damontecres.wholphin.ui.redesign.search.series
 import com.github.damontecres.wholphin.util.DataLoadingState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import org.jellyfin.sdk.api.client.ApiClient
 import timber.log.Timber
+import javax.inject.Inject
 
 @Stable
 class PersonSeries(

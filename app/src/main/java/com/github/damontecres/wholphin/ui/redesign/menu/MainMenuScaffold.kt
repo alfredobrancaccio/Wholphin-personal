@@ -247,8 +247,7 @@ internal fun isDetailsPage(destination: Destination): Boolean =
         )
 
 /** Pages not redesigned yet whose menus open beside the title as in the others, which say it themselves */
-private fun hasTitleMenus(destination: Destination): Boolean =
-    destination is Destination.DiscoveredItem
+private fun hasTitleMenus(destination: Destination): Boolean = destination is Destination.DiscoveredItem
 
 /** Left & Back have their own way there: from the lines to the sections, then to the page before */
 internal fun isSettingsPage(destination: Destination): Boolean =

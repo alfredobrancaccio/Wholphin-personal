@@ -41,8 +41,6 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.mockk
 import io.mockk.verify
-import java.util.UUID
-import kotlin.random.Random
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.MediaType
@@ -55,6 +53,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.UUID
+import kotlin.random.Random
 
 /** The windows shared with the current screens, in the new look. Only made up data */
 @OptIn(ExperimentalTestApi::class)

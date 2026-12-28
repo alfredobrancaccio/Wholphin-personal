@@ -67,8 +67,6 @@ import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
-import java.io.File
-import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -86,6 +84,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import java.io.File
+import java.util.UUID
 
 /** Screenshots & a film of the new library pages, saved when LIBRARY_SHOTS names a folder */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
@@ -249,49 +249,49 @@ class LibraryShotsTest {
             val menu = remember { MainMenu() }
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService, LocalMainMenu provides menu) {
                 WholphinTheme {
-                  NewLook {
-                    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-                        val tabs = remember(names) { names.map { TabDetails(StringStringProvider(it)) } }
-                        LibraryScaffold(
-                            preferences = preferences,
-                                                        title = "Film",
-                            section = true,
-                            tabLabels = names,
-                            tabs = { LibraryTabRow(tabs, if (showGenres) 3 else 1) {} },
-                            model =
-                                if (showGenres) {
-                                    null
-                                } else {
-                                    LibraryModel(
-                                        key = "shots",
-                                        state = state,
-                                        actions = actions,
-                                        provider = mockk<ContextMenuProvider>(relaxed = true),
-                                        itemId = library.id.toString(),
-                                        recursive = true,
-                                        sortOptions = MovieSortOptions,
-                                        filterOptions = DefaultFilterOptions,
-                                        playEnabled = true,
-                                        defaultViewOptions = ViewOptionsPoster,
-                                        savedPosition = 0,
-                                        onPosition = {},
-                                        onClickItem = { _, _ -> },
-                                        countPlural = R.plurals.personal_count_movies,
-                                    )
-                                },
-                            menu = {},
-                        ) {
-                            CategoryGrid(
-                                items = genres.mapIndexed { index, name -> Genre(UUID(3, index.toLong()), name, "wide/$name") },
-                                letterPosition = { 0 },
-                                initialPosition = 0,
-                                onClick = {},
-                            ) { genre, cell, click, mod ->
-                                CategoryCard(genre.id, genre.name, genre.imageUrl, true, cell.width, cell.height, click, {}, mod)
+                    NewLook {
+                        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                            val tabs = remember(names) { names.map { TabDetails(StringStringProvider(it)) } }
+                            LibraryScaffold(
+                                preferences = preferences,
+                                title = "Film",
+                                section = true,
+                                tabLabels = names,
+                                tabs = { LibraryTabRow(tabs, if (showGenres) 3 else 1) {} },
+                                model =
+                                    if (showGenres) {
+                                        null
+                                    } else {
+                                        LibraryModel(
+                                            key = "shots",
+                                            state = state,
+                                            actions = actions,
+                                            provider = mockk<ContextMenuProvider>(relaxed = true),
+                                            itemId = library.id.toString(),
+                                            recursive = true,
+                                            sortOptions = MovieSortOptions,
+                                            filterOptions = DefaultFilterOptions,
+                                            playEnabled = true,
+                                            defaultViewOptions = ViewOptionsPoster,
+                                            savedPosition = 0,
+                                            onPosition = {},
+                                            onClickItem = { _, _ -> },
+                                            countPlural = R.plurals.personal_count_movies,
+                                        )
+                                    },
+                                menu = {},
+                            ) {
+                                CategoryGrid(
+                                    items = genres.mapIndexed { index, name -> Genre(UUID(3, index.toLong()), name, "wide/$name") },
+                                    letterPosition = { 0 },
+                                    initialPosition = 0,
+                                    onClick = {},
+                                ) { genre, cell, click, mod ->
+                                    CategoryCard(genre.id, genre.name, genre.imageUrl, true, cell.width, cell.height, click, {}, mod)
+                                }
                             }
                         }
                     }
-                  }
                 }
             }
         }
