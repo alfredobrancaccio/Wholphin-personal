@@ -61,12 +61,14 @@ Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo t
 
 - Focus: ingrandimento 1,06, filo bianco di 2 dp attorno all'immagine, altre schede della riga al 62%. È solo disegno: nessuna nuova composizione.
 - **Tasto tenuto**: la riga scorre a velocità costante, una scheda ogni 150 ms, e al rilascio frena su una scheda intera. La pressione singola risponde subito (`FocusRow.kt`).
-- **Anticipo**: circa cinque copertine pronte nella direzione di marcia, più la riga seguente; poi i loghi, poi lo sfondo (`ImageQueue.kt`). Le misure chieste al server sono quelle di Wholphin.
+- **Anticipo**: una riga in movimento tiene pronte circa cinque copertine nella direzione di marcia, una riga ferma una sola; più le due righe seguenti e quella appena lasciata. Poi i loghi, poi lo sfondo (`ImageQueue.kt`, `RowPrefetch.kt`). Le misure chieste al server sono quelle di Wholphin.
 - **Un solo segno**, bianco, in alto a destra: visto, altrimenti quanti episodi restano, preferito, versioni, numero dell'episodio. Quali si vedono lo decidono le impostazioni di sempre. L'avanzamento è una linea bianca di 3 dp in basso.
 
 ## Righe e posizione verticale
 
-Muovendosi lungo una riga niente si sposta in verticale, nemmeno di un pixel. La colonna segue la **riga** con il focus, mai la scheda: la scheda si ingrandisce e trascinerebbe tutto con sé. Vale per Home, schede e Scopri (`StayingSpec` più uno scorrimento esplicito al cambio di riga).
+Muovendosi lungo una riga niente si sposta in verticale, nemmeno di un pixel. La colonna segue la **riga** con il focus, mai la scheda: la scheda si ingrandisce e trascinerebbe tutto con sé. Vale per Home, schede e Scopri (`StayingSpec` più `PageScroll`).
+
+**Cambio di riga** (`PageScroll.kt`): un solo movimento, che una nuova pressione prolunga dalla velocità attuale. A tasto tenuto una riga ogni 150 ms, a velocità costante; al rilascio frena su una riga intera. Finché la pagina si muove o il tasto è premuto non si caricano trama, logo e immagine di sfondo. Vale in Home, Consigliati, film, serie, raccolte, persone, Scopri e ricerca; le griglie hanno già il loro scorrimento continuo. Un contenitore nuovo tra la pagina e le schede di una riga deve avere `readyAgain`. Misure: `app-ui/scorrimento-verticale.md`.
 
 ## Tasto ☰
 

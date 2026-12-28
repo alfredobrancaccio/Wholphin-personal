@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-28 — Scorrimento verticale tra le righe (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/scorrimento-verticale.md`. Nessun file upstream toccato.
+- Controlli: `testDefaultDebugUnitTest` 1182/0 falliti (19 saltati); `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (APK eliminati); `lintDefaultRelease` 252 errori / 127 avvisi / 3 suggerimenti; ktlint 0. **Non provato su TV.**
+- Alla prossima sync: se cambia la versione di Compose, ricontrollare che `RowPrefetch.kt` venga ancora trovato dalle liste (`compose_prefetch_scheduler`) e rieseguire `VerticalScrollTest`; `readyAgain` si può togliere quando Compose misurerà da solo le righe riusate.
+
 ### 2026-12-27 — Player: entrata dei comandi, cerchio di Play/Pausa e icone di avanti e indietro (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/player-comandi.md`.

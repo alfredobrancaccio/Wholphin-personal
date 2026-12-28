@@ -7,7 +7,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.layout.PrefetchRequest
 import androidx.compose.foundation.lazy.layout.PrefetchRequestScope
-import androidx.compose.foundation.lazy.layout.PrefetchScheduler
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +38,7 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.cards.BannerCard
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.redesign.ImageQueue
+import com.github.damontecres.wholphin.ui.redesign.PagePrefetch
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -67,7 +67,7 @@ import androidx.compose.foundation.R as FoundationR
 
 /** The app's one waits for idle frames, which never come here: this one prepares what it is asked for at once */
 @OptIn(ExperimentalFoundationApi::class)
-private class EagerScheduler : PrefetchScheduler {
+private class EagerScheduler : PagePrefetch {
     private val handler = Handler(Looper.getMainLooper())
     private val scope =
         object : PrefetchRequestScope {
@@ -195,10 +195,11 @@ class HomeImagesTest {
 
     @Test
     fun theNextRowIsReadyBeforeGoingDown() {
-        show(row("a", 40), row("b", 40), row("c", 40), row("d", 40))
-        val counts = listOf("a", "b", "c", "d").map { cards(it).size }
-        // Two in sight & the next one, no more
-        assertTrue("$counts", counts.take(3).all { it in 10..14 } && counts[3] == 0)
+        val rows = listOf("a", "b", "c", "d", "e")
+        show(*rows.map { row(it, 40) }.toTypedArray())
+        val counts = rows.map { cards(it).size }
+        // Two in sight & the next two, one card past the edge each, no more
+        assertTrue("$counts", counts.take(4).all { it in 7..9 } && counts[4] == 0)
     }
 
     /** Logos & backdrop wait for the cards, not for each other and not forever */

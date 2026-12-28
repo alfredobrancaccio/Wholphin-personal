@@ -7,6 +7,10 @@ package com.github.damontecres.wholphin.ui.redesign.discover
  */
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.focusGroup
@@ -23,14 +27,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -41,14 +48,17 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -109,6 +119,39 @@ private fun requestViewModel(
         key = key,
         creationCallback = { it.create(destination.type, destination.startIndex, destination.initialFilter) },
     )
+
+/**
+ * Opens & closes as an AnimatedVisibility, but the contents stay ready: making the tabs again is a lot
+ * of work, and it would fall on the page while it goes back up
+ */
+@Composable
+private fun KeptWhileHidden(
+    visible: Boolean,
+    height: Dp,
+    content: @Composable () -> Unit,
+) {
+    val shown by animateDpAsState(
+        if (visible) height else 0.dp,
+        spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = Dp.VisibilityThreshold),
+        label = "tabs",
+    )
+    val gone by remember(visible) { derivedStateOf { !visible && shown == 0.dp } }
+    val reachable by rememberUpdatedState(visible)
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier =
+            Modifier
+                .clipToBounds()
+                .layout { measurable, constraints ->
+                    val full = height.roundToPx()
+                    val content = measurable.measure(constraints.copy(minHeight = full, maxHeight = full))
+                    val now = shown.roundToPx()
+                    layout(content.width, now) { if (now > 0) content.place(0, now - full) }
+                }.focusProperties { onEnter = { if (!reachable) cancelFocusChange() } }
+                .focusGroup()
+                .then(if (gone) Modifier.clearAndSetSemantics {} else Modifier),
+    ) { content() }
+}
 
 /**
  * The page of the menu's Discover
@@ -203,9 +246,7 @@ fun DiscoverMainScreen(
             )
             Column {
                 Box(Modifier.height(TabsTop)) { name() }
-                AnimatedVisibility(atTop, enter = expandVertically(), exit = shrinkVertically()) {
-                    Box(Modifier.height(PlayerTheme.CapsuleHeight), contentAlignment = Alignment.CenterStart) { tabRow() }
-                }
+                KeptWhileHidden(atTop, PlayerTheme.CapsuleHeight) { tabRow() }
             }
         }
         return

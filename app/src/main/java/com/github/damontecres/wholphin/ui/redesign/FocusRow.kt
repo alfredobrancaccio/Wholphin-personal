@@ -299,7 +299,7 @@ fun FocusRow(
             horizontalArrangement = horizontalArrangement,
             contentPadding = contentPadding,
             verticalAlignment = verticalAlignment,
-            modifier = modifier.then(scroll.keys),
+            modifier = modifier.readyAgain().then(scroll.keys),
             content = content,
         )
     }

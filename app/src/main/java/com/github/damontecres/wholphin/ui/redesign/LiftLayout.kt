@@ -1,14 +1,12 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,22 +27,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.home.StoryToRow
-import kotlinx.coroutines.flow.collectLatest
 
 /** A row below the controls. [height] includes its title, cards and labels, see [mediaRowHeight] */
 data class LiftRow(
@@ -82,7 +79,7 @@ fun LiftLayout(
     // Kept while another page is open: back from a title the rows are where they were
     var entered by rememberSaveable { mutableStateOf(false) }
     var focusedRow by remember { mutableStateOf<String?>(null) }
-    val listState = rememberLazyListState()
+    val listState = rememberRowsListState()
     // Rows arrive one after the other, the cast after the chapters: the list would keep the row it
     // was showing and hide the new one above it. Until the focus has been in the rows the first one
     // is at the top, and later too while it is the one shown at rest
@@ -102,6 +99,17 @@ fun LiftLayout(
             if (controlsHidden) 0f else 1f,
             tween(RedesignTokens.FADE_MS),
             label = "controls_alpha",
+        )
+    // The focused row goes to the top. Not the focused card: it changes size, & the rows would move up
+    // & down with it
+    val currentKeys by rememberUpdatedState(keys)
+    val focusManager = LocalFocusManager.current
+    val scroll =
+        rememberPageScroll(
+            state = listState,
+            target = { if (inRows) currentKeys.indexOf(focusedRow) else -1 },
+            step = { focusManager.moveFocus(if (it > 0) FocusDirection.Down else FocusDirection.Up) },
+            placeAtOnce = false,
         )
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -159,7 +167,7 @@ fun LiftLayout(
                     .graphicsLayer { alpha = storyAlpha.value }
                     .testTag("story"),
         ) {
-            CompositionLocalProvider(LocalCompactPlotLines provides metrics.plotLines) {
+            CompositionLocalProvider(LocalCompactPlotLines provides metrics.plotLines, LocalPageScroll provides scroll) {
                 story(lifted, if (lifted) metrics.story else StoryLevel.FULL)
             }
         }
@@ -179,24 +187,7 @@ fun LiftLayout(
         }
 
         val defaultSpec = LocalBringIntoViewSpec.current
-        // The focused row goes to the top. Not the focused card: it changes size, & the rows would
-        // move up & down with it
-        val currentKeys by rememberUpdatedState(keys)
-        LaunchedEffect(listState) {
-            snapshotFlow { if (inRows) currentKeys.indexOf(focusedRow) else -1 }.collectLatest { index ->
-                if (index < 0) return@collectLatest
-                val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-                if (item == null) {
-                    listState.animateScrollToItem(index)
-                } else if (item.offset != 0) {
-                    listState.animateScrollBy(
-                        item.offset.toFloat(),
-                        tween(RedesignTokens.MOVE_MS, easing = LinearOutSlowInEasing),
-                    )
-                }
-            }
-        }
-        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec, LocalPageScroll provides scroll) {
             LazyColumn(
                 state = listState,
                 // Room to scroll the last row to the top
@@ -207,6 +198,7 @@ fun LiftLayout(
                         .then(moveWithRows)
                         .fillMaxSize()
                         .focusRestorer()
+                        .then(scroll.keys)
                         .onFocusChanged {
                             if (it.hasFocus) {
                                 moved = true
@@ -216,11 +208,11 @@ fun LiftLayout(
                         }.testTag("rows"),
             ) {
                 itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row.contentType }) { index, row ->
-                    Box(Modifier.height(extents[index]).testTag("lift_row_${row.key}")) {
+                    Box(Modifier.readyAgain().height(extents[index]).testTag("lift_row_${row.key}")) {
                         // Rows scroll horizontally in the default way
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                             Box(
-                                Modifier.onFocusChanged {
+                                Modifier.readyAgain().onFocusChanged {
                                     if (it.hasFocus) {
                                         focusedRow = row.key
                                     }

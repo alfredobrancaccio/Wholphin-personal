@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -21,7 +22,8 @@ import kotlinx.coroutines.flow.collectLatest
 /** How far the focus is on something, from 0 to 1. To be read while drawing: nothing is composed again */
 @Composable
 fun rememberFocusProgress(focused: State<Boolean>): () -> Float {
-    val progress = remember { Animatable(if (focused.value) 1f else 0f) }
+    // Not observed: the card would be composed again at every change
+    val progress = remember { Animatable(if (Snapshot.withoutReadObservation { focused.value }) 1f else 0f) }
     LaunchedEffect(focused) {
         snapshotFlow { focused.value }.collectLatest { progress.animateTo(if (it) 1f else 0f, tween(Motion.FOCUS_MS)) }
     }

@@ -96,6 +96,7 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.FocusRow
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
+import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.Logos
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
@@ -108,17 +109,24 @@ import com.github.damontecres.wholphin.ui.redesign.home.storyFit
 import com.github.damontecres.wholphin.ui.redesign.home.storyRowsMetrics
 import com.github.damontecres.wholphin.ui.redesign.logoSize
 import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
+import com.github.damontecres.wholphin.ui.redesign.readyAgain
 import com.github.damontecres.wholphin.ui.redesign.rememberCardListState
+import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberRowScroll
+import com.github.damontecres.wholphin.ui.redesign.rememberRowsListState
 import com.github.damontecres.wholphin.ui.redesign.uniqueKeys
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.DiscoverRequestType
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private const val ROW_MOVE_MS = 280
+
+/** A row is on screen well before these */
+private const val ARRIVING_FRAMES = 60
 
 /** Placeholders while a row loads */
 private const val PLACEHOLDERS = 6
@@ -209,7 +217,9 @@ private class RowsFocus {
     val entries = mutableMapOf<Int, FocusRequester>()
     val lists = mutableMapOf<Int, LazyListState>()
     var inRows by mutableStateOf(false)
-    var lastStep = 0L
+
+    /** Takes the focus to a row as soon as it is on screen */
+    var arriving: Job? = null
 
     fun entry(row: Int) = entries.getOrPut(row) { FocusRequester() }
 }
@@ -239,7 +249,7 @@ internal fun DiscoverRowsTab(
     val columns = rememberSaveable(saver = columnsSaver) { mutableStateMapOf<Int, Int>() }
     var active by rememberSaveable { mutableStateOf(-1) }
     val focus = remember { RowsFocus() }
-    val listState = rememberLazyListState()
+    val listState = rememberRowsListState()
     val scope = rememberCoroutineScope()
 
     // A genre row with no genres has nothing to show, the others have at least "View more"
@@ -253,24 +263,32 @@ internal fun DiscoverRowsTab(
 
     fun moveTo(row: Int) {
         active = row
-        scope.launch {
-            val index = currentShown.indexOf(row)
-            if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-                listState.scrollToItem(index)
-                withFrameNanos {}
+        // Only the last one of several quick presses takes the focus
+        focus.arriving?.cancel()
+        focus.arriving =
+            scope.launch {
+                // The page brings it on screen: see PageScroll
+                val index = currentShown.indexOf(row)
+                var frames = 0
+                while (listState.layoutInfo.visibleItemsInfo.none { it.index == index } && frames++ < ARRIVING_FRAMES) withFrameNanos {}
+                // Its card has to be there to take the focus
+                val list = focus.lists[row]
+                val at = column(row)
+                val cards = list?.layoutInfo?.visibleItemsInfo.orEmpty()
+                if (list != null && cards.isNotEmpty() && cards.none { it.index == at }) {
+                    list.scrollToItem((at - 1).coerceAtLeast(0))
+                }
+                repeat(3) {
+                    if (focus.entry(row).tryRequestFocus()) return@launch
+                    withFrameNanos {}
+                }
             }
-            // Its card has to be there to take the focus
-            val list = focus.lists[row]
-            val at = column(row)
-            val cards = list?.layoutInfo?.visibleItemsInfo.orEmpty()
-            if (list != null && cards.isNotEmpty() && cards.none { it.index == at }) {
-                list.scrollToItem((at - 1).coerceAtLeast(0))
-            }
-            repeat(3) {
-                withFrameNanos {}
-                if (focus.entry(row).tryRequestFocus()) return@launch
-            }
-        }
+    }
+
+    fun step(way: Int): Boolean {
+        val next = currentShown.getOrNull(currentShown.indexOf(active) + way) ?: return false
+        moveTo(next)
+        return true
     }
 
     LaunchedEffect(active, shown) {
@@ -278,19 +296,16 @@ internal fun DiscoverRowsTab(
     }
 
     // The active row goes to its height
-    LaunchedEffect(listState) {
-        var placed = false
-        snapshotFlow { currentShown.indexOf(active) }.collectLatest { index ->
-            if (index < 0) return@collectLatest
-            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-            if (info == null || !placed) {
-                listState.scrollToItem(index)
-                placed = true
-            } else if (info.offset != 0) {
-                listState.animateScrollBy(info.offset.toFloat(), tween(ROW_MOVE_MS, easing = LinearOutSlowInEasing))
-            }
-        }
-    }
+    val scroll =
+        rememberPageScroll(
+            state = listState,
+            target = { currentShown.indexOf(active) },
+            step = ::step,
+            press = {
+                if (!step(it) && it < 0) tabs.tryRequestFocus()
+                true
+            },
+        )
 
     // Read before the rows change: a card which goes takes the focus with it
     val hadFocus = remember(rows) { Snapshot.withoutReadObservation { focus.inRows } }
@@ -322,16 +337,18 @@ internal fun DiscoverRowsTab(
         val rowTop = storyRowsMetrics(maxHeight, tallest, fontScale, RowPlaces.UnderTabs).rowTop
         val room = (rowTop - storyTop - 8.dp).coerceAtLeast(0.dp)
 
-        ToldStory(
-            viewModel = viewModel,
-            row = { rows.getOrNull(active) },
-            column = { if (active in rows.indices) column(active) else 0 },
-            room = room,
-            showLogos = showLogos,
-            modifier = Modifier.padding(start = margin, top = storyTop).height(room),
-        )
+        CompositionLocalProvider(LocalPageScroll provides scroll) {
+            ToldStory(
+                viewModel = viewModel,
+                row = { rows.getOrNull(active) },
+                column = { if (active in rows.indices) column(active) else 0 },
+                room = room,
+                showLogos = showLogos,
+                modifier = Modifier.padding(start = margin, top = storyTop).height(room),
+            )
+        }
 
-        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec, LocalPageScroll provides scroll) {
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = rowTop, bottom = maxHeight - rowTop),
@@ -343,24 +360,7 @@ internal fun DiscoverRowsTab(
                         .focusRequester(content)
                         .focusProperties { onEnter = { focus.entry(active.coerceAtLeast(0)).tryRequestFocus() } }
                         .focusGroup()
-                        .onPreviewKeyEvent {
-                            val up = it.key == Key.DirectionUp
-                            if ((!up && it.key != Key.DirectionDown) || it.type != KeyEventType.KeyDown) {
-                                return@onPreviewKeyEvent false
-                            }
-                            val event = it.nativeKeyEvent
-                            if (event.repeatCount > 0 && event.eventTime - focus.lastStep < Motion.CARD_REPEAT_MS) {
-                                return@onPreviewKeyEvent true
-                            }
-                            focus.lastStep = event.eventTime
-                            val next = currentShown.getOrNull(currentShown.indexOf(active) + if (up) -1 else 1)
-                            if (next != null) {
-                                moveTo(next)
-                            } else if (up) {
-                                tabs.tryRequestFocus()
-                            }
-                            true
-                        },
+                        .then(scroll.keys),
             ) {
                 itemsIndexed(shown, key = { _, row -> row }) { index, row ->
                     val data = currentRows.getOrNull(row) ?: return@itemsIndexed
@@ -443,7 +443,7 @@ private fun DiscoverStoryRow(
 ) {
     val entries = row.entries
     val margin = LocalStartMargin.current
-    Column(modifier.testTag("row_$index")) {
+    Column(modifier.readyAgain().testTag("row_$index")) {
         Text(
             text = row.title,
             color = PlayerTheme.Content,
@@ -470,7 +470,11 @@ private fun DiscoverStoryRow(
         val logos = remember(entries, showLogos) { entries.map { e -> (e as? Entry.Title)?.item?.logoUrl.takeIf { showLogos } } }
         if (logos.any { it != null }) {
             val context = LocalContext.current
-            LaunchedEffect(logos) { Logos.prefetch(context, listState, logos, logoSize(density)) }
+            val page = LocalPageScroll.current
+            LaunchedEffect(logos) {
+                page?.rest()
+                Logos.prefetch(context, listState, logos, logoSize(density))
+            }
         }
         val scroll = rememberRowScroll(listState)
         val keys = remember(entries) { uniqueKeys(entries.map { it.key }) }

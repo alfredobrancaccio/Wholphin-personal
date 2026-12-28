@@ -145,7 +145,10 @@ class PageBackdropState internal constructor() {
                 return@collectLatest
             }
             // The first one is not waited for
-            if (colors != null) delay(BACKDROP_REST_MS)
+            if (colors != null) {
+                delay(BACKDROP_REST_MS)
+                PageScroll.allStill()
+            }
             // A third image is not even decoded while there are two
             while (layers.size > 1) layers.first().fading?.join() ?: break
             // Without one of its own the colors stay

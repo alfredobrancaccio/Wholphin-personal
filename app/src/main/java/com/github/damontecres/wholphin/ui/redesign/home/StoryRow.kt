@@ -58,11 +58,13 @@ import com.github.damontecres.wholphin.ui.playback.scale
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.CardMarks
 import com.github.damontecres.wholphin.ui.redesign.FocusRow
+import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.Logos
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.logoSize
+import com.github.damontecres.wholphin.ui.redesign.readyAgain
 import com.github.damontecres.wholphin.ui.redesign.rememberRowScroll
 import com.github.damontecres.wholphin.ui.redesign.sizedLogoUrl
 import com.github.damontecres.wholphin.ui.redesign.uniqueKeys
@@ -92,7 +94,7 @@ internal fun StoryRow(
     modifier: Modifier = Modifier,
 ) {
     val margin = LocalStartMargin.current
-    Column(modifier.testTag("row_$row")) {
+    Column(modifier.readyAgain().testTag("row_$row")) {
         Text(
             text = state.title.getString(),
             color = PlayerTheme.Content,
@@ -125,7 +127,11 @@ internal fun StoryRow(
             val logos = remember(items, density) { items.map { it?.let { sizedLogoUrl(imageUrlService, it, logoSize(density)) } } }
             if (logos.any { it != null }) {
                 val context = LocalContext.current
-                LaunchedEffect(logos) { Logos.prefetch(context, listState, logos, logoSize(density)) }
+                val page = LocalPageScroll.current
+                LaunchedEffect(logos) {
+                    page?.rest()
+                    Logos.prefetch(context, listState, logos, logoSize(density))
+                }
             }
         }
         val keys = remember(items) { uniqueKeys(items.mapIndexed { index, item -> item?.id ?: "at$index" }) }

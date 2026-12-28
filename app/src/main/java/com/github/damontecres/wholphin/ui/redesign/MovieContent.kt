@@ -324,12 +324,13 @@ internal fun TitleStory(
     )
 }
 
-/** Whether [key] has not changed for a moment */
+/** Whether [key] has not changed for a moment, and the page it is in stands still */
 @Composable
 internal fun rememberRested(key: String): Boolean {
     var rested by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(key) {
-        delay(RedesignTokens.STORY_WAIT_MS)
+    val page = LocalPageScroll.current
+    LaunchedEffect(key, page) {
+        page?.rest() ?: delay(RedesignTokens.STORY_WAIT_MS)
         rested = key
     }
     return rested == key

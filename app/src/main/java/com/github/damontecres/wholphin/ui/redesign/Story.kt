@@ -76,6 +76,7 @@ fun StoryTitle(
     key(title, logoUrl) {
         val context = LocalContext.current
         val density = LocalDensity.current
+        val page = LocalPageScroll.current
         // Once drawn it stays with the title, whatever the cache drops
         val drawn = remember { arrayOfNulls<Logo.Ready>(1) }
         val logo = (Logos[logoUrl] as? Logo.Ready)?.also { drawn[0] = it } ?: drawn[0] ?: Logos[logoUrl]
@@ -83,7 +84,7 @@ fun StoryTitle(
         LaunchedEffect(Unit) {
             // Not for a title only passed by: cancelling would not stop the request
             if (Logos[logoUrl] == null) {
-                delay(RedesignTokens.STORY_WAIT_MS)
+                page?.rest() ?: delay(RedesignTokens.STORY_WAIT_MS)
                 ImageQueue.afterCards(CARDS_WAIT_MS)
             }
             Logos.load(context, logoUrl, logoSize(density))

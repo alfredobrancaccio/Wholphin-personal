@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -28,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -39,9 +43,12 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.github.damontecres.wholphin.ui.cards.rememberFocusedAfterDelay
 import com.github.damontecres.wholphin.ui.enableMarquee
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
 
 /** The title & the note under a card */
 val CardLabelsHeight = 46.dp
@@ -79,13 +86,13 @@ fun MediaCard(
     val interactionSource = remember { MutableInteractionSource() }
     // Read while drawing and by the labels only: the card is not composed again when they change
     val focused = interactionSource.collectIsFocusedAsState()
-    val scrolling = rememberFocusedAfterDelay(interactionSource)
+    val scrolling = rememberFocusedForLong(focused)
     val progress = rememberFocusProgress(focused)
     val row = LocalFocusRow.current
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        interactionSource = interactionSource,
+        interactionSource = remember { UnseenByTheSurface(interactionSource) },
         shape = ClickableSurfaceDefaults.shape(RectangleShape),
         colors =
             ClickableSurfaceDefaults.colors(
@@ -101,7 +108,8 @@ fun MediaCard(
         modifier =
             modifier
                 .width(width)
-                .focusOutline(progress, height),
+                .focusOutline(progress, height)
+                .inFrontWith(focused),
     ) {
         Column {
             Box(
@@ -129,6 +137,36 @@ fun MediaCard(
             }
         }
     }
+}
+
+/**
+ * The TV surface composes itself again in every frame while the focus comes & goes, also when it has
+ * nothing to show for it, as here. It tells what happens to it, but does not look at it
+ */
+private class UnseenByTheSurface(
+    private val source: MutableInteractionSource,
+) : MutableInteractionSource by source {
+    override val interactions: Flow<Interaction> = emptyFlow()
+}
+
+/** Over the cards beside it, as the surface would do */
+private fun Modifier.inFrontWith(focused: State<Boolean>) =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0, zIndex = if (focused.value) .5f else 0f) }
+    }
+
+/** As the app's cards know it, but without composing the card again when the focus comes and goes */
+@Composable
+private fun rememberFocusedForLong(focused: State<Boolean>): State<Boolean> {
+    val state = remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        snapshotFlow { focused.value }.collectLatest {
+            if (it) delay(500)
+            state.value = it
+        }
+    }
+    return state
 }
 
 /**
@@ -182,9 +220,13 @@ fun <T> MediaRow(
     if (logos != null && logos.any { it != null }) {
         val context = LocalContext.current
         val size = logoSize(LocalDensity.current)
-        LaunchedEffect(logos, size) { Logos.prefetch(context, listState, logos, size) }
+        val page = LocalPageScroll.current
+        LaunchedEffect(logos, size) {
+            page?.rest()
+            Logos.prefetch(context, listState, logos, size)
+        }
     }
-    Column(modifier) {
+    Column(modifier.readyAgain()) {
         Text(
             text = title,
             color = PlayerTheme.Content,

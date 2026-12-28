@@ -4,13 +4,11 @@ package com.github.damontecres.wholphin.ui.redesign.home
  * It takes what HomePageContent takes
  */
 
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -58,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.components.CircularProgress
 import com.github.damontecres.wholphin.ui.data.RowColumn
+import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.Motion
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
@@ -65,11 +63,12 @@ import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.redesign.StayingSpec
 import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
 import com.github.damontecres.wholphin.ui.redesign.rememberCardListState
+import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
 import com.github.damontecres.wholphin.ui.redesign.rememberRowsListState
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Each row's card. One state for each row, so a move is seen only by who looks at that row */
@@ -114,10 +113,15 @@ private class RowsFocus(
 
     /** Whether the page has the focus on the place of titles still to come */
     var waiting = false
-    var lastStep = 0L
+
+    /** Takes the focus to a row as soon as it is on screen */
+    var arriving: Job? = null
 
     fun entry(row: Int) = entries.getOrPut(row) { FocusRequester() }
 }
+
+/** A row is on screen well before these */
+private const val ARRIVING_FRAMES = 60
 
 private val HomeRowLoadingState.isEmptySuccess get() = this is HomeRowLoadingState.Success && items.isEmpty()
 
@@ -191,42 +195,70 @@ internal fun StoryRows(
 
     fun moveTo(row: Int) {
         active = row
-        scope.launch {
-            val index = shown.indexOf(row)
-            if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-                listState.scrollToItem(index)
-                withFrameNanos {}
+        // Only the last one of several quick presses takes the focus
+        focus.arriving?.cancel()
+        focus.arriving =
+            scope.launch {
+                // The page brings it on screen: see PageScroll
+                val index = shown.indexOf(row)
+                var frames = 0
+                while (listState.layoutInfo.visibleItemsInfo.none { it.index == index } && frames++ < ARRIVING_FRAMES) withFrameNanos {}
+                // Its card has to be there to take the focus
+                val list = focus.lists[row]
+                val at = focus.columns[row]
+                // A row loading or in error has no list to scroll
+                val cards = list?.layoutInfo?.visibleItemsInfo.orEmpty()
+                if (list != null && cards.isNotEmpty() && cards.none { it.index == at }) {
+                    list.scrollToItem((at - 1).coerceAtLeast(0))
+                    withFrameNanos {}
+                }
+                focus.entry(row).tryRequestFocus()
             }
-            // Its card has to be there to take the focus
-            val list = focus.lists[row]
-            val at = focus.columns[row]
-            // A row loading or in error has no list to scroll
-            val cards = list?.layoutInfo?.visibleItemsInfo.orEmpty()
-            if (list != null && cards.isNotEmpty() && cards.none { it.index == at }) {
-                list.scrollToItem((at - 1).coerceAtLeast(0))
-                withFrameNanos {}
-            }
-            focus.entry(row).tryRequestFocus()
-        }
     }
 
     val currentRows by rememberUpdatedState(homeRows)
     val currentShown by rememberUpdatedState(shown)
 
-    // The active row goes to its height
-    LaunchedEffect(listState) {
-        var placed = false
-        snapshotFlow { currentShown.indexOf(active) }.collectLatest { index ->
-            if (index < 0) return@collectLatest
-            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-            if (info == null || !placed) {
-                listState.scrollToItem(index)
-                placed = true
-            } else if (info.offset != 0) {
-                listState.animateScrollBy(info.offset.toFloat(), tween(Motion.MOVE_MS, easing = LinearOutSlowInEasing))
-            }
-        }
+    fun step(way: Int): Boolean {
+        val next = currentShown.getOrNull(currentShown.indexOf(active) + way) ?: return false
+        column = focus.columns[next]
+        moveTo(next)
+        return true
     }
+    // The active row goes to its height
+    val scroll =
+        rememberPageScroll(
+            state = listState,
+            target = { currentShown.indexOf(active) },
+            step = ::step,
+            press = { way ->
+                val up = way < 0
+                when {
+                    step(way) -> {
+                        true
+                    }
+
+                    up && hasBand -> {
+                        onBand = true
+                        scope.launch {
+                            withFrameNanos {}
+                            bandRequester.tryRequestFocus()
+                        }
+                        true
+                    }
+
+                    up && header != null -> {
+                        headerRequester.tryRequestFocus()
+                        true
+                    }
+
+                    // Nothing further down
+                    else -> {
+                        !up
+                    }
+                }
+            },
+        )
 
     // Read before the rows change: a card which goes takes the focus with it
     val hadFocus = remember(homeRows) { Snapshot.withoutReadObservation { focus.inRows } }
@@ -330,22 +362,24 @@ internal fun StoryRows(
         }
 
         if (!onBand) {
-            ToldStory(
-                homeRows = homeRows,
-                active = { active },
-                column = { column },
-                room = metrics.storyRoom,
-                showLogo = showLogo,
-                onUpdateBackdrop = onUpdateBackdrop,
-                modifier =
-                    Modifier
-                        .graphicsLayer { alpha = 1f - lift }
-                        .padding(start = margin, top = places.storyTop)
-                        .height(metrics.storyRoom),
-            )
+            CompositionLocalProvider(LocalPageScroll provides scroll) {
+                ToldStory(
+                    homeRows = homeRows,
+                    active = { active },
+                    column = { column },
+                    room = metrics.storyRoom,
+                    showLogo = showLogo,
+                    onUpdateBackdrop = onUpdateBackdrop,
+                    modifier =
+                        Modifier
+                            .graphicsLayer { alpha = 1f - lift }
+                            .padding(start = margin, top = places.storyTop)
+                            .height(metrics.storyRoom),
+                )
+            }
         }
 
-        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec, LocalPageScroll provides scroll) {
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = metrics.rowTop, bottom = maxHeight - metrics.rowTop),
@@ -355,45 +389,7 @@ internal fun StoryRows(
                         .graphicsLayer { translationY = lift * bandDrop }
                         .testTag("story_rows")
                         .onFocusChanged { focus.inRows = it.hasFocus }
-                        .onPreviewKeyEvent {
-                            val up = it.key == Key.DirectionUp
-                            if ((!up && it.key != Key.DirectionDown) || it.type != KeyEventType.KeyDown) {
-                                return@onPreviewKeyEvent false
-                            }
-                            val event = it.nativeKeyEvent
-                            if (event.repeatCount > 0 && event.eventTime - focus.lastStep < Motion.CARD_REPEAT_MS) {
-                                return@onPreviewKeyEvent true
-                            }
-                            focus.lastStep = event.eventTime
-                            val next = currentShown.getOrNull(currentShown.indexOf(active) + if (up) -1 else 1)
-                            when {
-                                next != null -> {
-                                    column = focus.columns[next]
-                                    focus.columns[next] = column
-                                    moveTo(next)
-                                    true
-                                }
-
-                                up && hasBand -> {
-                                    onBand = true
-                                    scope.launch {
-                                        withFrameNanos {}
-                                        bandRequester.tryRequestFocus()
-                                    }
-                                    true
-                                }
-
-                                up && header != null -> {
-                                    headerRequester.tryRequestFocus()
-                                    true
-                                }
-
-                                // Nothing further down
-                                else -> {
-                                    !up
-                                }
-                            }
-                        },
+                        .then(scroll.keys),
             ) {
                 itemsIndexed(shown, key = { _, row -> row }) { index, row ->
                     val state = currentRows.getOrNull(row) ?: return@itemsIndexed

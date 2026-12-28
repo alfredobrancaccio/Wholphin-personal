@@ -5,6 +5,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import coil3.EventListener
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
@@ -13,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 /*
  * Wholphin-Personal redesign: in which order the images of a page arrive. The server is asked for a
@@ -21,24 +27,50 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What is past the edges is composed, and its images asked for, in the direction of travel. Wholphin's
- * grids go two screens ahead: here there are several rows at once, and little memory
+ * grids go two screens ahead: here there are several rows at once, and little memory. A row which
+ * does not move has one card ready past the edge, the others come when it starts: so there is room
+ * for one more row
  */
 @OptIn(ExperimentalFoundationApi::class)
-private val RowWindow = LazyLayoutCacheWindow(aheadFraction = .7f, behindFraction = .4f)
+private class RowWindow : LazyLayoutCacheWindow {
+    lateinit var state: LazyListState
 
-/** Of the page's height: the row after the last one in sight, and the one just left */
+    override val isNonScrollCachingEnabled = true
+
+    override fun Density.calculateAheadWindow(viewport: Int): Int {
+        val moving = Snapshot.withoutReadObservation { state.isScrollInProgress }
+        return (viewport * if (moving) .7f else .1f).roundToInt()
+    }
+
+    override fun Density.calculateBehindWindow(viewport: Int): Int = (viewport * .4f).roundToInt()
+}
+
+/** Two rows after the last one in sight, so that two quick presses find them ready, and the one just left */
 @OptIn(ExperimentalFoundationApi::class)
-private val PageWindow = LazyLayoutCacheWindow(aheadFraction = .5f, behindFraction = .4f)
+private object PageWindow : LazyLayoutCacheWindow {
+    override val isNonScrollCachingEnabled = true
 
-/** For every row of cards: about five posters are ready after the last one in sight */
+    override fun Density.calculateAheadWindow(viewport: Int): Int = 400.dp.roundToPx()
+
+    override fun Density.calculateBehindWindow(viewport: Int): Int = 200.dp.roundToPx()
+}
+
+/** For every row of cards: about five posters are ready after the last one in sight while it moves */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun rememberCardListState(): LazyListState = rememberLazyListState(cacheWindow = RowWindow)
+internal fun rememberCardListState(): LazyListState {
+    val window = remember { RowWindow() }
+    return rememberLazyListState(cacheWindow = window).also { window.state = it }
+}
 
 /** For a page of those rows */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun rememberRowsListState(): LazyListState = rememberLazyListState(cacheWindow = PageWindow)
+internal fun rememberRowsListState(): LazyListState {
+    // The list looks for it as soon as it is composed
+    RowPrefetch.install(LocalView.current)
+    return rememberLazyListState(cacheWindow = PageWindow)
+}
 
 /** How many images of cards are on their way: logos & backdrop wait for them */
 internal object ImageQueue {

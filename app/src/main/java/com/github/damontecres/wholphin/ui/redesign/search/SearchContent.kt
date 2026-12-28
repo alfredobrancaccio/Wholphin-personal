@@ -7,9 +7,9 @@ package com.github.damontecres.wholphin.ui.redesign.search
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,10 +30,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -42,6 +44,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,16 +61,21 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.ActionKeys
 import com.github.damontecres.wholphin.ui.redesign.FocusMemory
+import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MediaRow
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
+import com.github.damontecres.wholphin.ui.redesign.StayingSpec
 import com.github.damontecres.wholphin.ui.redesign.TabPadding
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryGrid
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
 import com.github.damontecres.wholphin.ui.redesign.library.TabMargin
+import com.github.damontecres.wholphin.ui.redesign.readyAgain
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
+import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
+import com.github.damontecres.wholphin.ui.redesign.rememberRowsListState
 import com.github.damontecres.wholphin.ui.titleStringRes
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.delay
@@ -132,7 +140,7 @@ fun SearchContent(
     var gridAtTop by rememberSaveable { mutableStateOf(true) }
     var libraryPosition by rememberSaveable { mutableIntStateOf(0) }
     var discoverPosition by rememberSaveable { mutableIntStateOf(0) }
-    val list = rememberLazyListState()
+    val list = rememberRowsListState()
     // In pixels, as measured: where the options panel opens
     var panelTop by remember { mutableIntStateOf(0) }
     var panelEnd by remember { mutableIntStateOf(0) }
@@ -434,37 +442,46 @@ private fun Rows(
     val rows = body.rows.filterNot { it.found is Found.Items && it.found.items.isEmpty() }
     val discover = body.discover?.takeUnless { it is Found.Items && it.items.isEmpty() }
     val defaultSpec = LocalBringIntoViewSpec.current
+    val shown = rows.map { it.type.name } + listOfNotNull(DISCOVER_KEY.takeIf { discover != null })
+    val currentShown by rememberUpdatedState(shown)
+    var focusedRow by remember { mutableStateOf<String?>(null) }
+    val focusManager = LocalFocusManager.current
     // The focused row is at the top, with its title
-    val header = with(LocalDensity.current) { RedesignTokens.RowTitleHeight.toPx() }
-    val spec =
-        remember(header) {
-            object : BringIntoViewSpec {
-                override fun calculateScrollDistance(
-                    offset: Float,
-                    size: Float,
-                    containerSize: Float,
-                ): Float = offset - header
-            }
-        }
+    val scroll =
+        rememberPageScroll(
+            state = list,
+            target = { currentShown.indexOf(focusedRow) },
+            step = { focusManager.moveFocus(if (it > 0) FocusDirection.Down else FocusDirection.Up) },
+            shift = RedesignTokens.FocusOutline,
+            placeAtOnce = false,
+        )
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screen = maxHeight
-        CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides StayingSpec, LocalPageScroll provides scroll) {
             LazyColumn(
                 state = list,
                 // Room to bring the last row to the top
                 contentPadding = PaddingValues(bottom = screen),
-                modifier = Modifier.fillMaxSize().focusGroup().testTag("search_rows"),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(scroll.keys)
+                        .onFocusChanged { if (!it.hasFocus) focusedRow = null }
+                        .focusGroup()
+                        .testTag("search_rows"),
             ) {
                 items(rows, key = { it.type.name }, contentType = { it.found::class }) { row ->
                     CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
-                        val title = stringResource(row.type.titleStringRes)
-                        when (val found = row.found) {
-                            is Found.Items -> {
-                                ResultRow(title, row.type, found.items, memory, requester(row.type.name), actions)
-                            }
+                        Box(Modifier.readyAgain().onFocusChanged { if (it.hasFocus) focusedRow = row.type.name }) {
+                            val title = stringResource(row.type.titleStringRes)
+                            when (val found = row.found) {
+                                is Found.Items -> {
+                                    ResultRow(title, row.type, found.items, memory, requester(row.type.name), actions)
+                                }
 
-                            else -> {
-                                Message(title, found)
+                                else -> {
+                                    Message(title, found)
+                                }
                             }
                         }
                     }
@@ -472,28 +489,30 @@ private fun Rows(
                 if (discover != null) {
                     items(listOf(discover), key = { DISCOVER_KEY }) { found ->
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
-                            val title = stringResource(R.string.discover)
-                            when (found) {
-                                is Found.Items -> {
-                                    MediaRow(
-                                        title = title,
-                                        items = found.items,
-                                        key = { "${it.type}_${it.id}" },
-                                        modifier = Modifier.padding(bottom = 16.dp).focusRequester(requester(DISCOVER_KEY)),
-                                    ) { _, item, cardModifier ->
-                                        DiscoverCard(
-                                            item = item,
-                                            onClick = { actions.onClickDiscover(item) },
-                                            modifier =
-                                                cardModifier
-                                                    .then(memory.element("d:${item.type}_${item.id}"))
-                                                    .testTag("card_discover_${item.id}"),
-                                        )
+                            Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = DISCOVER_KEY }) {
+                                val title = stringResource(R.string.discover)
+                                when (found) {
+                                    is Found.Items -> {
+                                        MediaRow(
+                                            title = title,
+                                            items = found.items,
+                                            key = { "${it.type}_${it.id}" },
+                                            modifier = Modifier.padding(bottom = 16.dp).focusRequester(requester(DISCOVER_KEY)),
+                                        ) { _, item, cardModifier ->
+                                            DiscoverCard(
+                                                item = item,
+                                                onClick = { actions.onClickDiscover(item) },
+                                                modifier =
+                                                    cardModifier
+                                                        .then(memory.element("d:${item.type}_${item.id}"))
+                                                        .testTag("card_discover_${item.id}"),
+                                            )
+                                        }
                                     }
-                                }
 
-                                else -> {
-                                    Message(title, found)
+                                    else -> {
+                                        Message(title, found)
+                                    }
                                 }
                             }
                         }
