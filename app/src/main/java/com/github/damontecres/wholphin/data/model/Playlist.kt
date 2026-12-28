@@ -14,6 +14,9 @@ data class Playlist(
     companion object {
         const val MAX_SIZE = 100
 
+        /** Wholphin-Personal: of the second try, when the first one fails */
+        const val RETRY_SIZE = 25
+
         fun fromMedia(list: List<BaseItem>) = Playlist(list.map { PlaylistItem.Media(it) })
     }
 }

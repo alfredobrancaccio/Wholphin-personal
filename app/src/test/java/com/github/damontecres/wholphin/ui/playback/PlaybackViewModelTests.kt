@@ -57,6 +57,7 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -405,6 +406,7 @@ class PlaybackViewModelTests {
     private fun setupForPlaylist(items: Playlist = playlistItems) {
         coEvery { mockLibraryApi.getItem(playlist.id, any()) } returns
             successResponse(playlist)
+        items.items.forEach { coEvery { mockLibraryApi.getItem(it.id) } returns successResponse(it.item.data) }
         coEvery {
             mockPlaylistCreator.createFrom(
                 item = playlist,
@@ -484,6 +486,83 @@ class PlaybackViewModelTests {
             Assert.assertEquals(movie3.id.toString(), mediaItems[2].mediaId)
             Assert.assertEquals(movie2.id.toString(), mediaItems[3].mediaId)
         }
+
+    /** What the server has of [item], unlike the queue */
+    private fun complete(item: BaseItemDto) = item.copy(mediaSources = listOf(mediaSource), chapters = emptyList(), trickplay = emptyMap())
+
+    @Test
+    fun `Queue items are read before they play and for next up`() =
+        runTest(testDispatcher) {
+            setupForPlaylist()
+            listOf(movie, movie2, movie3).forEach {
+                coEvery { mockLibraryApi.getItem(it.id) } returns successResponse(complete(it))
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            coVerify { mockStreamChoiceService.chooseSource(complete(movie), any()) }
+            // The next one is ready, the others are still light
+            Assert.assertEquals(
+                listOf(complete(movie), complete(movie2), movie3),
+                viewModel.state.value.playlist.items
+                    .map { it.item.data },
+            )
+
+            // The tracks may have changed since
+            val changed = complete(movie2).copy(overview = "new")
+            coEvery { mockLibraryApi.getItem(movie2.id) } returns successResponse(changed)
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            coVerify { mockStreamChoiceService.chooseSource(changed, any()) }
+            Assert.assertEquals(changed, viewModel.currentItem.item.data)
+            Assert.assertEquals(
+                complete(movie3),
+                viewModel.state.value.playlist.items[2]
+                    .item.data,
+            )
+        }
+
+    @Test
+    fun `A queue item which cannot be read is an error and is not skipped`() =
+        runTest(testDispatcher) {
+            setupForPlaylist()
+            coEvery { mockLibraryApi.getItem(movie2.id) } throws IllegalStateException("Offline")
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertTrue(viewModel.state.value.loading is LoadingState.Error)
+            Assert.assertEquals(1, viewModel.state.value.playlistIndex)
+            verify(exactly = 1) { mockPlayer.setMediaItem(any(), any<Long>()) }
+        }
+
+    @Test
+    fun `The end of an item is ignored while the next one is read`() =
+        runTest(testDispatcher) {
+            setupForPlaylist()
+            setupPreferences { showNextUpWhen = ShowNextUpWhen.END_OF_PLAYBACK }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            coEvery { mockLibraryApi.getItem(movie2.id) } coAnswers {
+                delay(5.seconds)
+                successResponse(movie2)
+            }
+            viewModel.playNextUp()
+            testScheduler.advanceTimeBy(1.seconds)
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+            Assert.assertNull(viewModel.state.value.nextUp)
+            Assert.assertEquals(1, viewModel.state.value.playlistIndex)
+        }
+
+    @Test
+    fun `Playback goes on when the queue fails`() =
+        runTest(testDispatcher) {
+            coEvery { mockLibraryApi.getItem(movie.id) } returns successResponse(movie)
+            coEvery {
+                mockPlaylistCreator.createFrom(any(), any(), any(), any(), any(), any(), any(), any())
+            } throws IllegalStateException("Timeout")
+            val viewModel = createViewModel(Destination.Playback(movie.id, 0L))
+            Assert.assertEquals(LoadingState.Success, viewModel.state.value.loading)
+            verify(exactly = 1) { mockPlayer.play() }
+        }
+
 
     @OptIn(InternalCoroutinesApi::class)
     @Test

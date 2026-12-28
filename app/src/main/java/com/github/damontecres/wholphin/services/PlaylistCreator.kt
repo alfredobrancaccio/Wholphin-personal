@@ -8,7 +8,7 @@ import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistInfo
 import com.github.damontecres.wholphin.data.model.PlaylistItem
-import com.github.damontecres.wholphin.ui.DetailItemFields
+import com.github.damontecres.wholphin.ui.QueueItemFields
 import com.github.damontecres.wholphin.ui.components.baseItemKinds
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.gt
@@ -63,6 +63,19 @@ class PlaylistCreator
         private val serverRepository: ServerRepository,
     ) {
         /**
+         * Wholphin-Personal: a queue which fails, for example because the server takes too long, is asked once more with fewer items
+         */
+        private suspend fun <T> withFewerIfFailed(block: suspend (limit: Int) -> T): T =
+            try {
+                block(Playlist.MAX_SIZE)
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "The queue failed, trying again with %s items", Playlist.RETRY_SIZE)
+                block(Playlist.RETRY_SIZE)
+            }
+
+        /**
          * Creates a playlist of next up episodes for the given series starting with the given episode
          */
         private suspend fun createFromEpisode(
@@ -70,25 +83,26 @@ class PlaylistCreator
             episodeId: UUID?,
             seasonId: UUID? = null,
             shuffled: Boolean = false,
-        ): Playlist {
-            val request =
-                GetEpisodesRequest(
-                    seriesId = seriesId,
-                    seasonId = seasonId,
-                    fields = DetailItemFields,
-                    startItemId = episodeId,
-                    sortBy = if (shuffled) ItemSortBy.RANDOM else null,
-                    limit = Playlist.MAX_SIZE,
-                )
-            val episodes =
-                GetEpisodesRequestHandler
-                    .execute(api, request)
-                    .content.items
-                    .convertAndAddParts(false)
-            val startIndex =
-                episodeId?.let { episodes.indexOfFirstOrNull { it.id == episodeId } } ?: 0
-            return Playlist(episodes.subList(startIndex, episodes.size))
-        }
+        ): Playlist =
+            withFewerIfFailed { limit ->
+                val request =
+                    GetEpisodesRequest(
+                        seriesId = seriesId,
+                        seasonId = seasonId,
+                        fields = QueueItemFields,
+                        startItemId = episodeId,
+                        sortBy = if (shuffled) ItemSortBy.RANDOM else null,
+                        limit = limit,
+                    )
+                val episodes =
+                    GetEpisodesRequestHandler
+                        .execute(api, request)
+                        .content.items
+                        .convertAndAddParts(false)
+                val startIndex =
+                    episodeId?.let { episodes.indexOfFirstOrNull { it.id == episodeId } } ?: 0
+                Playlist(episodes.subList(startIndex, episodes.size))
+            }
 
         /**
          * Wholphin-Personal: the episodes of the series before [episodeId], so the queue can go back too
@@ -100,27 +114,31 @@ class PlaylistCreator
             episodeId: UUID,
         ): List<PlaylistItem> =
             try {
-                // First only the position of the episode, without the heavy fields
-                val all =
-                    GetEpisodesRequestHandler
-                        .execute(api, GetEpisodesRequest(seriesId = seriesId))
-                        .content.items
-                val index = all.indexOfFirstOrNull { it.id == episodeId } ?: 0
-                if (index == 0) {
-                    emptyList()
-                } else {
-                    val from = (index - Playlist.MAX_SIZE).coerceAtLeast(0)
-                    GetEpisodesRequestHandler
-                        .execute(
-                            api,
-                            GetEpisodesRequest(
-                                seriesId = seriesId,
-                                fields = DetailItemFields,
-                                startIndex = from,
-                                limit = index - from,
-                            ),
-                        ).content.items
-                        .convertAndAddParts(false)
+                withFewerIfFailed { limit ->
+                    // First only the position of the episode
+                    val all =
+                        GetEpisodesRequestHandler
+                            .execute(
+                                api,
+                                GetEpisodesRequest(seriesId = seriesId, enableImages = false, enableUserData = false),
+                            ).content.items
+                    val index = all.indexOfFirstOrNull { it.id == episodeId } ?: 0
+                    if (index == 0) {
+                        emptyList()
+                    } else {
+                        val from = (index - limit).coerceAtLeast(0)
+                        GetEpisodesRequestHandler
+                            .execute(
+                                api,
+                                GetEpisodesRequest(
+                                    seriesId = seriesId,
+                                    fields = QueueItemFields,
+                                    startIndex = from,
+                                    limit = index - from,
+                                ),
+                            ).content.items
+                            .convertAndAddParts(false)
+                    }
                 }
             } catch (ex: CancellationException) {
                 throw ex
@@ -137,23 +155,24 @@ class PlaylistCreator
             startIndex: Int?,
             sortAndDirection: SortAndDirection,
             filter: GetItemsFilter,
-        ): Playlist {
-            val request =
-                filter.applyTo(
-                    GetItemsRequest(
-                        userId = serverRepository.currentUser?.id,
-                        parentId = playlistId,
-                        fields = DetailItemFields,
-                        startIndex = startIndex,
-                        limit = Playlist.MAX_SIZE,
-                        sortBy = listOf(sortAndDirection.sort),
-                        sortOrder = listOf(sortAndDirection.direction),
-                        excludeLocationTypes = listOf(LocationType.VIRTUAL),
-                    ),
-                )
-            val items = GetItemsRequestHandler.execute(api, request).content.items
-            return Playlist(items.convertAndAddParts())
-        }
+        ): Playlist =
+            withFewerIfFailed { limit ->
+                val request =
+                    filter.applyTo(
+                        GetItemsRequest(
+                            userId = serverRepository.currentUser?.id,
+                            parentId = playlistId,
+                            fields = QueueItemFields,
+                            startIndex = startIndex,
+                            limit = limit,
+                            sortBy = listOf(sortAndDirection.sort),
+                            sortOrder = listOf(sortAndDirection.direction),
+                            excludeLocationTypes = listOf(LocationType.VIRTUAL),
+                        ),
+                    )
+                val items = GetItemsRequestHandler.execute(api, request).content.items
+                Playlist(items.convertAndAddParts())
+            }
 
         private suspend fun createFromCollection(
             item: BaseItemDto,
@@ -168,35 +187,37 @@ class PlaylistCreator
                     ?.filter { it.playable }
                     ?.takeIf { it.isNotEmpty() }
                     ?: BaseItemKind.entries.filter { it.playable }
-            val request =
-                filter.applyTo(
-                    overwriteIncludeTypes = false,
-                    req =
-                        GetItemsRequest(
-                            parentId = item.id,
-                            enableImageTypes =
-                                listOf(
-                                    ImageType.PRIMARY,
-                                    ImageType.THUMB,
-                                    ImageType.LOGO,
-                                ),
-                            includeItemTypes = includeItemTypes,
-                            recursive = true,
-                            excludeItemIds = listOf(item.id),
-                            sortBy = sortAndDirection?.let { listOf(sortAndDirection.sort) },
-                            sortOrder = sortAndDirection?.let { listOf(sortAndDirection.direction) },
-                            fields = DetailItemFields,
-                            startIndex = startIndex,
-                            limit = Playlist.MAX_SIZE,
-                            excludeLocationTypes = listOf(LocationType.VIRTUAL),
-                        ),
-                )
-            val items =
-                GetItemsRequestHandler
-                    .execute(api, request)
-                    .content.items
-                    .convertAndAddParts(fromMovieCollection = fromMovieCollection)
-            return Playlist(items)
+            return withFewerIfFailed { limit ->
+                val request =
+                    filter.applyTo(
+                        overwriteIncludeTypes = false,
+                        req =
+                            GetItemsRequest(
+                                parentId = item.id,
+                                enableImageTypes =
+                                    listOf(
+                                        ImageType.PRIMARY,
+                                        ImageType.THUMB,
+                                        ImageType.LOGO,
+                                    ),
+                                includeItemTypes = includeItemTypes,
+                                recursive = true,
+                                excludeItemIds = listOf(item.id),
+                                sortBy = sortAndDirection?.let { listOf(sortAndDirection.sort) },
+                                sortOrder = sortAndDirection?.let { listOf(sortAndDirection.direction) },
+                                fields = QueueItemFields,
+                                startIndex = startIndex,
+                                limit = limit,
+                                excludeLocationTypes = listOf(LocationType.VIRTUAL),
+                            ),
+                    )
+                val items =
+                    GetItemsRequestHandler
+                        .execute(api, request)
+                        .content.items
+                        .convertAndAddParts(fromMovieCollection = fromMovieCollection)
+                Playlist(items)
+            }
         }
 
         /**
@@ -308,18 +329,19 @@ class PlaylistCreator
                     val seriesId = item.seriesId
                     if (seriesId != null) {
                         if (shuffled) {
-                            api.showApi
-                                .getEpisodes(
-                                    seriesId = seriesId,
-                                    seasonId = item.id,
-                                    limit = Playlist.MAX_SIZE,
-                                    sortBy = ItemSortBy.RANDOM,
-                                    fields = DetailItemFields,
-                                ).content.items
-                                .convertAndAddParts()
-                                .let {
-                                    PlaylistCreationResult.Success(Playlist(it))
-                                }
+                            withFewerIfFailed { limit ->
+                                api.showApi
+                                    .getEpisodes(
+                                        seriesId = seriesId,
+                                        seasonId = item.id,
+                                        limit = limit,
+                                        sortBy = ItemSortBy.RANDOM,
+                                        fields = QueueItemFields,
+                                    ).content.items
+                                    .convertAndAddParts()
+                            }.let {
+                                PlaylistCreationResult.Success(Playlist(it))
+                            }
                         } else {
                             PlaylistCreationResult.Success(
                                 createFromEpisode(
@@ -337,17 +359,18 @@ class PlaylistCreator
 
                 BaseItemKind.SERIES -> {
                     if (shuffled) {
-                        api.showApi
-                            .getEpisodes(
-                                seriesId = item.id,
-                                limit = Playlist.MAX_SIZE,
-                                sortBy = ItemSortBy.RANDOM,
-                                fields = DetailItemFields,
-                            ).content.items
-                            .convertAndAddParts()
-                            .let {
-                                PlaylistCreationResult.Success(Playlist(it))
-                            }
+                        withFewerIfFailed { limit ->
+                            api.showApi
+                                .getEpisodes(
+                                    seriesId = item.id,
+                                    limit = limit,
+                                    sortBy = ItemSortBy.RANDOM,
+                                    fields = QueueItemFields,
+                                ).content.items
+                                .convertAndAddParts()
+                        }.let {
+                            PlaylistCreationResult.Success(Playlist(it))
+                        }
                     } else {
                         val result by api.showApi.getNextUp(seriesId = item.id)
                         val nextUp =

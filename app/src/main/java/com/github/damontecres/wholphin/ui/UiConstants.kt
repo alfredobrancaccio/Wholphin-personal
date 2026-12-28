@@ -60,6 +60,16 @@ val DetailItemFields =
     )
 
 /**
+ * Wholphin-Personal: only what the queue of the player & Next Up show. The versions, tracks, chapters & trickplay of 100
+ * episodes can take the server more than its time limit: they are read for one item when it is about to play
+ */
+val QueueItemFields =
+    listOf(
+        ItemFields.OVERVIEW,
+        ItemFields.PRIMARY_IMAGE_ASPECT_RATIO,
+    )
+
+/**
  * [ItemFields] for higher level displays such as grids or rows
  */
 val SlimItemFields =

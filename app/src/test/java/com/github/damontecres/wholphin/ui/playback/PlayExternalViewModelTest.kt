@@ -227,7 +227,7 @@ class PlayExternalViewModelTest {
             val playlist = playlist()
             coEvery { userLibraryApi.getItem(playlist.id) } returns successResponse(playlist)
             coEvery { playlistCreator.createFrom(any(), any(), any(), any(), any(), any()) } returns
-                PlaylistCreationResult.Success(Playlist.fromMedia(listOf(BaseItem(movie))))
+                PlaylistCreationResult.Success(Playlist.fromMedia(listOf(BaseItem(movie.copy(mediaSources = null)))))
 
             val intent = createIntent(Destination.PlaybackList(playlist.id))
             assertStartFromBeginning(intent)

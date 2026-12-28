@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.services
 
 import com.github.damontecres.wholphin.data.ServerRepository
+import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.ui.successQueryResult
 import io.mockk.coEvery
@@ -12,13 +13,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.api.operations.LibraryApi
+import org.jellyfin.sdk.api.operations.ShowApi
 import org.jellyfin.sdk.api.operations.VideoApi
 import org.jellyfin.sdk.model.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.junit.Assert
 import org.junit.Before
@@ -292,6 +297,59 @@ class PlaylistCreatorTest {
                     .map { it as PlaylistItem.Media }
             Assert.assertEquals(listOf(movie2.id, movie2Part.id, movie3.id, movie3Part.id), items.map { it.id })
             Assert.assertEquals(listOf(true, false, true, false), items.map { it.fromMovieCollection })
+        }
+
+    private val heavy =
+        listOf(ItemFields.MEDIA_SOURCES, ItemFields.MEDIA_STREAMS, ItemFields.TRICKPLAY, ItemFields.CHAPTERS)
+
+    @Test
+    fun `The queue of a series asks only for light fields and again with fewer episodes`() =
+        runTest {
+            val showApi = mockk<ShowApi>()
+            every { mockApiClient.showApi } returns showApi
+            val series = UUID.randomUUID()
+            val episodes =
+                List(3) { BaseItemDto(id = UUID.randomUUID(), type = BaseItemKind.EPISODE, seriesId = series) }
+            val requests = mutableListOf<GetEpisodesRequest>()
+            // The first try of the queue & the first one of the previous episodes take too long
+            coEvery { showApi.getEpisodes(capture(requests)) } answers {
+                val request = firstArg<GetEpisodesRequest>()
+                when {
+                    request.limit == Playlist.MAX_SIZE -> throw IllegalStateException("Timeout")
+                    request.startItemId != null -> successQueryResult(episodes.drop(1))
+                    request.limit != null -> successQueryResult(episodes.take(1))
+                    requests.count { it.limit == null } == 1 -> throw IllegalStateException("Timeout")
+                    else -> successQueryResult(episodes)
+                }
+            }
+
+            val result = playlistCreator.createFrom(episodes[1], includePrevious = true) as PlaylistCreationResult.Success
+            Assert.assertEquals(episodes.drop(1).map { it.id }, result.playlist.items.map { it.id })
+            Assert.assertEquals(episodes.take(1).map { it.id }, result.previous.map { it.id })
+            Assert.assertTrue(requests.none { request -> request.fields.orEmpty().any { it in heavy } })
+            Assert.assertTrue(requests.any { it.startItemId == episodes[1].id && it.limit == Playlist.RETRY_SIZE })
+        }
+
+    @Test
+    fun `Collections and playlists ask only for light fields and once more`() =
+        runTest {
+            listOf(BaseItemKind.BOX_SET, BaseItemKind.PLAYLIST).forEach { type ->
+                val requests = mutableListOf<GetItemsRequest>()
+                coEvery { mockLibraryApi.getItems(capture(requests)) } throws IllegalStateException("Timeout") andThen
+                    successQueryResult(listOf(movie1, movie2))
+                val parent = BaseItemDto(id = UUID.randomUUID(), type = type)
+
+                val result = playlistCreator.createFrom(parent) as PlaylistCreationResult.Success
+                Assert.assertEquals(listOf(movie1.id, movie2.id), result.playlist.items.map { it.id })
+                Assert.assertEquals(listOf(Playlist.MAX_SIZE, Playlist.RETRY_SIZE), requests.map { it.limit })
+                Assert.assertTrue(requests.none { request -> request.fields.orEmpty().any { it in heavy } })
+
+                // Not more than twice
+                requests.clear()
+                coEvery { mockLibraryApi.getItems(capture(requests)) } throws IllegalStateException("Timeout")
+                Assert.assertTrue(runCatching { playlistCreator.createFrom(parent) }.isFailure)
+                Assert.assertEquals(2, requests.size)
+            }
         }
 
     companion object {

@@ -91,6 +91,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -128,6 +129,7 @@ import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 import java.util.Date
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -294,6 +296,7 @@ class PlaybackViewModel
          * Initialize from the UI to start playback
          */
         private suspend fun init() {
+            viewModelScope.launchIO { prepareNextItems() }
             musicService.stop()
             this.preferences = userPreferencesService.getCurrent()
             val maxBitrate =
@@ -415,6 +418,8 @@ class PlaybackViewModel
                     firstItem,
                     positionMs,
                     forceTranscoding,
+                    // Just read, unlike those of a queue
+                    complete = firstItem.id == queriedItem.id,
                 )
             if (!played) {
                 playNextUp()
@@ -422,11 +427,19 @@ class PlaybackViewModel
 
             if (!isPlaylist) {
                 val result =
-                    playlistCreator.createFrom(
-                        item = queriedItem,
-                        movieCollectionNextUp = preferences.appPreferences.playbackPreferences.movieCollectionNextUp,
-                        includePrevious = true,
-                    )
+                    try {
+                        playlistCreator.createFrom(
+                            item = queriedItem,
+                            movieCollectionNextUp = preferences.appPreferences.playbackPreferences.movieCollectionNextUp,
+                            includePrevious = true,
+                        )
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        // Already tried twice: what plays goes on, without a next one
+                        Timber.e(ex, "No queue for %s", queriedItem.id)
+                        return
+                    }
                 if (result is PlaylistCreationResult.Success && result.playlist.items.isNotEmpty()) {
                     playlistMutex.withLock {
                         _state.update {
@@ -441,6 +454,65 @@ class PlaybackViewModel
             }
         }
 
+        /** Wholphin-Personal: how many items are being read before they play */
+        private val itemsBeingRead = AtomicInteger()
+
+        /**
+         * Wholphin-Personal: an item of the queue with its versions, tracks, chapters & trickplay, as they are now
+         *
+         * Throws if it cannot be read & the queue does not have them
+         */
+        private suspend fun complete(entry: PlaylistItem): PlaylistItem {
+            if (entry !is PlaylistItem.Media) return entry
+            itemsBeingRead.incrementAndGet()
+            try {
+                val item =
+                    try {
+                        api.libraryApi.getItem(entry.id).content
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Timber.w(ex, "Error reading queue item %s", entry.id)
+                        if (entry.item.data.mediaSources != null) return entry
+                        api.libraryApi.getItem(entry.id).content
+                    }
+                return entry.copy(item = BaseItem(item, false)).also { updateQueueItem(it.item) }
+            } finally {
+                itemsBeingRead.decrementAndGet()
+            }
+        }
+
+        /** Wholphin-Personal: Next Up also shows the quality of the item, so the next one is read before it is needed */
+        private suspend fun prepareNextItems() {
+            state
+                .map { it.nextItem() }
+                .distinctUntilChangedBy { it?.id }
+                .collectLatest { next ->
+                    if (next !is PlaylistItem.Media || next.item.data.mediaSources != null) return@collectLatest
+                    try {
+                        updateQueueItem(BaseItem(api.libraryApi.getItem(next.id).content, false))
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Timber.w(ex, "Error reading the next queue item %s", next.id)
+                    }
+                }
+        }
+
+        private fun updateQueueItem(updated: BaseItem) {
+            _state.update { state ->
+                state.copy(
+                    playlist =
+                        Playlist(
+                            state.playlist.items.map {
+                                if (it is PlaylistItem.Media && it.id == updated.id) it.copy(item = updated) else it
+                            },
+                        ),
+                    nextUp = if (state.nextUp?.id == updated.id) updated else state.nextUp,
+                )
+            }
+        }
+
         internal fun updateCurrentPlayback(block: (CurrentPlayback?) -> CurrentPlayback?) {
             _state.update {
                 it.copy(currentPlayback = block.invoke(it.currentPlayback))
@@ -450,17 +522,35 @@ class PlaybackViewModel
         /**
          * Play an item
          *
-         * @param currentItem the item to play
+         * @param queueItem the item to play
+         * @param complete whether [queueItem] was just read with all of its fields, unlike the items of a queue
          * @param positionMs the starting playback position in milliseconds
          * @param itemPlayback the parameters for playback such chosen subtitle or audio streams
          * @param forceTranscoding whether the user has requested to force playback via transcoding
          */
         private suspend fun play(
-            playlistItem: PlaylistItem,
+            queueItem: PlaylistItem,
             positionMs: Long,
             forceTranscoding: Boolean = this.forceTranscoding,
+            complete: Boolean = false,
         ): Boolean =
             withContext(WholphinDispatchers.IO) {
+                // New item, so we can clear the media segment tracker & subtitle cues
+                resetSegmentState()
+                _state.update { it.copy(subtitleCues = emptyList()) }
+
+                val playlistItem =
+                    try {
+                        if (complete) queueItem else complete(queueItem)
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Timber.e(ex, "Cannot play %s", queueItem.id)
+                        onMain { currentPlayer.value?.player?.pause() }
+                        _state.update { it.copy(loading = LoadingState.Error(ex)) }
+                        // Not skipped: the next one would most likely fail too
+                        return@withContext true
+                    }
                 val item =
                     when (playlistItem) {
                         is PlaylistItem.Intro -> playlistItem.item
@@ -468,10 +558,6 @@ class PlaybackViewModel
                     }
 
                 Timber.i("Playing ${item.id}")
-
-                // New item, so we can clear the media segment tracker & subtitle cues
-                resetSegmentState()
-                _state.update { it.copy(subtitleCues = emptyList()) }
 
                 viewModelScope.launchIO {
                     // Starting playback, so want to invalidate the last played timestamp for this item
@@ -1125,6 +1211,8 @@ class PlaybackViewModel
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) {
                 Timber.v("Playback state is STATE_ENDED")
+                // The one which ended is being replaced already
+                if (itemsBeingRead.get() > 0) return
                 viewModelScope.launchDefault {
                     when (val nextItem = state.value.nextItem()) {
                         is PlaylistItem.Intro -> {
@@ -1412,17 +1500,7 @@ class PlaybackViewModel
                 // Give the server the time to record the end of the playback
                 delay(2.seconds)
                 try {
-                    val updated = BaseItem(api.libraryApi.getItem(id).content, false)
-                    _state.update { state ->
-                        state.copy(
-                            playlist =
-                                Playlist(
-                                    state.playlist.items.map {
-                                        if (it is PlaylistItem.Media && it.id == id) it.copy(item = updated) else it
-                                    },
-                                ),
-                        )
-                    }
+                    updateQueueItem(BaseItem(api.libraryApi.getItem(id).content, false))
                 } catch (ex: CancellationException) {
                     throw ex
                 } catch (ex: Exception) {

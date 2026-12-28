@@ -107,7 +107,7 @@ class PlayExternalViewModel
                     }
                 try {
                     val queriedItem = api.libraryApi.getItem(itemId).content
-                    val playlistItem =
+                    val playlistItem: PlaylistItem =
                         if (queriedItem.type.playable) {
                             PlaylistItem.Media(BaseItem(queriedItem))
                         } else if (destination is Destination.PlaybackList) {
@@ -136,7 +136,9 @@ class PlayExternalViewModel
                                         navigationManager.goBack()
                                         return@launchDefault
                                     }
-                                    r.playlist.items.first()
+                                    // Wholphin-Personal: the queue has no media sources
+                                    val first = r.playlist.items.first()
+                                    PlaylistItem.Media(BaseItem(api.libraryApi.getItem(first.id).content))
                                 }
                             }
                         } else {
