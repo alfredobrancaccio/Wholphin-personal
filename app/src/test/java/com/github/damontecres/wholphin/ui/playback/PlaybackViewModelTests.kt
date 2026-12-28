@@ -81,6 +81,7 @@ import org.jellyfin.sdk.model.api.MediaSegmentDtoQueryResult
 import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
 import org.jellyfin.sdk.model.extensions.inWholeTicks
 import org.jellyfin.sdk.model.extensions.ticks
@@ -575,6 +576,68 @@ class PlaybackViewModelTests {
     private fun answer(source: MediaSourceInfo) =
         coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } returns
             successResponse(PlaybackInfoResponse(mediaSources = listOf(source), playSessionId = playSessionId))
+
+    @Test
+    fun `Tracks renumbered by an added subtitle stay the chosen ones`() =
+        runTest(testDispatcher) {
+            val before =
+                source(
+                    "s",
+                    TestTracks
+                        .Builder()
+                        .addVideo()
+                        .addAudio(2)
+                        .addSubtitle(2),
+                )
+            val after =
+                source(
+                    "s",
+                    TestTracks
+                        .Builder()
+                        .addExternalSubtitle()
+                        .addVideo()
+                        .addAudio(2)
+                        .addSubtitle(2),
+                )
+            val item = movie.copy(mediaSources = listOf(before))
+            coEvery { mockLibraryApi.getItem(movie.id) } returns successResponse(item)
+            coEvery { mockStreamChoiceService.chooseSource(any(), any()) } returns before
+            coEvery { mockStreamChoiceService.chooseAudioStream(source = before, any(), any(), any(), any()) } returns
+                StreamChoiceResult(before.mediaStreams!![2], StreamChoiceReason.Unknown)
+            coEvery {
+                mockStreamChoiceService.chooseSubtitleStream(any(), source = before, any(), any(), any(), any())
+            } returns StreamChoiceResult(before.mediaStreams!![4], StreamChoiceReason.Unknown)
+            answer(after)
+            every {
+                mockVideosApi.getVideoStreamUrl(
+                    itemId = movie.id,
+                    mediaSourceId = "s",
+                    static = true,
+                    playSessionId = playSessionId,
+                )
+            } returns videoStreamUrl
+
+            val viewModel = createViewModel(Destination.Playback(movie.id, 0L))
+            val playback = viewModel.state.value.currentPlayback!!
+            Assert.assertEquals(3, playback.audioIndex)
+            Assert.assertEquals(5, playback.subtitleIndex)
+            val asked = mutableListOf<PlaybackInfoDto>()
+            coVerify(exactly = 2) { mockMediaInfoApi.getPostedPlaybackInfo(any(), capture(asked)) }
+            Assert.assertEquals(listOf(2, 3), asked.map { it.audioStreamIndex })
+            Assert.assertEquals(listOf(4, 5), asked.map { it.subtitleStreamIndex })
+            // The lists to choose from & what is saved have the new numbers too
+            Assert.assertEquals(
+                listOf(2, 3),
+                viewModel.state.value.currentMediaInfo.audioStreams
+                    .map { it.index },
+            )
+            Assert.assertEquals(
+                after,
+                viewModel.currentItem.item.data.mediaSources
+                    ?.single(),
+            )
+            verify(exactly = 1) { mockPlayer.setMediaItem(any(), any<Long>()) }
+        }
 
     /** Transcoding, with an external subtitle which is never found */
     private fun transcodeWithSubtitle(test: suspend TestScope.(PlaybackViewModel) -> Unit) =

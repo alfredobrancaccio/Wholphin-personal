@@ -43,6 +43,7 @@ class StreamChoiceService
     constructor(
         private val serverRepository: ServerRepository,
         private val seriesTrackChoiceDao: SeriesTrackChoiceDao,
+        private val savedTracks: SavedTracks,
     ) {
         private val userConfig: UserConfiguration? get() = serverRepository.currentUserDto?.configuration
 
@@ -95,6 +96,16 @@ class StreamChoiceService
             )
             seriesTrackChoiceDao.save(newStc)
         }
+
+        /** Wholphin-Personal: which track the number just saved in [choice] is */
+        fun saveTrack(
+            choice: ItemPlayback,
+            type: MediaStreamType,
+            index: Int,
+            streams: List<MediaStream>,
+        ) = savedTracks.save(choice, type, index, streams)
+
+        fun forgetTracks(choice: ItemPlayback) = savedTracks.forget(choice)
 
         suspend fun saveDisabledSeriesTrackChoice(
             dto: BaseItemDto,
@@ -155,24 +166,25 @@ class StreamChoiceService
             itemPlayback: ItemPlayback?,
             stc: List<SeriesTrackChoice>,
             prefs: UserPreferences,
-        ): StreamChoiceResult =
+        ): StreamChoiceResult {
+            // Wholphin-Personal: the track itself, its number may have changed. Without it, as if nothing was chosen
             if (itemPlayback?.audioIndexEnabled == true) {
-                candidates.firstOrNull { it.index == itemPlayback.audioIndex } with
-                    StreamChoiceReason.Item(
-                        itemPlayback,
-                    )
-            } else if (stc.isNotEmpty()) {
+                savedTracks
+                    .find(itemPlayback, MediaStreamType.AUDIO, candidates)
+                    ?.let { return it with StreamChoiceReason.Item(itemPlayback) }
+            }
+            return if (stc.isNotEmpty()) {
                 val first = stc.first()
                 val result = scoreStreams(candidates, first)
                 if (result == null) {
                     null with StreamChoiceReason.from(first)
                 } else if (result.isEmpty() && stc.size > 1) {
                     // SeriesTrackChoice did not apply to any streams, but there are more options
-                    chooseAudioStream(candidates, itemPlayback, stc.subList(1, stc.size), prefs)
+                    chooseAudioStream(candidates, null, stc.subList(1, stc.size), prefs)
                 } else if (result.isEmpty()) {
                     // SeriesTrackChoice did not apply to any streams, so use regular selection logic
                     Timber.v("No audio STC applied")
-                    chooseAudioStream(candidates, itemPlayback, emptyList(), prefs)
+                    chooseAudioStream(candidates, null, emptyList(), prefs)
                 } else {
                     // Otherwise, use the best scored stream
                     Timber.v("Using audio STC from %s", first.parentId)
@@ -194,6 +206,7 @@ class StreamChoiceService
                     }
                 stream with StreamChoiceReason.UserPreferences
             }
+        }
 
         /**
          * Returns the subtitle stream that should play
@@ -275,8 +288,11 @@ class StreamChoiceService
                         audioStreamLang,
                     ) with StreamChoiceReason.Item(itemPlayback)
                 } else {
-                    return candidates.firstOrNull { it.index == itemPlayback.subtitleIndex } with
-                        StreamChoiceReason.Item(itemPlayback)
+                    // Wholphin-Personal: the track itself, its number may have changed. Without it, as if nothing was chosen
+                    val stream =
+                        savedTracks.find(itemPlayback, MediaStreamType.SUBTITLE, candidates)
+                            ?: return chooseSubtitleStream(audioStreamLang, candidates, null, stc, prefs)
+                    return stream with StreamChoiceReason.Item(itemPlayback)
                 }
             } else if (stc.isNotEmpty()) {
                 val first = stc.first()

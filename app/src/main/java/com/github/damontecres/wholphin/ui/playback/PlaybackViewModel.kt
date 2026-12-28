@@ -57,6 +57,8 @@ import com.github.damontecres.wholphin.services.RefreshRateService
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.UserPreferencesService
+import com.github.damontecres.wholphin.services.indexIn
+import com.github.damontecres.wholphin.services.isNumberedAs
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
@@ -115,6 +117,7 @@ import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.MediaSegmentType
+import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.PlayMethod
@@ -742,15 +745,20 @@ class PlaybackViewModel
             enableDirectPlay: Boolean = !this.forceTranscoding,
             enableDirectStream: Boolean = !this.forceTranscoding,
             maxBitrate: Long = this.state.value.maxBitrate,
+            /** Wholphin-Personal: false when asking again, with the numbers the server has now */
+            canRenumber: Boolean = true,
         ): Unit =
             withContext(WholphinDispatchers.IO) {
                 val itemId = item.id
+                // Whose numbers the indexes are
+                val requestedSource = item.data.mediaSources?.firstOrNull { it.id == sourceId }
 
                 trackChangeListener?.let { onMain { player.removeListener(it) } }
                 trackChangeListener = null
 
                 state.value.currentPlayback?.let { currentPlayback ->
-                    if (currentPlayback.item.id == item.id &&
+                    if (canRenumber &&
+                        currentPlayback.item.id == item.id &&
                         currentPlayback.playMethod == PlayMethod.DIRECT_PLAY &&
                         enableDirectPlay &&
                         state.value.maxBitrate == maxBitrate
@@ -812,6 +820,30 @@ class PlaybackViewModel
                     return@withContext
                 }
                 val source = response.mediaSources.firstOrNull()
+                if (canRenumber && source != null && source.id == requestedSource?.id &&
+                    !requestedSource?.mediaStreams.isNullOrEmpty() && !source.isNumberedAs(requestedSource)
+                ) {
+                    // Wholphin-Personal, from upstream PR 2030: a subtitle was added or removed since the item was read
+                    val newAudio = requestedSource.indexIn(source, audioIndex, MediaStreamType.AUDIO)
+                    val newSubtitle = requestedSource.indexIn(source, subtitleIndex, MediaStreamType.SUBTITLE)
+                    Timber.i("Tracks renumbered: audio %s->%s, subtitle %s->%s", audioIndex, newAudio, subtitleIndex, newSubtitle)
+                    val renumbered = useSource(item, source)
+                    if (newAudio != audioIndex || newSubtitle != subtitleIndex) {
+                        // The answer is about the old numbers
+                        changeStreams(
+                            item = renumbered,
+                            sourceId = sourceId,
+                            audioIndex = newAudio,
+                            subtitleIndex = newSubtitle,
+                            positionMs = positionMs,
+                            enableDirectPlay = enableDirectPlay,
+                            enableDirectStream = enableDirectStream,
+                            maxBitrate = maxBitrate,
+                            canRenumber = false,
+                        )
+                        return@withContext
+                    }
+                }
                 source?.let { source ->
                     val mediaUrl =
                         if (source.supportsDirectPlay) {
@@ -1013,6 +1045,27 @@ class PlaybackViewModel
                     }
                 }
             }
+
+        /** Wholphin-Personal: the item being played & the lists of its tracks as the server has them now */
+        private suspend fun useSource(
+            item: BaseItem,
+            source: MediaSourceInfo,
+        ): BaseItem {
+            val sources =
+                item.data.mediaSources
+                    .orEmpty()
+                    .map { if (it.id == source.id) source else it }
+            val updated = item.copy(data = item.data.copy(mediaSources = sources))
+            currentItem =
+                when (val current = currentItem) {
+                    is PlaylistItem.Intro -> current.copy(item = updated)
+                    is PlaylistItem.Media -> current.copy(item = updated)
+                }
+            updateCurrentMedia {
+                it.copy(audioStreams = getAudioStreams(source), subtitleStreams = getSubtitleStreams(source))
+            }
+            return updated
+        }
 
         /**
          * If direct playing, can try to switch tracks without playback restarting

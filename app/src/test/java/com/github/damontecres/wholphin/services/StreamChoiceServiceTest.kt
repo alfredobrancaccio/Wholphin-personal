@@ -970,6 +970,7 @@ private fun runTest(input: TestInput) {
         StreamChoiceService(
             mockServerRepo(input.userAudioLang, input.userSubtitleMode, input.userSubtitleLang),
             mockk<SeriesTrackChoiceDao>(),
+            savedByNumber(),
         )
     val result =
         service.chooseSubtitleStream(
@@ -1110,5 +1111,23 @@ private fun plc(
                 title = null,
                 audioChannels = null,
             ).let(::add)
+        }
+    }
+
+/** Only the numbers were saved, as before the identities */
+fun savedByNumber(): SavedTracks =
+    mockk {
+        every { find(any(), any(), any()) } answers {
+            val index =
+                firstArg<ItemPlayback>().let {
+                    if (secondArg<MediaStreamType>() ==
+                        MediaStreamType.AUDIO
+                    ) {
+                        it.audioIndex
+                    } else {
+                        it.subtitleIndex
+                    }
+                }
+            thirdArg<List<MediaStream>>().firstOrNull { it.index == index }
         }
     }

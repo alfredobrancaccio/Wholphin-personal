@@ -16,6 +16,7 @@ import com.github.damontecres.wholphin.services.StreamChoiceReason
 import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.audio
 import com.github.damontecres.wholphin.services.mockServerRepo
+import com.github.damontecres.wholphin.services.savedByNumber
 import com.github.damontecres.wholphin.services.subtitle
 import io.mockk.coVerify
 import io.mockk.every
@@ -43,7 +44,7 @@ class TestSeriesTrackChoice {
     private val mockSeriesTrackChoiceDao = mockk<SeriesTrackChoiceDao>(relaxed = false)
 
     private val streamChoiceService =
-        StreamChoiceService(mockServerRepository, mockSeriesTrackChoiceDao)
+        StreamChoiceService(mockServerRepository, mockSeriesTrackChoiceDao, savedByNumber())
 
     private val seriesId = UUID.randomUUID()
     private val season1Id = UUID.randomUUID()
@@ -69,7 +70,7 @@ class TestSeriesTrackChoice {
         runTest {
             val mockSeriesTrackChoiceDao = mockk<SeriesTrackChoiceDao>(relaxed = true)
             val streamChoiceService =
-                StreamChoiceService(mockServerRepository, mockSeriesTrackChoiceDao)
+                StreamChoiceService(mockServerRepository, mockSeriesTrackChoiceDao, savedByNumber())
 
             val seriesId = UUID.randomUUID()
             val seasonId = UUID.randomUUID()
@@ -151,7 +152,7 @@ class TestSeriesTrackChoice {
                     subtitleMode = SubtitlePlaybackMode.NONE,
                 )
             val streamChoiceService =
-                StreamChoiceService(mockServerRepository, mockSeriesTrackChoiceDao)
+                StreamChoiceService(mockServerRepository, mockSeriesTrackChoiceDao, savedByNumber())
 
             val result =
                 streamChoiceService.chooseSubtitleStream(

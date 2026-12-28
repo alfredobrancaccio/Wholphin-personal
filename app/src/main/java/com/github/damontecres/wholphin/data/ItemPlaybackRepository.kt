@@ -183,6 +183,7 @@ class ItemPlaybackRepository
                     }
                 Timber.v("Saving track selection %s", toSave)
                 toSave = saveItemPlayback(toSave)
+                streamChoiceService.saveTrack(toSave, type, trackIndex, source.mediaStreams.orEmpty())
                 val seriesId = item.data.seriesId
                 if (seriesId != null || item.data.parentId != null) {
                     if (type == MediaStreamType.AUDIO) {
@@ -286,6 +287,7 @@ class ItemPlaybackRepository
             chosenStreams?.itemPlayback?.let {
                 Timber.d("Deleting %s", it)
                 itemPlaybackDao.deleteItem(it)
+                streamChoiceService.forgetTracks(it)
             }
         }
     }
