@@ -33,6 +33,7 @@ import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.data.rememberAddToPlaylistDialog
 import com.github.damontecres.wholphin.ui.detail.music.addToQueue
+import com.github.damontecres.wholphin.ui.detail.music.playMusic
 import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.main.HomePageContent
@@ -345,6 +346,8 @@ class RecommendedViewModel
                 )
             }
         }
+
+        fun playMusic(item: BaseItem) = playMusic(api, musicService, item)
     }
 
 data class RecommendedState(
@@ -410,6 +413,7 @@ fun RecommendedContent(
                         onClearChosenStreams = {
                             // Not supported on this page
                         },
+                        onClickPlayMusic = viewModel::playMusic,
                     )
                 }
 

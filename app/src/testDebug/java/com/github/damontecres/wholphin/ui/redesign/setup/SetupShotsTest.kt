@@ -20,6 +20,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.data.model.JellyfinServer
 import com.github.damontecres.wholphin.data.model.JellyfinUser
+import com.github.damontecres.wholphin.test.mockAccessToken
 import com.github.damontecres.wholphin.ui.setup.JellyfinUserAndImage
 import com.github.damontecres.wholphin.ui.setup.ServerConnectionStatus
 import com.github.damontecres.wholphin.ui.setup.ServerState
@@ -71,7 +72,7 @@ class SetupShotsTest {
         name: String = "Utente $number",
         known: Boolean = true,
     ) = JellyfinUserAndImage(
-        JellyfinUser(id = UUID(2, number.toLong()), name = name, serverId = server.id, accessToken = token, pin = pin),
+        JellyfinUser(id = UUID(2, number.toLong()), name = name, serverId = server.id, accessToken = token?.let(::mockAccessToken), pin = pin),
         imageUrl = null,
         known = known,
     )

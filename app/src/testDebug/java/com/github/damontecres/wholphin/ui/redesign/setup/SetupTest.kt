@@ -21,6 +21,7 @@ import androidx.compose.ui.test.pressKey
 import com.github.damontecres.wholphin.data.model.JellyfinServer
 import com.github.damontecres.wholphin.data.model.JellyfinUser
 import com.github.damontecres.wholphin.services.SetupDestination
+import com.github.damontecres.wholphin.test.mockAccessToken
 import com.github.damontecres.wholphin.ui.setup.JellyfinUserAndImage
 import com.github.damontecres.wholphin.ui.setup.ServerConnectionStatus
 import com.github.damontecres.wholphin.ui.setup.ServerState
@@ -66,7 +67,7 @@ class SetupTest {
         name: String = "Utente $number",
         known: Boolean = true,
     ) = JellyfinUserAndImage(
-        JellyfinUser(id = UUID(2, number.toLong()), name = name, serverId = server.id, accessToken = token, pin = pin),
+        JellyfinUser(id = UUID(2, number.toLong()), name = name, serverId = server.id, accessToken = token?.let(::mockAccessToken), pin = pin),
         imageUrl = null,
         known = known,
     )
@@ -167,6 +168,15 @@ class SetupTest {
         press(Key.DirectionCenter)
         composeTestRule.onNodeWithTag("login_username").assertExists()
         verify(exactly = 0) { users.trySwitchUser(any()) }
+    }
+
+    @Test
+    fun aTokenWhichIsRefusedOrLostLeadsToTheLogin() {
+        every { users.trySwitchUser(any()) } returns CompletableDeferred(SwitchUserResult.Error("Accesso scaduto", true))
+        showUsers(user(1))
+        press(Key.DirectionCenter)
+        verify(exactly = 1) { users.trySwitchUser(any()) }
+        composeTestRule.onNodeWithTag("login_password").assertIsFocused()
     }
 
     @Test
