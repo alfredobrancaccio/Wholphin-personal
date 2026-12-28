@@ -76,6 +76,10 @@ class SeriesFixture {
     var seasonsGate: CompletableDeferred<Unit>? = null
     var nextGate: CompletableDeferred<Unit>? = null
     var peopleGate: CompletableDeferred<Unit>? = null
+    var peopleFailing: UUID? = null
+
+    /** The seasons & episodes whose people were asked for, in order */
+    val askedPeople = mutableListOf<String>()
 
     /** The answers of the server: to be called after the dispatchers are set */
     fun setup() {
@@ -104,7 +108,8 @@ class SeriesFixture {
             val id = firstArg<UUID>()
             val season = seasons.firstOrNull { it.id == id }
             val marked = season?.takeIf { it.id == favorite }?.let { it.copy(userData = it.userData!!.copy(isFavorite = true)) }
-            response(marked ?: season ?: dto("series", BaseItemKind.SERIES))
+            val episode = (1..seasonCount).flatMap(::episodes).firstOrNull { it.id == id }
+            response(marked ?: season ?: episode ?: dto("series", BaseItemKind.SERIES))
         }
         val shows = mockk<ShowApi>(relaxed = true)
         coEvery { shows.getNextUp(any<GetNextUpRequest>()) } coAnswers {
@@ -131,8 +136,10 @@ class SeriesFixture {
                 mockk(relaxed = true) {
                     coEvery { getPeopleFor(any()) } coAnswers {
                         val item = firstArg<BaseItem>()
+                        if (item.type != BaseItemKind.SERIES) askedPeople += item.name.orEmpty()
                         peopleGate?.await()
-                        if (item.type == BaseItemKind.SEASON) {
+                        if (item.id == peopleFailing) error("offline")
+                        if (item.type != BaseItemKind.SERIES) {
                             listOf(Person(uuid("cast ${item.name}"), "Cast di ${item.name}", null, PersonKind.ACTOR, null, false))
                         } else {
                             emptyList()

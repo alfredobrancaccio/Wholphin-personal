@@ -23,7 +23,6 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
-import com.github.damontecres.wholphin.data.model.Person
 import com.github.damontecres.wholphin.data.model.Trailer
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.components.TrailerDialog
@@ -31,7 +30,6 @@ import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.delay
-import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.extensions.ticks
 import kotlin.time.Duration
 
@@ -43,7 +41,7 @@ data class SeriesActions(
     val onWatched: () -> Unit,
     val onFavorite: () -> Unit,
     /** With the people of the series, of the season & of the chosen episode */
-    val onMore: (List<Person>) -> Unit,
+    val onMore: () -> Unit,
     val onTrailer: (Trailer) -> Unit,
     val onSeason: (Int) -> Unit,
     val onSeasonMenu: (BaseItem) -> Unit,
@@ -91,7 +89,7 @@ fun SeriesContent(
     var lastEpisode by rememberSaveable(state.episodesSeason) { mutableIntStateOf(-1) }
     // The same for every season seen
     val visited = rememberSaveable { HashMap<String, Int>() }
-    // The last episode which had the focus at all: its people are in the cast
+    // The last episode which had the focus at all: its tracks are told
     var picked by remember { mutableStateOf<BaseItem?>(null) }
     var appliedEntry by rememberSaveable { mutableIntStateOf(0) }
     val entry = state.entry
@@ -148,30 +146,6 @@ fun SeriesContent(
     val resources = LocalResources.current
     val title = stringResource(R.string.tv_seasons)
 
-    val guest = stringResource(R.string.personal_role_guest)
-    val director = stringResource(R.string.personal_role_director)
-    val writer = stringResource(R.string.personal_role_writer)
-    val episodePeople =
-        state.episodePeople
-            ?.takeIf { it.episode == chosen?.id }
-            ?.people
-            .orEmpty()
-    val episodeLabel = chosen?.data?.seasonEpisode
-    val people =
-        remember(state.seasonPeople, state.seriesPeople, episodePeople, episodeLabel) {
-            // Nothing before the season has answered, else the series' actors would give way
-            state.seasonPeople
-                ?.let { seasonPeople ->
-                    seriesCast(seasonPeople, state.seriesPeople, episodePeople, episodeLabel) {
-                        when (it.type) {
-                            PersonKind.GUEST_STAR -> guest
-                            PersonKind.DIRECTOR -> director
-                            PersonKind.WRITER -> writer
-                            else -> it.role
-                        }
-                    }
-                }.orEmpty()
-        }
     val extras = remember(state.seriesExtras, state.seasonExtras) { state.extras }
 
     val rows =
@@ -362,7 +336,7 @@ fun SeriesContent(
                                 icon = R.drawable.personal_ic_more,
                                 label = stringResource(R.string.more),
                                 testTag = "control_more",
-                                onClick = { actions.onMore(people) },
+                                onClick = actions.onMore,
                             ),
                         )
                     }.map { it.copy(modifier = memory.element(it.testTag)) },

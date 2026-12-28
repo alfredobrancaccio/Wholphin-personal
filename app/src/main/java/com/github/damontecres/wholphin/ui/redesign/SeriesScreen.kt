@@ -33,9 +33,12 @@ import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.data.rememberAddToPlaylistDialog
 import com.github.damontecres.wholphin.ui.detail.series.SeasonEpisodeIds
+import com.github.damontecres.wholphin.ui.formatSeasonNumber
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.util.DataLoadingState
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.serializer.toUUID
 import java.util.UUID
 
@@ -68,6 +71,8 @@ fun SeriesScreen(
     var overviewDialog by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
     var contextMenu by remember { mutableStateOf<ContextMenu?>(null) }
     val cast = remember { CastState() }
+    // Whose cast is open: an episode's, or null for the chosen season's
+    var castEpisode by remember { mutableStateOf<BaseItem?>(null) }
     val castLabel = stringResource(R.string.personal_cast)
     var confirmWatched by remember { mutableStateOf(false) }
     val playlistDialog = rememberAddToPlaylistDialog()
@@ -162,7 +167,8 @@ fun SeriesScreen(
                         onShowOverview = { overviewDialog = ItemDetailsDialogInfo(series) },
                         onWatched = { confirmWatched = true },
                         onFavorite = { viewModel.setFavorite(series.id, !series.favorite) },
-                        onMore = { people ->
+                        onMore = {
+                            viewModel.askSeasonPeople()
                             val discover =
                                 current.discoverSeries?.let { found ->
                                     DialogItem(goToDiscover, R.string.fa_magnifying_glass_plus) {
@@ -176,7 +182,13 @@ fun SeriesScreen(
                                     canDelete = current.canDelete,
                                     showGoTo = false,
                                     onPage = true,
-                                    firstItems = cast.entry(castLabel, people),
+                                    firstItems =
+                                        listOf(
+                                            cast.liveEntry(castLabel) {
+                                                castEpisode = null
+                                                viewModel.askSeasonPeople()
+                                            },
+                                        ),
                                     extraItems =
                                         listOfNotNull(
                                             discover,
@@ -212,6 +224,7 @@ fun SeriesScreen(
                             viewModel.play(it)
                         },
                         onEpisodeMenu = {
+                            viewModel.askEpisodePeople(it.id)
                             // The information entry needs a file: the plot must be reachable anyway
                             val info =
                                 if (it.data.mediaSources.isNullOrEmpty()) {
@@ -229,8 +242,16 @@ fun SeriesScreen(
                                     showGoTo = false,
                                     episode = true,
                                     extraItems = listOfNotNull(info),
+                                    firstItems =
+                                        listOf(
+                                            cast.liveEntry(castLabel) {
+                                                castEpisode = it
+                                                viewModel.askEpisodePeople(it.id)
+                                            },
+                                        ),
                                     ofSeries = true,
                                 )
+                            cast.menu = contextMenu
                         },
                         onEpisodeRested = viewModel::onEpisodeRested,
                         onClickItem = {
@@ -277,8 +298,14 @@ fun SeriesScreen(
         }
     }
     if (cast.isOpen && contextMenu == null) {
+        // Read here, not in the menu: they may arrive while the panel is open
+        val episode = castEpisode
+        val ofSeason = state.seasonCast()
+        val people = if (episode != null) state.episodePeople.of(episode.id) else ofSeason.content
         CastPanel(
             state = cast,
+            title = if (episode != null) episodeCastTitle(episode) else seasonCastTitle(ofSeason),
+            content = rememberOrderedCast(people),
             onClick = {
                 cast.isOpen = false
                 onEpisode = false
@@ -293,7 +320,6 @@ fun SeriesScreen(
                             PersonContextActions(
                                 navigateTo = viewModel::navigateTo,
                                 onClickFavorite = { id, favorite ->
-                                    cast.setFavorite(id, favorite)
                                     viewModel.setFavorite(id, favorite)
                                 },
                             ),
@@ -323,4 +349,38 @@ fun SeriesScreen(
         )
     }
     playlists(playlistDialog)
+}
+
+@Composable
+private fun seasonCastTitle(cast: SeasonCast): String {
+    val season =
+        cast.season ?: return stringResource(
+            if (cast.content is CastContent.Loading) R.string.personal_cast else R.string.personal_cast_series,
+        )
+    val name = season.name ?: season.indexNumber?.let { formatSeasonNumber(it) } ?: return stringResource(R.string.personal_cast)
+    return stringResource(R.string.personal_cast_of, name)
+}
+
+@Composable
+private fun episodeCastTitle(episode: BaseItem): String =
+    episode.data.seasonEpisode?.let { stringResource(R.string.personal_cast_of, it) } ?: stringResource(R.string.personal_cast)
+
+@Composable
+private fun rememberOrderedCast(content: CastContent): CastContent {
+    val guest = stringResource(R.string.personal_role_guest)
+    val director = stringResource(R.string.personal_role_director)
+    val writer = stringResource(R.string.personal_role_writer)
+    return remember(content, guest, director, writer) {
+        if (content !is CastContent.Loaded) return@remember content
+        CastContent.Loaded(
+            orderedCast(content.people) {
+                when (it.type) {
+                    PersonKind.GUEST_STAR -> guest
+                    PersonKind.DIRECTOR -> director
+                    PersonKind.WRITER -> writer
+                    else -> it.role
+                }
+            },
+        )
+    }
 }

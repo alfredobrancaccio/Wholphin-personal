@@ -200,8 +200,6 @@ class SeriesContentTest {
             episodesSeason = seasons[0].id,
             entry = SeriesEntry(1, 1, focus = false),
             nextUp = first[1],
-            seriesPeople = listOf(person("Ada Riva"), person("Bruno Sala")),
-            seasonPeople = emptyList(),
         ),
     )
 
@@ -215,7 +213,7 @@ class SeriesContentTest {
             onShowOverview = { calls += "overview" },
             onWatched = { calls += "watched" },
             onFavorite = { calls += "favorite" },
-            onMore = { people -> calls += "more " + people.joinToString { "${it.name}: ${it.role}" } },
+            onMore = { calls += "more" },
             onTrailer = {},
             onSeason = {
                 calls += "season $it"
@@ -557,25 +555,6 @@ class SeriesContentTest {
     }
 
     @Test
-    fun peopleOfTheEpisodeFollowTheMainCast() {
-        state =
-            state.copy(
-                episodePeople =
-                    EpisodePeople(first[1].id, listOf(person("Carla Neri", PersonKind.GUEST_STAR), person("Ada Riva"))),
-            )
-        show()
-        // Not a row of the page: they are for its "More"
-        assert(!shown("Carla Neri"))
-        press(List(4) { Key.DirectionRight })
-        focused("control_more")
-        press(Key.DirectionCenter)
-        assertEquals(
-            listOf("more Ada Riva: Parte di Ada Riva, Bruno Sala: Parte di Bruno Sala, Carla Neri: Ospite · S1 E2"),
-            calls,
-        )
-    }
-
-    @Test
     fun onlyTheEpisodeWhereTheFocusRestsIsAskedFor() {
         state = state.copy(episodes = episodes(1, 30), entry = SeriesEntry(1, 0, focus = true))
         show()
@@ -654,11 +633,6 @@ class SeriesContentTest {
         state =
             state.copy(
                 nextUp = item("Episodio 1-2", BaseItemKind.EPISODE, 1, 2, positionMinutes = 18),
-                episodePeople =
-                    EpisodePeople(
-                        first[1].id,
-                        listOf(person("Carla Neri", PersonKind.GUEST_STAR), person("Dino Serra", PersonKind.DIRECTOR)),
-                    ),
             )
     }
 
@@ -726,7 +700,6 @@ class SeriesContentTest {
                 seasons = seasons.take(1),
                 nextUp = first[0],
                 entry = SeriesEntry(1, 0, focus = false),
-                seriesPeople = emptyList(),
             )
         show()
         shot("serie_05_senza_trama_una_stagione")
@@ -811,41 +784,53 @@ class SeriesContentTest {
     }
 
     @Test
-    fun theCastHasTheMainActorsThenTheEpisode() {
-        val season = (1..6).map { person("Attore $it") }
-        val episode =
+    fun actorsThenGuestsThenDirectionAndWritingEachOnce() {
+        val people =
             listOf(
-                person("Regista", PersonKind.DIRECTOR, "Director"),
-                person("Attore 2"),
-                person("Attore 2", PersonKind.DIRECTOR),
-                person("Attore 5"),
-                person("Ospite", PersonKind.GUEST_STAR),
+                person("Musica", PersonKind.COMPOSER, "Compositore"),
                 person("Regista", PersonKind.WRITER, "Writer"),
-            )
+                person("Penna", PersonKind.WRITER, "Writer"),
+                person("Regista", PersonKind.DIRECTOR, "Director"),
+                person("Ospite", PersonKind.GUEST_STAR),
+            ) + (1..6).map { person("Attore $it") } + person("Attore 2", PersonKind.DIRECTOR)
         val cast =
-            seriesCast(season, listOf(person("Della serie")), episode, "S2 E6") {
+            orderedCast(people) {
                 when (it.type) {
                     PersonKind.DIRECTOR -> "Regia"
                     PersonKind.WRITER -> "Sceneggiatura"
-                    else -> "Ospite"
+                    PersonKind.GUEST_STAR -> "Ospite"
+                    else -> it.role
                 }
             }
         assertEquals(
             listOf(
                 "Attore 1: Parte di Attore 1",
-                "Attore 2: Parte di Attore 2 · Regia · S2 E6",
+                "Attore 2: Parte di Attore 2 · Regia",
                 "Attore 3: Parte di Attore 3",
                 "Attore 4: Parte di Attore 4",
                 "Attore 5: Parte di Attore 5",
-                "Ospite: Ospite · S2 E6",
-                "Regista: Regia, Sceneggiatura · S2 E6",
+                "Attore 6: Parte di Attore 6",
+                "Ospite: Parte di Ospite · Ospite",
+                "Regista: Regia · Sceneggiatura",
+                "Penna: Sceneggiatura",
+                "Musica: Compositore",
             ),
             cast.map { "${it.name}: ${it.role}" },
         )
-        // Without a cast of its own the season takes the series'
-        assertEquals(
-            listOf("Della serie"),
-            seriesCast(emptyList(), listOf(person("Della serie")), emptyList(), null) { null }.map { it.name },
-        )
+    }
+
+    @Test
+    fun theSeasonsCastOrTheSeriesNeverAnotherSeasons() {
+        val own = CastContent.Loaded(listOf(person("Della stagione")))
+        val ofSeries = CastContent.Loaded(listOf(person("Della serie")))
+        val season = seasons[0]!!
+        val base = state.copy(seasons = seasons, season = 0, seriesPeople = ofSeries)
+
+        fun cast(people: PeopleOf?) = base.copy(seasonPeople = people).seasonCast()
+        assertEquals(SeasonCast(season, own), cast(PeopleOf(season.id, own)))
+        assertEquals(SeasonCast(season, CastContent.Loading), cast(PeopleOf(seasons[1]!!.id, own)))
+        assertEquals(SeasonCast(season, CastContent.Loading), cast(null))
+        assertEquals(SeasonCast(null, ofSeries), cast(PeopleOf(season.id, CastContent.Loaded(emptyList()))))
+        assertEquals(SeasonCast(null, ofSeries), cast(PeopleOf(season.id, CastContent.Failed)))
     }
 }

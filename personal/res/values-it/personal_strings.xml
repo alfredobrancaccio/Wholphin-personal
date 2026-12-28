@@ -154,4 +154,8 @@
     <string name="personal_person_born">Nascita: %1$s</string>
     <string name="personal_person_died">Morte: %1$s</string>
     <string name="personal_season_without_series">Impossibile trovare la serie di questa stagione</string>
+    <string name="personal_cast_of">Cast · %1$s</string>
+    <string name="personal_cast_series">Cast della serie</string>
+    <string name="personal_cast_none">Nessuna informazione sul cast</string>
+    <string name="personal_cast_failed">Impossibile caricare il cast</string>
 </resources>

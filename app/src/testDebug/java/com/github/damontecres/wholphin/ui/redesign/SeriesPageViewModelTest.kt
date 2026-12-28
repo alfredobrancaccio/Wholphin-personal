@@ -1,41 +1,20 @@
 package com.github.damontecres.wholphin.ui.redesign
 
-import android.content.Context
-import com.github.damontecres.wholphin.services.SeerrService
 import com.github.damontecres.wholphin.ui.detail.series.SeasonEpisodeIds
-import com.github.damontecres.wholphin.util.GetEpisodesRequestHandler
-import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.api.client.Response
-import org.jellyfin.sdk.api.client.extensions.libraryApi
-import org.jellyfin.sdk.api.client.extensions.showApi
-import org.jellyfin.sdk.api.operations.LibraryApi
-import org.jellyfin.sdk.api.operations.ShowApi
-import org.jellyfin.sdk.model.api.BaseItemDto
-import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
-import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.UserItemDataDto
-import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
-import java.util.UUID
 
 /** Which season & episode the new series page opens on, and where it goes afterwards */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -184,27 +163,60 @@ class SeriesPageViewModelTest {
         assertEquals(Triple(1, 1, false), viewModel.shown())
     }
 
+    private fun PeopleOf?.names(name: String) = (of(uuid(name)) as? CastContent.Loaded)?.people?.map { it.name }
+
     @Test
-    fun thePeopleOfTheSeasonBeforeStayUntilTheNewOnesArrive() {
-        val people = CompletableDeferred<Unit>()
-        fixture.peopleGate = people
+    fun changingSeasonQuicklyShowsOnlyTheCastOfTheLastOne() {
+        val gates = List(3) { CompletableDeferred<Unit>() }
+        fixture.peopleGate = gates[0]
         val viewModel = viewModel(null)
-        // Not known yet: the series' cast is not shown in their place
-        assertNull(viewModel.state.value.seasonPeople)
-        people.complete(Unit)
-        val first = viewModel.state.value.seasonPeople
-        assertEquals(listOf("Cast di S2"), first?.map { it.name })
-        val later = CompletableDeferred<Unit>()
-        fixture.peopleGate = later
+        fixture.peopleGate = gates[1]
         viewModel.selectSeason(0)
-        viewModel.onSeasonRested(0)
-        assertEquals(first, viewModel.state.value.seasonPeople)
-        later.complete(Unit)
-        assertEquals(
-            listOf("Cast di S1"),
-            viewModel.state.value.seasonPeople
-                ?.map { it.name },
-        )
+        // The focus went to "More" before resting on the season
+        viewModel.askSeasonPeople()
+        assertEquals(CastContent.Loading, viewModel.state.value.seasonPeople.of(uuid("S1")))
+        fixture.peopleGate = gates[2]
+        viewModel.selectSeason(1)
+        viewModel.askSeasonPeople()
+        assertEquals(CastContent.Loading, viewModel.state.value.seasonPeople.of(uuid("S2")))
+        // The late answers of the others are not shown
+        gates[1].complete(Unit)
+        gates[0].complete(Unit)
+        assertEquals(CastContent.Loading, viewModel.state.value.seasonPeople.of(uuid("S2")))
+        gates[2].complete(Unit)
+        assertEquals(listOf("Cast di S2"), viewModel.state.value.seasonPeople.names("S2"))
+    }
+
+    @Test
+    fun theCastOfAnEpisodeIsItsOwnAlsoWithItsMenuOpenedAtOnce() {
+        val viewModel = viewModel(null)
+        fixture.askedPeople.clear()
+        val late = CompletableDeferred<Unit>()
+        fixture.peopleGate = late
+        viewModel.askEpisodePeople(uuid("S2E1"))
+        val next = CompletableDeferred<Unit>()
+        fixture.peopleGate = next
+        viewModel.askEpisodePeople(uuid("S2E3"))
+        // Opening the panel does not ask twice
+        viewModel.askEpisodePeople(uuid("S2E3"))
+        late.complete(Unit)
+        assertEquals(CastContent.Loading, viewModel.state.value.episodePeople.of(uuid("S2E3")))
+        next.complete(Unit)
+        assertEquals(listOf("Cast di S2E3"), viewModel.state.value.episodePeople.names("S2E3"))
+        assertEquals(CastContent.Loading, viewModel.state.value.episodePeople.of(uuid("S2E1")))
+        assertEquals(listOf("S2E1", "S2E3"), fixture.askedPeople)
+
+        // Kept, & asked again only after a failure
+        fixture.peopleFailing = uuid("S2E2")
+        viewModel.askEpisodePeople(uuid("S2E2"))
+        assertEquals(CastContent.Failed, viewModel.state.value.episodePeople.of(uuid("S2E2")))
+        fixture.peopleFailing = null
+        viewModel.askEpisodePeople(uuid("S2E2"))
+        assertEquals(listOf("Cast di S2E2"), viewModel.state.value.episodePeople.names("S2E2"))
+        fixture.askedPeople.clear()
+        viewModel.askEpisodePeople(uuid("S2E3"))
+        assertEquals(listOf("Cast di S2E3"), viewModel.state.value.episodePeople.names("S2E3"))
+        assertEquals(emptyList<String>(), fixture.askedPeople)
     }
 
     @Test

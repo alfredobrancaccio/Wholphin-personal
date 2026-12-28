@@ -20,11 +20,25 @@ data class SeriesEntry(
     val focus: Boolean,
 )
 
-/** The people of one episode */
-data class EpisodePeople(
-    val episode: UUID,
-    val people: List<Person>,
+/** People on their way, here, or which could not be read */
+sealed interface CastContent {
+    data object Loading : CastContent
+
+    data class Loaded(
+        val people: List<Person>,
+    ) : CastContent
+
+    data object Failed : CastContent
+}
+
+/** The people of one season or one episode: never shown for another */
+data class PeopleOf(
+    val id: UUID,
+    val content: CastContent,
 )
+
+/** The content if it is of [id], otherwise still loading */
+internal fun PeopleOf?.of(id: UUID?): CastContent = this?.takeIf { it.id == id }?.content ?: CastContent.Loading
 
 data class SeriesPageState(
     val loading: DataLoadingState<BaseItem> = DataLoadingState.Pending,
@@ -43,10 +57,9 @@ data class SeriesPageState(
     val trailers: List<Trailer> = emptyList(),
     val seriesExtras: List<ExtrasItem> = emptyList(),
     val seasonExtras: List<ExtrasItem> = emptyList(),
-    val seriesPeople: List<Person> = emptyList(),
-    /** Null until a season has answered: the series' cast is not shown in the meantime */
-    val seasonPeople: List<Person>? = null,
-    val episodePeople: EpisodePeople? = null,
+    val seriesPeople: CastContent = CastContent.Loading,
+    val seasonPeople: PeopleOf? = null,
+    val episodePeople: PeopleOf? = null,
     /** The tracks of an episode, by its id */
     val chosenStreams: Pair<UUID, ChosenStreams?>? = null,
     val collections: List<BaseItem> = emptyList(),
@@ -68,66 +81,55 @@ data class SeriesPageState(
             }
 }
 
-/** How many actors of the season come first in the people row */
-internal const val MAIN_CAST = 4
+/**
+ * The people of the chosen season
+ *
+ * @param season null when they are the ones of the whole series: the season has none
+ */
+data class SeasonCast(
+    val season: BaseItem?,
+    val content: CastContent,
+)
+
+fun SeriesPageState.seasonCast(): SeasonCast {
+    val item = seasons.getOrNull(season)
+    val id = item?.id ?: episodesSeason
+    // A series without seasons
+    if (id == null && !episodesLoading) return SeasonCast(null, seriesPeople)
+    val own = seasonPeople.of(id)
+    val none = own is CastContent.Failed || (own is CastContent.Loaded && own.people.isEmpty())
+    return if (none) SeasonCast(null, seriesPeople) else SeasonCast(item, own)
+}
 
 private val actorKinds = setOf(PersonKind.ACTOR, PersonKind.GUEST_STAR, PersonKind.UNKNOWN)
 
+/** Actors, guests, then who directed & wrote it, then everyone else */
+private fun place(person: Person) =
+    when (person.type) {
+        PersonKind.ACTOR -> 0
+        PersonKind.GUEST_STAR -> 1
+        PersonKind.DIRECTOR -> 2
+        PersonKind.WRITER -> 3
+        else -> 4
+    }
+
 /**
- * The people row of a series: the main actors of the season, or of the series if the season has none,
- * then everyone of the chosen episode. Each person once, with all their roles below the name
+ * Each person once, in the place of the first thing they did, with all their roles below the name
  *
- * @param episodeLabel such as `S2 E6`, said next to what someone did in that episode only
  * @param kindName the name of a role which is not the one of an actor
  */
-fun seriesCast(
-    seasonPeople: List<Person>,
-    seriesPeople: List<Person>,
-    episodePeople: List<Person>,
-    episodeLabel: String?,
+fun orderedCast(
+    people: List<Person>,
     kindName: (Person) -> String?,
-): List<Person> {
-    val main =
-        seasonPeople
-            .ifEmpty { seriesPeople }
-            .filter { it.type == PersonKind.ACTOR }
-            .distinctBy { it.id }
-            .take(MAIN_CAST)
-    val inEpisode = episodePeople.groupBy { it.id }
-
-    fun jobs(roles: List<Person>) =
-        roles
-            .filter { it.type != PersonKind.ACTOR && it.type != PersonKind.UNKNOWN }
-            .mapNotNull(kindName)
-            .distinct()
-            .joinToString(", ")
-            .takeIf { it.isNotEmpty() }
-
-    fun character(roles: List<Person>) = roles.firstOrNull { it.type in actorKinds && !it.role.isNullOrBlank() }?.role
-
-    fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrBlank() }.joinToString(" · ").takeIf { it.isNotEmpty() }
-
-    val mainIds = main.map { it.id }.toSet()
-    val first =
-        main.map { person ->
-            val jobs = inEpisode[person.id]?.let { jobs(it) }
-            if (jobs == null) person else person.copy(role = joined(person.role, jobs, episodeLabel))
+): List<Person> =
+    people
+        .groupBy { it.id }
+        .values
+        .sortedBy { roles -> roles.minOf(::place) }
+        .map { all ->
+            val roles = all.sortedBy(::place)
+            val character = roles.firstOrNull { it.type in actorKinds && !it.role.isNullOrBlank() }?.role
+            val jobs = roles.filter { it.type != PersonKind.ACTOR && it.type != PersonKind.UNKNOWN }.mapNotNull(kindName)
+            val role = (listOfNotNull(character) + jobs).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+            roles.first().copy(role = role.takeIf { it.isNotEmpty() })
         }
-    val others =
-        inEpisode
-            .filterKeys { it !in mainIds }
-            .values
-            // Actors, then guests, then the crew
-            .sortedBy { roles ->
-                when {
-                    roles.any { it.type == PersonKind.ACTOR } -> 0
-                    roles.any { it.type == PersonKind.GUEST_STAR } -> 1
-                    else -> 2
-                }
-            }.map { roles ->
-                val jobs = jobs(roles)
-                val character = character(roles).takeIf { roles.any { it.type == PersonKind.ACTOR } || jobs == null }
-                roles.first().copy(role = joined(character, jobs, episodeLabel.takeIf { jobs != null }))
-            }
-    return first + others
-}

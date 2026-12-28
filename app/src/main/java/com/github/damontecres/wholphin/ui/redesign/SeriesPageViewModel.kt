@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import android.content.Context
+import androidx.collection.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.damontecres.wholphin.data.ExtrasItem
@@ -113,6 +114,7 @@ class SeriesPageViewModel
         private var seasonJob: Job? = null
         private var seasonDataJob: Job? = null
         private var seasonDataFor: UUID? = null
+        private var seasonPeopleJob: Job? = null
         private var prefetchJob: Job? = null
 
         /** The season last asked for: an answer for another is only kept */
@@ -121,7 +123,8 @@ class SeriesPageViewModel
 
         /** The seasons already opened and the ones beside them, ready to be shown */
         private val episodeCache = ConcurrentHashMap<UUID, List<BaseItem?>>()
-        private val peopleCache = LinkedHashMap<UUID, List<Person>>()
+        /** By season & episode */
+        private val peopleCache = LruCache<UUID, List<Person>>(PEOPLE_CACHE)
         private var peopleJob: Job? = null
         private var tracksJob: Job? = null
 
@@ -174,7 +177,6 @@ class SeriesPageViewModel
                     episodes = if (seasonItem == null) emptyList() else EpisodePlaces,
                     episodesSeason = seasonItem?.id,
                     episodesLoading = seasonItem != null,
-                    seasonPeople = if (seasonItem == null) emptyList() else it.seasonPeople,
                 )
             }
             if (seasonItem == null) return
@@ -392,15 +394,58 @@ class SeriesPageViewModel
 
         private fun loadSeriesPeople(series: BaseItem) {
             viewModelScope.launchIO {
-                safely("people") {
-                    val people = peopleFavorites.getPeopleFor(series)
-                    _state.update { it.copy(seriesPeople = people) }
+                val content = readPeople { peopleFavorites.getPeopleFor(series) }
+                _state.update { it.copy(seriesPeople = content) }
+            }
+        }
+
+        private suspend fun readPeople(read: suspend () -> List<Person>): CastContent =
+            try {
+                CastContent.Loaded(read())
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.e(ex, "Error loading people of %s", seriesId)
+                CastContent.Failed
+            }
+
+        /** The people of a season or an episode, kept once read */
+        private suspend fun readPeopleOf(id: UUID): CastContent =
+            readPeople {
+                peopleCache[id]
+                    ?: peopleFavorites.getPeopleFor(BaseItem(api.libraryApi.getItem(id).content)).also { peopleCache.put(id, it) }
+            }
+
+        private fun loadSeasonPeople(seasonId: UUID) {
+            seasonPeopleJob?.cancel()
+            _state.update { it.copy(seasonPeople = PeopleOf(seasonId, CastContent.Loading)) }
+            seasonPeopleJob =
+                viewModelScope.launchIO {
+                    val content = readPeopleOf(seasonId)
+                    // Only if it is still the one waited for
+                    _state.update {
+                        if (it.seasonPeople?.id == seasonId) it.copy(seasonPeople = PeopleOf(seasonId, content)) else it
+                    }
+                }
+        }
+
+        /** The cast is about to be opened: asked for again if missing, also if the focus did not rest on the season */
+        fun askSeasonPeople() {
+            val current = state.value
+            val season = current.seasons.getOrNull(current.season)?.id ?: current.episodesSeason
+            val known = current.seasonPeople
+            if (season != null && (known?.id != season || known.content is CastContent.Failed)) loadSeasonPeople(season)
+            if (current.seriesPeople is CastContent.Failed) {
+                current.series?.let {
+                    _state.update { state -> state.copy(seriesPeople = CastContent.Loading) }
+                    loadSeriesPeople(it)
                 }
             }
         }
 
         private fun loadSeasonData(seasonId: UUID) {
             seasonDataFor = seasonId
+            if (state.value.seasonPeople?.id != seasonId) loadSeasonPeople(seasonId)
             seasonDataJob?.cancel()
             // What is on screen stays until the new season has answered
             seasonDataJob =
@@ -408,11 +453,6 @@ class SeriesPageViewModel
                     var extras = emptyList<ExtrasItem>()
                     safely("season extras") { extras = extrasService.getExtras(seasonId) }
                     _state.update { it.copy(seasonExtras = extras) }
-                    var people = emptyList<Person>()
-                    safely("season people") {
-                        people = peopleFavorites.getPeopleFor(BaseItem(api.libraryApi.getItem(seasonId).content))
-                    }
-                    _state.update { it.copy(seasonPeople = people) }
                 }
         }
 
@@ -554,18 +594,20 @@ class SeriesPageViewModel
                         _state.update { it.copy(chosenStreams = episode.id to chosen) }
                     }
                 }
+            askEpisodePeople(episode.id)
+        }
+
+        /** At once when its menu is opened, whether or not the focus rested on it */
+        fun askEpisodePeople(episodeId: UUID) {
+            val known = state.value.episodePeople
+            if (known?.id == episodeId && known.content !is CastContent.Failed) return
             peopleJob?.cancel()
-            peopleCache[episode.id]?.let { people ->
-                _state.update { it.copy(episodePeople = EpisodePeople(episode.id, people)) }
-                return
-            }
+            _state.update { it.copy(episodePeople = PeopleOf(episodeId, CastContent.Loading)) }
             peopleJob =
                 viewModelScope.launchIO {
-                    safely("episode people") {
-                        val people = peopleFavorites.getPeopleFor(BaseItem(api.libraryApi.getItem(episode.id).content))
-                        peopleCache[episode.id] = people
-                        if (peopleCache.size > PEOPLE_CACHE) peopleCache.remove(peopleCache.keys.first())
-                        _state.update { it.copy(episodePeople = EpisodePeople(episode.id, people)) }
+                    val content = readPeopleOf(episodeId)
+                    _state.update {
+                        if (it.episodePeople?.id == episodeId) it.copy(episodePeople = PeopleOf(episodeId, content)) else it
                     }
                 }
         }
@@ -679,17 +721,23 @@ class SeriesPageViewModel
             safely("favorite") {
                 favoriteWatchManager.setFavorite(itemId, favorite)
                 val current = state.value
-                val people =
-                    current.seriesPeople + current.seasonPeople.orEmpty() + current.episodePeople?.people.orEmpty()
-                if (people.any { it.id == itemId }) {
-                    peopleCache.clear()
+                val contents = listOf(current.seriesPeople, current.seasonPeople?.content, current.episodePeople?.content)
+                if (contents.any { it is CastContent.Loaded && it.people.any { person -> person.id == itemId } }) {
+                    peopleCache.evictAll()
 
-                    fun List<Person>.marked() = map { if (it.id == itemId) it.copy(favorite = favorite) else it }
+                    fun CastContent.marked() =
+                        if (this is CastContent.Loaded) {
+                            CastContent.Loaded(people.map { if (it.id == itemId) it.copy(favorite = favorite) else it })
+                        } else {
+                            this
+                        }
+
+                    fun PeopleOf.marked() = copy(content = content.marked())
                     _state.update { state ->
                         state.copy(
                             seriesPeople = state.seriesPeople.marked(),
                             seasonPeople = state.seasonPeople?.marked(),
-                            episodePeople = state.episodePeople?.let { it.copy(people = it.people.marked()) },
+                            episodePeople = state.episodePeople?.marked(),
                         )
                     }
                 } else if (!markSeason(itemId)) {
