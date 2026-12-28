@@ -3,6 +3,7 @@ package com.github.damontecres.wholphin.ui.playback
 import android.content.Context
 import android.media.MediaCodecList
 import android.os.Build
+import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.annotation.VisibleForTesting
@@ -26,6 +27,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaSession
 import coil3.imageLoader
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
 import com.github.damontecres.wholphin.data.ItemPlaybackRepository
 import com.github.damontecres.wholphin.data.ServerRepository
@@ -861,15 +863,19 @@ class PlaybackViewModel
                         source.findExternalSubtitle(subtitleIndex)?.let {
                             Timber.v("Using externally delivered subtitle tracks %s", subtitleIndex)
                             it.deliveryUrl?.let { deliveryUrl ->
+                                val subtitleUrl = api.createUrl(deliveryUrl)
                                 var flags = 0
                                 if (it.isForced) flags = flags.or(C.SELECTION_FLAG_FORCED)
                                 if (it.isDefault) flags = flags.or(C.SELECTION_FLAG_DEFAULT)
                                 MediaItem.SubtitleConfiguration
                                     .Builder(
-                                        api.createUrl(deliveryUrl).toUri(),
+                                        subtitleUrl.toUri(),
                                     ).setId("e:${it.index}")
-                                    .setMimeType(subtitleMimeTypes[it.codec])
-                                    .setLanguage(it.language)
+                                    // The server may convert it, for example mov_text to vtt, & still say the old codec
+                                    .setMimeType(
+                                        subtitleMimeTypes[MimeTypeMap.getFileExtensionFromUrl(subtitleUrl).orEmpty().lowercase()]
+                                            ?: subtitleMimeTypes[it.codec],
+                                    ).setLanguage(it.language)
                                     .setLabel(it.title)
                                     .setSelectionFlags(flags)
                                     .build()
@@ -956,6 +962,11 @@ class PlaybackViewModel
                             if (player is MpvPlayer && externalSubtitle != null) {
                                 // MpvPlayer may change tracks more than once to add external subtitles
                                 trackChangeListener?.let { player.addListener(it) }
+                            } else if (transcodeType == PlayMethod.TRANSCODE) {
+                                // From upstream PR 2252: asking again would give the same answer, forever
+                                Timber.w("Failed to select tracks while transcoding, not retrying")
+                                updateCurrentPlayback { it?.copy(subtitleIndex = TrackIndex.DISABLED) }
+                                viewModelScope.launchIO { tellSubtitleMissing() }
                             } else {
                                 viewModelScope.launchIO {
                                     changeStreams(
@@ -965,7 +976,8 @@ class PlaybackViewModel
                                         subtitleIndex = subtitleIndex,
                                         positionMs = positionMs,
                                         enableDirectPlay = false,
-                                        enableDirectStream = true,
+                                        // Direct play falls back to direct stream, which falls back to transcoding
+                                        enableDirectStream = transcodeType == PlayMethod.DIRECT_PLAY,
                                     )
                                 }
                             }
@@ -1611,6 +1623,24 @@ class PlaybackViewModel
             Timber.e(error, "Playback error")
             viewModelScope.launch(WholphinDispatchers.Main + ExceptionHandler()) {
                 state.value.currentPlayback?.let {
+                    val externalSubtitle = it.mediaSourceInfo.findExternalSubtitle(it.subtitleIndex) != null
+                    if (it.playMethod == PlayMethod.TRANSCODE && externalSubtitle) {
+                        // Wholphin-Personal: the file of the subtitle may be what fails, so once more without it
+                        Timber.w("Playback error while transcoding, trying without the external subtitle")
+                        changeStreams(
+                            item = currentItem.item,
+                            sourceId = it.mediaSourceInfo.id,
+                            audioIndex = it.audioIndex,
+                            subtitleIndex = TrackIndex.DISABLED,
+                            positionMs = player.currentPosition,
+                            enableDirectPlay = false,
+                            enableDirectStream = false,
+                        )
+                        player.prepare()
+                        player.play()
+                        tellSubtitleMissing()
+                        return@launch
+                    }
                     when (it.playMethod) {
                         PlayMethod.TRANSCODE -> {
                             _state.update {
@@ -1648,6 +1678,9 @@ class PlaybackViewModel
                 }
             }
         }
+
+        private suspend fun tellSubtitleMissing() =
+            showToast(context, context.getString(R.string.player_subtitle_missing), Toast.LENGTH_SHORT)
 
         fun release() {
             Timber.v("release")

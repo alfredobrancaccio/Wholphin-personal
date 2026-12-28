@@ -160,4 +160,5 @@
     <string name="personal_cast_failed">Impossibile caricare il cast</string>
     <string name="personal_next_up_adaptive">Adattivo</string>
     <string name="personal_next_up_adaptive_summary">Durante i titoli di coda, se arrivano alla fine del video; altrimenti a fine riproduzione</string>
+    <string name="player_subtitle_missing">Sottotitolo non disponibile, il video continua senza</string>
 </resources>

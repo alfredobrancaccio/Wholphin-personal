@@ -4,7 +4,9 @@ import android.content.Context
 import android.widget.Toast
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
 import com.github.damontecres.wholphin.data.ItemPlaybackRepository
 import com.github.damontecres.wholphin.data.ServerRepository
@@ -14,6 +16,7 @@ import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.data.model.SeriesTrackChoiceType
 import com.github.damontecres.wholphin.data.model.ServerUserConfig
+import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.PlaybackPreferences
 import com.github.damontecres.wholphin.preferences.ShowNextUpWhen
@@ -76,6 +79,7 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.api.MediaSegmentDtoQueryResult
 import org.jellyfin.sdk.model.api.MediaSegmentType
+import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
 import org.jellyfin.sdk.model.extensions.inWholeTicks
@@ -563,6 +567,117 @@ class PlaybackViewModelTests {
             verify(exactly = 1) { mockPlayer.play() }
         }
 
+    private fun source(
+        id: String,
+        builder: TestTracks.Builder,
+    ) = builder.buildMediaSourceInfo().copy(id = id)
+
+    private fun answer(source: MediaSourceInfo) =
+        coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } returns
+            successResponse(PlaybackInfoResponse(mediaSources = listOf(source), playSessionId = playSessionId))
+
+    /** Transcoding, with an external subtitle which is never found */
+    private fun transcodeWithSubtitle(test: suspend TestScope.(PlaybackViewModel) -> Unit) =
+        runTest(testDispatcher) {
+            mockkStatic(Toast::class)
+            every { Toast.makeText(any(), any<CharSequence>(), any()) } returns mockk(relaxed = true)
+            try {
+                val tracks =
+                    source(
+                        "s",
+                        TestTracks
+                            .Builder()
+                            .addExternalSubtitle()
+                            .addVideo()
+                            .addAudio(),
+                    )
+                val transcoded =
+                    tracks.copy(
+                        supportsDirectPlay = false,
+                        supportsDirectStream = false,
+                        transcodingUrl = "/video.m3u8",
+                        mediaStreams =
+                            tracks.mediaStreams!!.map {
+                                if (it.isExternal) it.copy(deliveryUrl = "/Subtitles/0/Stream.vtt?x=1", codec = "mov_text") else it
+                            },
+                    )
+                every { mockApi.createUrl(any(), any(), any(), any()) } answers { "http://localhost" + firstArg<String>() }
+                val item = movie.copy(mediaSources = listOf(transcoded))
+                coEvery { mockLibraryApi.getItem(movie.id) } returns successResponse(item)
+                coEvery { mockStreamChoiceService.chooseSource(any(), any()) } returns transcoded
+                coEvery { mockStreamChoiceService.chooseAudioStream(source = transcoded, any(), any(), any(), any()) } returns
+                    StreamChoiceResult(transcoded.mediaStreams!![2], StreamChoiceReason.Unknown)
+                coEvery {
+                    mockStreamChoiceService.chooseSubtitleStream(any(), source = transcoded, any(), any(), any(), any())
+                } returns StreamChoiceResult(transcoded.mediaStreams!![0], StreamChoiceReason.Unknown)
+                answer(transcoded)
+                test(createViewModel(Destination.Playback(movie.id, 0L)))
+            } finally {
+                unmockkStatic(Toast::class)
+            }
+        }
+
+    @Test
+    fun `A missing external subtitle does not start transcoding again`() =
+        transcodeWithSubtitle { viewModel ->
+            val item = slot<MediaItem>()
+            verify(exactly = 1) { mockPlayer.setMediaItem(capture(item), any<Long>()) }
+            Assert.assertEquals(
+                "text/vtt",
+                item.captured.localConfiguration!!
+                    .subtitleConfigurations
+                    .single()
+                    .mimeType,
+            )
+
+            val listeners = mutableListOf<Player.Listener>()
+            verify { mockPlayer.addListener(capture(listeners)) }
+            val withoutSubtitle =
+                TestTracks
+                    .Builder()
+                    .addVideo()
+                    .addAudio()
+                    .buildForExoPlayer()
+                    .toTracks()
+            every { mockPlayer.currentTracks } returns withoutSubtitle
+            every { mockPlayer.trackSelectionParameters } returns TrackSelectionParameters.DEFAULT
+            listeners.filterIsInstance<TracksChangedListener>().single().onTracksChanged(withoutSubtitle)
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 1) { mockPlayer.setMediaItem(any(), any<Long>()) }
+            verify(exactly = 1) { Toast.makeText(any(), any<CharSequence>(), Toast.LENGTH_SHORT) }
+            Assert.assertEquals(
+                TrackIndex.DISABLED,
+                viewModel.state.value.currentPlayback!!
+                    .subtitleIndex,
+            )
+            Assert.assertEquals(LoadingState.Success, viewModel.state.value.loading)
+        }
+
+    @Test
+    fun `When the file of the subtitle fails the video starts once without it`() =
+        transcodeWithSubtitle { viewModel ->
+            val error = PlaybackException("404", null, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+            viewModel.onPlayerError(error)
+            testScheduler.advanceUntilIdle()
+            val items = mutableListOf<MediaItem>()
+            verify(exactly = 2) { mockPlayer.setMediaItem(capture(items), any<Long>()) }
+            Assert.assertTrue(
+                items
+                    .last()
+                    .localConfiguration!!
+                    .subtitleConfigurations
+                    .isEmpty(),
+            )
+            verify(exactly = 1) { Toast.makeText(any(), any<CharSequence>(), Toast.LENGTH_SHORT) }
+            Assert.assertEquals(LoadingState.Success, viewModel.state.value.loading)
+
+            // It was not the subtitle: no more tries
+            viewModel.onPlayerError(error)
+            testScheduler.advanceUntilIdle()
+            verify(exactly = 2) { mockPlayer.setMediaItem(any(), any<Long>()) }
+            Assert.assertTrue(viewModel.state.value.loading is LoadingState.Error)
+        }
 
     @OptIn(InternalCoroutinesApi::class)
     @Test

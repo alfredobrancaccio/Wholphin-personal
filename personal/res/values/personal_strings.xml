@@ -167,4 +167,5 @@
         <item>@string/personal_next_up_adaptive_summary</item>
         <item></item>
     </string-array>
+    <string name="player_subtitle_missing" tools:ignore="MissingTranslation">Subtitle not available, playing without it</string>
 </resources>
