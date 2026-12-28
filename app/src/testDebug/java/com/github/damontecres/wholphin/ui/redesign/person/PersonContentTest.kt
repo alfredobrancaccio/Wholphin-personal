@@ -268,7 +268,7 @@ class PersonContentTest {
         press(Key.DirectionCenter)
 
         assertEquals(listOf("overview", "favorite"), calls)
-        assert(shown("Nato: ") && shown("Genova"))
+        assert(shown("Nascita: ") && shown("Genova"))
     }
 
     @Test
@@ -321,7 +321,7 @@ class PersonContentTest {
         focused("favorite")
         assert(shown("AR"))
         assert(!exists("story_plot"))
-        assert(!shown("Nato"))
+        assert(!shown("Nascita"))
 
         press(Key.DirectionUp)
         focused("favorite")

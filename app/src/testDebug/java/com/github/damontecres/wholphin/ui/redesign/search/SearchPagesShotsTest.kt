@@ -34,6 +34,7 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
@@ -180,9 +181,11 @@ class SearchPagesShotsTest {
                     LocalImageUrlService provides imageUrlService,
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                 ) {
+                    NewLook {
                     // The whole screen, as under the app's menu: see pagePadding()
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         if (person) Person() else Search()
+                    }
                     }
                 }
             }

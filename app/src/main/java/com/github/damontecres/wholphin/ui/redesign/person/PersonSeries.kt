@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.ui.redesign.search.Grouped
 import com.github.damontecres.wholphin.ui.redesign.search.ItemFetcher
 import com.github.damontecres.wholphin.ui.redesign.search.all
@@ -20,10 +21,10 @@ import com.github.damontecres.wholphin.ui.redesign.search.missingSeries
 import com.github.damontecres.wholphin.ui.redesign.search.series
 import com.github.damontecres.wholphin.util.DataLoadingState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import org.jellyfin.sdk.api.client.ApiClient
 import timber.log.Timber
-import javax.inject.Inject
 
 @Stable
 class PersonSeries(
@@ -96,6 +97,8 @@ class PersonSeriesViewModel
     @Inject
     constructor(
         api: ApiClient,
+        /** The colors of the photo behind the page */
+        val backdrop: BackdropService,
     ) : ViewModel() {
         val series = PersonSeries(apiItemFetcher(api))
     }

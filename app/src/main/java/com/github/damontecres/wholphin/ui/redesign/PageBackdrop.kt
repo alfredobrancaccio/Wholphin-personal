@@ -153,9 +153,11 @@ class PageBackdropState internal constructor() {
             while (layers.size > 1) layers.first().fading?.join() ?: break
             // Without one of its own the colors stay
             val image = load(next) ?: return@collectLatest
-            val layer = BackdropLayer(image)
-            layers += layer
-            fade(layer, 1f, scope)
+            if (!next.colorsOnly) {
+                val layer = BackdropLayer(image)
+                layers += layer
+                fade(layer, 1f, scope)
+            }
             mixTo(BackdropColors(image.colors, image.veil), scope)
         }
     }
@@ -275,7 +277,7 @@ private suspend fun loadBackdrop(
 ): BackdropImage? =
     withContext(WholphinDispatchers.IO) {
         val url = wanted.url(screen.width, screen.height)
-        if (url.isNullOrBlank()) return@withContext null
+        if (url.isNullOrBlank() || (wanted.colorsOnly && !colored)) return@withContext null
         ImageQueue.afterCards(CARDS_WAIT_MS)
         val request =
             ImageRequest

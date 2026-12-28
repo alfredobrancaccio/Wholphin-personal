@@ -72,7 +72,7 @@ internal fun FormField(
                     Modifier
                         .fillMaxWidth()
                         .height(FieldHeight)
-                        .background(PlayerTheme.ControlSurface, PlayerTheme.RowShape)
+                        .background(LongKeySurface, PlayerTheme.RowShape)
                         .border(RedesignTokens.FocusOutline, line, PlayerTheme.RowShape)
                         .padding(horizontal = 14.dp),
             ) {

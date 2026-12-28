@@ -151,4 +151,6 @@
     <string name="personal_filter_not_favorite" tools:ignore="MissingTranslation">Not favorites</string>
     <string name="personal_order_playlist" tools:ignore="MissingTranslation">Playlist order</string>
     <string name="personal_left_to_watch" tools:ignore="MissingTranslation">%1$d to watch</string>
+    <string name="personal_person_born" tools:ignore="MissingTranslation">Born: %1$s</string>
+    <string name="personal_person_died" tools:ignore="MissingTranslation">Died: %1$s</string>
 </resources>

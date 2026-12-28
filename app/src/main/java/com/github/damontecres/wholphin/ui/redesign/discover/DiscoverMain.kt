@@ -581,7 +581,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SearchTab(
     Row(
         horizontalArrangement = Arrangement.spacedBy(RedesignTokens.KeyGap),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = LocalStartMargin.current).padding(top = 4.dp, bottom = 8.dp),
+        modifier = Modifier.padding(horizontal = LocalStartMargin.current).padding(top = 12.dp, bottom = 8.dp),
     ) {
         if (prefs.showVoiceSearchButton && viewModel.voiceInputManager.isAvailable) {
             VoiceKey(

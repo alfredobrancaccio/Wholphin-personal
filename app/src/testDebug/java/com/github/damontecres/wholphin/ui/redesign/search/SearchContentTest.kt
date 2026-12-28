@@ -335,8 +335,8 @@ class SearchContentTest {
         focused("options")
         press(Key.DirectionCenter)
         val panel = bounds("player_panel")
-        // The tag is inside the panel's own padding
-        assertEquals(key.right.value, (panel.right + 8.dp).value, 1f)
+        // The tag is inside the panel's own padding: its rows end where the key does
+        assertEquals(key.right.value, panel.right.value, 1f)
         assertEquals((key.bottom + 8.dp).value, (panel.top - 8.dp).value, 1f)
     }
 

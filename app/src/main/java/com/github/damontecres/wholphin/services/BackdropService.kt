@@ -20,6 +20,9 @@ import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.BackdropStyle
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.atomic.AtomicReference
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
@@ -35,9 +38,6 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import timber.log.Timber
-import java.util.concurrent.atomic.AtomicReference
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Stores state for the backdrop of the app shown on non-full screen pages
@@ -100,7 +100,7 @@ class BackdropService
             imageUrl: String?,
             sizedUrl: (Int, Int) -> String? = { _, _ -> imageUrl },
         ) = withContext(WholphinDispatchers.IO) {
-            wanted.value = BackdropWanted(itemId, sizedUrl)
+            wanted.value = BackdropWanted(itemId, url = sizedUrl)
             if (backdropFlow.firstOrNull()?.imageUrl != imageUrl || imageUrl == null) {
                 _backdropFlow.update {
                     it.copy(
@@ -115,6 +115,14 @@ class BackdropService
                     request.start()
                 }
             }
+        }
+
+        /** Wholphin-Personal: only the colors of an image which is no backdrop, such as a person's photo */
+        fun submitColors(
+            itemId: String,
+            imageUrl: String?,
+        ) {
+            wanted.value = BackdropWanted(itemId, colorsOnly = true) { _, _ -> imageUrl }
         }
 
         /**
@@ -278,6 +286,8 @@ class BackdropService
 /** A title & the address of its image at a given size */
 class BackdropWanted(
     val itemId: String,
+    /** The image itself is not shown */
+    val colorsOnly: Boolean = false,
     val url: (width: Int, height: Int) -> String?,
 )
 

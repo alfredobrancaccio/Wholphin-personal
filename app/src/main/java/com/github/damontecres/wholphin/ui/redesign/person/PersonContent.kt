@@ -9,11 +9,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,8 +29,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
@@ -43,33 +41,40 @@ import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.formatDate
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
+import com.github.damontecres.wholphin.ui.redesign.DataLine
 import com.github.damontecres.wholphin.ui.redesign.DiscoverStory
 import com.github.damontecres.wholphin.ui.redesign.FocusMemory
 import com.github.damontecres.wholphin.ui.redesign.ItemStory
 import com.github.damontecres.wholphin.ui.redesign.LiftLayout
+import com.github.damontecres.wholphin.ui.redesign.LiftPlaces
 import com.github.damontecres.wholphin.ui.redesign.LiftRow
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MediaRow
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.Story
-import com.github.damontecres.wholphin.ui.redesign.StoryGap
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 import com.github.damontecres.wholphin.ui.redesign.StoryPlot
 import com.github.damontecres.wholphin.ui.redesign.StoryTitle
+import com.github.damontecres.wholphin.ui.redesign.TitleKeyHeight
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverCard
+import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
 import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.search.CardShape
-import com.github.damontecres.wholphin.ui.redesign.search.DiscoverCard
 import com.github.damontecres.wholphin.ui.redesign.search.EntryCard
 import com.github.damontecres.wholphin.ui.redesign.search.Grouped
 import com.github.damontecres.wholphin.ui.redesign.search.MoreCard
 import com.github.damontecres.wholphin.ui.redesign.search.Picture
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
-import org.jellyfin.sdk.model.api.BaseItemKind
 import java.time.LocalDate
+import org.jellyfin.sdk.model.api.BaseItemKind
 
 /** What the page shows of the person */
 data class PersonInfo(
@@ -94,14 +99,18 @@ data class PersonActions(
 internal val PersonPhotoWidth = 180.dp
 internal val PersonPhotoHeight = 270.dp
 private val PhotoGap = 28.dp
+private val PhotoTop = 112.dp
+private val KeyTop = PhotoTop + PersonPhotoHeight - TitleKeyHeight
+private val PersonStoryGap = 12.dp
 
-// LiftLayout puts the commands under the story: here they are moved up a little, so that the label of
-// a key keeps clear of the first row, and to the right of the photo, which is as high as the two
-private val KeyLift = 12.dp
-private val KeyTop = RedesignTokens.ControlsTop - KeyLift
-private val PhotoTop = KeyTop + PlayerTheme.CapsuleHeight - PersonPhotoHeight
-private val KeyGapAbove = 12.dp
-private val PersonTextHeight = KeyTop - KeyGapAbove - PhotoTop
+/** The key ends with the photo, the first row starts to be seen */
+private val PersonPlaces =
+    LiftPlaces(
+        controlsTop = KeyTop,
+        firstRowTop = 414.dp,
+        storyGap = PersonStoryGap,
+        lifted = RowPlaces.OfATitle,
+    )
 
 private const val FAVORITE = "favorite"
 private const val BIOGRAPHY = "bio"
@@ -144,7 +153,8 @@ fun PersonContent(
 
     LiftLayout(
         rows = rows,
-        modifier = modifier,
+        modifier = modifier.pageVeil(PageVeil.Movie),
+        places = if (rows.isEmpty()) PersonPlaces.copy(lifted = null) else PersonPlaces,
         backdrop = {
             AnimatedVisibility(
                 visible = !onRows,
@@ -178,14 +188,15 @@ fun PersonContent(
             }
         },
         controls = {
-            ActionKeys(
-                modifier = Modifier.offset(y = -KeyLift).padding(start = PersonPhotoWidth + PhotoGap),
+            NamedKeys(
+                modifier = Modifier.padding(start = PersonPhotoWidth + PhotoGap),
                 keys =
                     listOf(
                         ActionKey(
                             icon = R.drawable.personal_ic_favorite,
                             activeIcon = R.drawable.personal_ic_favorite_filled,
-                            label = stringResource(if (person.favorite) R.string.remove_favorite else R.string.add_favorite),
+                            label = stringResource(R.string.personal_key_favorite),
+                            description = stringResource(if (person.favorite) R.string.remove_favorite else R.string.add_favorite),
                             testTag = FAVORITE,
                             active = person.favorite,
                             modifier =
@@ -202,7 +213,7 @@ fun PersonContent(
     )
 }
 
-/** Name, biography & dates, beside the photo, as long as the commands have the focus */
+/** Name, dates & biography, beside the photo, as long as the commands have the focus */
 @Composable
 private fun PersonStory(
     person: PersonInfo,
@@ -211,49 +222,48 @@ private fun PersonStory(
 ) {
     // Its top is the photo's one
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier =
-            Modifier
-                .padding(start = PersonPhotoWidth + PhotoGap, bottom = RedesignTokens.ControlsTop - StoryGap - KeyTop + KeyGapAbove)
-                .height(PersonTextHeight)
-                .testTag("person_text"),
+        Modifier
+            .padding(start = PersonPhotoWidth + PhotoGap)
+            .height(KeyTop - PersonStoryGap - PhotoTop)
+            .testTag("person_text"),
     ) {
         StoryTitle(title = person.name, compact = false)
+        val facts = personFacts(person)
+        if (facts.isNotEmpty()) {
+            DataLine(AnnotatedString(facts.joinToString(DATA_SEPARATOR)), Modifier.padding(top = 10.dp))
+        }
         person.overview?.takeIf { it.isNotBlank() }?.let {
             StoryPlot(
                 text = it,
                 compact = false,
                 onClick = onShowOverview,
-                modifier = plotModifier.weight(1f, fill = false),
+                lines = BIOGRAPHY_LINES,
+                modifier = plotModifier.padding(top = 6.dp).weight(1f, fill = false),
             )
-        }
-        person.birthDate?.let { born ->
-            val age = if (person.deathDate == null) born.until(LocalDate.now()).years else null
-            DetailLine(stringResource(R.string.born) + ": ${formatDate(born)}" + years(age))
-        }
-        person.birthPlace?.takeIf { it.isNotBlank() }?.let {
-            DetailLine(stringResource(R.string.birthplace) + ": $it")
-        }
-        person.deathDate?.let { died ->
-            val age = person.birthDate?.until(died)?.years
-            DetailLine(stringResource(R.string.died) + ": ${formatDate(died)}" + years(age))
         }
     }
 }
 
-@Composable
-private fun years(age: Int?): String = if (age != null) " (${pluralStringResource(R.plurals.years_old, age, age)})" else ""
+private const val BIOGRAPHY_LINES = 3
 
+/** When & where, what is not known is left out */
 @Composable
-private fun DetailLine(text: String) {
-    Text(
-        text = text,
-        color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+private fun personFacts(person: PersonInfo): List<String> {
+    val died = person.deathDate
+    return listOfNotNull(
+        person.birthDate?.let { born ->
+            val age = if (died == null) born.until(LocalDate.now()).years else null
+            stringResource(R.string.personal_person_born, formatDate(born)) + years(age)
+        },
+        person.birthPlace?.takeIf { it.isNotBlank() },
+        died?.let {
+            stringResource(R.string.personal_person_died, formatDate(it)) + years(person.birthDate?.until(it)?.years)
+        },
     )
 }
+
+@Composable
+private fun years(age: Int?): String = if (age != null) " (${pluralStringResource(R.plurals.years_old, age, age)})" else ""
 
 /** The story of the focused card */
 @Composable
@@ -308,11 +318,11 @@ private fun messageRow(
             Text(
                 text = title,
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.TitleSize,
+                fontSize = AppText.Heading,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.height(RedesignTokens.RowTitleHeight),
             )
-            Text(text = message, color = PlayerTheme.ContentMuted, fontSize = PlayerTheme.BodySize, maxLines = 1)
+            Text(text = message, color = PlayerTheme.ContentMuted, fontSize = AppText.Body, maxLines = 1)
         }
     }
 

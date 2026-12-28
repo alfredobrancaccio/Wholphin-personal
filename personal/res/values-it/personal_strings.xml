@@ -151,4 +151,6 @@
     <string name="personal_filter_not_favorite">Non preferiti</string>
     <string name="personal_order_playlist">Ordine della playlist</string>
     <string name="personal_left_to_watch">%1$d da vedere</string>
+    <string name="personal_person_born">Nascita: %1$s</string>
+    <string name="personal_person_died">Morte: %1$s</string>
 </resources>

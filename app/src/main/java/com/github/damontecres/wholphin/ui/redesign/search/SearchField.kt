@@ -43,10 +43,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 
 private val arrows =
@@ -87,7 +88,7 @@ fun SearchField(
         },
         readOnly = !editing,
         singleLine = true,
-        textStyle = TextStyle(color = PlayerTheme.Content, fontSize = 16.sp),
+        textStyle = TextStyle(color = PlayerTheme.Content, fontSize = AppText.Body),
         cursorBrush = SolidColor(if (editing) PlayerTheme.Content else Color.Transparent),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         keyboardActions =
@@ -129,7 +130,7 @@ fun SearchField(
                     Modifier
                         .fillMaxWidth()
                         .height(PlayerTheme.CapsuleHeight)
-                        .background(PlayerTheme.ControlSurface, PlayerTheme.RowShape)
+                        .background(LongKeySurface, PlayerTheme.RowShape)
                         .border(
                             RedesignTokens.FocusOutline,
                             if (focused) Color.White else Color.Transparent,

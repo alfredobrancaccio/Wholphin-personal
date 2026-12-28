@@ -1,8 +1,8 @@
 package com.github.damontecres.wholphin.ui.redesign.search
 
 /*
- * Wholphin-Personal redesign: the voice search as a square key. It does what VoiceSearchButton does
- * and shows its overlay: check it when upstream changes that function
+ * Wholphin-Personal redesign: the voice search as a key with its name. It does what VoiceSearchButton does
+ * and shows what is heard in VoicePanel: check it when upstream changes that function
  */
 
 import android.Manifest
@@ -17,9 +17,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.components.VoiceInputManager
 import com.github.damontecres.wholphin.ui.components.VoiceInputState
-import com.github.damontecres.wholphin.ui.components.VoiceSearchOverlay
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import kotlinx.coroutines.delay
 
 private const val ERROR_DISMISS_MS = 3000L
@@ -63,7 +63,7 @@ fun VoiceKey(
     val listening = current is VoiceInputState.Starting || current is VoiceInputState.Listening
     if (listening || current is VoiceInputState.Processing || current is VoiceInputState.Error) {
         val error = current as? VoiceInputState.Error
-        VoiceSearchOverlay(
+        VoicePanel(
             soundLevel = soundLevel,
             partialResult = partial,
             isStarting = current is VoiceInputState.Starting,
@@ -75,8 +75,9 @@ fun VoiceKey(
         )
     }
 
-    ActionKeys(
-        listOf(
+    NamedKeys(
+        height = PlayerKeyHeight,
+        keys = listOf(
             ActionKey(
                 icon = R.drawable.personal_ic_mic,
                 label = stringResource(R.string.voice_search),

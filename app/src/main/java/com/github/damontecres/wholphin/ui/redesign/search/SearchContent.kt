@@ -15,13 +15,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -40,17 +38,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
@@ -59,19 +54,23 @@ import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.FocusMemory
 import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MediaRow
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.redesign.StayingSpec
-import com.github.damontecres.wholphin.ui.redesign.TabPadding
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverCard
+import com.github.damontecres.wholphin.ui.redesign.library.GridSides
+import com.github.damontecres.wholphin.ui.redesign.library.HeaderTop
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryGrid
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
-import com.github.damontecres.wholphin.ui.redesign.library.TabMargin
+import com.github.damontecres.wholphin.ui.redesign.library.PanelGap
 import com.github.damontecres.wholphin.ui.redesign.readyAgain
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
@@ -143,8 +142,6 @@ fun SearchContent(
     val list = rememberRowsListState()
     // In pixels, as measured: where the options panel opens
     var panelTop by remember { mutableIntStateOf(0) }
-    var panelEnd by remember { mutableIntStateOf(0) }
-    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
     val chosenTab = if (body.discover == null) 0 else tab
 
@@ -217,18 +214,21 @@ fun SearchContent(
                 .focusRestorer(field)
                 .focusGroup(),
         ) {
-            SectionName(
-                title = stringResource(R.string.search),
-                modifier =
-                    Modifier
-                        .padding(top = 16.dp)
-                        // Its icon lines up with the contents below
-                        .offset(x = margin - SectionNamePadding),
-            )
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.padding(top = HeaderTop).height(PlayerKeyHeight),
+            ) {
+                SectionName(
+                    title = stringResource(R.string.search),
+                    // Its text lines up with the contents below
+                    modifier = Modifier.offset(x = margin - SectionNamePadding),
+                    fontSize = AppText.Heading,
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(RedesignTokens.KeyGap),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = margin).padding(top = 12.dp, bottom = 24.dp),
+                modifier = Modifier.padding(horizontal = margin).padding(top = 6.dp, bottom = 16.dp),
             ) {
                 if (options.voiceKey) {
                     voiceKey?.invoke(memory.element(VOICE))
@@ -239,20 +239,17 @@ fun SearchContent(
                     onSearch = actions.onSearch,
                     modifier = Modifier.weight(1f).focusRequester(field).then(memory.element(FIELD)),
                 )
-                ActionKeys(
+                NamedKeys(
+                    height = PlayerKeyHeight,
                     modifier =
                         Modifier.onGloballyPositioned {
-                            val start = it.positionInWindow().x
-                            val screen = it.findRootCoordinates().size.width
                             panelTop = (it.positionInWindow().y + it.size.height).toInt()
-                            panelEnd = if (rightToLeft) start.toInt() else screen - (start + it.size.width).toInt()
                         },
                     keys =
                         listOf(
                             ActionKey(
                                 icon = R.drawable.personal_ic_view,
-                                // With the panel open the key has no label: the panel has its title
-                                label = if (showOptions) "" else stringResource(R.string.personal_search_options),
+                                label = stringResource(R.string.personal_search_options),
                                 testTag = OPTIONS,
                                 open = showOptions,
                                 modifier = Modifier.focusRequester(optionsKey).then(memory.element(OPTIONS)),
@@ -265,12 +262,7 @@ fun SearchContent(
         if (body.combined != null) {
             if (body.discover != null && gridAtTop) {
                 val tabs = remember { listOf(TabDetails(R.string.library), TabDetails(R.string.discover)) }
-                Column(
-                    Modifier
-                        // Their text is on the margin, as in the libraries
-                        .padding(start = margin - TabPadding - TabMargin)
-                        .onFocusChanged { if (it.hasFocus) area = AREA_HEADER },
-                ) {
+                Column(Modifier.onFocusChanged { if (it.hasFocus) area = AREA_HEADER }) {
                     LibraryTabRow(tabs = tabs, selected = chosenTab, onOpen = { tab = it })
                 }
             }
@@ -314,8 +306,9 @@ fun SearchContent(
                             onLongClick = { _, _ -> },
                             onPlay = { _, _ -> },
                         ) { details, cell ->
+                            val item = details.item ?: return@Grid
                             DiscoverCard(
-                                item = details.item,
+                                item = item,
                                 width = cell.width,
                                 height = cell.height,
                                 onClick = details.onClick,
@@ -343,8 +336,7 @@ fun SearchContent(
             options = options,
             actions = optionsActions,
             onDismiss = { showOptions = false },
-            top = with(density) { panelTop.toDp() } + PlayerTheme.PanelGap,
-            end = with(density) { panelEnd.toDp() },
+            top = with(density) { panelTop.toDp() } + PanelGap,
         )
     }
 }
@@ -365,7 +357,6 @@ private fun <T : com.github.damontecres.wholphin.ui.detail.CardGridItem> Grid(
         com.github.damontecres.wholphin.ui.redesign.library.CellSize,
     ) -> Unit,
 ) {
-    val margin = LocalStartMargin.current
     when {
         found is Found.Items && found.items.isNotEmpty() -> {
             LibraryGrid(
@@ -381,7 +372,7 @@ private fun <T : com.github.damontecres.wholphin.ui.detail.CardGridItem> Grid(
                 showLetters = false,
                 initialPosition = initialPosition.coerceIn(0, found.items.lastIndex),
                 onPosition = onPosition,
-                modifier = Modifier.padding(horizontal = margin),
+                modifier = Modifier.padding(GridSides),
                 card = card,
             )
         }
@@ -414,14 +405,14 @@ private fun Message(
             Text(
                 text = it,
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.TitleSize,
+                fontSize = AppText.Heading,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.height(RedesignTokens.RowTitleHeight),
             )
         }
-        Text(text = message, color = PlayerTheme.ContentMuted, fontSize = PlayerTheme.BodySize, maxLines = 2)
+        Text(text = message, color = PlayerTheme.ContentMuted, fontSize = AppText.Body, lineHeight = AppText.BodyLine, maxLines = 2)
     }
 }
 

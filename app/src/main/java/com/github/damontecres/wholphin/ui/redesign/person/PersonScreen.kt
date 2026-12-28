@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -86,6 +85,7 @@ fun PersonScreen(
             LaunchedEffect(state.series, state.episodes) {
                 seriesViewModel.series.load(state.series, state.episodes)
             }
+            LaunchedEffect(person.id, imageUrl) { seriesViewModel.backdrop.submitColors(person.id.toString(), imageUrl) }
             val maxItems = preferences.appPreferences.homePagePreferences.maxItemsPerRow
             val discovered = remember(state.discovered, maxItems) { state.discovered.take(maxItems) }
             // The menu already leaves the page's margin at the start: only the room for the outline

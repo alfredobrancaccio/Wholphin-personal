@@ -128,10 +128,10 @@ internal fun discoverPeopleRow(
 @Composable
 internal fun DiscoverCard(
     item: DiscoverItem,
-    width: Dp,
-    height: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    width: Dp = Cards.height2x3 * AspectRatios.TALL,
+    height: Dp = Cards.height2x3,
     onLongClick: () -> Unit = {},
     showLabels: Boolean = true,
 ) {
