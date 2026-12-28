@@ -59,6 +59,10 @@ import com.github.damontecres.wholphin.ui.components.TextButton
 import com.github.damontecres.wholphin.ui.dimAndBlur
 import com.github.damontecres.wholphin.ui.formatBytes
 import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.isNewLook
+import com.github.damontecres.wholphin.ui.redesign.settings.UpdateContent
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
@@ -66,6 +70,7 @@ import com.github.damontecres.wholphin.util.Version
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,7 +78,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 @HiltViewModel
 class UpdateViewModel
@@ -193,7 +197,23 @@ fun InstallUpdatePage(
 
         LoadingState.Success -> {
             val release = state.release
-            if (release != null) {
+            if (release != null && isNewLook()) {
+                // Wholphin-Personal: the new interface's page
+                UpdateContent(
+                    currentVersion = viewModel.currentVersion.toString(),
+                    newVersion = release.version.toString(),
+                    onInstall = {
+                        if (!permissions) {
+                            launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        } else {
+                            viewModel.installRelease(release)
+                        }
+                    },
+                    onCancel = { viewModel.navigationManager.goBack() },
+                    modifier = modifier.dimAndBlur(state.downloading),
+                    notes = { ReleaseNotes(release) },
+                )
+            } else if (release != null) {
                 InstallUpdatePageContent(
                     currentVersion = viewModel.currentVersion,
                     release = release,
@@ -353,6 +373,8 @@ fun DownloadDialog(
         } else {
             null
         }
+    // Wholphin-Personal: no accent colour in the new interface
+    val spinner = if (isNewLook()) PlayerTheme.Content else MaterialTheme.colorScheme.border
     BasicDialog(
         onDismissRequest = onDismissRequest,
         elevation = 6.dp,
@@ -369,13 +391,13 @@ fun DownloadDialog(
             ) {
                 Text(
                     text = stringResource(R.string.downloading),
-                    fontSize = 24.sp,
+                    fontSize = if (isNewLook()) AppText.Heading else 24.sp,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (progress != null) {
                     CircularProgressIndicator(
                         progress = { progress },
-                        color = MaterialTheme.colorScheme.border,
+                        color = spinner,
                         modifier =
                             Modifier
                                 .size(48.dp)
@@ -383,7 +405,7 @@ fun DownloadDialog(
                     )
                 } else {
                     CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.border,
+                        color = spinner,
                         modifier =
                             Modifier
                                 .size(48.dp)

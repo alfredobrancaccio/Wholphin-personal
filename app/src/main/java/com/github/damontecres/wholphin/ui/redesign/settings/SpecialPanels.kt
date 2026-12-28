@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -59,11 +58,11 @@ import com.github.damontecres.wholphin.ui.redesign.FormField
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
 
 /** The entries of the menu: OK shows or hides one, the arrows at its end move it. Saved on closing */
 @Composable
@@ -180,7 +179,7 @@ private fun MoveKey(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = PlayerTheme.ControlSurface,
+                containerColor = Color.Transparent,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = PlayerTheme.FocusContainer,
                 focusedContentColor = PlayerTheme.FocusContent,
@@ -193,7 +192,7 @@ private fun MoveKey(
         Text(
             text = stringResource(icon),
             fontFamily = FontAwesome,
-            fontSize = 16.sp,
+            fontSize = AppText.Body,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }

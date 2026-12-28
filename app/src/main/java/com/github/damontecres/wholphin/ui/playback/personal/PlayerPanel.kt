@@ -179,11 +179,12 @@ fun PanelList(
     modifier: Modifier = Modifier,
     initialIndex: Int = rows.indexOfFirst { it.selected }.coerceAtLeast(0),
     wrap: Boolean = false,
+    takeFocus: Boolean = true,
 ) {
     val start = initialIndex.coerceIn(0, rows.lastIndex.coerceAtLeast(0))
     val state = rememberLazyListState((start - 1).coerceAtLeast(0))
     val requesters = remember(rows.size) { List(rows.size) { FocusRequester() } }
-    var focusRequested by remember { mutableStateOf(false) }
+    var focusRequested by remember { mutableStateOf(!takeFocus) }
     val scope = rememberCoroutineScope()
 
     fun jumpTo(index: Int) {

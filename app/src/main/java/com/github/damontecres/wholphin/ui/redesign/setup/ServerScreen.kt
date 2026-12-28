@@ -63,6 +63,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.ContextMenuPopup
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
+import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
 import com.github.damontecres.wholphin.ui.redesign.settings.PanelButton
@@ -173,7 +174,7 @@ private fun Servers(
                 item {
                     RoundTile(
                         name = stringResource(R.string.add_server),
-                        color = PlayerTheme.ControlSurface,
+                        color = LongKeySurface,
                         onClick = { showAdd = true },
                         modifier =
                             (if (servers.isEmpty()) Modifier.focusRequester(first) else Modifier)

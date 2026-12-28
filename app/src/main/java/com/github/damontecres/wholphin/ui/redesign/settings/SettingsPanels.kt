@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -56,6 +55,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.FormField
+import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
@@ -207,7 +207,7 @@ internal fun PanelButton(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = PlayerTheme.ControlSurface,
+                containerColor = LongKeySurface,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = PlayerTheme.FocusContainer,
                 focusedContentColor = PlayerTheme.FocusContent,

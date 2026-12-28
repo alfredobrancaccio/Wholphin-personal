@@ -1,14 +1,8 @@
 package com.github.damontecres.wholphin.ui.redesign
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,16 +13,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ApplicationProvider
-import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
-import coil3.asImage
-import coil3.decode.DataSource
-import coil3.intercept.Interceptor
-import coil3.request.SuccessResult
-import com.github.damontecres.wholphin.preferences.BackdropStyle
-import com.github.damontecres.wholphin.services.BackdropResult
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -100,7 +86,7 @@ class PerformanceTest {
                 SideEffect { storyCompositions++ }
                 Story(title = focused, compact = true, level = level)
             },
-            controls = { ResumeButton(label = "Play", remaining = null, progress = 0f, onClick = {}) },
+            controls = { MainKey(label = "Play", remaining = null, progress = 0f, onClick = {}) },
         )
     }
 

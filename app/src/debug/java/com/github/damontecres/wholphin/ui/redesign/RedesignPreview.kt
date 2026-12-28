@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -168,14 +167,14 @@ fun RedesignPreview(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ResumeButton(
+                    MainKey(
                         label = if (content.resumable) "Riprendi" else "Riproduci",
                         remaining = if (content.resumable) "1 h 6 min rimasti" else null,
                         progress = if (content.resumable) .5f else 0f,
                         onClick = {},
                         modifier = Modifier.focusRequester(resume),
                     )
-                    ActionKeys(
+                    NamedKeys(
                         detailControls(
                             resumable = content.resumable,
                             favorite = favorite,

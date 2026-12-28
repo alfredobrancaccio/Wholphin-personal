@@ -208,6 +208,9 @@ private fun isWholeScreen(destination: Destination): Boolean =
         destination is Destination.DiscoveredItem ||
         destination == Destination.Discover ||
         destination is Destination.DiscoverMoreResult ||
+        destination == Destination.License ||
+        destination == Destination.UpdateApp ||
+        destination == Destination.Debug ||
         (
             destination is Destination.MediaItem &&
                 destination.type in setOf(BaseItemKind.PERSON, BaseItemKind.BOX_SET)

@@ -1,7 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign.dialogs
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +62,6 @@ fun CenterPanel(
                         .menuKey()
                         .width(width)
                         .background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
-                        .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
                         .backGoesUp(onDismiss)
                         .focusGroup()
                         .verticalScroll(rememberScrollState())

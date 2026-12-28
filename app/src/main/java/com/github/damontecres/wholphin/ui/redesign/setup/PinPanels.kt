@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -44,6 +43,7 @@ import com.github.damontecres.wholphin.ui.playback.isEnterKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PinFlowState
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
@@ -169,7 +169,7 @@ internal fun PinEntryPanel(
             shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
             colors =
                 ClickableSurfaceDefaults.colors(
-                    containerColor = PlayerTheme.ControlSurface,
+                    containerColor = LongKeySurface,
                     contentColor = PlayerTheme.Content,
                     focusedContainerColor = PlayerTheme.FocusContainer,
                     focusedContentColor = PlayerTheme.FocusContent,

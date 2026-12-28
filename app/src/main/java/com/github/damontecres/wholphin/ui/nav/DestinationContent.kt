@@ -10,7 +10,6 @@ import com.github.damontecres.wholphin.data.filter.DefaultForStudiosFilterOption
 import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
-import com.github.damontecres.wholphin.ui.components.LicenseInfo
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.rememberSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderLiveTv
@@ -47,6 +46,7 @@ import com.github.damontecres.wholphin.ui.redesign.library.PlaylistRoute
 import com.github.damontecres.wholphin.ui.redesign.library.TvLibrary
 import com.github.damontecres.wholphin.ui.redesign.person.PersonRoute
 import com.github.damontecres.wholphin.ui.redesign.search.SearchRoute
+import com.github.damontecres.wholphin.ui.redesign.settings.LicenseRoute
 import com.github.damontecres.wholphin.ui.redesign.settings.SettingsRoute
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
@@ -362,7 +362,7 @@ private fun DestinationPage(
         }
 
         Destination.License -> {
-            LicenseInfo(modifier)
+            LicenseRoute(modifier)
         }
 
         is Destination.Search -> {

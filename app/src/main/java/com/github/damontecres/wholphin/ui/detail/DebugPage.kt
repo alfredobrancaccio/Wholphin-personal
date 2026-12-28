@@ -36,7 +36,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -52,10 +54,17 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.DeviceProfileService
 import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.isNewLook
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.Date
+import java.util.Locale
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,11 +73,6 @@ import org.acra.util.versionCodeLong
 import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
 import timber.log.Timber
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.util.Date
-import java.util.Locale
-import javax.inject.Inject
 
 @HiltViewModel
 class DebugViewModel
@@ -438,16 +442,18 @@ fun DebugPage(
     val logcat by viewModel.logcat.collectAsState()
 
     val padding = remember { PaddingValues(bottom = 32.dp) }
+    val newLook = isNewLook()
 
     LazyColumn(
         state = columnState,
-        contentPadding = PaddingValues(16.dp),
+        // Wholphin-Personal: the margins of the new interface, on its plain background
+        contentPadding = if (newLook) PaddingValues(48.dp, 27.dp) else PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
         modifier =
             modifier
                 .focusable()
                 .background(
-                    MaterialTheme.colorScheme.surface,
+                    if (newLook) Color.Transparent else MaterialTheme.colorScheme.surface,
                 ).onKeyEvent {
                     if (it.type == KeyEventType.KeyUp) {
                         return@onKeyEvent false
@@ -610,18 +616,22 @@ fun DebugPage(
                 }
             Text(
                 text = line,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.sized(AppText.Note),
                 color = color,
             )
         }
     }
 }
 
+/** Wholphin-Personal: the sizes of the new interface */
+@Composable
+private fun TextStyle.sized(size: TextUnit) = if (isNewLook()) copy(fontSize = size, lineHeight = size * 1.3f) else this
+
 @Composable
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.typography.headlineMedium.sized(AppText.Heading),
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
@@ -630,7 +640,7 @@ private fun SectionTitle(text: String) {
 private fun SubSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleMedium.sized(AppText.Body),
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
@@ -642,7 +652,7 @@ private fun BodyText(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall.sized(AppText.Note),
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     )
@@ -655,7 +665,7 @@ private fun EmphasizedBodyText(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyMedium.sized(AppText.Note),
         color = MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.SemiBold,
         modifier = modifier,

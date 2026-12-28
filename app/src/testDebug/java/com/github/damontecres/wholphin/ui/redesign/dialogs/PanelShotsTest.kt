@@ -12,12 +12,26 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.data.model.PlaylistInfo
 import com.github.damontecres.wholphin.ui.components.ConfirmDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.components.DialogPopup
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
+import com.github.damontecres.wholphin.ui.detail.ConfirmMediaTypeDialog
+import com.github.damontecres.wholphin.ui.detail.PlaylistDialog
+import com.github.damontecres.wholphin.ui.detail.PlaylistLoadingState
+import com.github.damontecres.wholphin.ui.redesign.NewLook
+import com.github.damontecres.wholphin.ui.redesign.search.VoicePanel
+import com.github.damontecres.wholphin.ui.redesign.settings.LicenseContent
+import com.github.damontecres.wholphin.ui.redesign.settings.UpdateContent
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.mikepenz.aboutlibraries.entity.Library
+import com.mikepenz.aboutlibraries.entity.License
+import java.io.File
+import java.util.UUID
+import org.jellyfin.sdk.model.api.MediaType
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -27,7 +41,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
-import java.io.File
 
 /** Pictures of the windows in the new look, only drawn when PANEL_SHOTS names a folder */
 @Config(sdk = [34], qualifiers = "it-w960dp-h540dp-land-xhdpi")
@@ -49,8 +62,10 @@ class PanelShotsTest {
     ) {
         composeTestRule.setContent {
             WholphinTheme {
-                CompositionLocalProvider(LocalPanelWindows provides true) {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { window() }
+                NewLook {
+                    CompositionLocalProvider(LocalPanelWindows provides true) {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { window() }
+                    }
                 }
             }
         }
@@ -111,5 +126,61 @@ class PanelShotsTest {
                 showFilePath = false,
                 onDismissRequest = {},
             )
+        }
+
+    @Test
+    fun playlists() =
+        picture("playlist") {
+            PlaylistDialog(
+                title = "Aggiungi a playlist",
+                state =
+                    PlaylistLoadingState.Success(
+                        listOf(
+                            PlaylistInfo(UUID(1, 1), "Serata", 3, MediaType.VIDEO),
+                            PlaylistInfo(UUID(1, 2), "Da rivedere", 12, MediaType.VIDEO),
+                        ),
+                        "",
+                    ),
+                onDismissRequest = {},
+                onClick = {},
+                onSearch = {},
+                createEnabled = true,
+                onCreatePlaylist = {},
+            )
+        }
+
+    @Test
+    fun playAs() = picture("riproduci_come") { ConfirmMediaTypeDialog({}, {}) }
+
+    @Test
+    fun voice() = picture("voce") { VoicePanel(.5f, "", false, false, null, false, {}, {}) }
+
+    @Test
+    fun voiceError() = picture("voce_errore") { VoicePanel(0f, "", false, false, "Errore di rete", true, {}, {}) }
+
+    @Test
+    fun licenses() =
+        picture("licenze") {
+            LicenseContent(
+                List(9) {
+                    Library(
+                        uniqueId = "libreria:$it",
+                        artifactVersion = "1.$it.0",
+                        name = "Libreria $it",
+                        description = null,
+                        website = null,
+                        developers = emptyList(),
+                        organization = null,
+                        scm = null,
+                        licenses = setOf(License("Apache License 2.0", null, hash = "a")),
+                    )
+                },
+            )
+        }
+
+    @Test
+    fun update() =
+        picture("aggiornamento") {
+            UpdateContent("v1.0.0", "v1.1.0", {}, {}) { Text("Novità di esempio di questa versione.") }
         }
 }

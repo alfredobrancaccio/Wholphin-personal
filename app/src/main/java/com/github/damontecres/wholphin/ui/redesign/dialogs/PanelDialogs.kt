@@ -7,7 +7,6 @@ package com.github.damontecres.wholphin.ui.redesign.dialogs
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.scrollBy
@@ -55,11 +54,14 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -74,6 +76,7 @@ import com.github.damontecres.wholphin.ui.components.DialogItemEntry
 import com.github.damontecres.wholphin.ui.playback.isDown
 import com.github.damontecres.wholphin.ui.playback.isUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MenuBeside
@@ -92,7 +95,6 @@ private val selectKeys =
 @Composable
 private fun Modifier.panelFrame(): Modifier =
     background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
-        .border(1.dp, PlayerTheme.Hairline, PlayerTheme.PanelShape)
 
 /**
  * The entries of a list window, at the end of the screen
@@ -139,8 +141,9 @@ fun PanelItemsDialog(
             ) {
                 Text(
                     text = title,
-                    color = PlayerTheme.ContentMuted,
-                    fontSize = PlayerTheme.BodySize,
+                    color = PlayerTheme.Content,
+                    fontSize = AppText.Body,
+                    lineHeight = AppText.BodyLine,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
@@ -247,6 +250,8 @@ private fun PanelEntry(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val body = LocalTextStyle.current.copy(fontSize = AppText.Body, lineHeight = AppText.BodyLine)
+    val note = LocalTextStyle.current.copy(fontSize = AppText.Note, lineHeight = AppText.NoteLine)
     Surface(
         onClick = onClick,
         enabled = item.enabled,
@@ -275,25 +280,55 @@ private fun PanelEntry(
             }
             Column(Modifier.weight(1f)) {
                 CompositionLocalProvider(
-                    LocalTextStyle provides MaterialTheme.typography.labelMedium,
+                    LocalTextStyle provides note,
                 ) { item.overlineContent?.invoke() }
                 CompositionLocalProvider(
-                    LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(fontSize = PlayerTheme.BodySize),
+                    LocalTextStyle provides body,
                 ) { item.headlineContent() }
                 CompositionLocalProvider(
-                    LocalTextStyle provides
-                        MaterialTheme.typography.bodySmall.copy(fontSize = PlayerTheme.CaptionSize),
+                    LocalTextStyle provides note,
                     LocalContentColor provides LocalContentColor.current.copy(alpha = .65f),
                 ) { item.supportingContent?.invoke() }
             }
             item.trailingContent?.let {
                 CompositionLocalProvider(
-                    LocalTextStyle provides
-                        MaterialTheme.typography.labelMedium.copy(fontSize = PlayerTheme.CaptionSize),
+                    LocalTextStyle provides note,
+                    LocalContentColor provides LocalContentColor.current.copy(alpha = .65f),
                 ) { it() }
             }
         }
     }
+}
+
+/** What is written in the shared windows takes its size from the theme: here it is the new one's */
+@Composable
+private fun WindowText(content: @Composable () -> Unit) {
+    val old = MaterialTheme.typography
+
+    fun TextStyle.of(
+        size: TextUnit,
+        line: TextUnit,
+        weight: FontWeight? = null,
+    ) = copy(fontSize = size, lineHeight = line, letterSpacing = 0.sp, fontWeight = weight ?: fontWeight)
+    val heading = AppText.Heading * 1.3f
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography =
+            old.copy(
+                headlineLarge = old.headlineLarge.of(AppText.TitleSmall, AppText.TitleSmall * 1.2f, FontWeight.SemiBold),
+                headlineMedium = old.headlineMedium.of(AppText.Heading, heading, FontWeight.SemiBold),
+                headlineSmall = old.headlineSmall.of(AppText.Heading, heading, FontWeight.SemiBold),
+                titleLarge = old.titleLarge.of(AppText.Heading, heading, FontWeight.SemiBold),
+                titleMedium = old.titleMedium.of(AppText.Body, AppText.BodyLine, FontWeight.Medium),
+                titleSmall = old.titleSmall.of(AppText.Note, AppText.NoteLine),
+                bodyLarge = old.bodyLarge.of(AppText.Body, AppText.BodyLine),
+                bodyMedium = old.bodyMedium.of(AppText.Body, AppText.BodyLine),
+                bodySmall = old.bodySmall.of(AppText.Note, AppText.NoteLine),
+                labelLarge = old.labelLarge.of(AppText.Note, AppText.NoteLine),
+                labelMedium = old.labelMedium.of(AppText.Note, AppText.NoteLine),
+                labelSmall = old.labelSmall.of(AppText.Note, AppText.NoteLine),
+            ),
+    ) { CompositionLocalProvider(LocalContentColor provides PlayerTheme.Content, content = content) }
 }
 
 /** A long text in the middle of the screen, up & down scroll it */
@@ -315,7 +350,7 @@ fun PanelScrollableDialog(
         LaunchedEffect(Unit) { focus.tryRequestFocus() }
         val focusManager = LocalFocusManager.current
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        CompositionLocalProvider(LocalContentColor provides PlayerTheme.Content) {
+        WindowText {
             LazyColumn(
                 state = columnState,
                 contentPadding = PaddingValues(24.dp),
@@ -363,7 +398,7 @@ fun PanelBasicDialog(
     ) {
         val focusManager = LocalFocusManager.current
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        CompositionLocalProvider(LocalContentColor provides PlayerTheme.Content) {
+        WindowText {
             Box(
                 Modifier
                     .menuKey()
@@ -402,15 +437,16 @@ fun PanelErrorMessage(
                 androidx.compose.ui.res
                     .stringResource(title),
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.TitleSize,
+            fontSize = AppText.Heading,
+            lineHeight = AppText.Heading * 1.3f,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Start,
         )
-        message?.let { Text(text = it, color = PlayerTheme.Content, fontSize = PlayerTheme.BodySize) }
+        message?.let { Text(text = it, color = PlayerTheme.Content, fontSize = AppText.Body, lineHeight = AppText.BodyLine) }
         val causes =
             generateSequence(exception) { it.cause }.mapNotNull { it.localizedMessage }.toList()
         causes.forEach {
-            Text(text = it, color = PlayerTheme.ContentMuted, fontSize = PlayerTheme.BodySize)
+            Text(text = it, color = PlayerTheme.ContentMuted, fontSize = AppText.Body, lineHeight = AppText.BodyLine)
         }
         com.github.damontecres.wholphin.ui.redesign.settings.PanelButton(
             text =

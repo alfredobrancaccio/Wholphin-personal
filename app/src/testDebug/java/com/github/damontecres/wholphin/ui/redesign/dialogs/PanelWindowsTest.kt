@@ -1,7 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign.dialogs
 
 import android.view.KeyEvent
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -26,11 +25,9 @@ import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.data.model.PlaylistInfo
-import com.github.damontecres.wholphin.ui.components.BasicDialog
 import com.github.damontecres.wholphin.ui.components.ConfirmDeleteDialog
 import com.github.damontecres.wholphin.ui.components.ConfirmDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
@@ -38,11 +35,14 @@ import com.github.damontecres.wholphin.ui.components.DialogPopup
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
-import com.github.damontecres.wholphin.ui.detail.PlaylistList
+import com.github.damontecres.wholphin.ui.detail.PlaylistDialog
+import com.github.damontecres.wholphin.ui.detail.PlaylistLoadingState
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.mockk
 import io.mockk.verify
+import java.util.UUID
+import kotlin.random.Random
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.MediaType
@@ -55,8 +55,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.UUID
-import kotlin.random.Random
 
 /** The windows shared with the current screens, in the new look. Only made up data */
 @OptIn(ExperimentalTestApi::class)
@@ -131,17 +129,15 @@ class PanelWindowsTest {
             }
 
             Window.PLAYLIST -> {
-                // The list in a plain window: the app's one, search box included, never settles
-                // under Robolectric, with either look
-                BasicDialog(onDismissRequest = close) {
-                    PlaylistList(
-                        playlists = listOf(PlaylistInfo(UUID(1, 1), "Serata", 3, MediaType.VIDEO)),
-                        onClick = { chosen.add(it.name) },
-                        createEnabled = true,
-                        onCreatePlaylist = { chosen.add("nuova $it") },
-                        modifier = Modifier.width(360.dp),
-                    )
-                }
+                PlaylistDialog(
+                    title = "Aggiungi a playlist",
+                    state = PlaylistLoadingState.Success(listOf(PlaylistInfo(UUID(1, 1), "Serata", 3, MediaType.VIDEO)), ""),
+                    onDismissRequest = close,
+                    onClick = { chosen.add(it.name) },
+                    onSearch = { chosen.add("cerca $it") },
+                    createEnabled = true,
+                    onCreatePlaylist = { chosen.add("nuova $it") },
+                )
             }
         }
     }
@@ -274,8 +270,6 @@ class PanelWindowsTest {
     fun aPlaylistIsChosenOrCreated() {
         start()
         open("PLAYLIST")
-        press(Key.DirectionDown)
-        press(Key.DirectionUp)
         composeTestRule.onNode(hasText("Serata")).assertIsFocused()
         press(Key.DirectionCenter)
         assertEquals(listOf("Serata"), chosen)

@@ -36,8 +36,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +44,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -64,16 +61,12 @@ import com.github.damontecres.wholphin.ui.components.EditTextBox
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.SearchEditTextBox
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
-import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelNewPlaylist
-import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelPlaylists
-import com.github.damontecres.wholphin.ui.redesign.dialogs.leftGoesUp
+import com.github.damontecres.wholphin.ui.redesign.dialogs.PlaylistPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.MediaType
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlaylistList(
@@ -84,20 +77,6 @@ fun PlaylistList(
     modifier: Modifier = Modifier,
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
-    // Wholphin-Personal: the new interface's rows & name window
-    if (LocalPanelWindows.current) {
-        PanelPlaylists(playlists, onClick, createEnabled, { showCreateDialog = true }, modifier)
-        if (showCreateDialog) {
-            PanelNewPlaylist(
-                onDismiss = { showCreateDialog = false },
-                onCreate = {
-                    showCreateDialog = false
-                    onCreatePlaylist.invoke(it)
-                },
-            )
-        }
-        return
-    }
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
@@ -239,11 +218,13 @@ fun PlaylistDialog(
     onCreatePlaylist: (String) -> Unit,
     elevation: Dp = 3.dp,
 ) {
-    // Wholphin-Personal: the new interface's frame
-    val panel = LocalPanelWindows.current
+    // Wholphin-Personal: the new interface's panel
+    if (LocalPanelWindows.current) {
+        PlaylistPanel(title, state, onDismissRequest, onClick, onSearch, createEnabled, onCreatePlaylist)
+        return
+    }
     val elevatedContainerColor =
-        if (panel) LocalPageColors.current.panel else MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
-    val shape = if (panel) PlayerTheme.PanelShape else RoundedCornerShape(24.0.dp)
+        MaterialTheme.colorScheme.surfaceColorAtElevation(elevation)
 
     val placeholderFocusRequester = remember { FocusRequester() }
     val focusRequester = remember { FocusRequester() }
@@ -275,7 +256,7 @@ fun PlaylistDialog(
                 Modifier
                     .graphicsLayer {
                         this.clip = true
-                        this.shape = shape
+                        this.shape = RoundedCornerShape(24.0.dp)
                     }.drawBehind { drawRect(color = elevatedContainerColor) }
                     .padding(PaddingValues(16.dp)),
         ) {
@@ -329,11 +310,8 @@ fun PlaylistDialog(
                         .focusRequester(placeholderFocusRequester)
                         .focusable(),
             )
-            // Left closes the new interface's window, the current one keeps the focus in place
-            val focusManager = LocalFocusManager.current
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             val resultsModifier =
-                (if (panel) Modifier.leftGoesUp(focusManager, rtl, onDismissRequest) else Modifier)
+                Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
                     .focusProperties {

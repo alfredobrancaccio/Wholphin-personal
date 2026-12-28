@@ -51,6 +51,8 @@ import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import io.mockk.every
 import io.mockk.mockk
+import java.util.UUID
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -63,8 +65,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.UUID
-import kotlin.math.abs
 
 /** Going up & down with the remote control, a frame at a time */
 @OptIn(DelicateCoilApi::class)
@@ -157,7 +157,7 @@ class VerticalScrollTest {
                         }
                     },
                 story = { _, level -> Story("Film", true, level) },
-                controls = { ResumeButton(label = "Play", remaining = null, progress = 0f, onClick = {}) },
+                controls = { MainKey(label = "Play", remaining = null, progress = 0f, onClick = {}) },
             )
         }
 

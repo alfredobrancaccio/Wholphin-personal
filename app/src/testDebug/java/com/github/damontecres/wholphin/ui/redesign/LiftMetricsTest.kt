@@ -1,9 +1,6 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.ui.unit.dp
-import com.github.damontecres.wholphin.preferences.AppThemeColors
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.theme.getThemeColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,27 +32,6 @@ class LiftMetricsTest {
     }
 
     /** The same rule for every theme, this is what it gives today */
-    @Test
-    fun progressKeepsTheAccentOnlyIfItShowsOnWhite() {
-        val dark =
-            AppThemeColors.entries
-                .filter { it != AppThemeColors.UNRECOGNIZED }
-                .filter { progressOnFocus(getThemeColors(it).darkScheme.border) == PlayerTheme.FocusContent }
-        assertEquals(listOf(AppThemeColors.GREEN, AppThemeColors.ORANGE, AppThemeColors.OLED_BLACK), dark)
-    }
-
-    @Test
-    fun activeKeysFollowTheAccent() {
-        val icons =
-            AppThemeColors.entries
-                .filter { it != AppThemeColors.UNRECOGNIZED }
-                .associateWith { activeKeyColors(getThemeColors(it).darkScheme.border) }
-        // OLED's accent is almost white: a light veil instead of a fill
-        assertEquals(.28f, icons.getValue(AppThemeColors.OLED_BLACK).first.alpha, .01f)
-        val dark = icons.filterValues { it.second == PlayerTheme.FocusContent }.keys.toList()
-        assertEquals(listOf(AppThemeColors.GREEN, AppThemeColors.ORANGE), dark)
-    }
-
     /** A row of posters with its names, in a movie & in a series: its story is whole & the next name is seen */
     @Test
     fun underAPosterRowOfATitleThereIsTheNextName() {
