@@ -1,8 +1,8 @@
 # Design system
 
-Aggiornato il 27 dicembre 2026: stile approvato dal proprietario il 26 ([`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)) e correzioni dopo la prova su Fire TV ([`app-ui/nuovo-stile-correzioni.md`](app-ui/nuovo-stile-correzioni.md), [`app-ui/perfezionamenti.md`](app-ui/perfezionamenti.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
+Aggiornato il 28 dicembre 2026: stile approvato dal proprietario il 26 ([`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)) e correzioni dopo la prova su Fire TV ([`app-ui/nuovo-stile-correzioni.md`](app-ui/nuovo-stile-correzioni.md), [`app-ui/perfezionamenti.md`](app-ui/perfezionamenti.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
 
-Vale per il player (sempre) e per le pagine con «Nuova interfaccia». Home, film, serie, menu, impostazioni e accesso sono nello stile nuovo. Librerie, i loro pannelli, Scopri e playlist prendono caratteri, fondo, schede e focus comuni, ma la loro revisione è **da fare**. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
+Vale per il player (sempre) e per le pagine con «Nuova interfaccia». Tutte le pagine nuove hanno lo stesso stile, comprese librerie, raccolte, playlist, Scopri, ricerca, persone e finestre ([`app-ui/stile-altre-pagine.md`](app-ui/stile-altre-pagine.md)). La personalizzazione della Home e la finestra del programma TV non sono riviste. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
 
 ## Caratteri
 
@@ -30,7 +30,7 @@ Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»
 | Tasto lungo | bianco all'11% | Riproduci/Riprendi della scheda, Riproduci e Dettagli in evidenza |
 | Testo | bianco; dati al 72%, secondario al 70% | |
 
-**L'accento del tema non colora più** focus, avanzamento, scelte e funzioni attive, né nel player né nelle pagine riviste: ciò che è attivo ha l'icona piena. Sottotitoli non cambia mai colore. I tasti squadrati `#555555` al 42% (`ControlSurface`) restano solo nelle pagine ancora da rivedere.
+**L'accento del tema non colora più** focus, avanzamento, scelte e funzioni attive, né nel player né nelle pagine riviste: ciò che è attivo ha l'icona piena. Sottotitoli non cambia mai colore. I tasti squadrati `#555555` al 42% (`ControlSurface`) restano solo in ciò che non è rivisto.
 
 ### Tema applicazione e Colore secondario
 
@@ -83,6 +83,24 @@ In alto il profilo, con la foto tonda di 24 dp se esiste; il focus iniziale non 
 ## Menu di un titolo
 
 Si apre accanto alla scheda premuta (`MenuBeside.kt`): a destra se c'è spazio, altrimenti a sinistra; sotto o sopra per gli elementi larghi come la pagina. Larghezza secondo le voci, da 180 a 320 dp, a 12 dp dalla scheda e almeno 24 dal bordo; se è lungo scorre. Non copre la scheda né il testo in alto: ciò che va tenuto libero lo dichiara `keptClear()`. La scheda resta illuminata, il resto della pagina va sotto un nero al 60%. Entra in 160 ms dal lato della scheda. «Altro» si apre allo stesso modo accanto al suo tasto.
+
+## Comandi e pannelli delle librerie
+
+- I comandi hanno icona e nome sempre visibile (`NamedKeys`). Sotto i comandi, accanto al numero di titoli, l'ordine e in grassetto i filtri in uso (l'icona di Filtri diventa piena): si capisce senza aprire il pannello.
+- I pannelli (`PanelWindow`) finiscono sul margine dei tasti. Un sottomenu ha in alto da dove viene. Il valore scelto dall'utente risalta, gli altri sono attenuati.
+- «Azzera filtri» è sempre la prima voce, attenuata se non c'è niente da azzerare: può comunque avere il focus, così l'elenco non si sposta.
+
+## Playlist
+
+Una riga per titolo: immagine 16:9 (larga, poi sfondo, poi locandina intera nello stesso spazio), titolo, dati. «Finisce alle…» solo con il focus.
+
+## Stati di Scopri
+
+Un solo segno bianco per scheda: disponibile, disponibile in parte, richiesto o in arrivo (lo stesso segno), escluso. Il nome dello stato si legge in alto quando la scheda ha il focus. Mai colori per distinguere.
+
+## Finestre
+
+Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPanel`. Nessun bordo; tasti `PanelButton`. Chi scrive in una finestra comune con gli stili del tema ha le misure di questa pagina (`WindowText`).
 
 ## Impostazioni
 

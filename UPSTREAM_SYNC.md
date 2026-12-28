@@ -4,6 +4,12 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-28 — Stile definitivo di librerie, playlist, Scopri, ricerca, persone e finestre (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/stile-altre-pagine.md`.
+- Controlli: solo compilazione e test delle parti toccate, per decisione del proprietario. **Restano da fare, una volta sola, prima del prossimo APK**: `testDefaultDebugUnitTest` completa, ktlint, `lintDefaultRelease` (non oltre 252 errori), `assembleDefaultRelease`, `assembleDefaultDebug`. **Non provato su TV.**
+- Alla prossima sync: conservare i rami della nuova interfaccia in `PlaylistList.kt`, `PlaylistDetails.kt`, `DebugPage.kt`, `InstallUpdatePage.kt` e `submitColors` in `BackdropService.kt`.
+
 ### 2026-12-28 — Episodi e stagioni aperti da soli (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`. Test della parte toccata: `SeriesPlaceTest`, `IntentServiceTest`, `NavigationManagerTest`, `MovieScreenTest`, `MovieContentTest`, `MenuBesideTest`, 74/0 falliti. Suite completa, ktlint, lint e build release: da fare prima del prossimo APK. **Non provato su TV né con un server vero.**
