@@ -10,8 +10,6 @@ import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,17 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -40,25 +34,18 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.Person
-import com.github.damontecres.wholphin.data.model.SeerrAvailability
-import com.github.damontecres.wholphin.data.model.SeerrItemType
-import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.cards.AvailableIndicator
-import com.github.damontecres.wholphin.ui.cards.BlocklistedIndicator
 import com.github.damontecres.wholphin.ui.cards.ItemCardImage
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
-import com.github.damontecres.wholphin.ui.cards.PartiallyAvailableIndicator
-import com.github.damontecres.wholphin.ui.cards.PendingIndicator
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.discover.discoverTitlesRow
 import com.github.damontecres.wholphin.ui.roundSeconds
-import org.jellyfin.sdk.model.api.ImageType
 import java.util.UUID
 import kotlin.time.Duration
+import org.jellyfin.sdk.model.api.ImageType
 
 private val ChapterHeight = 120.dp
 
@@ -335,89 +322,7 @@ fun discoverRow(
     memory: FocusMemory,
     showLogos: Boolean,
     onClick: (DiscoverItem) -> Unit,
-): LiftRow {
-    val title = stringResource(R.string.discover)
-    return LiftRow("discover", rowHeight(Cards.height2x3, true), hidesControls = true) {
-        val logos = remember(items, showLogos) { items.map { it.logoUrl.takeIf { _ -> showLogos } } }
-        MediaRow(title = title, items = items, key = { "${it.type}_${it.id}" }, logos = logos) { index, item, modifier ->
-            MediaCard(
-                width = Cards.height2x3 * AspectRatios.TALL,
-                height = Cards.height2x3,
-                onClick = { onClick(item) },
-                onLongClick = {},
-                title = item.title,
-                subtitle = item.releaseDate?.year?.toString(),
-                modifier = modifier.then(memory.element("discover:$index")).testTag("card_discover_$index"),
-            ) {
-                ItemCardImage(
-                    type = ItemCardImageType.from(item.type),
-                    imageUrl = item.posterUrl,
-                    name = item.title,
-                    showOverlay = false,
-                    favorite = false,
-                    watched = false,
-                    unwatchedCount = 0,
-                    watchedPercent = null,
-                    numberOfVersions = -1,
-                    useFallbackText = false,
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                when (item.availability) {
-                    SeerrAvailability.PENDING,
-                    SeerrAvailability.PROCESSING,
-                    -> {
-                        PendingIndicator(Modifier.align(Alignment.TopEnd))
-                    }
-
-                    SeerrAvailability.PARTIALLY_AVAILABLE -> {
-                        PartiallyAvailableIndicator(Modifier.align(Alignment.TopEnd))
-                    }
-
-                    SeerrAvailability.AVAILABLE -> {
-                        AvailableIndicator(Modifier.align(Alignment.TopEnd))
-                    }
-
-                    SeerrAvailability.BLOCKLISTED -> {
-                        BlocklistedIndicator(Modifier.align(Alignment.TopEnd))
-                    }
-
-                    SeerrAvailability.UNKNOWN,
-                    SeerrAvailability.DELETED,
-                    -> {}
-                }
-                DiscoverType(item.type, Modifier.align(Alignment.TopStart))
-            }
-        }
-    }
-}
-
-/** The colored label of a Discover card, as in DiscoverItemCard */
-@Composable
-private fun DiscoverType(
-    type: SeerrItemType,
-    modifier: Modifier = Modifier,
-) {
-    val (text, color) =
-        when (type) {
-            SeerrItemType.MOVIE -> R.plurals.movies to AppColors.Discover.Blue
-            SeerrItemType.TV -> R.plurals.tv_shows to AppColors.Discover.Purple
-            SeerrItemType.PERSON -> R.plurals.people to AppColors.Discover.Green
-            SeerrItemType.UNKNOWN -> return
-        }
-    Text(
-        text = pluralStringResource(text, 1),
-        color = PlayerTheme.Content,
-        fontSize = 10.sp,
-        textAlign = TextAlign.Center,
-        modifier =
-            modifier
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = .8f))
-                .padding(4.dp),
-    )
-}
+): LiftRow = discoverTitlesRow("discover", stringResource(R.string.discover), items, memory, showLogos, onClick)
 
 @Composable
 private fun rowHeight(

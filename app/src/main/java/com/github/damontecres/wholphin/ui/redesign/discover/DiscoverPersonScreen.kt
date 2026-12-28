@@ -21,22 +21,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.tv.material3.Text
-import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.detail.discover.DiscoverPersonViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
-import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
+import com.github.damontecres.wholphin.ui.redesign.library.EmptyText
+import com.github.damontecres.wholphin.ui.redesign.library.GridSides
+import com.github.damontecres.wholphin.ui.redesign.library.LibraryFocus
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryGrid
+import com.github.damontecres.wholphin.ui.redesign.library.LibraryHeader
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.rememberInt
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -89,19 +87,23 @@ internal fun DiscoverPersonContent(
     val focusRequester = remember { FocusRequester() }
     var position by rememberInt(startIndex)
     LaunchedEffect(Unit) { focusRequester.tryRequestFocus() }
-    Column(modifier.fillMaxSize().padding(horizontal = LocalStartMargin.current)) {
-        Text(
-            text = name,
-            color = PlayerTheme.Content,
-            fontSize = RedesignTokens.TitleCompactSize,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = PlayerTheme.TopPadding, bottom = 8.dp),
+    Column(modifier.fillMaxSize().pageVeil(PageVeil.Page)) {
+        LibraryHeader(
+            title = name,
+            named = false,
+            keys = emptyList(),
+            focus = remember { LibraryFocus() },
+            canReachName = { false },
+            line = remember { FocusRequester() },
+            tabs = null,
+            tabLabels = emptyList(),
+            tabFocus = null,
+            state = null,
+            onBottom = {},
         )
         if (titles.isEmpty()) {
             Box(Modifier.fillMaxSize().focusRequester(focusRequester).focusable(), Alignment.Center) {
-                Text(text = stringResource(R.string.no_results), color = PlayerTheme.Content, fontSize = PlayerTheme.TitleSize)
+                EmptyText()
             }
         } else {
             LibraryGrid(
@@ -117,6 +119,7 @@ internal fun DiscoverPersonContent(
                 showLetters = false,
                 initialPosition = position,
                 onPosition = { _, index -> position = index },
+                modifier = Modifier.padding(GridSides),
             ) { card, cell ->
                 card.item?.let { item ->
                     DiscoverCard(

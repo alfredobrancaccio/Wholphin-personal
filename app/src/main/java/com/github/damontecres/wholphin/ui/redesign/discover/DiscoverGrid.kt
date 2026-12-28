@@ -31,14 +31,16 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.detail.CardGridItem
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
+import com.github.damontecres.wholphin.ui.redesign.library.GridSides
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryGrid
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -148,7 +150,7 @@ internal fun <T : CardGridItem> DiscoverGrid(
                     position = index
                     onAtTop(index < columns)
                 },
-                modifier = Modifier.padding(horizontal = LocalStartMargin.current),
+                modifier = Modifier.padding(GridSides),
             ) { details, cell ->
                 val item = details.item
                 if (item != null) {
@@ -170,7 +172,7 @@ internal fun <T : CardGridItem> DiscoverGrid(
                         onLongClick = {},
                         modifier = details.mod.testTag("card_${details.index}"),
                     ) {
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+                        Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage))
                     }
                 }
             }
@@ -197,8 +199,9 @@ internal fun Message(
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxSize().focusable().testTag("discover_message")) {
         Text(
             text = text,
-            color = if (error) MaterialTheme.colorScheme.error else PlayerTheme.ContentMuted,
-            fontSize = PlayerTheme.TitleSize,
+            color = if (error) PlayerTheme.Content else PlayerTheme.ContentMuted,
+            fontSize = AppText.Heading,
+            lineHeight = AppText.Heading * 1.3f,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = LocalStartMargin.current),
         )

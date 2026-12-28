@@ -26,8 +26,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.tv.material3.Text
@@ -52,21 +50,21 @@ import com.github.damontecres.wholphin.ui.detail.discover.DiscoverSeriesViewMode
 import com.github.damontecres.wholphin.ui.formatDate
 import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
-import com.github.damontecres.wholphin.ui.listToDotString
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.logoSize
 import com.github.damontecres.wholphin.ui.redesign.sizedImageUrl
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
-import kotlinx.coroutines.delay
-import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.ImageType
 import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ImageType
 
 private const val SLOW_MS = 8_000L
 
@@ -115,30 +113,26 @@ fun DiscoverMovieScreen(
                 }
             val directedBy = directors?.let { stringResource(R.string.directed_by, it) }
             val rating = state.rating
-            val details =
-                remember(movie, rating, resources) {
+            val facts =
+                remember(movie, resources) {
                     val release =
                         movie.releases?.results?.let { results ->
                             results.firstOrNull { it.iso31661 == Locale.getDefault().country }
                                 ?: results.firstOrNull { it.iso31661 == Locale.US.country }
                                 ?: results.firstOrNull()
                         }
-                    listToDotString(
-                        listOfNotNull(
-                            movie.releaseDate?.takeIf { it.isNotBlank() }?.let(::localDate),
-                            movie.runtime
-                                ?.toDouble()
-                                ?.minutes
-                                ?.roundMinutes
-                                ?.let { resources.formatDuration(it) },
-                            release
-                                ?.releaseDates
-                                ?.firstOrNull()
-                                ?.certification
-                                ?.takeIf { it.isNotNullOrBlank() },
-                        ),
-                        rating?.audienceRating,
-                        rating?.criticRating?.toFloat(),
+                    listOfNotNull(
+                        movie.releaseDate?.takeIf { it.isNotBlank() }?.let(::localDate),
+                        movie.runtime
+                            ?.toDouble()
+                            ?.minutes
+                            ?.roundMinutes
+                            ?.let { resources.formatDuration(it) },
+                        release
+                            ?.releaseDates
+                            ?.firstOrNull()
+                            ?.certification
+                            ?.takeIf { it.isNotNullOrBlank() },
                     )
                 }
             var overview by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
@@ -154,7 +148,9 @@ fun DiscoverMovieScreen(
                     tagline = movie.tagline,
                     plot = movie.overview,
                     credits = credits(movie.genres?.mapNotNull { it.name }, directedBy),
-                    details = details,
+                    facts = facts,
+                    audienceRating = rating?.audienceRating,
+                    criticRating = rating?.criticRating?.toFloat(),
                     trailers = state.trailers,
                     people = state.people,
                     similar = state.similar,
@@ -246,20 +242,16 @@ fun DiscoverSeriesScreen(
             val resources = LocalResources.current
             val unknown = stringResource(R.string.unknown)
             val rating = state.rating
-            val details =
-                remember(series, rating, resources) {
-                    listToDotString(
-                        listOfNotNull(
-                            series.firstAirDate?.takeIf { it.isNotBlank() }?.let(::localDate),
-                            series.episodeRunTime
-                                ?.average()
-                                ?.takeIf { !it.isNaN() && it > 0 }
-                                ?.minutes
-                                ?.roundMinutes
-                                ?.let { resources.formatDuration(it) },
-                        ),
-                        rating?.audienceRating,
-                        rating?.criticRating?.toFloat(),
+            val facts =
+                remember(series, resources) {
+                    listOfNotNull(
+                        series.firstAirDate?.takeIf { it.isNotBlank() }?.let(::localDate),
+                        series.episodeRunTime
+                            ?.average()
+                            ?.takeIf { !it.isNaN() && it > 0 }
+                            ?.minutes
+                            ?.roundMinutes
+                            ?.let { resources.formatDuration(it) },
                     )
                 }
             var overview by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
@@ -279,7 +271,9 @@ fun DiscoverSeriesScreen(
                     logoUrl = rememberLogo(series.mediaInfo?.jellyfinId),
                     plot = series.overview,
                     credits = credits(series.genres?.mapNotNull { it.name }, null),
-                    details = details,
+                    facts = facts,
+                    audienceRating = rating?.audienceRating,
+                    criticRating = rating?.criticRating?.toFloat(),
                     trailers = state.trailers,
                     people = state.people,
                     similar = state.similar,
@@ -390,7 +384,7 @@ internal fun DiscoverLoading(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.personal_discover_slow),
                 color = PlayerTheme.Content,
-                fontSize = PlayerTheme.BodySize,
+                fontSize = AppText.Body,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = PlayerTheme.BottomPadding),
             )
         }

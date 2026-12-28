@@ -24,7 +24,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
@@ -43,12 +42,13 @@ import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.search.SearchResult
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.mockk
+import java.io.File
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -60,7 +60,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
-import java.io.File
 
 /**
  * Screenshots of the Discover pages on sample data, saved only when REDESIGN_SHOTS names a folder,
@@ -140,7 +139,7 @@ class DiscoverShotsTest {
         canManageBlocklist = canManage,
         plot = DiscoverFixture.movie().overview,
         credits = if (series) "Dramma" else "Avventura, Dramma  ·  Diretto da Elena Costa",
-        details = AnnotatedString(if (series) "2023-09-14  ·  48m" else "2024-03-01  ·  1h 58m"),
+        facts = if (series) listOf("14/09/2023", "48m") else listOf("01/03/2024", "1h 58m"),
         people = DiscoverFixture.people,
         similar = DiscoverFixture.similar,
         recommended = DiscoverFixture.recommended,
@@ -154,7 +153,7 @@ class DiscoverShotsTest {
                     CompositionLocalProvider(
                         LocalContentColor provides colors.onSurface,
                     ) {
-                        Box(Modifier.fillMaxSize().background(colors.background)) { content() }
+                        Box(Modifier.fillMaxSize().background(colors.background)) { NewLook { content() } }
                     }
                 }
             }

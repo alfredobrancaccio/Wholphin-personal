@@ -13,7 +13,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.text.AnnotatedString
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
 import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.services.NavDrawerItemState
@@ -66,7 +65,7 @@ class DiscoverMenuTest {
                                     canRequest = true,
                                     canCancel = true,
                                     canManageBlocklist = false,
-                                    details = AnnotatedString("2024"),
+                                    facts = listOf("2024"),
                                 ),
                             showLogos = false,
                             actions = DiscoverActions({}, {}, {}, {}, {}, {}, {}),

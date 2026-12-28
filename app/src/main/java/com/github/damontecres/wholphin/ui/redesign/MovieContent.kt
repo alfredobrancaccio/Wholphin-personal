@@ -11,7 +11,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -22,14 +21,16 @@ import com.github.damontecres.wholphin.ui.components.DialogPopup
 import com.github.damontecres.wholphin.ui.components.TrailerDialog
 import com.github.damontecres.wholphin.ui.components.chooseVersionParams
 import com.github.damontecres.wholphin.ui.detail.movie.MovieState
+import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverData
+import com.github.damontecres.wholphin.ui.redesign.discover.typeText
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.extensions.ticks
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
-import kotlin.time.Duration
 
 /** What the movie page does, see MovieDetails.kt */
 data class MovieActions(
@@ -275,15 +276,11 @@ internal fun DiscoverStory(
         logoUrl = item.logoUrl.takeIf { showLogos },
         plot = item.overview,
         rested = rested,
-        details =
-            item.releaseDate
-                ?.year
-                ?.let { year -> { StoryText(year.toString()) } },
+        details = {
+            DiscoverData(listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString()), item.availability)
+        },
     )
 }
-
-@Composable
-private fun StoryText(value: String) = DataLine(AnnotatedString(value))
 
 /** The story of another title: what it is called, what it is about */
 @Composable

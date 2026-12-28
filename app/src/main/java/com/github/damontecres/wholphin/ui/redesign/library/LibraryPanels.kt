@@ -108,7 +108,7 @@ internal class LeftPress {
  * @param parent the panel this is a level of
  */
 @Composable
-private fun PanelWindow(
+internal fun PanelWindow(
     title: String,
     top: Dp,
     onBack: () -> Unit,

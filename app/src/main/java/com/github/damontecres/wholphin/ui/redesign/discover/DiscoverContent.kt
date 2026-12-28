@@ -5,22 +5,17 @@ package com.github.damontecres.wholphin.ui.redesign.discover
  * source. The structure is the one of the new movie page
  */
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
@@ -28,32 +23,26 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
 import com.github.damontecres.wholphin.data.model.Trailer
-import com.github.damontecres.wholphin.ui.components.QuickDetailsText
 import com.github.damontecres.wholphin.ui.components.TrailerDialog
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.CommandRow
 import com.github.damontecres.wholphin.ui.redesign.DiscoverStory
 import com.github.damontecres.wholphin.ui.redesign.LiftLayout
-import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.LiftPlaces
+import com.github.damontecres.wholphin.ui.redesign.LongKey
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -71,8 +60,10 @@ internal data class DiscoverDetail(
     val plot: String? = null,
     /** Genres & director */
     val credits: String? = null,
-    /** Date, time & ratings */
-    val details: AnnotatedString = AnnotatedString(""),
+    /** Date, time & age */
+    val facts: List<String> = emptyList(),
+    val audienceRating: Float? = null,
+    val criticRating: Float? = null,
     val trailers: List<Trailer> = emptyList(),
     val people: List<DiscoverItem> = emptyList(),
     val similar: List<DiscoverItem> = emptyList(),
@@ -237,8 +228,9 @@ internal fun DiscoverDetailContent(
     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     LiftLayout(
         rows = rows,
+        places = LiftPlaces.Movie,
         // Left held after closing a panel must not move on the page under it
-        modifier = modifier.onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) },
+        modifier = modifier.pageVeil(PageVeil.Movie).onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) },
         backdrop = { backdrop() },
         story = { lifted, level ->
             if (lifted) {
@@ -254,15 +246,12 @@ internal fun DiscoverDetailContent(
                     onClickPlot = actions.onShowOverview,
                     plotModifier = memory.element(PLOT),
                     credits = detail.credits,
-                    details = { DetailsLine(detail.details) },
+                    details = { DetailsLine(detail) },
                 )
             }
         },
         controls = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            CommandRow(null) {
                 MainButtonView(
                     button = button,
                     onClick = {
@@ -284,7 +273,7 @@ internal fun DiscoverDetailContent(
                     },
                     modifier = Modifier.focusRequester(main).then(memory.element(MAIN)),
                 )
-                ActionKeys(keys)
+                NamedKeys(keys)
             }
         },
     )
@@ -354,9 +343,14 @@ private class RowKeys {
 
 /** Its place is kept while empty: ratings arrive later and nothing must move */
 @Composable
-private fun DetailsLine(details: AnnotatedString) {
-    Box(Modifier.heightIn(min = 20.dp)) {
-        QuickDetailsText(details, textStyle = MaterialTheme.typography.titleSmall)
+private fun DetailsLine(detail: DiscoverDetail) {
+    Box(Modifier.heightIn(min = 23.dp)) {
+        DiscoverData(
+            words = detail.facts,
+            availability = detail.availability,
+            audience = detail.audienceRating,
+            critic = detail.criticRating,
+        )
     }
 }
 
@@ -379,7 +373,7 @@ private fun RowStory(
                 level = level,
                 logoUrl = detail.logoUrl.takeIf { showLogos },
                 plot = detail.plot,
-                details = { DetailsLine(detail.details) },
+                details = { DetailsLine(detail) },
             )
         }
 
@@ -404,41 +398,12 @@ private fun MainButtonView(
     modifier: Modifier = Modifier,
 ) {
     val faint = button.action == MainAction.NONE
-    Surface(
+    LongKey(
+        label = stringResource(button.label),
+        icon = button.icon,
         onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = if (faint) PlayerTheme.ControlSurface.copy(alpha = .2f) else PlayerTheme.ControlSurface,
-                contentColor = if (faint) PlayerTheme.Content.copy(alpha = .5f) else PlayerTheme.Content,
-                focusedContainerColor = if (faint) PlayerTheme.FocusContainer.copy(alpha = .55f) else PlayerTheme.FocusContainer,
-                focusedContentColor = PlayerTheme.FocusContent,
-                pressedContainerColor = if (faint) PlayerTheme.FocusContainer.copy(alpha = .55f) else PlayerTheme.FocusContainer,
-                pressedContentColor = PlayerTheme.FocusContent,
-            ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier =
-            modifier
-                .height(PlayerTheme.CapsuleHeight)
-                .widthIn(min = RedesignTokens.ResumeMinWidth)
-                .testTag(if (faint) "main_button_faint" else "main_button"),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.height(PlayerTheme.CapsuleHeight).padding(start = 16.dp, end = 20.dp),
-        ) {
-            Icon(
-                painter = painterResource(button.icon),
-                contentDescription = null,
-                modifier = Modifier.size(RedesignTokens.KeyIconSize),
-            )
-            Text(
-                text = stringResource(button.label),
-                fontSize = PlayerTheme.BodySize,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-        }
-    }
+        modifier = modifier.alpha(if (faint) FAINT else 1f).testTag(if (faint) "main_button_faint" else "main_button"),
+    )
 }
+
+private const val FAINT = .55f

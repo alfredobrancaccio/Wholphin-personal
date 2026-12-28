@@ -22,9 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -47,27 +45,20 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.preferences.UserPreferences
-import com.github.damontecres.wholphin.ui.components.CircularProgress
 import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.components.TabViewModel
 import com.github.damontecres.wholphin.ui.discover.DiscoverRequestViewModel
@@ -77,18 +68,27 @@ import com.github.damontecres.wholphin.ui.discover.SeerrDiscoverViewModel
 import com.github.damontecres.wholphin.ui.discover.SeerrRequestsViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.nav.NavDrawerItem
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerSpinner
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
+import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
-import com.github.damontecres.wholphin.ui.redesign.TabPadding
+import com.github.damontecres.wholphin.ui.redesign.TabHeight
+import com.github.damontecres.wholphin.ui.redesign.library.HeaderTop
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
+import com.github.damontecres.wholphin.ui.redesign.library.LibraryFocus
+import com.github.damontecres.wholphin.ui.redesign.library.LibraryHeader
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
-import com.github.damontecres.wholphin.ui.redesign.library.TabMargin
+import com.github.damontecres.wholphin.ui.redesign.library.PanelGap
+import com.github.damontecres.wholphin.ui.redesign.library.StateLine
+import com.github.damontecres.wholphin.ui.redesign.library.StateLineGap
 import com.github.damontecres.wholphin.ui.redesign.library.onHoldOk
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.redesign.search.SearchField
 import com.github.damontecres.wholphin.ui.redesign.search.VoiceKey
 import com.github.damontecres.wholphin.ui.search.SearchResult
@@ -107,8 +107,8 @@ private const val TAB_TV = 4
 private const val TYPING_MS = 750L
 private const val COLUMNS = 6
 
-private val NameTop = 12.dp
-private val TabsTop = 40.dp
+/** The tabs of the libraries are here too, see LibraryHeader */
+private val TabsTop = HeaderTop + PlayerKeyHeight + StateLineGap
 
 @Composable
 private fun requestViewModel(
@@ -205,17 +205,18 @@ fun DiscoverMainScreen(
 
     @Composable
     fun name() {
-        Box(Modifier.padding(start = margin - SectionNamePadding, top = NameTop)) {
-            SectionName(title, Modifier.focusProperties { down = tab.tabFocusRequester })
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier.padding(start = margin - SectionNamePadding, top = HeaderTop).height(PlayerKeyHeight),
+        ) {
+            SectionName(title, Modifier.focusProperties { down = tab.tabFocusRequester }, fontSize = AppText.Heading)
         }
     }
 
     @Composable
     fun tabRow() {
-        // Their text is on the margin, as in the libraries
         Box(
             Modifier
-                .padding(start = margin - TabPadding - TabMargin)
                 // ↓ to the rows goes to the card which had the focus. They are behind the whole header,
                 // so the system would not look for them below
                 .onPreviewKeyEvent {
@@ -234,7 +235,7 @@ fun DiscoverMainScreen(
         }
     if (selected == TAB_DISCOVER) {
         val viewModel = rows()
-        Box(page) {
+        Box(page.pageVeil(PageVeil.Home)) {
             DiscoverRowsTab(
                 viewModel = viewModel,
                 showLogos = preferences.appPreferences.interfacePreferences.showLogos,
@@ -246,36 +247,48 @@ fun DiscoverMainScreen(
             )
             Column {
                 Box(Modifier.height(TabsTop)) { name() }
-                KeptWhileHidden(atTop, PlayerTheme.CapsuleHeight) { tabRow() }
+                KeptWhileHidden(atTop, TabHeight) { tabRow() }
             }
         }
         return
     }
 
+    val focus = remember { LibraryFocus() }
+    val line = remember { FocusRequester() }
+    var below by remember { mutableStateOf(false) }
+
     @Composable
     fun header(
         visible: Boolean,
-        keys: @Composable () -> Unit,
+        keys: List<ActionKey> = emptyList(),
+        state: (@Composable (Dp) -> Unit)? = null,
+        onBottom: (Int) -> Unit = {},
     ) {
-        Box(Modifier.height(TabsTop)) { name() }
         AnimatedVisibility(visible, Modifier.zIndex(1f), enter = expandVertically(), exit = shrinkVertically()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(end = margin).height(PlayerTheme.CapsuleHeight),
-            ) {
-                Box(Modifier.weight(1f)) { tabRow() }
-                keys()
-            }
+            LibraryHeader(
+                title = title,
+                named = LocalMainMenu.current != null,
+                keys = keys,
+                focus = focus,
+                // From a grid ↑ stops at the tabs & at the keys
+                canReachName = { !below },
+                line = line,
+                tabs = { tabRow() },
+                tabLabels = tabs.map { it.title.getString() },
+                tabFocus = tab.tabFocusRequester,
+                state = state,
+                onBottom = onBottom,
+            )
         }
     }
 
-    Column(page) {
+    Column(page.pageVeil(PageVeil.Page)) {
         when (selected) {
             TAB_REQUESTS -> {
                 val viewModel = requests()
                 val state by viewModel.state.collectAsState()
                 var inGrid by remember { mutableStateOf(false) }
-                header(visible = atTop || !inGrid) {}
+                header(visible = atTop || !inGrid)
                 DiscoverGrid(
                     state = state.requests,
                     toTitle = RequestGridItem::item,
@@ -285,7 +298,10 @@ fun DiscoverMainScreen(
                     onClick = { viewModel.navigationManager.navigateTo(Destination.DiscoveredItem(it)) },
                     onAtTop = { atTop = it },
                     above = tab.tabFocusRequester,
-                    modifier = Modifier.weight(1f).padding(top = 8.dp).onFocusChanged { inGrid = it.hasFocus },
+                    modifier = Modifier.weight(1f).onFocusChanged {
+                            inGrid = it.hasFocus
+                            below = it.hasFocus
+                        },
                 )
             }
 
@@ -293,7 +309,8 @@ fun DiscoverMainScreen(
                 SearchTab(
                     preferences = preferences,
                     viewModel = search(),
-                    header = { header(visible = it) {} },
+                    header = { header(visible = it) },
+                    onBelow = { below = it },
                 )
             }
 
@@ -303,7 +320,9 @@ fun DiscoverMainScreen(
                     viewModel = viewModel,
                     emptyFocus = tab.tabFocusRequester,
                     above = tab.tabFocusRequester,
-                    header = { visible, keys -> header(visible, keys) },
+                    focus = focus,
+                    onBelow = { below = it },
+                    header = { visible, keys, state, onBottom -> header(visible, keys, state, onBottom) },
                 )
             }
         }
@@ -313,7 +332,8 @@ fun DiscoverMainScreen(
 /**
  * A grid with the Filter & Sort keys where the app has them: Films, Series & "View more"
  *
- * @param header what is above the grid, with the keys on its last line
+ * @param focus the keys & what is under them
+ * @param header what is above the grid
  * @param emptyFocus where the focus goes when there is nothing & no filter key
  */
 @Composable
@@ -321,19 +341,25 @@ private fun androidx.compose.foundation.layout.ColumnScope.FilteredGrid(
     viewModel: DiscoverRequestViewModel,
     emptyFocus: FocusRequester?,
     above: FocusRequester?,
-    header: @Composable (visible: Boolean, keys: @Composable () -> Unit) -> Unit,
+    focus: LibraryFocus,
+    onBelow: (Boolean) -> Unit,
+    header: @Composable (
+        visible: Boolean,
+        keys: List<ActionKey>,
+        state: @Composable (Dp) -> Unit,
+        onBottom: (Int) -> Unit,
+    ) -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     var panel by rememberSaveable { mutableStateOf<DiscoverGridPanel?>(null) }
     var atTop by rememberSaveable { mutableStateOf(true) }
     var inGrid by remember { mutableStateOf(false) }
-    val filterKey = remember { FocusRequester() }
-    val sortKey = remember { FocusRequester() }
+    val filterKey = focus.filter
+    val sortKey = focus.sort
     val left = remember { LeftPress() }
     val held = remember { mutableStateOf(false) }
     val heldSort = remember { mutableStateOf(false) }
     var panelTop by remember { mutableIntStateOf(0) }
-    var panelEnd by remember { mutableIntStateOf(0) }
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     val towardsStart = if (rightToLeft) Key.DirectionRight else Key.DirectionLeft
 
@@ -353,27 +379,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.FilteredGrid(
 
     val count = state.filter.countFilters(state.filterOptions)
 
-    @Composable
-    fun label(id: Int) = if (panel == null) stringResource(id) else ""
     val keys =
         listOfNotNull(
             ActionKey(
-                icon = R.drawable.personal_ic_filter,
-                label = label(R.string.personal_key_filter),
-                testTag = "key_filter",
-                modifier =
-                    Modifier
-                        .focusRequester(filterKey)
-                        .onHoldOk(held) {
-                            if (count > 0) viewModel.onFilterChange(state.filter.delete(state.filterOptions))
-                        },
-                active = count > 0,
-                open = panel == DiscoverGridPanel.FILTER,
-                onClick = { panel = DiscoverGridPanel.FILTER },
-            ).takeIf { state.filterOptions.isNotEmpty() },
-            ActionKey(
                 icon = R.drawable.personal_ic_sort,
-                label = label(R.string.personal_key_sort),
+                label = stringResource(R.string.personal_key_sort),
                 testTag = "key_sort",
                 modifier =
                     Modifier
@@ -382,6 +392,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.FilteredGrid(
                 open = panel == DiscoverGridPanel.SORT,
                 onClick = { panel = DiscoverGridPanel.SORT },
             ).takeIf { state.sortOptions.isNotEmpty() },
+            ActionKey(
+                icon = R.drawable.personal_ic_filter,
+                label = stringResource(R.string.personal_key_filter),
+                testTag = "key_filter",
+                modifier =
+                    Modifier
+                        .focusRequester(filterKey)
+                        .onHoldOk(held) {
+                            if (count > 0) viewModel.onFilterChange(state.filter.delete(state.filterOptions))
+                        },
+                active = count > 0,
+                activeIcon = R.drawable.personal_ic_filter_filled,
+                open = panel == DiscoverGridPanel.FILTER,
+                onClick = { panel = DiscoverGridPanel.FILTER },
+            ).takeIf { state.filterOptions.isNotEmpty() },
         )
 
     Column(
@@ -390,21 +415,23 @@ private fun androidx.compose.foundation.layout.ColumnScope.FilteredGrid(
             // A held left which closed a panel stops at the key which had opened it
             .onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) },
     ) {
-        header(panel != null || !inGrid || atTop) {
-            if (keys.isNotEmpty()) {
-                ActionKeys(
-                    keys,
-                    Modifier
-                        .padding(start = RedesignTokens.KeyGap)
-                        .onGloballyPositioned {
-                            val start = it.positionInWindow().x
-                            val screen = it.findRootCoordinates().size.width
-                            panelTop = (it.positionInWindow().y + it.size.height).toInt()
-                            panelEnd = if (rightToLeft) start.toInt() else screen - (start + it.size.width).toInt()
-                        },
+        header(
+            panel != null || !inGrid || atTop,
+            keys,
+            { room ->
+                StateLine(
+                    count = null,
+                    sort =
+                        state.sortAndDirection
+                            .takeIf { state.sortOptions.isNotEmpty() }
+                            ?.let { "${stringResource(it.sort.stringRes)} ${it.arrow()}" },
+                    filterCount = count,
+                    filters = chosenFilters(state.filterOptions, state.filter, viewModel::getPossibleFilterValues),
+                    room = room,
                 )
-            }
-        }
+            },
+            { panelTop = it },
+        )
         DiscoverGrid(
             state = state.loading,
             toTitle = { it },
@@ -415,18 +442,20 @@ private fun androidx.compose.foundation.layout.ColumnScope.FilteredGrid(
             initialPosition = state.startIndex,
             // Without tabs ↑ goes to the keys, which are above
             above = above ?: filterKey.takeIf { state.filterOptions.isNotEmpty() },
-            modifier = Modifier.weight(1f).padding(top = 8.dp).onFocusChanged { inGrid = it.hasFocus },
+            modifier =
+                Modifier.weight(1f).focusRequester(focus.content).onFocusChanged {
+                    inGrid = it.hasFocus
+                    onBelow(it.hasFocus)
+                },
         )
     }
 
     val density = LocalDensity.current
-    val top = with(density) { panelTop.toDp() } + PlayerTheme.PanelGap
-    val end = with(density) { panelEnd.toDp() }
+    val top = with(density) { panelTop.toDp() } + PanelGap
     when (panel) {
         DiscoverGridPanel.FILTER -> {
             DiscoverFilterPanel(
                 top = top,
-                end = end,
                 filterOptions = state.filterOptions,
                 current = state.filter,
                 values = viewModel::getPossibleFilterValues,
@@ -439,7 +468,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.FilteredGrid(
         DiscoverGridPanel.SORT -> {
             DiscoverSortPanel(
                 top = top,
-                end = end,
                 sortOptions = state.sortOptions,
                 current = state.sortAndDirection,
                 onChange = viewModel::onSortChange,
@@ -460,34 +488,30 @@ fun DiscoverMoreScreen(
     viewModel: DiscoverRequestViewModel = requestViewModel(null, destination),
 ) {
     val title = destination.titleOverride?.getString() ?: stringResource(destination.type.stringRes)
-    val margin = LocalStartMargin.current
-    Column(modifier.fillMaxSize()) {
+    val focus = remember { LibraryFocus() }
+    val line = remember { FocusRequester() }
+    Column(modifier.fillMaxSize().pageVeil(PageVeil.Page)) {
         FilteredGrid(
             viewModel = viewModel,
             emptyFocus = null,
             above = null,
-            header = { visible, keys ->
+            focus = focus,
+            onBelow = {},
+            header = { visible, keys, state, onBottom ->
                 AnimatedVisibility(visible, Modifier.zIndex(1f), enter = expandVertically(), exit = shrinkVertically()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(start = margin, end = margin, top = PlayerTheme.TopPadding - 8.dp)
-                                .height(PlayerTheme.CapsuleHeight),
-                    ) {
-                        Text(
-                            text = title,
-                            color = PlayerTheme.Content,
-                            fontSize = PlayerTheme.TitleSize,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).testTag("discover_title"),
-                        )
-                        keys()
-                    }
+                    LibraryHeader(
+                        title = title,
+                        named = false,
+                        keys = keys,
+                        focus = focus,
+                        canReachName = { false },
+                        line = line,
+                        tabs = null,
+                        tabLabels = emptyList(),
+                        tabFocus = null,
+                        state = state,
+                        onBottom = onBottom,
+                    )
                 }
             },
         )
@@ -500,6 +524,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SearchTab(
     preferences: UserPreferences,
     viewModel: DiscoverSearchViewModel,
     header: @Composable (visible: Boolean) -> Unit,
+    onBelow: (Boolean) -> Unit,
 ) {
     val results by viewModel.seerrResults.collectAsState()
     var query by rememberSaveable { mutableStateOf(viewModel.currentQuery) }
@@ -578,7 +603,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.SearchTab(
         Modifier
             .weight(1f)
             .fillMaxWidth()
-            .onFocusChanged { inResults = it.hasFocus }
+            .onFocusChanged {
+                inResults = it.hasFocus
+                onBelow(it.hasFocus)
+            }
             .focusRequester(resultsArea)
             .focusGroup(),
     ) {
@@ -608,7 +636,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SearchTab(
             is SearchResult.Success -> {}
         }
         if (results == SearchResult.Searching) {
-            CircularProgress(Modifier.align(Alignment.Center).size(48.dp).testTag("discover_searching"))
+            PlayerSpinner(Modifier.align(Alignment.Center).testTag("discover_searching"))
         }
     }
 }

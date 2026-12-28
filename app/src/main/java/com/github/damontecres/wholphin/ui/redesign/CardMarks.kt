@@ -99,7 +99,7 @@ fun ProgressLine(
 }
 
 @Composable
-private fun IconMark(
+internal fun IconMark(
     icon: Int,
     description: Int,
     tag: String,

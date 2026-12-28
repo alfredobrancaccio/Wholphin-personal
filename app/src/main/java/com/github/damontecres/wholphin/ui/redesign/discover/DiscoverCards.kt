@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,36 +17,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
-import com.github.damontecres.wholphin.data.model.SeerrItemType
-import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.FontAwesome
-import com.github.damontecres.wholphin.ui.cards.AvailableIndicator
-import com.github.damontecres.wholphin.ui.cards.BlocklistedIndicator
 import com.github.damontecres.wholphin.ui.cards.ItemCardImage
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
-import com.github.damontecres.wholphin.ui.cards.PartiallyAvailableIndicator
-import com.github.damontecres.wholphin.ui.cards.PendingIndicator
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.FocusMemory
+import com.github.damontecres.wholphin.ui.redesign.IconMark
 import com.github.damontecres.wholphin.ui.redesign.LiftRow
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.redesign.MediaRow
 import com.github.damontecres.wholphin.ui.redesign.initials
@@ -127,7 +120,11 @@ internal fun discoverPeopleRow(
     }
 }
 
-/** A title of Discover, with the marks it has today: how available it is & what it is */
+/**
+ * A title of Discover, with the sign of how available it is
+ *
+ * @param showLabels its name & what it is under the image
+ */
 @Composable
 internal fun DiscoverCard(
     item: DiscoverItem,
@@ -136,15 +133,21 @@ internal fun DiscoverCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: () -> Unit = {},
+    showLabels: Boolean = true,
 ) {
+    // With the focus the state is told in words, unless the page already does it above the rows
+    var focused by remember { mutableStateOf(false) }
+    val status = statusText(item.availability)?.let { stringResource(it) }?.takeIf { focused }
+    val facts = listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString()).joinToString(DATA_SEPARATOR)
     MediaCard(
         width = width,
         height = height,
         onClick = onClick,
         onLongClick = onLongClick,
         title = item.title,
-        subtitle = item.releaseDate?.year?.toString(),
-        modifier = modifier,
+        subtitle = status ?: facts,
+        showLabels = showLabels,
+        modifier = if (showLabels) modifier.onFocusChanged { focused = it.isFocused } else modifier,
     ) {
         val (widthPx, heightPx) = with(LocalDensity.current) { width.roundToPx() to height.roundToPx() }
         ItemCardImage(
@@ -162,63 +165,17 @@ internal fun DiscoverCard(
             modifier = Modifier.fillMaxSize(),
         )
         AvailabilityMark(item.availability)
-        TypeLabel(item.type, Modifier.align(Alignment.TopStart))
     }
 }
 
+/** One white sign at most, as on the other cards */
 @Composable
 private fun BoxScope.AvailabilityMark(availability: SeerrAvailability) {
-    val modifier = Modifier.align(Alignment.TopEnd)
-    when (availability) {
-        SeerrAvailability.PENDING,
-        SeerrAvailability.PROCESSING,
-        -> {
-            PendingIndicator(modifier)
-        }
-
-        SeerrAvailability.PARTIALLY_AVAILABLE -> {
-            PartiallyAvailableIndicator(modifier)
-        }
-
-        SeerrAvailability.AVAILABLE -> {
-            AvailableIndicator(modifier)
-        }
-
-        SeerrAvailability.BLOCKLISTED -> {
-            BlocklistedIndicator(modifier)
-        }
-
-        SeerrAvailability.UNKNOWN,
-        SeerrAvailability.DELETED,
-        -> {}
+    val icon = statusIcon(availability) ?: return
+    val text = statusText(availability) ?: return
+    Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+        IconMark(icon, text, "mark_${availability.name.lowercase()}")
     }
-}
-
-/** The colored label of a Discover card, as in DiscoverItemCard */
-@Composable
-private fun TypeLabel(
-    type: SeerrItemType,
-    modifier: Modifier = Modifier,
-) {
-    val (text, color) =
-        when (type) {
-            SeerrItemType.MOVIE -> R.plurals.movies to AppColors.Discover.Blue
-            SeerrItemType.TV -> R.plurals.tv_shows to AppColors.Discover.Purple
-            SeerrItemType.PERSON -> R.plurals.people to AppColors.Discover.Green
-            SeerrItemType.UNKNOWN -> return
-        }
-    Text(
-        text = pluralStringResource(text, 1),
-        color = PlayerTheme.Content,
-        fontSize = 10.sp,
-        textAlign = TextAlign.Center,
-        modifier =
-            modifier
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = .8f))
-                .padding(4.dp),
-    )
 }
 
 /** A portrait 2:3, cropped from the bottom so that faces stay. Without a photo, the initials */
@@ -240,13 +197,13 @@ private fun Portrait(person: DiscoverItem) {
     } else {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage),
         ) {
             val initials = remember(person.title) { initials(person.title) }
             Text(
                 text = initials ?: stringResource(R.string.fa_user),
                 fontFamily = if (initials == null) FontAwesome else null,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = PlayerTheme.ContentMuted,
                 fontSize = 40.sp,
             )
         }

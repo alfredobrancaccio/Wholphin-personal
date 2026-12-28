@@ -6,14 +6,12 @@ package com.github.damontecres.wholphin.ui.redesign.discover
  * Home's StoryRows takes Jellyfin items, so the rows here are its own, with its measures & times
  */
 
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,7 +41,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.withFrameNanos
@@ -56,10 +52,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -73,7 +66,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
@@ -84,23 +76,21 @@ import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.components.Genre
-import com.github.damontecres.wholphin.ui.components.QuickDetails
 import com.github.damontecres.wholphin.ui.discover.DiscoverFocusedItem
 import com.github.damontecres.wholphin.ui.discover.DiscoverRowData
 import com.github.damontecres.wholphin.ui.discover.DiscoverState
 import com.github.damontecres.wholphin.ui.discover.SeerrDiscoverViewModel
 import com.github.damontecres.wholphin.ui.discover.discoverGenreTitle
 import com.github.damontecres.wholphin.ui.discover.toInt
-import com.github.damontecres.wholphin.ui.listToDotString
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.FocusRow
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.Logos
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
-import com.github.damontecres.wholphin.ui.redesign.Motion
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.StayingSpec
 import com.github.damontecres.wholphin.ui.redesign.Story
@@ -120,7 +110,6 @@ import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.DiscoverRequestType
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private const val ROW_MOVE_MS = 280
@@ -132,7 +121,10 @@ private const val ARRIVING_FRAMES = 60
 private const val PLACEHOLDERS = 6
 
 /** Under the tabs: where the story starts while they are shown */
-internal val StoryTopUnderTabs = 84.dp
+internal val StoryTopUnderTabs = 97.dp
+
+/** What [storyFit] keeps for a line above the title, which is not there */
+private val NoKicker = 27.dp
 
 private sealed interface Entry {
     val key: String
@@ -331,10 +323,10 @@ internal fun DiscoverRowsTab(
 
     val fontScale = LocalDensity.current.fontScale
     val margin = LocalStartMargin.current
-    val storyTop by animateDpAsState(if (showTabs) StoryTopUnderTabs else RowPlaces.UnderTabs.storyTop, tween(ROW_MOVE_MS))
+    val storyTop by animateDpAsState(if (showTabs) StoryTopUnderTabs else RowPlaces.Discover.storyTop, tween(ROW_MOVE_MS))
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val tallest = mediaRowHeight(Cards.height2x3, true, fontScale)
-        val rowTop = storyRowsMetrics(maxHeight, tallest, fontScale, RowPlaces.UnderTabs).rowTop
+        val tallest = mediaRowHeight(Cards.height2x3, false, fontScale)
+        val rowTop = storyRowsMetrics(maxHeight, tallest, fontScale, RowPlaces.Discover).rowTop
         val room = (rowTop - storyTop - 8.dp).coerceAtLeast(0.dp)
 
         CompositionLocalProvider(LocalPageScroll provides scroll) {
@@ -447,7 +439,8 @@ private fun DiscoverStoryRow(
         Text(
             text = row.title,
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.TitleSize,
+            fontSize = AppText.Heading,
+            lineHeight = AppText.Heading * 1.2f,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -501,6 +494,7 @@ private fun DiscoverStoryRow(
                             width = width,
                             height = Cards.height2x3,
                             onClick = { onClick(item) },
+                            showLabels = false,
                             modifier = card,
                         )
                     }
@@ -533,7 +527,7 @@ private fun GenreTile(
         showLabels = false,
         modifier = modifier,
     ) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage)) {
             if (genre.imageUrl != null) {
                 AsyncImage(
                     model = genre.imageUrl,
@@ -549,8 +543,9 @@ private fun GenreTile(
                 Text(
                     text = genre.name,
                     color = PlayerTheme.Content,
-                    fontSize = PlayerTheme.TitleSize,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = AppText.Heading,
+                    lineHeight = AppText.Heading * 1.2f,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -571,18 +566,24 @@ private fun ViewMoreTile(
         height = Cards.height2x3,
         onClick = onClick,
         onLongClick = {},
-        title = stringResource(R.string.view_more),
+        showLabels = false,
         modifier = modifier,
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage).padding(8.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.personal_ic_chevron),
-                contentDescription = stringResource(R.string.view_more),
-                modifier = Modifier.size(48.dp),
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(painterResource(R.drawable.personal_ic_chevron), contentDescription = null, modifier = Modifier.size(32.dp))
+                Text(
+                    text = stringResource(R.string.view_more),
+                    color = PlayerTheme.Content,
+                    fontSize = AppText.Body,
+                    lineHeight = AppText.BodyLine,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -611,12 +612,13 @@ private fun Placeholders(
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage).padding(12.dp),
             ) {
                 Text(
                     text = error?.localizedMessage ?: stringResource(R.string.loading),
-                    color = if (error != null) MaterialTheme.colorScheme.error else PlayerTheme.ContentMuted,
-                    fontSize = PlayerTheme.BodySize,
+                    color = PlayerTheme.ContentMuted,
+                    fontSize = AppText.Body,
+                    lineHeight = AppText.BodyLine,
                     textAlign = TextAlign.Center,
                     maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
@@ -629,7 +631,7 @@ private fun Placeholders(
                     Modifier
                         .size(width, height)
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .5f),
+                            LocalPageColors.current.emptyImage.copy(alpha = .5f),
                             RoundedCornerShape(RedesignTokens.ImageRadius),
                         ),
                 )
@@ -698,7 +700,7 @@ private fun NameStory(
     name: String,
     room: Dp,
 ) {
-    Story(title = name, compact = true, level = storyFit(room, false).level, kicker = "")
+    Story(title = name, compact = true, level = storyFit(room + NoKicker, false).level)
 }
 
 @Composable
@@ -708,27 +710,22 @@ private fun TitleStory(
     room: Dp,
     showLogos: Boolean,
 ) {
-    val fit = storyFit(room, false)
+    val fit = storyFit(room + NoKicker, false, LocalDensity.current.fontScale)
     // The title at once, the rest once the focus rests
     val rested = rememberRested("${item.type}_${item.id}")
     Story(
         title = item.title.orEmpty(),
         compact = true,
         level = fit.level,
-        kicker = "",
         logoUrl = item.logoUrl.takeIf { showLogos },
-        plot = item.overview.takeIf { rested },
+        plot = item.overview,
         plotLines = fit.plotLines,
-        details =
-            if (rested) {
-                { Ratings(viewModel, item) }
-            } else {
-                null
-            },
+        rested = rested,
+        details = { Ratings(viewModel, item) },
     )
 }
 
-/** Year & ratings on one line: the ratings arrive later and go at its end, nothing moves */
+/** What it is, year, ratings & state on one line: the ratings arrive later */
 @Composable
 private fun Ratings(
     viewModel: SeerrDiscoverViewModel,
@@ -736,19 +733,10 @@ private fun Ratings(
 ) {
     val ratings by viewModel.rating.collectAsState()
     val rating: DiscoverRating? = ratings[item.id]
-    val text =
-        remember(item, rating) {
-            listToDotString(
-                listOfNotNull(item.releaseDate?.year?.toString()),
-                rating?.audienceRating,
-                rating?.criticRating?.toFloat(),
-            )
-        }
-    QuickDetails(
-        details =
-            com.github.damontecres.wholphin.data.model
-                .QuickDetailsData(text),
-        timeRemaining = null,
-        textStyle = MaterialTheme.typography.titleSmall,
+    DiscoverData(
+        words = listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString()),
+        availability = item.availability,
+        audience = rating?.audienceRating,
+        critic = rating?.criticRating?.toFloat(),
     )
 }

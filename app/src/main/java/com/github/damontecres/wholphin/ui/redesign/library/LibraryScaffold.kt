@@ -86,15 +86,15 @@ import org.jellyfin.sdk.model.api.ItemSortBy
 
 /** What a library page leaves at its sides: it has the whole screen */
 internal val SideRoom = PlayerTheme.ScreenPadding
-private val HeaderTop = 14.dp
-private val StateLineGap = 4.dp
+internal val HeaderTop = 14.dp
+internal val StateLineGap = 4.dp
 private val RowGap = 24.dp
 
 /** What the keys leave to the title */
 private val TitleMaxWidth = 360.dp
 
 /** Under the line of the tabs */
-private val PanelGap = 6.dp
+internal val PanelGap = 6.dp
 
 /** Around the tabs, so the first name lines up with the title */
 internal val TabMargin = SideRoom - TabPadding
@@ -228,7 +228,6 @@ internal fun LibraryScaffold(
     // The name can be reached from the line of the tabs & keys only, so up from a grid stops there
     var belowFocused by remember { mutableStateOf(false) }
     val line = remember { FocusRequester() }
-    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) FocusDirection.Left else FocusDirection.Right
 
     Column(
         modifier
@@ -254,89 +253,19 @@ internal fun LibraryScaffold(
                             },
                         )
                     }.orEmpty()
-            // What is beside & around the keys is not where the system would look for it
-            val placedKeys =
-                keys.mapIndexed { index, key ->
-                    key.copy(
-                        modifier =
-                            Modifier
-                                .focusProperties {
-                                    down = focus.content
-                                    if (named) up = focus.name
-                                    if (index == 0 && tabs != null && emptyFocus != null) start = emptyFocus
-                                    // The letters are past the last one
-                                    if (index == keys.lastIndex) end = FocusRequester.Cancel
-                                }.then(key.modifier),
-                    )
-                }
-            Box(Modifier.fillMaxWidth().padding(top = HeaderTop)) {
-                Box(Modifier.height(PlayerKeyHeight), contentAlignment = Alignment.CenterStart) {
-                    if (named) {
-                        LibrarySectionName(title.orEmpty(), line, Modifier.focusRequester(focus.name), canFocus = { !belowFocused })
-                    } else {
-                        Text(
-                            text = title.orEmpty(),
-                            color = PlayerTheme.Content,
-                            fontSize = AppText.Heading,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = SideRoom)
-                                    .then(if (keys.isEmpty()) Modifier else Modifier.widthIn(max = TitleMaxWidth))
-                                    .testTag("library_title"),
-                        )
-                    }
-                }
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .focusRequester(line)
-                        // Kept for coming down from the name
-                        .focusProperties { onExit = { line.saveFocusedChild() } }
-                        .focusGroup()
-                        .onGloballyPositioned {
-                            panelTop = (it.positionInWindow().y + it.size.height).toInt()
-                        },
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.End,
-                        modifier = Modifier.fillMaxWidth().height(PlayerKeyHeight).padding(end = SideRoom),
-                    ) {
-                        if (placedKeys.isNotEmpty()) NamedKeys(placedKeys, height = PlayerKeyHeight)
-                    }
-                    if (tabs != null || model != null) {
-                        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = StateLineGap).height(TabHeight)) {
-                            val room = maxWidth
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(RowGap),
-                                modifier = Modifier.fillMaxSize().padding(end = SideRoom),
-                            ) {
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .focusProperties {
-                                            onExit = {
-                                                when (requestedFocusDirection) {
-                                                    towardsEnd -> if (keys.isNotEmpty()) firstKey(keys, focus)?.requestFocus()
-                                                    FocusDirection.Up -> (if (named) focus.name else firstKey(keys, focus))?.requestFocus()
-                                                    else -> {}
-                                                }
-                                            }
-                                        }.focusGroup(),
-                                ) { tabs?.invoke() }
-                                if (model != null) {
-                                    // The tabs are whole: the state takes what they leave
-                                    val tabsWidth = if (tabs == null) SideRoom else libraryTabsWidth(tabLabels)
-                                    LibraryState(model, count, room - tabsWidth - SideRoom - RowGap)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            LibraryHeader(
+                title = title.orEmpty(),
+                named = named,
+                keys = keys,
+                focus = focus,
+                canReachName = { !belowFocused },
+                line = line,
+                tabs = tabs,
+                tabLabels = tabLabels,
+                tabFocus = emptyFocus,
+                state = model?.let { { room -> LibraryState(it, count, room) } },
+                onBottom = { panelTop = it },
+            )
         }
         Box(Modifier.weight(1f).fillMaxWidth().focusRequester(focus.content).onFocusChanged { belowFocused = it.hasFocus }) {
             if (model == null) {
@@ -404,9 +333,115 @@ internal fun LibraryScaffold(
 }
 
 /**
- * [SectionName] on the page's margin. Down goes back to what had the focus on the line below
+ * The name & the keys on a line, the tabs & the state of the contents under it
+ *
+ * @param named whether the title is the name of a section, which opens the menu
+ * @param tabFocus the chosen tab, before the first key
+ * @param state how the contents are, given the room it has
+ * @param onBottom where it ends in the window, in pixels: panels open below
  */
 @OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun LibraryHeader(
+    title: String,
+    named: Boolean,
+    keys: List<ActionKey>,
+    focus: LibraryFocus,
+    canReachName: () -> Boolean,
+    line: FocusRequester,
+    tabs: (@Composable () -> Unit)?,
+    tabLabels: List<String>,
+    tabFocus: FocusRequester?,
+    state: (@Composable (room: Dp) -> Unit)?,
+    onBottom: (Int) -> Unit,
+) {
+    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) FocusDirection.Left else FocusDirection.Right
+    // What is beside & around the keys is not where the system would look for it
+    val placedKeys =
+        keys.mapIndexed { index, key ->
+            key.copy(
+                modifier =
+                    Modifier
+                        .focusProperties {
+                            down = focus.content
+                            if (named) up = focus.name
+                            if (index == 0 && tabs != null && tabFocus != null) start = tabFocus
+                            // The letters are past the last one
+                            if (index == keys.lastIndex) end = FocusRequester.Cancel
+                        }.then(key.modifier),
+            )
+        }
+    Box(Modifier.fillMaxWidth().padding(top = HeaderTop)) {
+        Box(Modifier.height(PlayerKeyHeight), contentAlignment = Alignment.CenterStart) {
+            if (named) {
+                LibrarySectionName(title, line, Modifier.focusRequester(focus.name), canFocus = canReachName)
+            } else {
+                Text(
+                    text = title,
+                    color = PlayerTheme.Content,
+                    fontSize = AppText.Heading,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = SideRoom)
+                            .then(if (keys.isEmpty()) Modifier else Modifier.widthIn(max = TitleMaxWidth))
+                            .testTag("library_title"),
+                )
+            }
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .focusRequester(line)
+                // Kept for coming down from the name
+                .focusProperties { onExit = { line.saveFocusedChild() } }
+                .focusGroup()
+                .onGloballyPositioned { onBottom((it.positionInWindow().y + it.size.height).toInt()) },
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().height(PlayerKeyHeight).padding(end = SideRoom),
+            ) {
+                if (placedKeys.isNotEmpty()) NamedKeys(placedKeys, height = PlayerKeyHeight)
+            }
+            if (tabs != null || state != null) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(top = StateLineGap).height(TabHeight)) {
+                    val room = maxWidth
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(RowGap),
+                        modifier = Modifier.fillMaxSize().padding(end = SideRoom),
+                    ) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .focusProperties {
+                                    onExit = {
+                                        when (requestedFocusDirection) {
+                                            towardsEnd -> if (keys.isNotEmpty()) firstKey(keys, focus)?.requestFocus()
+                                            FocusDirection.Up -> (if (named) focus.name else firstKey(keys, focus))?.requestFocus()
+                                            else -> {}
+                                        }
+                                    }
+                                }.focusGroup(),
+                        ) { tabs?.invoke() }
+                        if (state != null) {
+                                // The tabs are whole: the state takes what they leave
+                                val tabsWidth = if (tabs == null) SideRoom else libraryTabsWidth(tabLabels)
+                                state(room - tabsWidth - SideRoom - RowGap)
+                            }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * [SectionName] on the page's margin. Down goes back to what had the focus on the line below
+ */
 @Composable
 private fun LibrarySectionName(
     title: String,

@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign
  * always under it, nothing around them: only the focus has a background
  */
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -196,6 +197,7 @@ internal fun LongKey(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     playIcon: Boolean = false,
+    @DrawableRes icon: Int? = null,
     note: String? = null,
     progress: Float = 0f,
     rtl: Boolean = false,
@@ -206,9 +208,10 @@ internal fun LongKey(
     progress = progress,
     rtl = rtl,
 ) {
-    if (playIcon) {
+    val shown = icon ?: R.drawable.baseline_play_arrow_24.takeIf { playIcon }
+    if (shown != null) {
         Icon(
-            painter = painterResource(R.drawable.baseline_play_arrow_24),
+            painter = painterResource(shown),
             contentDescription = null,
             modifier = Modifier.size(LongKeyIconSize),
         )

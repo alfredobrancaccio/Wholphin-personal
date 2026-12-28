@@ -6,13 +6,10 @@ package com.github.damontecres.wholphin.ui.redesign.discover
  * offer & what they send is the same, keep them aligned with RequestMovie.kt and RequestSeasons.kt
  */
 
-import android.view.Gravity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,33 +27,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.RequestStatus
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
-import com.github.damontecres.wholphin.ui.cards.AvailableIndicator
-import com.github.damontecres.wholphin.ui.cards.PartiallyAvailableIndicator
-import com.github.damontecres.wholphin.ui.cards.PendingIndicator
 import com.github.damontecres.wholphin.ui.detail.discover.MovieRequest
 import com.github.damontecres.wholphin.ui.detail.discover.RequestSeason
 import com.github.damontecres.wholphin.ui.detail.discover.SeerrProfile
@@ -66,61 +51,32 @@ import com.github.damontecres.wholphin.ui.detail.discover.TvRequest
 import com.github.damontecres.wholphin.ui.formatSeasonNumber
 import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
+import com.github.damontecres.wholphin.ui.redesign.library.PanelWindow
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 
-private val PanelWidth = 340.dp
-private val PanelBacking = Color.Black.copy(alpha = .9f)
-
-/**
- * The window of a panel, at the end of the screen. Back & left go one level up, a held press only one
- */
+/** Beside the page, from its top. Back & left go one level up, a held press only one */
 @Composable
 private fun DiscoverPanel(
     title: String,
     onBack: () -> Unit,
     onDismissRequest: () -> Unit,
     left: LeftPress,
+    parent: String? = null,
     content: @Composable () -> Unit,
-) {
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.let { window ->
-            window.setGravity(Gravity.END)
-            // The page stays as visible as it is
-            window.setDimAmount(0f)
-        }
-        val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
-        Box(
-            contentAlignment = Alignment.TopEnd,
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = PlayerTheme.TopPadding, end = PlayerTheme.ScreenPadding, bottom = 16.dp),
-        ) {
-            PlayerPanel(
-                title = title,
-                width = PanelWidth,
-                onBack = onBack,
-                modifier =
-                    Modifier.background(PanelBacking, PlayerTheme.PanelShape).onPreviewKeyEvent {
-                        if (it.key != towardsStart) return@onPreviewKeyEvent false
-                        if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
-                            left.use()
-                            onBack()
-                        }
-                        true
-                    },
-                content = content,
-            )
-        }
-    }
-}
+) = PanelWindow(
+    title = title,
+    top = PlayerTheme.TopPadding,
+    onBack = onBack,
+    onDismissRequest = onDismissRequest,
+    left = left,
+    parent = parent,
+    content = content,
+)
 
 /** A line which holds the focus while there is nothing to choose */
 @Composable
@@ -130,7 +86,7 @@ private fun PanelMessage(text: String) {
     Text(
         text = text,
         color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
+        fontSize = AppText.Body,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -269,7 +225,7 @@ internal fun SeriesRequestPanel(
             val checked = number in selected || number in taken
             val episodes =
                 season.season.episodeCount?.let { resources.getQuantityString(R.plurals.episodes_count, it, it) }
-            val status = statusText(season.availability)?.let { stringResource(it) }
+            val status = statusText(season.availability).takeIf { season.availability != SeerrAvailability.BLOCKLISTED }?.let { stringResource(it) }
             PanelRow(
                 title = season.season.name ?: number?.let { formatSeasonNumber(it) }.orEmpty(),
                 secondary = listOfNotNull(episodes, status).joinToString("  ·  ").takeIf { it.isNotEmpty() },
@@ -314,46 +270,12 @@ private fun MessagePanel(
     }
 }
 
-private fun statusText(availability: SeerrAvailability): Int? =
-    when (availability) {
-        SeerrAvailability.PENDING -> R.string.personal_discover_requested
-
-        SeerrAvailability.PROCESSING -> R.string.personal_discover_coming
-
-        SeerrAvailability.PARTIALLY_AVAILABLE -> R.string.personal_discover_status_partial
-
-        SeerrAvailability.AVAILABLE -> R.string.personal_discover_status_available
-
-        SeerrAvailability.UNKNOWN,
-        SeerrAvailability.DELETED,
-        SeerrAvailability.BLOCKLISTED,
-        -> null
-    }
-
-/** The same marks as today's list, with their place kept when there is none */
+/** The signs of the cards, in the color of the row, with their place kept when there is none */
 @Composable
 private fun SeasonMark(availability: SeerrAvailability) {
-    Box(Modifier.size(24.dp)) {
-        when (availability) {
-            SeerrAvailability.PENDING,
-            SeerrAvailability.PROCESSING,
-            -> {
-                PendingIndicator()
-            }
-
-            SeerrAvailability.PARTIALLY_AVAILABLE -> {
-                PartiallyAvailableIndicator()
-            }
-
-            SeerrAvailability.AVAILABLE -> {
-                AvailableIndicator()
-            }
-
-            SeerrAvailability.UNKNOWN,
-            SeerrAvailability.DELETED,
-            SeerrAvailability.BLOCKLISTED,
-            -> {}
-        }
+    val icon = statusIcon(availability).takeIf { availability != SeerrAvailability.BLOCKLISTED }
+    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        icon?.let { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(18.dp)) }
     }
 }
 
@@ -415,6 +337,7 @@ private fun RequestForm(
                 Level.PROFILE -> profileTitle
                 Level.FOLDER -> folderTitle
             },
+        parent = stringResource(R.string.request).takeIf { level != Level.MAIN },
         onBack = { if (level == Level.MAIN) onDismissRequest() else level = Level.MAIN },
         onDismissRequest = onDismissRequest,
         left = left,
@@ -528,13 +451,13 @@ private fun ColumnScope.SendButton(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = PlayerTheme.ControlSurface,
+                containerColor = LongKeySurface,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = PlayerTheme.FocusContainer,
                 focusedContentColor = PlayerTheme.FocusContent,
                 pressedContainerColor = PlayerTheme.FocusContainer,
                 pressedContentColor = PlayerTheme.FocusContent,
-                disabledContainerColor = PlayerTheme.ControlSurface.copy(alpha = .15f),
+                disabledContainerColor = LongKeySurface.copy(alpha = .05f),
                 disabledContentColor = PlayerTheme.Content.copy(alpha = .35f),
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
@@ -547,7 +470,7 @@ private fun ColumnScope.SendButton(
     ) {
         Text(
             text = stringResource(R.string.personal_discover_send),
-            fontSize = PlayerTheme.BodySize,
+            fontSize = AppText.Body,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(min = 20.dp),

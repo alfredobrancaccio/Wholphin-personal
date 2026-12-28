@@ -5,11 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.discover
  * close like the libraries' ones (LibraryPanels): those take a Jellyfin filter, these Seerr's one
  */
 
-import android.view.Gravity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -22,25 +18,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DiscoverFilter
@@ -52,59 +36,15 @@ import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.ui.data.flip
 import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
+import com.github.damontecres.wholphin.ui.redesign.library.PanelWindow
 import com.github.damontecres.wholphin.ui.tryRequestFocus
-import org.jellyfin.sdk.model.api.SortOrder
 import kotlin.coroutines.cancellation.CancellationException
-
-// The libraries' panel
-private val PanelWidth = 340.dp
-private val Backing = Color.Black.copy(alpha = .9f)
+import org.jellyfin.sdk.model.api.SortOrder
 
 internal enum class DiscoverGridPanel { FILTER, SORT }
-
-/** At the end of the screen, from [top] to the bottom. Back & left go one level up */
-@Composable
-private fun SideWindow(
-    title: String,
-    top: Dp,
-    end: Dp,
-    left: LeftPress,
-    onBack: () -> Unit,
-    onDismissRequest: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.let { window ->
-            window.setGravity(Gravity.END)
-            // The grid stays as visible as it is
-            window.setDimAmount(0f)
-        }
-        val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
-        Box(
-            contentAlignment = Alignment.TopEnd,
-            modifier = Modifier.fillMaxSize().padding(top = top, end = end, bottom = 16.dp),
-        ) {
-            PlayerPanel(
-                title = title,
-                width = PanelWidth,
-                onBack = onBack,
-                modifier =
-                    Modifier.background(Backing, PlayerTheme.PanelShape).onPreviewKeyEvent {
-                        if (it.key != towardsStart) return@onPreviewKeyEvent false
-                        if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
-                            left.use()
-                            onBack()
-                        }
-                        true
-                    },
-                content = content,
-            )
-        }
-    }
-}
 
 /** A line which holds the focus while there is nothing to choose */
 @Composable
@@ -114,7 +54,7 @@ private fun PanelMessage(text: String) {
     Text(
         text = text,
         color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
+        fontSize = AppText.Body,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -177,7 +117,6 @@ internal fun chosenFilter(
 @Composable
 internal fun DiscoverFilterPanel(
     top: Dp,
-    end: Dp,
     filterOptions: List<DiscoverFilterBy<*>>,
     current: DiscoverFilter,
     values: suspend (DiscoverFilterBy<*>) -> List<FilterValueOption>,
@@ -189,10 +128,10 @@ internal fun DiscoverFilterPanel(
     // Where to be again when coming back from the values
     var last by rememberSaveable { mutableIntStateOf(0) }
     val filter = open
-    SideWindow(
+    PanelWindow(
         title = stringResource(filter?.stringRes ?: R.string.personal_key_filter),
+        parent = if (filter != null) stringResource(R.string.personal_key_filter) else null,
         top = top,
-        end = end,
         left = left,
         onBack = { if (open != null) open = null else onDismissRequest() },
         onDismissRequest = onDismissRequest,
@@ -201,9 +140,11 @@ internal fun DiscoverFilterPanel(
             val all = stringResource(R.string.personal_filter_all)
             val rows =
                 filterOptions.mapIndexed { index, option ->
+                    val chosen = chosenText(option, current, values)
                     PanelRow(
                         title = stringResource(option.stringRes),
-                        value = chosenText(option, current, values) ?: all,
+                        value = chosen ?: all,
+                        chosenValue = chosen != null,
                         submenu = true,
                         testTag = "filter_$index",
                     ) {
@@ -213,27 +154,37 @@ internal fun DiscoverFilterPanel(
                 }
             // Only the filters of the page: the genre of a genre's page stays
             val cleared = current.delete(filterOptions)
+            // Always there, so nothing moves. The focus starts below it: it cannot be chosen by mistake
             val reset =
-                if (cleared != current) {
-                    PanelRow(
-                        title = stringResource(R.string.personal_filter_reset),
-                        endIcon = R.drawable.personal_ic_filter_reset,
-                        testTag = "filter_reset",
-                    ) {
-                        last = 0
-                        onChange(cleared)
-                    }
-                } else {
-                    null
+                PanelRow(
+                    title = stringResource(R.string.personal_filter_reset),
+                    endIcon = R.drawable.personal_ic_filter_reset,
+                    faint = cleared == current,
+                    testTag = "filter_reset",
+                ) {
+                    if (cleared != current) onChange(cleared)
                 }
-            // The reset comes first, the focus starts below it: it cannot be chosen by mistake
-            key(reset != null) {
-                PanelList(listOfNotNull(reset) + rows, initialIndex = last + if (reset != null) 1 else 0)
-            }
+            PanelList(listOf(reset) + rows, initialIndex = last + 1)
         } else {
             key(filter) { FilterValues(filter, current, values, onChange) { open = null } }
         }
     }
+}
+
+private const val UNKNOWN = "…"
+
+/** Every chosen value of every filter, for the line of the state. Null without any, or until they are known */
+@Composable
+internal fun chosenFilters(
+    filterOptions: List<DiscoverFilterBy<*>>,
+    current: DiscoverFilter,
+    values: suspend (DiscoverFilterBy<*>) -> List<FilterValueOption>,
+): String? {
+    val names =
+        filterOptions.filter { it.get(current) != null }.map { filter ->
+            key(filter) { chosenText(filter, current, values) }
+        }
+    return names.takeIf { it.isNotEmpty() && it.none { name -> name == null || name == UNKNOWN } }?.joinToString()
 }
 
 /** The names of the chosen values, null when the filter is not set */
@@ -244,11 +195,11 @@ private fun chosenText(
     values: suspend (DiscoverFilterBy<*>) -> List<FilterValueOption>,
 ): String? {
     val value = filter.get(current) ?: return null
-    val ready = rememberValues(filter, values) as? Values.Ready ?: return "…"
+    val ready = rememberValues(filter, values) as? Values.Ready ?: return UNKNOWN
     return ready.options
         .filter { isChosen(value, it) }
         .joinToString { it.label(filter) }
-        .ifEmpty { "…" }
+        .ifEmpty { UNKNOWN }
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -299,17 +250,15 @@ private fun FilterValues(
 @Composable
 internal fun DiscoverSortPanel(
     top: Dp,
-    end: Dp,
     sortOptions: List<DiscoverSort>,
     current: DiscoverSortAndDirection,
     onChange: (DiscoverSortAndDirection) -> Unit,
     onDismissRequest: () -> Unit,
     left: LeftPress,
 ) {
-    SideWindow(
+    PanelWindow(
         title = stringResource(R.string.personal_key_sort),
         top = top,
-        end = end,
         left = left,
         onBack = onDismissRequest,
         onDismissRequest = onDismissRequest,
@@ -321,6 +270,7 @@ internal fun DiscoverSortPanel(
                     title = stringResource(sort.stringRes),
                     selected = selected,
                     value = current.arrow().takeIf { selected },
+                    chosenValue = true,
                     testTag = "sort_$index",
                 ) {
                     onChange(

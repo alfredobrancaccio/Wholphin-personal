@@ -26,7 +26,10 @@ data class RowPlaces(
         /** Under a row of an open title the name of the next one is enough: its story has that room */
         val OfATitle = RowPlaces(storyTop = 58.dp, rowTop = 262.dp, nextSeen = 0.dp)
 
-        /** Discover & the recommended titles of a library, which have tabs above */
+        /** Discover: no names under its cards, the row is higher & more of the next one is seen */
+        val Discover = RowPlaces(storyTop = 68.dp, rowTop = 234.dp, nextSeen = 40.dp)
+
+        /** The recommended titles of a library, which have tabs above */
         val UnderTabs = RowPlaces(storyTop = 68.dp, rowTop = 286.dp, nextSeen = 0.dp)
     }
 }
