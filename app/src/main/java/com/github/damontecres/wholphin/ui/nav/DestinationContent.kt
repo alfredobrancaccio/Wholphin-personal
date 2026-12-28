@@ -25,6 +25,7 @@ import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
 import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsPage
 import com.github.damontecres.wholphin.ui.playback.PlayExternalPage
 import com.github.damontecres.wholphin.ui.playback.PlaybackPage
+import com.github.damontecres.wholphin.ui.redesign.InSeriesPage
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
 import com.github.damontecres.wholphin.ui.redesign.SeriesPage
@@ -176,11 +177,13 @@ private fun DestinationPage(
                 }
 
                 BaseItemKind.EPISODE -> {
-                    EpisodeDetails(
-                        preferences,
-                        destination,
-                        modifier,
-                    )
+                    InSeriesPage(preferences, destination, modifier) {
+                        EpisodeDetails(
+                            preferences,
+                            destination,
+                            modifier,
+                        )
+                    }
                 }
 
                 BaseItemKind.BOX_SET -> {
@@ -284,9 +287,13 @@ private fun DestinationPage(
                     )
                 }
 
+                // Wholphin-Personal: in the page of its series
+                BaseItemKind.SEASON -> {
+                    InSeriesPage(preferences, destination, modifier) { UnsupportedItem(destination, modifier) }
+                }
+
                 else -> {
-                    Timber.w("Unsupported item type: ${destination.type}")
-                    Text("Unsupported item type: ${destination.type}", modifier)
+                    UnsupportedItem(destination, modifier)
                 }
             }
         }
@@ -535,4 +542,13 @@ fun CollectionFolder(
             )
         }
     }
+}
+
+@Composable
+private fun UnsupportedItem(
+    destination: Destination.MediaItem,
+    modifier: Modifier,
+) {
+    Timber.w("Unsupported item type: ${destination.type}")
+    Text("Unsupported item type: ${destination.type}", modifier)
 }

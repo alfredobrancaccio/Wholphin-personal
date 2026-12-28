@@ -126,7 +126,8 @@ fun MovieContent(
 
     LiftLayout(
         rows = rows,
-        places = LiftPlaces.Movie,
+        // Without rows there is nothing to lift
+        places = if (rows.isEmpty()) LiftPlaces.Movie.copy(lifted = null) else LiftPlaces.Movie,
         modifier = modifier.pageVeil(PageVeil.Movie),
         backdrop = { backdrop() },
         story = { lifted, level ->
@@ -134,7 +135,7 @@ fun MovieContent(
                 RowStory(movie, state, collectionRows, memory.focused, showLogos, level)
             } else {
                 Story(
-                    title = movie.title.orEmpty(),
+                    title = movie.ownTitle,
                     compact = false,
                     level = level,
                     logoUrl = logoUrl,
@@ -301,6 +302,10 @@ internal fun ItemStory(
     )
 }
 
+/** An episode without a series is called by its own name, elsewhere it goes by its series' one */
+private val BaseItem.ownTitle: String
+    get() = (if (type == BaseItemKind.EPISODE) name else title).orEmpty()
+
 /** The title of the page, compact, above a row which does not change it */
 @Composable
 internal fun TitleStory(
@@ -311,7 +316,7 @@ internal fun TitleStory(
     seasons: Int? = null,
 ) {
     Story(
-        title = item.title.orEmpty(),
+        title = item.ownTitle,
         compact = true,
         level = level,
         logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },

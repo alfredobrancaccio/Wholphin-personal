@@ -61,7 +61,7 @@ La stessa pagina serve anche `VIDEO` e `MUSIC_VIDEO`.
 
 **Pagina episodi:** schede di stagione, trama e dati dell'episodio, striscia (OK riproduce da dove era; tasto Play uguale; OK lungo menu), comandi sull'episodio, cast e troupe, ospiti, extra di stagione, ricordo di stagione ed episodio, scelte di tracce e versione.
 
-`Destination.SeriesOverview` è usata da `BaseItem.destination()` e da `services/IntentService.kt`: la pagina unita deve accettare stagione ed episodio iniziali. `EpisodeDetails.kt` resta per gli episodi senza serie o stagione.
+`Destination.SeriesOverview` è usata da `BaseItem.destination()` e da `services/IntentService.kt`: la pagina unita deve accettare stagione ed episodio iniziali. `EpisodeDetails.kt` serve solo con «Nuova interfaccia» spenta: con quella accesa un episodio si apre sempre nella scheda della sua serie o, se non ne ha una, in `MovieScreen`; una stagione aperta da sola va nella scheda della serie (`ui/redesign/SeriesPlace.kt`, decisione del proprietario del 28 dicembre 2026).
 
 ### 2.3 Menu contestuale (`ui/components/ContextMenu.kt`)
 

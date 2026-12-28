@@ -153,4 +153,5 @@
     <string name="personal_left_to_watch">%1$d da vedere</string>
     <string name="personal_person_born">Nascita: %1$s</string>
     <string name="personal_person_died">Morte: %1$s</string>
+    <string name="personal_season_without_series">Impossibile trovare la serie di questa stagione</string>
 </resources>

@@ -31,6 +31,7 @@ import com.github.damontecres.wholphin.ui.data.AddToPlaylistDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.data.rememberAddToPlaylistDialog
+import com.github.damontecres.wholphin.ui.detail.movie.MovieState
 import com.github.damontecres.wholphin.ui.detail.movie.MovieViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -158,7 +159,7 @@ fun MovieScreen(
                 }
             MovieContent(
                 movie = movie,
-                state = state,
+                state = remember(state) { state.shown() },
                 showLogos = preferences.appPreferences.interfacePreferences.showLogos,
                 actions = actions,
                 modifier = modifier,
@@ -213,3 +214,14 @@ fun MovieScreen(
     }
     playlists(playlistDialog)
 }
+
+/**
+ * An episode without a series is shown here too. No loose episodes beside it, and what Discover finds
+ * by an episode's number is another series
+ */
+private fun MovieState.shown(): MovieState =
+    if (movie?.type == BaseItemKind.EPISODE) {
+        copy(similar = similar.filter { it.type != BaseItemKind.EPISODE }, discovered = emptyList())
+    } else {
+        this
+    }

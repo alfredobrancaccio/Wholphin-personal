@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-28 — Episodi e stagioni aperti da soli (nessuna nuova sync upstream)
+
+- Voce 15 di `PERSONAL_CHANGES.md`. Test della parte toccata: `SeriesPlaceTest`, `IntentServiceTest`, `NavigationManagerTest`, `MovieScreenTest`, `MovieContentTest`, `MenuBesideTest`, 74/0 falliti. Suite completa, ktlint, lint e build release: da fare prima del prossimo APK. **Non provato su TV né con un server vero.**
+- Alla prossima sync: conservare in `DestinationContent.kt` i rami `EPISODE` e `SEASON` con `InSeriesPage`; se upstream crea una pagina per le stagioni, passarla come `original`.
+
 ### 2026-12-28 — Scorrimento verticale tra le righe (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/scorrimento-verticale.md`. Nessun file upstream toccato.

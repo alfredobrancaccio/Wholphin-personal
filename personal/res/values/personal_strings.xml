@@ -153,4 +153,5 @@
     <string name="personal_left_to_watch" tools:ignore="MissingTranslation">%1$d to watch</string>
     <string name="personal_person_born" tools:ignore="MissingTranslation">Born: %1$s</string>
     <string name="personal_person_died" tools:ignore="MissingTranslation">Died: %1$s</string>
+    <string name="personal_season_without_series" tools:ignore="MissingTranslation">Can\'t find the series of this season</string>
 </resources>
