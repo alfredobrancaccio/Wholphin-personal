@@ -4,6 +4,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo l'ultima sincronizzazione
 
+### 2026-12-28 — Nove correzioni dopo la prova su Fire TV (nessuna nuova sync upstream)
+- Player fermo fino al primo fotogramma, altezza dei menu, fine del giro continuo, sfondo nella pagina delle persone, sfondi che non arrivano, cast dell'episodio e della stagione, «Vai alla serie», volume della musica tema: `PERSONAL_CHANGES.md` (voce 15).
+- **Eseguito**: compilazione debug e i test delle parti toccate (player, menu, sfondo, persone, film, serie). **Non eseguito**: suite completa, `ktlint`, lint, build release, prova sulla TV.
+- **Aperto**: lo sfondo PNG 3840×2160 che non compariva non è stato riprodotto (serve il server vero). Il timeout di 10 s resta un'ipotesi: la conferma viene dal log `Backdrop failed`.
+
 ### 2026-12-28 — Stile definitivo di librerie, playlist, Scopri, ricerca, persone e finestre (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/stile-altre-pagine.md`.

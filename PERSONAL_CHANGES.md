@@ -226,6 +226,14 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
   - **Player**: `PlayerPanel.kt` ha in più `parent`, `PanelRow.chosenValue`, `PanelRow.faint` e `PanelList.takeFocus`, facoltativi: i pannelli del player non cambiano.
   - **Da tenere allineato**: `PlaylistPanel` ricalca `PlaylistDialog`, `VoicePanel` ricalca `VoiceSearchOverlay`, `LicenseContent` e `UpdateContent` ricalcano `LicenseInfo` e `InstallUpdatePage`.
 - **Episodi e stagioni aperti da soli (28 dicembre 2026, decisione del proprietario)**: con «Nuova interfaccia» non hanno una pagina propria. `ui/redesign/SeriesPlace.kt` li legge dal server, perché chi li apre può non avere tutti i dati (`IntentService`, `BaseItem.destination()`), e mostra la scheda della serie su quella stagione e quell'episodio; se manca la stagione cerca l'episodio nella serie, se non lo trova apre comunque la serie. Un episodio senza serie usa `MovieScreen`, con il proprio nome e senza righe di episodi sfusi né di Scopri (cercherebbe un'altra serie); una stagione senza serie mostra un messaggio. Tutto avviene nella stessa destinazione: nella cronologia c'è una pagina sola e Indietro torna a quella di partenza. Spenta, restano `EpisodeDetails` e il testo di Wholphin per le stagioni. File upstream toccato: `ui/nav/DestinationContent.kt` (rami `EPISODE` e `SEASON`). Test: `SeriesPlaceTest`.
+- **Nove correzioni dopo la prova su Fire TV (28 dicembre 2026)**:
+  - **Player** (`personal/SeekGate.kt`, `PlaybackPage`, `PlaybackOverlay`): prima del primo fotogramma di ogni elemento nessun tasto salta.
+  - **Menu** (`MenuBeside.kt`): quelli aperti da un tasto possono coprire i testi e usare tutta l'altezza; quelli di una scheda hanno almeno 340 dp. Nessun giro continuo in `ContextMenuPanel` e `CastPanel`.
+  - **Persone** (`PersonContent.onTold`, `PersonScreen`): sfondo del titolo con il focus.
+  - **Sfondi** (`BackdropRequest.kt`; file upstream `CoilConfig.kt`, `BackdropService.kt`): errori nel log (id, misure, durata, codice o tipo di errore, mai indirizzi), attesa di 30 s solo per gli sfondi, due nuovi tentativi se il titolo è ancora quello, immagini chieste in JPEG. Un errore 4xx non si ripete.
+  - **Cast** (`CastPanel`, `SeriesPageData`, `SeriesPageViewModel`): «Cast» nel menu dell'episodio e cast della stagione in Altro, legati al loro id (`PeopleOf`); tolti `MAIN_CAST`, `seriesCast` ed `EpisodePeople`.
+  - **Menu upstream** (`ContextMenu.ForBaseItem.showGoToSeries`, predefinito `true`): `false` solo per episodi e stagioni nella scheda della loro serie.
+  - **Musica tema** (`ThemeSongPlayer.kt`, difetto di upstream): il volume massimo è 0,75, non 75. Da togliere quando upstream lo corregge.
 - **Regole e misure**: [`personal/docs/DESIGN_SYSTEM.md`](personal/docs/DESIGN_SYSTEM.md). **Rapporto, scelte e non verificato**: `personal/docs/app-ui/nuovo-stile.md`.
 - **Rimozione**: solo su richiesta del proprietario; i commit sono separati per argomento.
 

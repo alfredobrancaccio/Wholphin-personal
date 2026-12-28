@@ -84,6 +84,10 @@ In alto il profilo, con la foto tonda di 24 dp se esiste; il focus iniziale non 
 
 Si apre accanto alla scheda premuta (`MenuBeside.kt`): a destra se c'è spazio, altrimenti a sinistra; sotto o sopra per gli elementi larghi come la pagina. Larghezza secondo le voci, da 180 a 320 dp, a 12 dp dalla scheda e almeno 24 dal bordo; se è lungo scorre. Non copre la scheda né il testo in alto: ciò che va tenuto libero lo dichiara `keptClear()`. La scheda resta illuminata, il resto della pagina va sotto un nero al 60%. Entra in 160 ms dal lato della scheda. «Altro» si apre allo stesso modo accanto al suo tasto.
 
+**Altezza**: «Altro», «Cast» e i pannelli aperti da un tasto usano l'altezza che serve, fino allo schermo meno i margini, anche sopra i testi (già scuriti). Il menu di una scheda evita i testi solo se gli restano almeno 340 dp. In fondo e in cima ci si ferma: nessun giro continuo.
+
+**Cast**: attori, ospiti, regia, sceneggiatura, ogni persona una volta. Nel menu di un episodio è la prima voce e riguarda quell'episodio; in Altro della serie riguarda la stagione scelta («Cast · Stagione 2») o, se non ha persone, la serie («Cast della serie»). La voce c'è sempre: il pannello mostra caricamento, elenco o un breve messaggio, mai le persone di un altro episodio o stagione. «Vai alla serie» non compare per episodi e stagioni nella scheda della loro serie.
+
 ## Comandi e pannelli delle librerie
 
 - I comandi hanno icona e nome sempre visibile (`NamedKeys`). Sotto i comandi, accanto al numero di titoli, l'ordine e in grassetto i filtri in uso (l'icona di Filtri diventa piena): si capisce senza aprire il pannello.
@@ -124,6 +128,10 @@ A tutto schermo in Home, film e serie (`PageBackdrop.kt`):
 - senza immagine propria restano i colori di prima; senza titolo, il fondo.
 
 «Stile sfondo»: *Colore dinamico* tinge il velo, *Solo immagine* lo tiene neutro, *Nessuno* lascia il fondo. Le altre pagine tengono il fondale di prima.
+
+**Persone**: con il focus su un titolo c'è il suo sfondo, con le regole della Home; sui comandi e su «Vedi altro» i colori della foto.
+
+**Quando non arriva**: attesa fino a 30 s e due nuovi tentativi, solo se il titolo è ancora quello; ogni errore finisce nel log (`Backdrop failed`).
 
 ## Posizioni
 
