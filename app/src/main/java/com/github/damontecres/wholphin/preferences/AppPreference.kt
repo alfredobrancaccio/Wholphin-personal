@@ -899,6 +899,7 @@ sealed interface AppPreference<Pref, T> {
                 displayValues = R.array.show_next_up_when_options,
                 indexToValue = { ShowNextUpDisplayOrder[it] },
                 valueToIndex = { ShowNextUpDisplayOrder.indexOf(it).coerceAtLeast(0) },
+                subtitles = R.array.personal_next_up_when_summaries,
             )
 
         val ShowClock =

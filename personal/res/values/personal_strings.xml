@@ -158,4 +158,13 @@
     <string name="personal_cast_series" tools:ignore="MissingTranslation">Series cast</string>
     <string name="personal_cast_none" tools:ignore="MissingTranslation">No cast information</string>
     <string name="personal_cast_failed" tools:ignore="MissingTranslation">Can\'t load the cast</string>
+    <!-- "Show next up": what upstream calls automatic, which other settings use too -->
+    <string name="personal_next_up_adaptive" tools:ignore="MissingTranslation">Adaptive</string>
+    <string name="personal_next_up_adaptive_summary" tools:ignore="MissingTranslation">During the credits if they run to the end of the video, otherwise when playback ends</string>
+    <string-array name="personal_next_up_when_summaries">
+        <item></item>
+        <item></item>
+        <item>@string/personal_next_up_adaptive_summary</item>
+        <item></item>
+    </string-array>
 </resources>
