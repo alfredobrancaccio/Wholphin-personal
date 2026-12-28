@@ -151,6 +151,7 @@ Nella ricerca il campo della lingua ha l'aspetto di una voce del pannello (bianc
 
 `LoadingPage`, `ErrorMessage`, `PlaybackDebugOverlay`, `PauseIndicator` e `SkipIndicator` di upstream restano intatti: il player usa i componenti di `personal/`.
 
+- **Nessun salto durante il caricamento** (`personal/SeekGate.kt`): finché non compare il primo fotogramma dell'elemento, anche passando al successivo, ←/→ e i tasti avanti/indietro del telecomando non fanno nulla, a controlli nascosti e su Play/Pausa. Una pressione iniziata prima vale solo dopo il rilascio. Se il video è partito e si ferma a caricare, il salto funziona.
 - **Caricamento** (lo stesso anello delle altre pagine della nuova interfaccia): anello di 40 dp, tratto 3 dp, bianco su traccia bianca al 20%, solo se l'attesa supera **400 ms**. All'avvio su nero (l'attesa non riparte tra una schermata di caricamento e la successiva), durante il film senza scurire lo schermo. Sotto il tratto c'è un bordo scuro fermo (nero 50%) per le scene bianche.
 - **Errore**: a sinistra con i margini del player su fondo scuro; titolo, tasto squadrato «Invia i log» (con il focus), poi messaggio e tutte le cause.
 - **Informazioni di debug**: stessi dati, con fondo, raggio e carattere dei pannelli. Se upstream aggiunge righe a `PlaybackDebugOverlay`, vanno riportate in `PlayerDebugInfo`. Le righe delle tracce restano `PlaybackTrackInfo` di upstream.

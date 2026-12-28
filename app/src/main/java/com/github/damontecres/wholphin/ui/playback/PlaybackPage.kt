@@ -100,7 +100,6 @@ import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
-import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.PlaylistItem
@@ -134,10 +133,13 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubKeyHandler
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubOverlay
 import com.github.damontecres.wholphin.ui.playback.personal.ScrubState
+import com.github.damontecres.wholphin.ui.playback.personal.SeekGate
 import com.github.damontecres.wholphin.ui.playback.personal.SkipFade
 import com.github.damontecres.wholphin.ui.playback.personal.SkipSeconds
 import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
 import com.github.damontecres.wholphin.ui.playback.personal.copyVideoFrame
+import com.github.damontecres.wholphin.ui.playback.personal.isMediaSeek
+import com.github.damontecres.wholphin.ui.playback.personal.isSeek
 import com.github.damontecres.wholphin.ui.playback.personal.rememberTrickplaySheets
 import com.github.damontecres.wholphin.ui.playback.personal.scrubStepMs
 import com.github.damontecres.wholphin.ui.playback.personal.seekPreviewLift
@@ -199,7 +201,12 @@ fun PlaybackPage(
         LoadingState.Pending,
         LoadingState.Loading,
         -> {
-            PlayerLoading(modifier.background(Color.Black), wait = loadingWait, focusEnabled = true)
+            PlayerLoading(
+                // Otherwise they go to the media session, which may already be there
+                modifier.background(Color.Black).onPreviewKeyEvent(::isSeek),
+                wait = loadingWait,
+                focusEnabled = true,
+            )
         }
 
         LoadingState.Success -> {
@@ -458,6 +465,32 @@ fun PlaybackPageContent(
         }
     }
 
+    // Nothing to skip over the loading screen: the button waits for the first frame of each item
+    var playbackStarted by remember(player, state.currentPlayback?.item?.id) { mutableStateOf(false) }
+    LaunchedEffect(presentationState.coverSurface, playbackState, state.currentPlayback?.item?.id) {
+        if (presentationState.coverSurface) {
+            playbackStarted = false
+        } else if (playbackState == PlayerState.READY) {
+            playbackStarted = true
+        }
+    }
+    val videoShown = playbackStarted && !presentationState.coverSurface
+    // The next item has been chosen, but the last frame of the one before is still there
+    val wantedId =
+        state.playlist.items
+            .getOrNull(state.playlistIndex)
+            ?.id
+    var loadedId by remember(player) { mutableStateOf<UUID?>(null) }
+    LaunchedEffect(presentationState.coverSurface, wantedId) {
+        if (presentationState.coverSurface || loadedId == null) loadedId = wantedId
+    }
+    // Either sign is enough, so that the keys never stay off: the surface was covered, or the item is the one playing
+    val leaving =
+        loadedId != null && wantedId != null && loadedId != wantedId && state.currentPlayback?.item?.id != wantedId
+    // Read by the keys, which are remembered: always the current value
+    val canSeek = rememberUpdatedState(videoShown && !leaving)
+    val seekGate = remember(player) { SeekGate { canSeek.value } }
+
     val keyHandler =
         remember(preferences, player) {
             PlaybackKeyHandler(
@@ -549,16 +582,6 @@ fun PlaybackPageContent(
         }
     }
 
-    // Nothing to skip over the loading screen: the button waits for the first frame of each item
-    var playbackStarted by remember(player, state.currentPlayback?.item?.id) { mutableStateOf(false) }
-    LaunchedEffect(presentationState.coverSurface, playbackState, state.currentPlayback?.item?.id) {
-        if (presentationState.coverSurface) {
-            playbackStarted = false
-        } else if (playbackState == PlayerState.READY) {
-            playbackStarted = true
-        }
-    }
-    val videoShown = playbackStarted && !presentationState.coverSurface
     val showSegment =
         videoShown && state.currentSegment?.interacted == false &&
             state.nextUp == null && !controllerViewState.controlsVisible && skipIndicatorDuration == 0L &&
@@ -725,7 +748,13 @@ fun PlaybackPageContent(
                     if (loneKeyAllowed && !controllerViewState.controlsVisible) {
                         playWanted(it, player.playWhenReady)?.let { play -> mediaKey = (mediaKey?.first ?: 0) + 1 to play }
                     }
-                    scrubKeys.onKeyEvent(it)
+                    val seeks = isMediaSeek(it) || (!controllerViewState.controlsVisible && isSeek(it))
+                    if (seeks && !scrubState.isActive && seekGate.blocks(it)) {
+                        skipKey = null
+                        true
+                    } else {
+                        scrubKeys.onKeyEvent(it)
+                    }
                 }
             },
     ) {
@@ -887,6 +916,7 @@ fun PlaybackPageContent(
                     skipBackOnResume = preferences.appPreferences.playbackPreferences.skipBackOnResume,
                     onExit = { viewModel.navigationManager.goBack() },
                     onStartScrub = startScrub,
+                    canSeek = { canSeek.value },
                     onPlaybackActionClick = onPlaybackActionClick,
                     onClickPlaybackDialogType = { playbackDialog = it },
                     showDebugInfo = showDebugInfo,

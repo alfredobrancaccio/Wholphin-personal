@@ -81,6 +81,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PauseScreen
 import com.github.damontecres.wholphin.ui.playback.personal.PlayButton
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerDebugInfo
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.playback.personal.SeekGate
 import com.github.damontecres.wholphin.ui.playback.personal.SkipButton
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
 import com.github.damontecres.wholphin.ui.playback.personal.TimelineRow
@@ -131,6 +132,8 @@ internal fun PlaybackOverlay(
     seekForward: Duration,
     onExit: () -> Unit,
     onStartScrub: (forward: Boolean) -> Unit,
+    /** Whether left & right on Play/Pause do something: not before the first frame */
+    canSeek: () -> Boolean,
     onPlaybackActionClick: (PlaybackAction) -> Unit,
     onClickPlaybackDialogType: (PlaybackDialogType) -> Unit,
     showDebugInfo: Boolean,
@@ -248,6 +251,7 @@ internal fun PlaybackOverlay(
                 seekForward = seekForward,
                 onExit = onExit,
                 onStartScrub = onStartScrub,
+                canSeek = canSeek,
                 onPlaybackActionClick = onPlaybackActionClick,
                 onClickPlaybackDialogType = onClickPlaybackDialogType,
                 showTitle = !showDebugInfo,
@@ -447,6 +451,8 @@ private fun ControllerContent(
     seekForward: Duration,
     onExit: () -> Unit,
     onStartScrub: (forward: Boolean) -> Unit,
+    /** Whether left & right on Play/Pause do something: not before the first frame */
+    canSeek: () -> Boolean,
     onPlaybackActionClick: (PlaybackAction) -> Unit,
     onClickPlaybackDialogType: (PlaybackDialogType) -> Unit,
     showTitle: Boolean,
@@ -563,6 +569,8 @@ private fun ControllerContent(
                         onLongPress = { currentStartScrub(it) },
                     )
                 }
+            val currentCanSeek by rememberUpdatedState(canSeek)
+            val seekGate = remember(player) { SeekGate { currentCanSeek() } }
             var playFocused by remember { mutableStateOf(false) }
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -596,6 +604,7 @@ private fun ControllerContent(
                                         val forward = isDpadRight(it)
                                         if (isDpadLeft(it) || forward) {
                                             interact()
+                                            if (seekGate.blocks(it)) return@onPreviewKeyEvent true
                                             if (it.type == KeyEventType.KeyDown) {
                                                 pressDetector.onKeyDown(forward, it.nativeKeyEvent.repeatCount)
                                             } else if (it.type == KeyEventType.KeyUp) {

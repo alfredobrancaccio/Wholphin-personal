@@ -27,6 +27,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -1510,5 +1511,76 @@ class PlaybackPageInteractionTest {
         assertFalse(exists("scrub_overlay"))
         assertTrue(player.playing)
         assertEquals(0, player.seeks)
+    }
+
+    private fun assertNothingSought(message: String) {
+        settle()
+        assertEquals(message, 0, player.seeks)
+        assertEquals(message, START_MS, player.position)
+        assertFalse(message, exists("scrub_overlay"))
+        assertEquals(message, 0, composeTestRule.onAllNodesWithText(" s", substring = true).fetchSemanticsNodes().size)
+        assertFalse(message, exists("dpad_seek_line"))
+    }
+
+    @Test
+    fun nothingSeeksWhileLoading() {
+        setPage(loading = true)
+        for (key in listOf(Key.DirectionRight, Key.DirectionLeft, Key.MediaFastForward, Key.MediaRewind)) {
+            press(key)
+            assertNothingSought("$key")
+            hold(key)
+            assertNothingSought("$key held")
+        }
+        // On Play/Pause too
+        showControls()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+        press(Key.DirectionRight)
+        hold(Key.DirectionRight)
+        assertNothingSought("with the controls")
+        composeTestRule.runOnIdle { controls.hideControls() }
+        settle()
+
+        onPlayer { renderFirstFrame() }
+        press(Key.DirectionRight)
+        assertPosition(START_MS + 30_000L)
+        press(Key.MediaRewind)
+        assertPosition(START_MS + 20_000L)
+        // Stopping to load later changes nothing
+        onPlayer { buffer(true) }
+        press(Key.DirectionRight)
+        assertPosition(START_MS + 50_000L)
+    }
+
+    @Test
+    fun aPressWhichBeganWhileLoadingIsIgnoredUntilItsRelease() {
+        for (key in listOf(Key.DirectionRight, Key.MediaFastForward)) {
+            if (key == Key.DirectionRight) setPage(loading = true) else onPlayer { load("again") }
+            composeTestRule.onRoot().performKeyInput { keyDown(key) }
+            onPlayer { renderFirstFrame() }
+            composeTestRule.onRoot().performKeyInput {
+                advanceEventTime(700L)
+                keyUp(key)
+            }
+            assertNothingSought("$key")
+        }
+        press(Key.DirectionRight)
+        assertPosition(START_MS + 30_000L)
+    }
+
+    @Test
+    fun nothingSeeksFromWhenTheNextItemIsChosenToItsFirstFrame() {
+        setPage()
+        // The last frame of the one before is still there
+        state.value = state.value.copy(playlistIndex = 1)
+        settle()
+        press(Key.DirectionRight)
+        hold(Key.DirectionRight)
+        assertNothingSought("before it loads")
+        onPlayer { load("next") }
+        press(Key.DirectionRight)
+        assertNothingSought("while it loads")
+        onPlayer { renderFirstFrame() }
+        press(Key.DirectionRight)
+        assertPosition(START_MS + 30_000L)
     }
 }
