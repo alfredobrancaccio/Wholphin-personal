@@ -76,6 +76,9 @@ class PersonContentTest {
 
     private val calls = mutableListOf<String>()
 
+    /** What the image behind has to be of, null for the photo's colors */
+    private val told = mutableListOf<String?>()
+
     @Before
     fun images() {
         SingletonImageLoader.setUnsafe(
@@ -169,6 +172,7 @@ class PersonContentTest {
             onClickSeries = { calls += "series ${it.item.name} ${it.episode?.name}" },
             onClickDiscover = { calls += "discover ${it.title}" },
             onClickViewMore = { calls += "more" },
+            onTold = { told += it?.key },
         )
 
     private var visible by mutableStateOf(true)
@@ -367,5 +371,38 @@ class PersonContentTest {
             val count = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().size
             assert(count > 0) { "No focus after press $number" }
         }
+    }
+
+    private fun id(name: String) = UUID.nameUUIDFromBytes(name.toByteArray()).toString()
+
+    @Test
+    fun `the image behind is of the title with the focus, on the commands the photo's colors`() {
+        show()
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        // The card after the last title is of no title
+        press(Key.DirectionRight, 3)
+        press(Key.DirectionUp, 3)
+        focused("favorite")
+        val discover = List(3) { "discover_MOVIE_$it" }
+        assertEquals(listOf(null, id("Film 0"), id("Film 1"), id("Alfa")) + discover + null, told.take(8))
+        assertEquals(null, told.last())
+    }
+
+    @Test
+    fun `back from a title the image behind is the title's, without the photo's colors before`() {
+        show()
+        press(Key.DirectionDown)
+        press(Key.DirectionRight, 2)
+        visible = false
+        composeTestRule.waitForIdle()
+        told.clear()
+        visible = true
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        composeTestRule.waitForIdle()
+        assertEquals(listOf<String?>(id("Film 2")), told)
     }
 }

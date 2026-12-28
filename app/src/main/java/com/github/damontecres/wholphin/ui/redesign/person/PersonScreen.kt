@@ -85,7 +85,18 @@ fun PersonScreen(
             LaunchedEffect(state.series, state.episodes) {
                 seriesViewModel.series.load(state.series, state.episodes)
             }
-            LaunchedEffect(person.id, imageUrl) { seriesViewModel.backdrop.submitColors(person.id.toString(), imageUrl) }
+            // Of the title with the focus, otherwise the colors of the photo. Here, so that coming back asks for it again
+            var told by remember { mutableStateOf<Told?>(null) }
+            var known by remember { mutableStateOf(false) }
+            LaunchedEffect(person.id, imageUrl, told?.key, known) {
+                if (!known) return@LaunchedEffect
+                val backdrop = seriesViewModel.backdrop
+                when (val title = told) {
+                    is Told.Item -> backdrop.submit(title.item)
+                    is Told.Discover -> backdrop.submit(title.item)
+                    null -> backdrop.submitColors(person.id.toString(), imageUrl)
+                }
+            }
             val maxItems = preferences.appPreferences.homePagePreferences.maxItemsPerRow
             val discovered = remember(state.discovered, maxItems) { state.discovered.take(maxItems) }
             // The menu already leaves the page's margin at the start: only the room for the outline
@@ -112,6 +123,10 @@ fun PersonScreen(
                         onClickItem = { viewModel.navigationManager.navigateTo(it.destination()) },
                         onClickSeries = { viewModel.navigationManager.navigateTo(it.destination()) },
                         onClickDiscover = { viewModel.navigationManager.navigateTo(it.destination) },
+                        onTold = {
+                            told = it
+                            known = true
+                        },
                         onClickViewMore = {
                             state.discoverPerson?.let {
                                 viewModel.navigationManager.navigateTo(Destination.DiscoveredItem(it, maxItems))

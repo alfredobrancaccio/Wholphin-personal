@@ -19,7 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -73,8 +76,8 @@ import com.github.damontecres.wholphin.ui.redesign.search.MoreCard
 import com.github.damontecres.wholphin.ui.redesign.search.Picture
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
-import java.time.LocalDate
 import org.jellyfin.sdk.model.api.BaseItemKind
+import java.time.LocalDate
 
 /** What the page shows of the person */
 data class PersonInfo(
@@ -94,7 +97,26 @@ data class PersonActions(
     val onClickSeries: (Grouped) -> Unit,
     val onClickDiscover: (DiscoverItem) -> Unit,
     val onClickViewMore: () -> Unit,
+    /** What the page is about now, for the image behind it: the title with the focus, null for the person */
+    val onTold: (Told?) -> Unit = {},
 )
+
+/** The title of the focused card */
+sealed interface Told {
+    val key: String
+
+    data class Item(
+        val item: BaseItem,
+    ) : Told {
+        override val key get() = item.id.toString()
+    }
+
+    data class Discover(
+        val item: DiscoverItem,
+    ) : Told {
+        override val key get() = "discover_${item.type}_${item.id}"
+    }
+}
 
 internal val PersonPhotoWidth = 180.dp
 internal val PersonPhotoHeight = 270.dp
@@ -113,6 +135,7 @@ private val PersonPlaces =
     )
 
 private const val FAVORITE = "favorite"
+private const val NOTHING = "nothing"
 private const val BIOGRAPHY = "bio"
 private const val MOVIES = "movies"
 private const val SERIES = "series"
@@ -136,9 +159,12 @@ fun PersonContent(
     val memory = rememberFocusMemory(FAVORITE)
     val favorite = remember { FocusRequester() }
     val biography = remember { FocusRequester() }
+    var arrived by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (!memory.restoreFocus()) favorite.tryRequestFocus()
+        arrived = true
     }
+    FollowTold(memory, { arrived }, movies, series, discovered, actions.onTold)
     val hasBiography = !person.overview.isNullOrBlank()
 
     val rows =
@@ -265,6 +291,49 @@ private fun personFacts(person: PersonInfo): List<String> {
 @Composable
 private fun years(age: Int?): String = if (age != null) " (${pluralStringResource(R.plurals.years_old, age, age)})" else ""
 
+/** The title at a place of the rows, null for the commands, "More" & what is not loaded yet */
+private fun toldAt(
+    focused: String,
+    movies: DataLoadingState<List<BaseItem?>>,
+    series: DataLoadingState<List<Grouped>>,
+    discovered: List<DiscoverItem>,
+): Told? {
+    val index = focused.substringAfter(':', "").toIntOrNull() ?: return null
+    return when (focused.substringBefore(':')) {
+        MOVIES -> (movies as? DataLoadingState.Success)?.data?.getOrNull(index)?.let { Told.Item(it) }
+        SERIES -> (series as? DataLoadingState.Success)?.data?.getOrNull(index)?.let { Told.Item(it.item) }
+        DISCOVER -> discovered.getOrNull(index)?.let { Told.Discover(it) }
+        else -> null
+    }
+}
+
+/**
+ * Apart, so that the page is not composed again at every move
+ *
+ * @param arrived coming back, the focus may touch another card before it is where it was
+ */
+@Composable
+private fun FollowTold(
+    memory: FocusMemory,
+    arrived: () -> Boolean,
+    movies: DataLoadingState<List<BaseItem?>>,
+    series: DataLoadingState<List<Grouped>>,
+    discovered: List<DiscoverItem>,
+    onTold: (Told?) -> Unit,
+) {
+    val told = toldAt(memory.focused, movies, series, discovered)
+    val currentOnTold by rememberUpdatedState(onTold)
+    // The first one is told at once
+    val last = remember { arrayOfNulls<Any>(1) }
+    val ready = arrived()
+    LaunchedEffect(told?.key, ready) {
+        val key = told?.key ?: NOTHING
+        if (last[0] == key || (last[0] != null && !ready)) return@LaunchedEffect
+        last[0] = key
+        currentOnTold(told)
+    }
+}
+
 /** The story of the focused card */
 @Composable
 private fun RowStory(
@@ -276,32 +345,19 @@ private fun RowStory(
     showLogos: Boolean,
     level: StoryLevel,
 ) {
-    val row = focused.substringBefore(':')
-    val index = focused.substringAfter(':', "").toIntOrNull()
     val rested = rememberRested(focused)
-    if (index != null) {
-        when (row) {
-            MOVIES -> {
-                (movies as? DataLoadingState.Success)?.data?.getOrNull(index)?.let {
-                    ItemStory(it, showLogos, rested, level)
-                    return
-                }
-            }
-
-            SERIES -> {
-                (series as? DataLoadingState.Success)?.data?.getOrNull(index)?.let {
-                    ItemStory(it.item, showLogos, rested, level)
-                    return
-                }
-            }
-
-            DISCOVER -> {
-                discovered.getOrNull(index)?.let {
-                    DiscoverStory(it, showLogos, rested, level)
-                    return
-                }
-            }
+    when (val told = toldAt(focused, movies, series, discovered)) {
+        is Told.Item -> {
+            ItemStory(told.item, showLogos, rested, level)
+            return
         }
+
+        is Told.Discover -> {
+            DiscoverStory(told.item, showLogos, rested, level)
+            return
+        }
+
+        null -> {}
     }
     Story(title = person.name, compact = true, level = level)
 }
