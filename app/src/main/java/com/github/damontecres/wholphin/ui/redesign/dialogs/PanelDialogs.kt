@@ -158,7 +158,7 @@ fun PanelItemsDialog(
             }
         }
         if (pressed != null) {
-            MenuBeside(pressed, listWidth, list)
+            MenuBeside(pressed, listWidth, overTexts = !fromLongClick, list)
         } else {
             Box(
                 contentAlignment = Alignment.CenterEnd,

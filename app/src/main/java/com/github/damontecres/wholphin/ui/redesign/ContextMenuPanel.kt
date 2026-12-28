@@ -2,8 +2,6 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import android.content.res.Resources
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -36,7 +34,6 @@ import com.github.damontecres.wholphin.ui.components.DialogPopup
 import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 
 /** Set by the redesigned screens: the context menu then opens beside what was pressed */
 val LocalContextMenuAsPanel = compositionLocalOf { false }
@@ -76,7 +73,8 @@ fun ContextMenuPopup(
             val menu = @Composable {
                 ContextMenuPanel(title, dialogItems, onDismissRequest, dismissOnClick, fromLongClick, width = width)
             }
-            PlacedMenu(pressed, width, menu)
+            // Opened by a key, such as "More", & not by holding OK on a card
+            PlacedMenu(pressed, width, overTexts = !fromLongClick, menu)
         }
     } else {
         DialogPopup(
@@ -164,7 +162,7 @@ fun ContextMenuPanel(
                 !armed
             },
     ) {
-        PanelList(rows, initialIndex = 0, wrap = true)
+        PanelList(rows, initialIndex = 0)
     }
 }
 

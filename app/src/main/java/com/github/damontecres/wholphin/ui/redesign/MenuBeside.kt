@@ -88,6 +88,7 @@ internal data class MenuRoom(
  *
  * @param rtl the other way round
  * @param margin at least this much from the edges of the screen
+ * @param lowest never less room than this, even if some text ends up under it
  */
 internal fun menuRoom(
     pressed: PressedElement,
@@ -96,6 +97,7 @@ internal fun menuRoom(
     margin: Int,
     gap: Int,
     rtl: Boolean = false,
+    lowest: Int = 0,
 ): MenuRoom {
     val element = pressed.bounds
     val right = (element.right + gap).takeIf { it + width <= screen.width - margin }
@@ -105,7 +107,8 @@ internal fun menuRoom(
         // The texts above it only count if it would be under them
         val texts = pressed.texts.filter { it.left < x + width && it.right > x && it.top < element.top }
         // Never below the element's own top: a text may end lower than where it starts
-        val from = (texts.maxOfOrNull { it.bottom + gap } ?: margin).coerceIn(margin, maxOf(margin, element.top))
+        val clear = (texts.maxOfOrNull { it.bottom + gap } ?: margin).coerceIn(margin, maxOf(margin, element.top))
+        val from = minOf(clear, screen.height - margin - lowest).coerceAtLeast(margin)
         return MenuRoom(if (x == right) MenuSide.RIGHT else MenuSide.LEFT, x, from, screen.height - margin)
     }
     val end = if (rtl) maxOf(element.left, margin) else minOf(element.right, screen.width - margin) - width
@@ -121,21 +124,29 @@ internal fun menuRoom(
 private val ScreenMargin = 24.dp
 private val Gap = 12.dp
 
+/** About eight entries: with less room a menu covers the texts too, darkened anyway */
+private val LowestMenu = 340.dp
+
 /** What is left lit around the element: the white line of its focus */
 private val LitAround = 3.dp
 private val Shade = Color.Black.copy(alpha = .6f)
 private const val ENTER_MS = 160
 private const val FROM_SCALE = .94f
 
-/** Beside [pressed], or at the end of the screen when what was pressed is not known */
+/**
+ * Beside [pressed], or at the end of the screen when what was pressed is not known
+ *
+ * @param overTexts all the height it needs, over the texts of the page too
+ */
 @Composable
 internal fun PlacedMenu(
     pressed: PressedElement?,
     width: Dp,
+    overTexts: Boolean = false,
     menu: @Composable () -> Unit,
 ) {
     if (pressed != null) {
-        MenuBeside(pressed, width, menu)
+        MenuBeside(pressed, width, overTexts, menu)
     } else {
         Box(
             contentAlignment = Alignment.CenterEnd,
@@ -149,6 +160,7 @@ internal fun PlacedMenu(
 internal fun MenuBeside(
     pressed: PressedElement,
     width: Dp,
+    overTexts: Boolean = false,
     menu: @Composable () -> Unit,
 ) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -186,7 +198,8 @@ internal fun MenuBeside(
                 },
     ) { measurables, constraints ->
         val screen = IntSize(constraints.maxWidth, constraints.maxHeight)
-        val room = menuRoom(pressed, width.roundToPx(), screen, ScreenMargin.roundToPx(), Gap.roundToPx(), rtl)
+        val lowest = if (overTexts) screen.height else LowestMenu.roundToPx()
+        val room = menuRoom(pressed, width.roundToPx(), screen, ScreenMargin.roundToPx(), Gap.roundToPx(), rtl, lowest)
         val placeable =
             measurables.single().measure(
                 Constraints(maxWidth = width.roundToPx(), maxHeight = (room.to - room.from).coerceAtLeast(0)),

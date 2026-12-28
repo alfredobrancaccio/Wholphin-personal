@@ -31,7 +31,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -106,6 +105,7 @@ class MenuBesideTest {
 
     private var open by mutableStateOf(false)
     private var entries by mutableIntStateOf(5)
+    private var byKey = false
 
     private fun show() {
         composeTestRule.setContent {
@@ -146,7 +146,7 @@ class MenuBesideTest {
                                 dialogItems = List(entries) { DialogItem("Voce ${it + 1}", Icons.Default.Info) {} },
                                 onDismissRequest = { open = false },
                                 dismissOnClick = true,
-                                fromLongClick = false,
+                                fromLongClick = !byKey,
                             )
                         }
                     }
@@ -206,14 +206,47 @@ class MenuBesideTest {
         entries = 14
         show()
         val menu = menuOf(0)
-        assertFalse(menu.meets(bounds("text")))
+        // Without the padding of the panel. Over the text, rather than in the little room under it
+        assertTrue("$menu", menu.height >= 2 * (340 - 16))
         assertTrue(menu.bottom <= 1080 - 40)
+        // Neither end leads to the other
+        press(Key.DirectionUp)
+        composeTestRule.onNode(isFocused() and hasText("Voce 1")).assertExists()
         repeat(13) { press(Key.DirectionDown) }
         composeTestRule.onNode(isFocused() and hasText("Voce 14")).assertExists()
         val last = composeTestRule.onNode(isFocused() and hasText("Voce 14")).fetchSemanticsNode().boundsInWindow
         assertTrue(last.bottom <= menu.bottom)
         press(Key.DirectionDown)
-        composeTestRule.onNode(isFocused() and hasText("Voce 1")).assertExists()
+        composeTestRule.onNode(isFocused() and hasText("Voce 14")).assertExists()
+        // Held, also past the end
+        for ((key, last) in listOf(Key.DirectionUp to "Voce 1", Key.DirectionDown to "Voce 14")) {
+            composeTestRule.onNode(isFocused() and hasAnyAncestor(isDialog())).performKeyInput {
+                keyDown(key)
+                advanceEventTime(3_000)
+                keyUp(key)
+            }
+            settle()
+            composeTestRule.onNode(isFocused() and hasText(last)).assertExists()
+        }
+    }
+
+    @Test
+    fun fromAKeyItHasAllTheHeightItNeedsWhateverTheText() {
+        entries = 14
+        byKey = true
+        show()
+        val menu = menuOf(0)
+        assertTrue("$menu", menu.height >= 2 * (540 - 48 - 16))
+        assertTrue("$menu", menu.top >= 2 * 24 && menu.bottom <= 1080 - 2 * 24)
+    }
+
+    @Test
+    fun neverLowerThanTheLeastWhereverTheTextEnds() {
+        for (y in 40..500 step 20) {
+            val element = IntRect(48, y, 148, minOf(y + 180, 540))
+            val room = menuRoom(PressedElement(element, listOf(IntRect(48, 20, 700, y))), 260, screen, 24, 12, lowest = 340)
+            assertTrue("$y $room", room.to - room.from >= 340)
+        }
     }
 }
 
