@@ -18,11 +18,9 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.BackdropStyle
+import com.github.damontecres.wholphin.ui.redesign.lightBackdropUrl
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.concurrent.atomic.AtomicReference
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
@@ -38,6 +36,9 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicReference
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Stores state for the backdrop of the app shown on non-full screen pages
@@ -82,7 +83,9 @@ class BackdropService
                     if (item.type == BaseItemKind.GENRE) {
                         imageUrl
                     } else {
-                        imageUrlService.getItemImageUrl(item, ImageType.BACKDROP, fillWidth = width, fillHeight = height)
+                        lightBackdropUrl(
+                            imageUrlService.getItemImageUrl(item, ImageType.BACKDROP, fillWidth = width, fillHeight = height),
+                        )
                     }
                 }
             }

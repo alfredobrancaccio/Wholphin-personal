@@ -50,7 +50,9 @@ import androidx.palette.graphics.Palette
 import androidx.tv.material3.MaterialTheme
 import coil3.BitmapImage
 import coil3.imageLoader
+import coil3.network.httpHeaders
 import coil3.request.CachePolicy
+import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -62,8 +64,6 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.dialogs.keepsOwnWindows
 import com.github.damontecres.wholphin.ui.redesign.menu.hasBackdrop
 import com.github.damontecres.wholphin.util.WholphinDispatchers
-import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -71,6 +71,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /** How long a title must stay before its image is asked for: none for those passed by */
 internal const val BACKDROP_REST_MS = 200L
@@ -277,26 +280,42 @@ private suspend fun loadBackdrop(
 ): BackdropImage? =
     withContext(WholphinDispatchers.IO) {
         val url = wanted.url(screen.width, screen.height)
-        if (url.isNullOrBlank() || (wanted.colorsOnly && !colored)) return@withContext null
+        if (wanted.colorsOnly && !colored) return@withContext null
+        if (url.isNullOrBlank()) {
+            // The server says there is none, or not in the data of the page
+            Timber.i("No backdrop: id=%s", wanted.itemId)
+            return@withContext null
+        }
         ImageQueue.afterCards(CARDS_WAIT_MS)
-        val request =
-            ImageRequest
-                .Builder(context)
-                .data(url)
-                .size(screen.width, screen.height)
-                .scale(Scale.FILL)
-                .memoryCachePolicy(CachePolicy.DISABLED)
-                // Its colors cannot be read from a hardware bitmap
-                .allowHardware(false)
-                .build()
-        val image = (context.imageLoader.execute(request) as? SuccessResult)?.image ?: return@withContext null
-        val bitmap = (image as? BitmapImage)?.bitmap ?: return@withContext null
-        BackdropImage(
-            itemId = wanted.itemId,
-            bitmap = bitmap.asImageBitmap(),
-            veil = if (colored) veilColor(bitmap) else Veil,
-            colors = imageColors(bitmap).asImageBitmap(),
-        )
+        askBackdrop(wanted.itemId, screen.width, screen.height) { attempt ->
+            val request =
+                ImageRequest
+                    .Builder(context)
+                    .data(url)
+                    .size(screen.width, screen.height)
+                    .scale(Scale.FILL)
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    // What was kept may be what cannot be decoded
+                    .diskCachePolicy(if (attempt == 0) CachePolicy.ENABLED else CachePolicy.WRITE_ONLY)
+                    .httpHeaders(PatientHeaders)
+                    // Its colors cannot be read from a hardware bitmap
+                    .allowHardware(false)
+                    .build()
+            val result = context.imageLoader.execute(request)
+            val bitmap = ((result as? SuccessResult)?.image as? BitmapImage)?.bitmap
+            if (bitmap == null) {
+                BackdropAnswer(failure = BackdropFailure((result as? ErrorResult)?.throwable))
+            } else {
+                BackdropAnswer(
+                    BackdropImage(
+                        itemId = wanted.itemId,
+                        bitmap = bitmap.asImageBitmap(),
+                        veil = if (colored) veilColor(bitmap) else Veil,
+                        colors = imageColors(bitmap).asImageBitmap(),
+                    ),
+                )
+            }
+        }
     }
 
 /**

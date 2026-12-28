@@ -20,6 +20,7 @@ import coil3.util.DebugLogger
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.ui.redesign.ImageQueue
+import com.github.damontecres.wholphin.ui.redesign.withPatientBackdrops
 import okhttp3.OkHttpClient
 import timber.log.Timber
 import kotlin.time.ExperimentalTime
@@ -70,7 +71,7 @@ fun CoilConfig(
                     }.build()
             } else {
                 okHttpClient
-            }
+            }.withPatientBackdrops()
         }
     setSingletonImageLoaderFactory { ctx ->
         Timber.i("Image diskCacheSizeBytes=$diskCacheSizeBytes")
