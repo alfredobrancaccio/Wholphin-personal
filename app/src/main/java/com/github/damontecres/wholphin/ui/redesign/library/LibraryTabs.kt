@@ -8,7 +8,6 @@ package com.github.damontecres.wholphin.ui.redesign.library
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,12 +23,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DefaultForFavoritesFilterOptions
 import com.github.damontecres.wholphin.data.filter.DefaultTvFilterOptions
@@ -52,10 +48,10 @@ import com.github.damontecres.wholphin.ui.detail.FavoritesLoadingState
 import com.github.damontecres.wholphin.ui.detail.FavoritesViewModel
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.FocusTab
 import com.github.damontecres.wholphin.ui.redesign.FocusTabs
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.recommended.RecommendedRows
 import com.github.damontecres.wholphin.ui.toServerString
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -63,6 +59,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jellyfin.sdk.api.client.ApiClient
@@ -70,7 +67,6 @@ import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import timber.log.Timber
-import java.util.UUID
 
 /** The library's name, known before any tab has loaded, and where its titles lead */
 @HiltViewModel(assistedFactory = LibraryPageViewModel.Factory::class)
@@ -205,6 +201,7 @@ fun MovieLibraryPage(
         tabLabels = tabs.map { it.title.getString() },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
+        veil = if (selected == 0) PageVeil.Home else PageVeil.Page,
     ) {
         if (selected == 0) {
             RecommendedRows(
@@ -278,6 +275,7 @@ fun TvLibraryPage(
         tabLabels = tabs.map { it.title.getString() },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
+        veil = if (selected == 0) PageVeil.Home else PageVeil.Page,
     ) {
         when (selected) {
             0 -> {
@@ -347,11 +345,7 @@ fun FavoritesLibraryPage(
                 contentAlignment = Alignment.Center,
                 modifier = modifier.fillMaxSize().focusRequester(focusRequester).focusable(),
             ) {
-                Text(
-                    text = stringResource(R.string.no_favorites_found),
-                    color = PlayerTheme.Content,
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                EmptyText(stringResource(R.string.no_favorites_found))
             }
         }
 

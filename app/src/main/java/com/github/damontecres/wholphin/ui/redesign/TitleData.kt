@@ -28,9 +28,9 @@ import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.seriesProductionYears
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
+import kotlin.time.Duration
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.extensions.ticks
-import kotlin.time.Duration
 
 /** Between two data, wherever they are on the same line */
 const val DATA_SEPARATOR = "\u2002·\u2002"
@@ -110,6 +110,7 @@ fun TitleData(
     modifier: Modifier = Modifier,
     seasons: Int? = null,
     remaining: Boolean = false,
+    maxLines: Int = 1,
 ) {
     val resources = LocalResources.current
     val wanted = LocalInterfaceCustomization.current.enabledDisplayToggles
@@ -131,7 +132,7 @@ fun TitleData(
             }
         }
     if (text.isNotEmpty()) {
-        DataLine(text, modifier, rememberQuickDetailsContentMap(LocalTextStyle.current.copy(fontSize = AppText.Body)))
+        DataLine(text, modifier, rememberQuickDetailsContentMap(LocalTextStyle.current.copy(fontSize = AppText.Body)), maxLines)
     }
 }
 
@@ -146,6 +147,7 @@ fun DataLine(
     text: AnnotatedString,
     modifier: Modifier = Modifier,
     inline: Map<String, InlineTextContent> = emptyMap(),
+    maxLines: Int = 1,
 ) {
     Text(
         text = text,
@@ -153,7 +155,7 @@ fun DataLine(
         fontSize = AppText.Body,
         lineHeight = AppText.BodyLine,
         inlineContent = inline,
-        maxLines = 1,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.testTag("title_data"),
     )

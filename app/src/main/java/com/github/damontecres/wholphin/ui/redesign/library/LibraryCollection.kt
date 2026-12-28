@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +52,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
+import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
@@ -80,30 +82,35 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.FocusMemory
-import com.github.damontecres.wholphin.ui.redesign.ItemDetails
 import com.github.damontecres.wholphin.ui.redesign.ItemStory
 import com.github.damontecres.wholphin.ui.redesign.LiftLayout
+import com.github.damontecres.wholphin.ui.redesign.LiftPlaces
 import com.github.damontecres.wholphin.ui.redesign.LiftRow
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.MainKey
 import com.github.damontecres.wholphin.ui.redesign.MediaRow
-import com.github.damontecres.wholphin.ui.redesign.ResumeButton
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
+import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.TitleStory
 import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
+import java.util.UUID
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
-import java.util.UUID
 
 private const val PLAY = "collection_play"
 private const val FOCUS_RETRIES = 20
@@ -112,6 +119,10 @@ private const val FOCUS_RETRY_MS = 30L
 /** The room of the full story above the commands of the grid layout, and of the focused card's one */
 private val FullStoryHeight = 250.dp
 private val CardStoryHeight = 170.dp
+
+/** The order & the filters are at the end of the story's last line, as what a film is made of */
+private val StateRise = 44.dp
+private val StateWidth = 300.dp
 
 /** What the page can do, from its view model */
 internal class CollectionActions(
@@ -242,18 +253,17 @@ fun CollectionPage(
             onBackdrop = viewModel::updateBackdrop,
             letterPosition = { if (ready()) viewModel.letterPosition(it) else -1 },
             modifier = modifier,
+            filterValues = viewModel::getPossibleFilterValues,
         )
     }
 
     // Outside of the results: a panel stays while they change
     val left = remember { LeftPress() }
     val top = PlayerTheme.TopPadding
-    val end = PlayerTheme.ScreenPadding
     when (panel) {
         LibraryPanel.FILTER -> {
             FilterPanel(
                 top = top,
-                end = end,
                 filterOptions = DefaultFilterOptions,
                 current = state.itemFilter,
                 cleared = clearedFilter(state.itemFilter),
@@ -267,7 +277,6 @@ fun CollectionPage(
         LibraryPanel.SORT -> {
             SortPanel(
                 top = top,
-                end = end,
                 sortOptions = MovieSortOptions,
                 current = state.sortAndDirection,
                 onChange = viewModel::changeSort,
@@ -285,7 +294,6 @@ fun CollectionPage(
                     as List<AppPreference<ViewOptions, *>>
             ViewPanel(
                 top = top,
-                end = end,
                 viewOptions = options.cardViewOptions,
                 defaultViewOptions = CollectionViewOptions().cardViewOptions,
                 showArtistSource = false,
@@ -347,6 +355,7 @@ private fun CollectionKeys(
     onPanel: (LibraryPanel?) -> Unit,
     onFilter: (GetItemsFilter) -> Unit,
     onSort: (SortAndDirection) -> Unit,
+    filterValues: suspend (ItemFilterBy<*>) -> List<FilterValueOption>,
 ) {
     val requesters = remember { LibraryPanel.entries.associateWith { FocusRequester() } }
     val heldFilter = remember { mutableStateOf(false) }
@@ -364,15 +373,12 @@ private fun CollectionKeys(
         }
     }
 
-    @Composable
-    fun label(id: Int) = if (panel == null) stringResource(id) else ""
-
     val favorite = state.collection?.favorite == true
     val keys =
         listOf(
             ActionKey(
                 icon = R.drawable.personal_ic_sort,
-                label = label(R.string.personal_key_sort),
+                label = stringResource(R.string.personal_key_sort),
                 testTag = "key_sort",
                 modifier =
                     memory
@@ -384,7 +390,7 @@ private fun CollectionKeys(
             ),
             ActionKey(
                 icon = R.drawable.personal_ic_filter,
-                label = label(R.string.personal_key_filter),
+                label = stringResource(R.string.personal_key_filter),
                 testTag = "key_filter",
                 modifier =
                     memory
@@ -395,12 +401,13 @@ private fun CollectionKeys(
                             if (cleared != state.itemFilter) onFilter(cleared)
                         },
                 active = state.itemFilter.countFilters(DefaultFilterOptions) > 0,
+                activeIcon = R.drawable.personal_ic_filter_filled,
                 open = panel == LibraryPanel.FILTER,
                 onClick = { onPanel(LibraryPanel.FILTER) },
             ),
             ActionKey(
                 icon = R.drawable.personal_ic_view,
-                label = label(R.string.personal_key_view),
+                label = stringResource(R.string.personal_key_view),
                 testTag = "key_view",
                 modifier = memory.element("key_view").focusRequester(requesters.getValue(LibraryPanel.VIEW)),
                 open = panel == LibraryPanel.VIEW,
@@ -408,14 +415,15 @@ private fun CollectionKeys(
             ),
             ActionKey(
                 icon = R.drawable.personal_ic_shuffle,
-                label = label(R.string.shuffle),
+                label = stringResource(R.string.personal_key_shuffle),
                 testTag = "key_shuffle",
                 modifier = memory.element("key_shuffle"),
                 onClick = { actions.playAll(true) },
             ),
             ActionKey(
                 icon = R.drawable.personal_ic_favorite,
-                label = label(if (favorite) R.string.remove_favorite else R.string.add_favorite),
+                label = stringResource(R.string.personal_key_favorite),
+                description = stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),
                 testTag = "key_favorite",
                 modifier = memory.element("key_favorite"),
                 active = favorite,
@@ -424,22 +432,32 @@ private fun CollectionKeys(
             ),
             ActionKey(
                 icon = R.drawable.personal_ic_more,
-                label = label(R.string.more),
+                label = stringResource(R.string.more),
                 testTag = "key_more",
                 modifier = memory.element("key_more"),
                 onClick = { state.collection?.let { actions.menu(it, null) } },
             ),
         )
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ResumeButton(
-            label = stringResource(R.string.play),
-            onClick = { actions.playAll(false) },
-            modifier = Modifier.focusRequester(play).then(memory.element(PLAY)).testTag("key_play"),
+    Box(Modifier.fillMaxWidth()) {
+        StateLine(
+            count = null,
+            sort = state.sortAndDirection.inWords(),
+            filterCount = state.itemFilter.countFilters(DefaultFilterOptions),
+            filters = chosenFilters(DefaultFilterOptions, state.itemFilter, filterValues),
+            room = StateWidth,
+            modifier = Modifier.align(Alignment.TopEnd).offset(y = -StateRise),
         )
-        ActionKeys(keys)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(RedesignTokens.KeyGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MainKey(
+                label = stringResource(R.string.play),
+                onClick = { actions.playAll(false) },
+                modifier = Modifier.focusRequester(play).then(memory.element(PLAY)).testTag("key_play"),
+            )
+            NamedKeys(keys)
+        }
     }
 }
 
@@ -466,7 +484,7 @@ private fun CollectionStory(
             collection.data.genres
                 ?.takeIf { it.isNotEmpty() }
                 ?.joinToString(", "),
-        details = { ItemDetails(collection) },
+        details = { TitleData(collection) },
         modifier = modifier,
     )
 }
@@ -483,16 +501,17 @@ internal fun CollectionContent(
     onBackdrop: (BaseItem) -> Unit,
     letterPosition: suspend (Char) -> Int,
     modifier: Modifier = Modifier,
+    filterValues: suspend (ItemFilterBy<*>) -> List<FilterValueOption> = { emptyList() },
 ) {
     val memory = rememberFocusMemory(PLAY)
     val play = remember { FocusRequester() }
     val keys: @Composable () -> Unit = {
-        CollectionKeys(state, actions, memory, play, panel, onPanel, onFilter, onSort)
+        CollectionKeys(state, actions, memory, play, panel, onPanel, onFilter, onSort, filterValues)
     }
     val left = remember { LeftPress() }
     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     // A held left which closed a panel stops at the key which had opened it
-    val page = modifier.fillMaxSize().onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) }
+    val page = modifier.fillMaxSize().pageVeil(PageVeil.Movie).onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) }
     if (state.viewOptions.separateTypes) {
         CollectionRowsLayout(preferences, state, actions, memory, play, keys, onBackdrop, page)
     } else {
@@ -593,6 +612,8 @@ private fun CollectionRowsLayout(
 
     LiftLayout(
         rows = rows,
+        // Without rows there is only a line of text, under the commands
+        places = if (types.isEmpty()) LiftPlaces.Movie.copy(lifted = null) else LiftPlaces.Movie,
         modifier = modifier,
         story = { lifted, level ->
             val item = if (lifted && details) focusedItem() else null
@@ -655,7 +676,8 @@ private fun Message(text: String) {
     Text(
         text = text,
         color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
+        fontSize = AppText.Body,
+        lineHeight = AppText.BodyLine,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(horizontal = LocalStartMargin.current).focusable(),
@@ -760,7 +782,7 @@ private fun CollectionGridLayout(
             onPosition = { _, index -> position = index },
             modifier =
                 Modifier
-                    .padding(horizontal = LocalStartMargin.current)
+                    .padding(GridSides)
                     .onFocusChanged { if (it.hasFocus) inGrid = true },
         ) { details, cell ->
             LibraryCard(

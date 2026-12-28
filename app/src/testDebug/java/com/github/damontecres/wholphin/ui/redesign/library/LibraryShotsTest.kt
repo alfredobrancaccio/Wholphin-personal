@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +23,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import coil3.ImageLoader
@@ -56,17 +54,21 @@ import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.components.ViewOptionImageType
 import com.github.damontecres.wholphin.ui.components.ViewOptions
 import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
+import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
+import java.io.File
+import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -84,8 +86,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
-import java.io.File
-import java.util.UUID
 
 /** Screenshots & a film of the new library pages, saved when LIBRARY_SHOTS names a folder */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
@@ -199,7 +199,6 @@ class LibraryShotsTest {
         ),
     )
     private var showGenres by mutableStateOf(false)
-    private var besideTheMenu by mutableStateOf(false)
     private var names by mutableStateOf(listOf("Consigliati", "Libreria", "Collezioni", "Generi"))
 
     private val actions =
@@ -250,12 +249,12 @@ class LibraryShotsTest {
             val menu = remember { MainMenu() }
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService, LocalMainMenu provides menu) {
                 WholphinTheme {
+                  NewLook {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
                         val tabs = remember(names) { names.map { TabDetails(StringStringProvider(it)) } }
                         LibraryScaffold(
                             preferences = preferences,
-                            modifier = if (besideTheMenu) Modifier.padding(start = 72.dp, end = 16.dp) else Modifier,
-                            title = "Film",
+                                                        title = "Film",
                             section = true,
                             tabLabels = names,
                             tabs = { LibraryTabRow(tabs, if (showGenres) 3 else 1) {} },
@@ -292,6 +291,7 @@ class LibraryShotsTest {
                             }
                         }
                     }
+                  }
                 }
             }
         }
@@ -371,8 +371,10 @@ class LibraryShotsTest {
         press(Key.DirectionCenter)
         save("2_filtri")
         // Watched: yes
-        press(Key.DirectionDown, 2)
-        press(Key.Back)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        save("2b_filtri_valori")
+        press(Key.Back, 2)
         focusKey("key_sort")
         press(Key.DirectionCenter)
         save("3_ordina")
@@ -403,6 +405,13 @@ class LibraryShotsTest {
         // Beside it: the filter key shows that a filter is on
         press(Key.DirectionRight)
         save("6_filtro_attivo")
+        val before = state
+        state = state.copy(viewOptions = ViewOptions(type = ViewOptionsType.LIST, showDetails = true))
+        settle()
+        press(Key.DirectionDown, 2)
+        save("6b_elenco")
+        state = before
+        settle()
 
         state = state.copy(items = DataLoadingState.Success(emptyList()))
         settle()
@@ -420,7 +429,6 @@ class LibraryShotsTest {
         shot: String,
     ) {
         assumeNotNull(folder)
-        besideTheMenu = true
         names = tabs
         state =
             state.copy(

@@ -57,10 +57,10 @@ import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
+import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.ItemSortBy
-import java.util.UUID
 
 private const val CATEGORY_COLUMNS = 4
 private val CategorySpacing = 16.dp
@@ -148,7 +148,7 @@ private fun PlainGrid(
             showLetters = false,
             initialPosition = Snapshot.withoutReadObservation { position.coerceIn(0, (items.size - 1).coerceAtLeast(0)) },
             onPosition = { _, index -> position = index },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(GridSides),
         ) { details, cell ->
             LibraryCard(
                 item = details.item,
@@ -418,7 +418,7 @@ internal fun <T : CardGridItem> CategoryGrid(
         showLetters = true,
         initialPosition = initialPosition,
         onPosition = { _, _ -> },
-        modifier = modifier.padding(horizontal = 16.dp),
+        modifier = modifier.padding(GridSides),
     ) { details, cell ->
         details.item?.let { card(it, cell, details.onClick, details.mod.testTag("card_${details.index}")) }
     }

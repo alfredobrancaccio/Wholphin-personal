@@ -27,7 +27,7 @@ data class RowPlaces(
         val OfATitle = RowPlaces(storyTop = 58.dp, rowTop = 262.dp, nextSeen = 0.dp)
 
         /** Discover & the recommended titles of a library, which have tabs above */
-        val UnderTabs = RowPlaces(storyTop = 58.dp, rowTop = 286.dp, nextSeen = 0.dp)
+        val UnderTabs = RowPlaces(storyTop = 68.dp, rowTop = 286.dp, nextSeen = 0.dp)
     }
 }
 

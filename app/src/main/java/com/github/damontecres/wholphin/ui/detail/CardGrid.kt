@@ -74,10 +74,10 @@ import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import kotlin.math.ceil
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import kotlin.math.ceil
 
 private const val DEBUG = false
 
@@ -118,6 +118,9 @@ fun <T : CardGridItem> CardGrid(
     spacing: Dp = 16.dp,
     bringIntoViewSpec: BringIntoViewSpec = LocalBringIntoViewSpec.current,
     showFooter: Boolean = true,
+    letterButtons: @Composable (letters: String, current: Char, onClick: (Char) -> Unit, modifier: Modifier) -> Unit =
+        { letters, current, onClick, buttonsModifier -> AlphabetButtons(letters, current, onClick, buttonsModifier) },
+    emptyText: (@Composable () -> Unit)? = null,
 ) {
     val startPosition =
         remember(initialPosition, pager.size) {
@@ -236,6 +239,10 @@ fun <T : CardGridItem> CardGrid(
             contentAlignment = Alignment.Center,
             modifier = modifier.fillMaxSize(),
         ) {
+            if (emptyText != null) {
+                emptyText()
+                return@Box
+            }
             Text(
                 text = stringResource(R.string.no_results),
                 style = MaterialTheme.typography.titleLarge,
@@ -445,15 +452,14 @@ fun <T : CardGridItem> CardGrid(
                         ?: letters[0]
                 }
             if (showLetterButtons && pager.isNotEmpty()) {
-                AlphabetButtons(
-                    letters = letters,
-                    currentLetter = currentLetter,
-                    modifier =
-                        Modifier
-                            .align(Alignment.CenterVertically)
-                            .padding(start = 16.dp),
+                letterButtons(
+                    letters,
+                    currentLetter,
+                    jumpToLetter,
                     // Add end padding to push away from edge
-                    letterClicked = jumpToLetter,
+                    Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(start = 16.dp),
                 )
             } else {
                 // Spacer ensures card sizes do not change if the alphabet buttons are not shown

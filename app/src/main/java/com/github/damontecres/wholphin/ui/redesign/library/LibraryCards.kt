@@ -20,15 +20,18 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.cards.ItemCardImage
 import com.github.damontecres.wholphin.ui.components.ViewOptions
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.scale
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.setup.rememberIdColor
 import java.util.UUID
@@ -74,7 +77,7 @@ internal fun LibraryCard(
             useFallbackText = false,
             contentScale = viewOptions.contentScale.scale,
             fillWidth = fillWidth,
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage),
         )
     }
 }
@@ -119,9 +122,12 @@ internal fun CategoryCard(
             Box(Modifier.fillMaxSize().background(color.copy(alpha = if (nameOverImage) .6f else .4f)))
             Text(
                 text = name.orEmpty(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                color = PlayerTheme.Content,
+                fontSize = AppText.Heading,
+                lineHeight = AppText.Heading * 1.2f,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(16.dp),
             )

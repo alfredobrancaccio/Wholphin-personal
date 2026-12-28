@@ -51,6 +51,8 @@ import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.util.UUID
+import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -68,8 +70,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.UUID
-import kotlin.random.Random
 
 /** The new collection & playlist pages, with the remote */
 @OptIn(ExperimentalTestApi::class)
@@ -632,10 +632,10 @@ class CollectionPlaylistTest {
         showPlaylist()
         toRow(0)
         press("down")
-        assertEquals(0, composed("PlaylistRow") { press("down", "down", "up", "up") })
+        assertEquals(0, composed("TitleRow") { press("down", "down", "up", "up") })
         // The tracer does see them
         val changed =
-            composed("PlaylistRow") {
+            composed("TitleRow") {
                 playlistState.value = playlistState.value.copy(canEdit = false)
                 settle()
             }
@@ -654,7 +654,6 @@ class CollectionPlaylistTest {
     @Test
     fun roomLeftByTheMenu() {
         val none = PaddingValues(0.dp)
-        val library = PaddingValues(horizontal = 32.dp)
         val old = PaddingValues(start = 48.dp, end = 16.dp)
 
         fun page(
@@ -663,7 +662,7 @@ class CollectionPlaylistTest {
         ) = pagePadding(Destination.MediaItem(UUID.randomUUID(), type, collectionType))
         assertEquals(none, page(BaseItemKind.BOX_SET))
         assertEquals(none, page(BaseItemKind.PLAYLIST))
-        assertEquals(library, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.PLAYLISTS))
+        assertEquals(none, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.PLAYLISTS))
         assertEquals(old, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.MUSIC))
     }
 

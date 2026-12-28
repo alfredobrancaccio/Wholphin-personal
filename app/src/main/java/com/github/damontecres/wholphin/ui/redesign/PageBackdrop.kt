@@ -60,8 +60,10 @@ import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.services.BackdropWanted
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.dialogs.keepsOwnWindows
-import com.github.damontecres.wholphin.ui.redesign.menu.isDetailsPage
+import com.github.damontecres.wholphin.ui.redesign.menu.hasBackdrop
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -69,8 +71,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** How long a title must stay before its image is asked for: none for those passed by */
 internal const val BACKDROP_REST_MS = 200L
@@ -348,6 +348,12 @@ class PageVeil(
     internal val bottom: List<Pair<Float, Float>>,
 ) {
     companion object {
+        /** Behind a page full of cards: only a hint of the image is left */
+        val Page =
+            PageVeil(
+                side = listOf(0f to .84f, 1f to .78f),
+                bottom = listOf(0f to .6f, 1f to 0f),
+            )
         val Home =
             PageVeil(
                 side = listOf(0f to .85f, .32f to .6f, .66f to 0f),
@@ -412,7 +418,7 @@ fun AppBackground(
         return
     }
     NewLook {
-        val visible = destination != null && isDetailsPage(destination)
+        val visible = destination != null && hasBackdrop(destination)
         if (destination?.keepsOwnWindows() == true) {
             OriginalLook { PlainBackground(original) }
         } else {

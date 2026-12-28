@@ -55,7 +55,6 @@ import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.nav.Backdrop
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryScaffold
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -65,10 +64,12 @@ import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
+import java.util.UUID
+import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.CollectionType
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -80,9 +81,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.util.UUID
-import kotlin.random.Random
 
 /** The Recommended tab under a library's tabs, with the remote. REDESIGN_SHOTS saves screenshots */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
@@ -199,12 +197,11 @@ class RecommendedTest {
                                     preferences = preferences,
                                     title = "Film",
                                     model = null,
-                                    modifier = Modifier.padding(horizontal = SIDE),
                                     tabs = { LibraryTabRow(tabs, openTab) { openTab = it } },
                                     tabLabels = tabs.map { it.title.getString() },
                                     headerVisible = header,
                                 ) {
-                                    RecommendedScreen(preferences, viewModel, SIDE, { header = it.row < 1 }, playlists = {})
+                                    RecommendedScreen(preferences, viewModel, { header = it.row < 1 }, playlists = {})
                                 }
                             }
                         }

@@ -8,19 +8,13 @@ package com.github.damontecres.wholphin.ui.redesign.library
 
 import android.view.Gravity
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -34,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -46,21 +39,19 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
+import com.github.damontecres.wholphin.data.filter.FavoriteFilter
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
+import com.github.damontecres.wholphin.data.filter.PlayedFilter
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.preferences.AppChoicePreference
 import com.github.damontecres.wholphin.preferences.AppClickablePreference
@@ -77,15 +68,17 @@ import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import kotlin.coroutines.cancellation.CancellationException
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
-import kotlin.coroutines.cancellation.CancellationException
 
 private val PanelWidth = 340.dp
 
-// Over the player's surface it makes 99% of black: at 97% titles could still be read through
-private val PanelBacking = Color.Black.copy(alpha = .9f)
+/** Its rows end where the page does */
+private val PanelEnd = PlayerTheme.ScreenPadding - 8.dp
 
 internal enum class LibraryPanel { FILTER, SORT, VIEW }
 
@@ -111,17 +104,17 @@ internal class LeftPress {
 /**
  * The window of a panel: at the end of the screen, from [top] to the bottom
  *
- * @param onBack one level up, also asked by left unless [leftIsBack] says no
+ * @param onBack one level up, also asked by left
+ * @param parent the panel this is a level of
  */
 @Composable
 private fun PanelWindow(
     title: String,
     top: Dp,
-    end: Dp,
     onBack: () -> Unit,
     onDismissRequest: () -> Unit,
     left: LeftPress,
-    leftIsBack: Boolean = true,
+    parent: String? = null,
     content: @Composable () -> Unit,
 ) {
     Dialog(
@@ -139,24 +132,27 @@ private fun PanelWindow(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = top, end = end, bottom = 16.dp),
+                    .padding(top = top, end = PanelEnd, bottom = 16.dp),
         ) {
-            PlayerPanel(
-                title = title,
-                width = PanelWidth,
-                onBack = onBack,
-                // The player's surface is meant for a video: over posters it needs more behind it
-                modifier =
-                    Modifier.background(PanelBacking, PlayerTheme.PanelShape).onPreviewKeyEvent {
-                        if (!leftIsBack || it.key != towardsStart) return@onPreviewKeyEvent false
-                        if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
-                            left.use()
-                            onBack()
-                        }
-                        true
-                    },
-                content = content,
-            )
+            // Over a page, not over a video: in its color, nothing is seen through
+            CompositionLocalProvider(LocalPanelWindows provides true) {
+                PlayerPanel(
+                    title = title,
+                    width = PanelWidth,
+                    parent = parent,
+                    onBack = onBack,
+                    modifier =
+                        Modifier.onPreviewKeyEvent {
+                            if (it.key != towardsStart) return@onPreviewKeyEvent false
+                            if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
+                                left.use()
+                                onBack()
+                            }
+                            true
+                        },
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -169,7 +165,7 @@ private fun PanelMessage(text: String) {
     Text(
         text = text,
         color = PlayerTheme.Content,
-        fontSize = PlayerTheme.BodySize,
+        fontSize = AppText.Body,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -206,12 +202,46 @@ private fun rememberValues(
             }
     }.value
 
-private fun FilterValueOption.label(filter: ItemFilterBy<*>) = if (filter == CommunityRatingFilter) "$name+" else name
+/** Yes & no say nothing without the name of the filter: these are read on their own too */
+@Composable
+private fun FilterValueOption.label(filter: ItemFilterBy<*>): String =
+    when (filter) {
+        CommunityRatingFilter -> {
+            "$name+"
+        }
+
+        PlayedFilter -> {
+            stringResource(if (name.toBoolean()) R.string.personal_filter_watched else R.string.personal_filter_unwatched)
+        }
+
+        FavoriteFilter -> {
+            stringResource(if (name.toBoolean()) R.string.personal_filter_favorite else R.string.personal_filter_not_favorite)
+        }
+
+        else -> {
+            name
+        }
+    }
+
+/** Every chosen value of every filter, such as "Drama, Not watched". Null without any, or until they are known */
+@Composable
+internal fun chosenFilters(
+    filterOptions: List<ItemFilterBy<*>>,
+    current: GetItemsFilter,
+    values: suspend (ItemFilterBy<*>) -> List<FilterValueOption>,
+): String? {
+    val names =
+        filterOptions.filter { it.get(current) != null }.map { filter ->
+            key(filter) { chosenText(filter, current, values) }
+        }
+    return names.takeIf { it.isNotEmpty() && it.none { name -> name == null || name == UNKNOWN } }?.joinToString()
+}
+
+private const val UNKNOWN = "…"
 
 @Composable
 internal fun FilterPanel(
     top: Dp,
-    end: Dp,
     filterOptions: List<ItemFilterBy<*>>,
     current: GetItemsFilter,
     cleared: GetItemsFilter,
@@ -226,8 +256,8 @@ internal fun FilterPanel(
     val filter = open
     PanelWindow(
         title = stringResource(filter?.stringRes ?: R.string.personal_key_filter),
+        parent = if (filter != null) stringResource(R.string.personal_key_filter) else null,
         top = top,
-        end = end,
         onBack = { if (open != null) open = null else onDismissRequest() },
         onDismissRequest = onDismissRequest,
         left = left,
@@ -236,9 +266,11 @@ internal fun FilterPanel(
             val all = stringResource(R.string.personal_filter_all)
             val rows =
                 filterOptions.mapIndexed { index, option ->
+                    val chosen = chosenText(option, current, values)
                     PanelRow(
                         title = stringResource(option.stringRes),
-                        value = chosenText(option, current, values) ?: all,
+                        value = chosen ?: all,
+                        chosenValue = chosen != null,
                         submenu = true,
                         testTag = "filter_$index",
                     ) {
@@ -246,24 +278,17 @@ internal fun FilterPanel(
                         open = option
                     }
                 }
+            // Always there, so nothing moves. The focus starts below it: it cannot be chosen by mistake
             val reset =
-                if (cleared != current) {
-                    PanelRow(
-                        title = stringResource(R.string.personal_filter_reset),
-                        endIcon = R.drawable.personal_ic_filter_reset,
-                        testTag = "filter_reset",
-                    ) {
-                        last = 0
-                        onChange(cleared)
-                    }
-                } else {
-                    null
+                PanelRow(
+                    title = stringResource(R.string.personal_filter_reset),
+                    endIcon = R.drawable.personal_ic_filter_reset,
+                    faint = cleared == current,
+                    testTag = "filter_reset",
+                ) {
+                    if (cleared != current) onChange(cleared)
                 }
-            // The reset comes first, the focus starts below it: it cannot be chosen by mistake.
-            // A new list when it goes, so the focus lands on the first filter
-            key(reset != null) {
-                PanelList(listOfNotNull(reset) + rows, initialIndex = last + if (reset != null) 1 else 0)
-            }
+            PanelList(listOf(reset) + rows, initialIndex = last + 1)
         } else {
             key(filter) { FilterValues(filter, current, values, onChange) { open = null } }
         }
@@ -278,11 +303,12 @@ private fun chosenText(
     values: suspend (ItemFilterBy<*>) -> List<FilterValueOption>,
 ): String? {
     val value = filter.get(current) ?: return null
-    val ready = rememberValues(filter, values) as? Values.Ready ?: return "…"
+    val ready = rememberValues(filter, values) as? Values.Ready ?: return UNKNOWN
     return ready.options
         .filter { isFilterOptionSelected(filter, it, value) }
-        .joinToString { it.label(filter) }
-        .ifEmpty { "…" }
+        .map { it.label(filter) }
+        .joinToString()
+        .ifEmpty { UNKNOWN }
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -335,7 +361,6 @@ private fun FilterValues(
 @Composable
 internal fun SortPanel(
     top: Dp,
-    end: Dp,
     sortOptions: List<ItemSortBy>,
     current: SortAndDirection,
     onChange: (SortAndDirection) -> Unit,
@@ -345,7 +370,6 @@ internal fun SortPanel(
     PanelWindow(
         title = stringResource(R.string.personal_key_sort),
         top = top,
-        end = end,
         onBack = onDismissRequest,
         onDismissRequest = onDismissRequest,
         left = left,
@@ -357,6 +381,7 @@ internal fun SortPanel(
                     title = stringResource(getStringRes(sort)),
                     selected = selected,
                     value = current.arrow().takeIf { selected },
+                    chosenValue = true,
                     testTag = "sort_$index",
                 ) {
                     onChange(if (selected) current.flip() else SortAndDirection(sort, current.direction))
@@ -375,14 +400,13 @@ internal fun SortAndDirection.arrow(): String? =
     }
 
 /**
- * Every entry of the app's view options dialog, from the same list: choices go to the next value
- * with OK, numbers change with left & right
+ * Every entry of the app's view options dialog, from the same list. On & off change in their line, the
+ * others open their values: the grid changes at once, and Back or left go back to the entries
  */
 @Suppress("UNCHECKED_CAST")
 @Composable
 internal fun ViewPanel(
     top: Dp,
-    end: Dp,
     viewOptions: ViewOptions,
     defaultViewOptions: ViewOptions,
     showArtistSource: Boolean,
@@ -401,105 +425,104 @@ internal fun ViewPanel(
             ViewOptionsType.GRID -> ViewOptions.buildGridOptions(showArtistSource)
             ViewOptionsType.LIST, ViewOptionsType.DENSE_LIST -> ViewOptions.buildListOptions(showArtistSource)
         }
+    // By name: the entries are others when the layout changes
+    var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    var last by rememberSaveable { mutableStateOf<Int?>(null) }
+    val opened = entries.firstOrNull { it.title == open } as AppPreference<ViewOptions, Any>?
+    val name = stringResource(R.string.personal_key_view)
     PanelWindow(
-        title = stringResource(R.string.personal_key_view),
+        title = if (opened == null) name else stringResource(opened.title),
+        parent = name.takeIf { opened != null },
         top = top,
-        end = end,
-        onBack = onDismissRequest,
+        onBack = { if (opened != null) open = null else onDismissRequest() },
         onDismissRequest = onDismissRequest,
         left = left,
-        // Left changes a number: the rows say whether it goes back
-        leftIsBack = false,
     ) {
-        val first = remember { FocusRequester() }
-        LaunchedEffect(Unit) { first.tryRequestFocus() }
-        val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
-        Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(2.dp),
-        ) {
-            pageSwitch?.let { switch ->
-                ViewRow(
-                    title = stringResource(switch.title),
-                    value = stringResource(if (switch.checked) R.string.enabled else R.string.disabled),
-                    stepper = false,
-                    onClick = { switch.onChange(!switch.checked) },
-                    modifier =
-                        Modifier
-                            .focusRequester(first)
-                            .onPreviewKeyEvent {
-                                if (it.key != Key.DirectionLeft && it.key != Key.DirectionRight) return@onPreviewKeyEvent false
-                                if (it.type == KeyEventType.KeyDown && it.key == towardsStart && it.nativeKeyEvent.repeatCount == 0) {
-                                    left.use()
-                                    onDismissRequest()
-                                }
-                                true
-                            }.testTag("view_switch"),
-                )
+        if (opened != null) {
+            key(opened.title) {
+                PanelList(viewValues(opened, viewOptions, onChange))
             }
-            entries.forEachIndexed { index, entry ->
+            return@PanelWindow
+        }
+        val switch =
+            pageSwitch?.let {
+                PanelRow(
+                    title = stringResource(it.title),
+                    checked = it.checked,
+                    testTag = "view_switch",
+                ) { it.onChange(!it.checked) }
+            }
+        val rows =
+            entries.mapIndexed { index, entry ->
                 val preference = entry as AppPreference<ViewOptions, Any>
-                key(preference.title) {
-                    val value = preference.getter(viewOptions)
-                    val text: String?
-                    var onClick: () -> Unit = {}
-                    var onStep: ((Int) -> Unit)? = null
-                    when (entry) {
-                        is AppChoicePreference<*, *> -> {
-                            val choice = entry as AppChoicePreference<ViewOptions, Any>
-                            val names = stringArrayResource(choice.displayValues)
-                            val chosen = choice.valueToIndex(value)
-                            text = names.getOrNull(chosen)
-                            onClick = { onChange(choice.setter(viewOptions, choice.indexToValue((chosen + 1) % names.size))) }
-                        }
-
-                        is AppSwitchPreference<*> -> {
-                            text = stringResource(if (value as Boolean) R.string.enabled else R.string.disabled)
-                            onClick = { onChange(preference.setter(viewOptions, !value)) }
-                        }
-
-                        is AppSliderPreference<*> -> {
-                            val number = value as Long
-                            text = number.toString()
-                            onStep = { direction ->
-                                val next = (number + direction * entry.interval).coerceIn(entry.min, entry.max)
-                                if (next != number) onChange(preference.setter(viewOptions, next))
-                            }
-                        }
-
-                        is AppClickablePreference<*> -> {
-                            text = null
-                            onClick = { onReset?.invoke() ?: onChange(defaultViewOptions) }
-                        }
-
-                        else -> {
-                            text = value.toString()
+                val value = preference.getter(viewOptions)
+                val title = stringResource(preference.title)
+                val tag = "view_$index"
+                when (entry) {
+                    is AppSwitchPreference<*> -> {
+                        PanelRow(title = title, checked = value as Boolean, testTag = tag) {
+                            onChange(preference.setter(viewOptions, !value))
                         }
                     }
-                    ViewRow(
-                        title = stringResource(preference.title),
-                        value = text,
-                        stepper = onStep != null,
-                        onClick = onClick,
-                        modifier =
-                            Modifier
-                                .then(if (index == 0 && pageSwitch == null) Modifier.focusRequester(first) else Modifier)
-                                .onPreviewKeyEvent {
-                                    if (it.key != Key.DirectionLeft && it.key != Key.DirectionRight) return@onPreviewKeyEvent false
-                                    if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
-                                    val step = onStep
-                                    if (step != null) {
-                                        // Held, it keeps changing the number
-                                        step(if (it.key == towardsStart) -1 else 1)
-                                    } else if (it.key == towardsStart && it.nativeKeyEvent.repeatCount == 0) {
-                                        left.use()
-                                        onDismissRequest()
-                                    }
-                                    true
-                                }.testTag("view_$index"),
-                    )
+
+                    is AppChoicePreference<*, *>, is AppSliderPreference<*> -> {
+                        val choice = entry as? AppChoicePreference<ViewOptions, Any>
+                        val names = choice?.let { stringArrayResource(it.displayValues) }
+                        PanelRow(
+                            title = title,
+                            value = if (choice != null) names?.getOrNull(choice.valueToIndex(value)) else value.toString(),
+                            submenu = true,
+                            testTag = tag,
+                        ) {
+                            last = preference.title
+                            open = preference.title
+                        }
+                    }
+
+                    is AppClickablePreference<*> -> {
+                        PanelRow(title = title, endIcon = R.drawable.personal_ic_restart, testTag = tag) {
+                            onReset?.invoke() ?: onChange(defaultViewOptions)
+                        }
+                    }
+
+                    else -> {
+                        PanelRow(title = title, value = value.toString(), testTag = tag) {}
+                    }
                 }
             }
+        val start = entries.indexOfFirst { it.title == last }.coerceAtLeast(0)
+        PanelList(listOfNotNull(switch) + rows, initialIndex = if (switch != null && last != null) start + 1 else start)
+    }
+}
+
+/** The values of a choice or of a number */
+@Suppress("UNCHECKED_CAST")
+@Composable
+private fun viewValues(
+    preference: AppPreference<ViewOptions, Any>,
+    viewOptions: ViewOptions,
+    onChange: (ViewOptions) -> Unit,
+): List<PanelRow> {
+    val value = preference.getter(viewOptions)
+    val values: List<Pair<String, Any>> =
+        when (preference) {
+            is AppChoicePreference<*, *> -> {
+                val choice = preference as AppChoicePreference<ViewOptions, Any>
+                stringArrayResource(choice.displayValues).mapIndexed { index, name -> name to choice.indexToValue(index) }
+            }
+
+            is AppSliderPreference<*> -> {
+                val steps = (preference.min..preference.max step preference.interval.toLong()).toList()
+                (steps + value as Long).distinct().sorted().map { it.toString() to it }
+            }
+
+            else -> {
+                emptyList()
+            }
+        }
+    return values.mapIndexed { index, (name, option) ->
+        PanelRow(title = name, selected = option == value, testTag = "value_$index") {
+            if (option != value) onChange(preference.setter(viewOptions, option))
         }
     }
 }
@@ -510,45 +533,3 @@ internal class ViewSwitch(
     val checked: Boolean,
     val onChange: (Boolean) -> Unit,
 )
-
-/** A row of the view panel, looking like the panel's ones */
-@Composable
-private fun ViewRow(
-    title: String,
-    value: String?,
-    stepper: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                contentColor = PlayerTheme.Content,
-                focusedContainerColor = PlayerTheme.FocusContainer,
-                focusedContentColor = PlayerTheme.FocusContent,
-                pressedContainerColor = PlayerTheme.FocusContainer,
-                pressedContentColor = PlayerTheme.FocusContent,
-            ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 24.dp),
-        ) {
-            Text(text = title, fontSize = PlayerTheme.BodySize, maxLines = 2, modifier = Modifier.weight(1f))
-            value?.let {
-                Text(
-                    text = if (stepper) "‹  $it  ›" else it,
-                    color = LocalContentColor.current.copy(alpha = .65f),
-                    fontSize = PlayerTheme.CaptionSize,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-    }
-}

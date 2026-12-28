@@ -1,8 +1,8 @@
 package com.github.damontecres.wholphin.ui.redesign.library
 
 /*
- * Wholphin-Personal redesign: a library page. The section's name, the tabs with the state & the keys
- * on their line, then the grid. The header hides while the focus is down in the grid, as in the app
+ * Wholphin-Personal redesign: a library page. The section's name with the keys beside it, the tabs with
+ * the state on their line, then the grid. The header hides while the focus is down in the grid, as in the app
  */
 
 import androidx.compose.animation.AnimatedVisibility
@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -38,11 +39,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -52,38 +50,54 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.components.ContextMenuUtils
+import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.data.getStringRes
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
-import com.github.damontecres.wholphin.ui.redesign.ActionKeys
+import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
-import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PageVeil
+import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.SectionName
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
+import com.github.damontecres.wholphin.ui.redesign.TabHeight
 import com.github.damontecres.wholphin.ui.redesign.TabPadding
+import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.ItemSortBy
 
-private val SideRoom = 16.dp
-private val RowGap = 12.dp
+/** What a library page leaves at its sides: it has the whole screen */
+internal val SideRoom = PlayerTheme.ScreenPadding
+private val HeaderTop = 14.dp
+private val StateLineGap = 4.dp
+private val RowGap = 24.dp
+
+/** What the keys leave to the title */
+private val TitleMaxWidth = 360.dp
+
+/** Under the line of the tabs */
+private val PanelGap = 6.dp
 
 /** Around the tabs, so the first name lines up with the title */
-internal val TabMargin = 4.dp
+internal val TabMargin = SideRoom - TabPadding
 
 // As in FocusTabs
 private val TabGap = 8.dp
@@ -96,6 +110,10 @@ internal class LibraryFocus {
     val playAll = FocusRequester()
     val shuffle = FocusRequester()
     val surprise = FocusRequester()
+
+    /** The name of the section, and what is under the header */
+    val name = FocusRequester()
+    val content = FocusRequester()
 }
 
 /** How many titles the last results had, told while the next ones are loading */
@@ -157,6 +175,8 @@ internal fun LibraryScaffold(
     headerVisible: Boolean = true,
     /** A page the menu opens: its name opens the menu */
     section: Boolean = false,
+    /** Over the image behind the page: a tab made of rows has the Home's one */
+    veil: PageVeil = PageVeil.Page,
     menu: @Composable (ContextMenuUtils) -> Unit = ShowContextMenu,
     content: @Composable () -> Unit = {},
 ) {
@@ -168,9 +188,6 @@ internal fun LibraryScaffold(
     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     var clickedSurprise by rememberSaveable { mutableStateOf(false) }
     var panelTop by remember { mutableIntStateOf(0) }
-    // How far the last key ends from the edge of the screen: the panels end there too
-    var panelEnd by remember { mutableIntStateOf(0) }
-    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
     val showHeader =
         if (model == null) {
@@ -211,31 +228,20 @@ internal fun LibraryScaffold(
     // The name can be reached from the line of the tabs & keys only, so up from a grid stops there
     var belowFocused by remember { mutableStateOf(false) }
     val line = remember { FocusRequester() }
+    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) FocusDirection.Left else FocusDirection.Right
 
     Column(
         modifier
             .fillMaxSize()
+            .pageVeil(veil)
             // A held left which closed a panel stops at the key which had opened it
             .onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) },
     ) {
-        // Above the grid: the label of a focused key hangs below it
-        AnimatedVisibility(showHeader, Modifier.zIndex(1f), enter = expandVertically(), exit = shrinkVertically()) {
-            Column(Modifier.fillMaxWidth().padding(top = PlayerTheme.TopPadding - 8.dp)) {
-                if (section && title != null && LocalMainMenu.current != null) {
-                    LibrarySectionName(title, line, canFocus = { !belowFocused })
-                } else {
-                    Text(
-                        text = title.orEmpty(),
-                        color = PlayerTheme.Content,
-                        fontSize = PlayerTheme.TitleSize,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = SideRoom).testTag("library_title"),
-                    )
-                }
-                val keys =
-                    model?.let {
+        AnimatedVisibility(showHeader, enter = expandVertically(), exit = shrinkVertically()) {
+            val named = section && title != null && LocalMainMenu.current != null
+            val keys =
+                model
+                    ?.let {
                         libraryKeys(
                             model = it,
                             focus = focus,
@@ -247,12 +253,45 @@ internal fun LibraryScaffold(
                                 it.actions.onClickRandom()
                             },
                         )
+                    }.orEmpty()
+            // What is beside & around the keys is not where the system would look for it
+            val placedKeys =
+                keys.mapIndexed { index, key ->
+                    key.copy(
+                        modifier =
+                            Modifier
+                                .focusProperties {
+                                    down = focus.content
+                                    if (named) up = focus.name
+                                    if (index == 0 && tabs != null && emptyFocus != null) start = emptyFocus
+                                    // The letters are past the last one
+                                    if (index == keys.lastIndex) end = FocusRequester.Cancel
+                                }.then(key.modifier),
+                    )
+                }
+            Box(Modifier.fillMaxWidth().padding(top = HeaderTop)) {
+                Box(Modifier.height(PlayerKeyHeight), contentAlignment = Alignment.CenterStart) {
+                    if (named) {
+                        LibrarySectionName(title.orEmpty(), line, Modifier.focusRequester(focus.name), canFocus = { !belowFocused })
+                    } else {
+                        Text(
+                            text = title.orEmpty(),
+                            color = PlayerTheme.Content,
+                            fontSize = AppText.Heading,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = SideRoom)
+                                    .then(if (keys.isEmpty()) Modifier else Modifier.widthIn(max = TitleMaxWidth))
+                                    .testTag("library_title"),
+                        )
                     }
-                BoxWithConstraints(
+                }
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = if (tabs == null) SideRoom else 0.dp, end = SideRoom, top = 8.dp)
-                        .height(PlayerTheme.CapsuleHeight)
                         .focusRequester(line)
                         // Kept for coming down from the name
                         .focusProperties { onExit = { line.saveFocusedChild() } }
@@ -261,31 +300,45 @@ internal fun LibraryScaffold(
                             panelTop = (it.positionInWindow().y + it.size.height).toInt()
                         },
                 ) {
-                    val room = maxWidth
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(RowGap),
-                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.End,
+                        modifier = Modifier.fillMaxWidth().height(PlayerKeyHeight).padding(end = SideRoom),
                     ) {
-                        Box(Modifier.weight(1f)) { tabs?.invoke() }
-                        if (model != null && keys != null) {
-                            val keysWidth = RedesignTokens.KeyWidth * keys.size + RedesignTokens.KeyGap * (keys.size - 1)
-                            // The tabs are whole: the state takes what they & the keys leave
-                            LibraryState(model, count, room - libraryTabsWidth(tabLabels) - keysWidth - RowGap * 2)
-                            ActionKeys(
-                                keys,
-                                Modifier.onGloballyPositioned {
-                                    val start = it.positionInWindow().x
-                                    val screen = it.findRootCoordinates().size.width
-                                    panelEnd = if (rightToLeft) start.toInt() else screen - (start + it.size.width).toInt()
-                                },
-                            )
+                        if (placedKeys.isNotEmpty()) NamedKeys(placedKeys, height = PlayerKeyHeight)
+                    }
+                    if (tabs != null || model != null) {
+                        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = StateLineGap).height(TabHeight)) {
+                            val room = maxWidth
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(RowGap),
+                                modifier = Modifier.fillMaxSize().padding(end = SideRoom),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .focusProperties {
+                                            onExit = {
+                                                when (requestedFocusDirection) {
+                                                    towardsEnd -> if (keys.isNotEmpty()) firstKey(keys, focus)?.requestFocus()
+                                                    FocusDirection.Up -> (if (named) focus.name else firstKey(keys, focus))?.requestFocus()
+                                                    else -> {}
+                                                }
+                                            }
+                                        }.focusGroup(),
+                                ) { tabs?.invoke() }
+                                if (model != null) {
+                                    // The tabs are whole: the state takes what they leave
+                                    val tabsWidth = if (tabs == null) SideRoom else libraryTabsWidth(tabLabels)
+                                    LibraryState(model, count, room - tabsWidth - SideRoom - RowGap)
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().onFocusChanged { belowFocused = it.hasFocus }) {
+        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(focus.content).onFocusChanged { belowFocused = it.hasFocus }) {
             if (model == null) {
                 content()
             } else {
@@ -306,15 +359,13 @@ internal fun LibraryScaffold(
         }
     }
     if (model != null) {
-        val top = with(density) { panelTop.toDp() } + PlayerTheme.PanelGap
-        val end = with(density) { panelEnd.toDp() }
+        val top = with(density) { panelTop.toDp() } + PanelGap
         val state = model.state
         when (panel) {
             LibraryPanel.FILTER -> {
                 FilterPanel(
                     left = left,
                     top = top,
-                    end = end,
                     filterOptions = model.filterOptions,
                     current = state.filter,
                     cleared = model.clearedFilter(),
@@ -328,7 +379,6 @@ internal fun LibraryScaffold(
                 SortPanel(
                     left = left,
                     top = top,
-                    end = end,
                     sortOptions = model.sortOptions,
                     current = state.sortAndDirection,
                     onChange = { model.actions.onSortChange(it, model.recursive, state.filter) },
@@ -340,7 +390,6 @@ internal fun LibraryScaffold(
                 ViewPanel(
                     left = left,
                     top = top,
-                    end = end,
                     viewOptions = state.viewOptions,
                     defaultViewOptions = model.defaultViewOptions,
                     showArtistSource = state.filter.override == com.github.damontecres.wholphin.data.model.GetItemsFilterOverride.ARTIST,
@@ -355,34 +404,42 @@ internal fun LibraryScaffold(
 }
 
 /**
- * [SectionName] where the title was: it takes the same room, so the grid does not move, and its icon
- * is on the page's margin. Down goes back to what had the focus on the line below
+ * [SectionName] on the page's margin. Down goes back to what had the focus on the line below
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun LibrarySectionName(
     title: String,
     line: FocusRequester,
+    modifier: Modifier = Modifier,
     canFocus: () -> Boolean,
 ) {
-    val measurer = rememberTextMeasurer()
-    val style = LocalTextStyle.current.merge(fontSize = PlayerTheme.TitleSize, fontWeight = FontWeight.SemiBold)
-    val height = remember(style, measurer) { measurer.measure(title, style, maxLines = 1).size.height }
     SectionName(
         title,
-        Modifier
+        modifier
             .padding(start = SideRoom - SectionNamePadding)
-            .layout { measurable, constraints ->
-                val name = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                layout(name.width, height) { name.place(0, (height - name.height) / 2) }
-            }.focusProperties { this.canFocus = canFocus() }
+            .widthIn(max = TitleMaxWidth)
+            .focusProperties { this.canFocus = canFocus() }
             .onPreviewKeyEvent {
                 if (it.key != Key.DirectionDown) return@onPreviewKeyEvent false
                 if (it.type == KeyEventType.KeyDown && !line.restoreFocusedChild()) line.tryRequestFocus()
                 true
             }.testTag("library_title"),
+        fontSize = AppText.Heading,
     )
 }
+
+/** The first of the keys on screen: which ones there are depends on the page */
+private fun firstKey(
+    keys: List<ActionKey>,
+    focus: LibraryFocus,
+): FocusRequester? =
+    when (keys.firstOrNull()?.testTag) {
+        "key_sort" -> focus.sort
+        "key_filter" -> focus.filter
+        "key_view" -> focus.view
+        else -> null
+    }
 
 /** The width the tabs need to show every one of them, as FocusTabs lays them out */
 @Composable
@@ -390,7 +447,7 @@ private fun libraryTabsWidth(labels: List<String>): Dp {
     if (labels.isEmpty()) return 0.dp
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = LocalTextStyle.current.merge(fontSize = PlayerTheme.CaptionSize, fontWeight = FontWeight.SemiBold)
+    val style = LocalTextStyle.current.merge(fontSize = AppText.Body, fontWeight = FontWeight.Medium)
     return remember(labels, density, style) {
         with(density) {
             var width = TabMargin * 2 + TabGap * (labels.size - 1)
@@ -406,42 +463,75 @@ private fun libraryTabsWidth(labels: List<String>): Dp {
     }
 }
 
+/** Such as "Name ↑". The order of the server has a name only where the user made it, in a playlist */
+@Composable
+internal fun SortAndDirection.inWords(ownOrder: Boolean = false): String? =
+    if (sort == ItemSortBy.DEFAULT) {
+        stringResource(R.string.personal_order_playlist).takeIf { ownOrder }
+    } else {
+        listOfNotNull(stringResource(getStringRes(sort)), arrow()).joinToString(" ")
+    }
+
 /**
- * The order, how many filters and how many titles, such as "↑ Release date · 2 filters · 214 movies".
- * When [room] is not enough the number goes first, then the filters: the order stays
+ * How many titles, their order & the chosen filters in words, such as "12 movies · Name ↑ · Drama, Not
+ * watched". When [room] is not enough the filters become a number, then the count goes: that there are
+ * filters & the order stay
  */
 @Composable
-private fun LibraryState(
+internal fun LibraryState(
     model: LibraryModel,
     size: Int?,
     room: Dp,
 ) {
     val state = model.state
-    val sort =
-        state.sortAndDirection
-            .takeIf { it.sort != ItemSortBy.DEFAULT && model.sortOptions.isNotEmpty() }
-            ?.let { listOfNotNull(it.arrow(), stringResource(getStringRes(it.sort))).joinToString(" ") }
-    val filterCount = state.filter.countFilters(model.filterOptions)
-    val filters = if (filterCount > 0) pluralStringResource(R.plurals.personal_count_filters, filterCount, filterCount) else null
-    val count = size?.let { pluralStringResource(model.countPlural, it, it) }
+    StateLine(
+        count = size?.let { pluralStringResource(model.countPlural, it, it) },
+        sort = state.sortAndDirection.takeIf { model.sortOptions.isNotEmpty() }?.inWords(ownOrder = model.list != null),
+        filterCount = state.filter.countFilters(model.filterOptions),
+        filters = chosenFilters(model.filterOptions, state.filter, model.actions::getFilterOptionValues),
+        room = room,
+    )
+}
+
+@Composable
+internal fun StateLine(
+    count: String?,
+    sort: String?,
+    filterCount: Int,
+    filters: String?,
+    room: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val number = if (filterCount > 0) pluralStringResource(R.plurals.personal_count_filters, filterCount, filterCount) else null
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = LocalTextStyle.current.merge(fontSize = PlayerTheme.CaptionSize)
+    val style = LocalTextStyle.current.merge(fontSize = AppText.Note, lineHeight = AppText.NoteLine)
     val text =
-        remember(sort, filters, count, room, density, style) {
+        remember(sort, filters, number, count, room, density, style) {
             val roomPx = with(density) { room.roundToPx() }
+
+            fun line(
+                vararg quiet: String?,
+                chosen: String?,
+            ) = buildAnnotatedString {
+                append(quiet.filterNotNull().joinToString(DATA_SEPARATOR))
+                if (chosen != null) {
+                    if (length > 0) append(DATA_SEPARATOR)
+                    withStyle(SpanStyle(color = PlayerTheme.Content, fontWeight = FontWeight.SemiBold)) { append(chosen) }
+                }
+            }
             val shorter =
-                listOf(listOfNotNull(sort, filters, count), listOfNotNull(sort, filters), listOfNotNull(sort))
-                    .map { it.joinToString(" · ") }
+                listOf(line(count, sort, chosen = filters ?: number), line(count, sort, chosen = number), line(sort, chosen = number))
             shorter.firstOrNull { measurer.measure(it, style, maxLines = 1).size.width <= roomPx } ?: shorter.last()
         }
     Text(
         text = text,
         color = PlayerTheme.ContentMuted,
-        fontSize = PlayerTheme.CaptionSize,
+        fontSize = AppText.Note,
+        lineHeight = AppText.NoteLine,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.widthIn(max = room.coerceAtLeast(0.dp)).testTag("library_state"),
+        modifier = modifier.widthIn(max = room.coerceAtLeast(0.dp)).testTag("library_state"),
     )
 }
 
@@ -462,13 +552,10 @@ private fun libraryKeys(
     val heldFilter = remember { mutableStateOf(false) }
     val play = model.playAll ?: playAllAction(model)
 
-    // With a panel open the key has no label: the panel has its title
-    @Composable
-    fun label(id: Int) = if (openPanel == null) stringResource(id) else ""
     return listOfNotNull(
         ActionKey(
             icon = R.drawable.personal_ic_sort,
-            label = label(R.string.personal_key_sort),
+            label = stringResource(R.string.personal_key_sort),
             testTag = "key_sort",
             modifier =
                 Modifier
@@ -481,7 +568,7 @@ private fun libraryKeys(
         ).takeIf { model.sortOptions.isNotEmpty() },
         ActionKey(
             icon = R.drawable.personal_ic_filter,
-            label = label(R.string.personal_key_filter),
+            label = stringResource(R.string.personal_key_filter),
             testTag = "key_filter",
             modifier =
                 Modifier
@@ -490,12 +577,13 @@ private fun libraryKeys(
                         if (model.hasChosenFilters()) model.actions.onFilterChange(model.clearedFilter(), model.recursive)
                     },
             active = state.filter.countFilters(model.filterOptions) > 0,
+            activeIcon = R.drawable.personal_ic_filter_filled,
             open = openPanel == LibraryPanel.FILTER,
             onClick = { onPanel(LibraryPanel.FILTER) },
         ).takeIf { model.filterOptions.isNotEmpty() },
         ActionKey(
             icon = R.drawable.personal_ic_view,
-            label = label(R.string.personal_key_view),
+            label = stringResource(R.string.personal_key_view),
             testTag = "key_view",
             modifier = Modifier.focusRequester(focus.view),
             open = openPanel == LibraryPanel.VIEW,
@@ -503,21 +591,21 @@ private fun libraryKeys(
         ),
         ActionKey(
             icon = R.drawable.personal_ic_play_all,
-            label = label(R.string.personal_key_play_all),
+            label = stringResource(R.string.personal_key_play_all),
             testTag = "key_play_all",
             modifier = Modifier.focusRequester(focus.playAll),
             onClick = { if (ready) play(false) },
         ).takeIf { model.playEnabled && hasItems },
         ActionKey(
             icon = R.drawable.personal_ic_shuffle,
-            label = label(R.string.personal_key_shuffle),
+            label = stringResource(R.string.personal_key_shuffle),
             testTag = "key_shuffle",
             modifier = Modifier.focusRequester(focus.shuffle),
             onClick = { if (ready) play(true) },
         ).takeIf { model.playEnabled && hasItems },
         ActionKey(
             icon = R.drawable.personal_ic_surprise,
-            label = label(R.string.personal_key_surprise),
+            label = stringResource(R.string.personal_key_surprise),
             testTag = "key_surprise",
             modifier = Modifier.focusRequester(focus.surprise),
             onClick = { if (ready) onSurprise() },

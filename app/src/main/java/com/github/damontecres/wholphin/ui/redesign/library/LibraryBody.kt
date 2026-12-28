@@ -29,41 +29,34 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
 import com.github.damontecres.wholphin.preferences.UserPreferences
-import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.CircularProgress
-import com.github.damontecres.wholphin.ui.components.CollectionFolderList
-import com.github.damontecres.wholphin.ui.components.CollectionFolderListItem
-import com.github.damontecres.wholphin.ui.components.CollectionFolderViewScope
 import com.github.damontecres.wholphin.ui.components.ContextMenuUtils
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
-import com.github.damontecres.wholphin.ui.components.ViewOptions
 import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.components.rememberContextMenu
-import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.detail.GridItemDetails
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import com.github.damontecres.wholphin.ui.redesign.ItemDetails
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
+import com.github.damontecres.wholphin.ui.redesign.TitleData
+import com.github.damontecres.wholphin.ui.redesign.rememberRested
+import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.CollectionType
-import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 
 /** The story above the grid keeps its height, so the grid does not move with the text's length */
-private val StoryHeight = 190.dp
+private val StoryHeight = 198.dp
+private val StoryTop = 16.dp
 
 private const val FOCUS_RETRIES = 10
 private const val FOCUS_RETRY_MS = 30L
@@ -198,7 +191,6 @@ internal fun LibraryBody(
         } else if (items == null) {
             LoadingPage(Modifier.fillMaxSize(), focusEnabled = false)
         } else {
-            val collectionType = (item as? DataLoadingState.Success)?.data?.data?.collectionType
             val onClick: (Int, BaseItem) -> Unit = { index, clicked ->
                 if (ready.value) {
                     position = index
@@ -264,7 +256,7 @@ internal fun LibraryBody(
                             // Only where it starts: reading it here would compose the grid on every move
                             initialPosition = Snapshot.withoutReadObservation { position.coerceIn(0, (items.size - 1).coerceAtLeast(0)) },
                             onPosition = onPosition,
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(GridSides),
                             card = card,
                         )
                     }
@@ -281,17 +273,19 @@ internal fun LibraryBody(
                         ),
                     )
                 } else {
-                    LibraryList(
-                        preferences = preferences,
-                        model = model,
-                        items = items,
-                        collectionType = collectionType,
-                        position = position,
-                        focusRequester = gridFocus,
-                        onClick = onClick,
-                        onLongClick = onLongClick,
-                        onPosition = onPosition,
-                        onPlay = onPlay,
+                    TitleRows(
+                        content =
+                            LibraryListContent(
+                                items = items,
+                                position = { position },
+                                focusRequester = gridFocus,
+                                onClick = onClick,
+                                onLongClick = onLongClick,
+                                onPlay = onPlay,
+                                onPosition = onPosition,
+                            ),
+                        viewOptions = state.viewOptions,
+                        sortAndDirection = state.sortAndDirection,
                         letterPosition = letterPosition,
                     )
                 }
@@ -306,64 +300,6 @@ internal fun LibraryBody(
     }
 }
 
-/** The list layouts are the app's ones, their focus being the white of the panels */
-@Composable
-private fun LibraryList(
-    preferences: UserPreferences,
-    model: LibraryModel,
-    items: List<BaseItem?>,
-    collectionType: CollectionType?,
-    position: Int,
-    focusRequester: FocusRequester,
-    onClick: (Int, BaseItem) -> Unit,
-    onLongClick: (Int, BaseItem) -> Unit,
-    onPosition: (Int, Int) -> Unit,
-    onPlay: (Int, BaseItem) -> Unit,
-    letterPosition: suspend (Char) -> Int,
-) {
-    val state = model.state
-    val scope =
-        object : CollectionFolderViewScope {
-            override val viewOptions: ViewOptions get() = state.viewOptions
-            override val collectionType: CollectionType? get() = collectionType
-            override val sortAndDirection: SortAndDirection get() = state.sortAndDirection
-            override val collectionSize: Int get() = items.size
-        }
-    MaterialTheme(
-        colorScheme =
-            MaterialTheme.colorScheme.copy(
-                inverseSurface = PlayerTheme.FocusContainer,
-                inverseOnSurface = PlayerTheme.FocusContent,
-            ),
-    ) {
-        scope.CollectionFolderList(
-            preferences = preferences,
-            collectionType = collectionType,
-            focusedItem = items.getOrNull(position),
-            items = items,
-            sortAndDirection = state.sortAndDirection,
-            onClickItem = onClick,
-            onLongClickItem = onLongClick,
-            letterPosition = letterPosition,
-            onClickPlay = onPlay,
-            initialPosition = position,
-            gridFocusRequester = focusRequester,
-            positionCallback = onPosition,
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            itemContent = { details ->
-                CollectionFolderListItem(
-                    item = details.item,
-                    dense = viewOptions.type == ViewOptionsType.DENSE_LIST,
-                    collectionType = collectionType,
-                    onClick = details.onClick,
-                    onLongClick = details.onLongClick,
-                    modifier = details.mod.testTag("card_${details.index}"),
-                )
-            },
-        )
-    }
-}
-
 /** The story of the focused card. The position is read here only, moving does not redraw the page */
 @Composable
 private fun FocusedStory(
@@ -372,20 +308,21 @@ private fun FocusedStory(
     position: () -> Int,
 ) {
     val item = items.getOrNull(position()) ?: return
-    val imageUrlService = LocalImageUrlService.current
     val showLogos = preferences.appPreferences.interfacePreferences.showLogos
     Story(
         title = item.title ?: item.name.orEmpty(),
         compact = true,
         level = StoryLevel.FULL,
-        logoUrl = remember(item.id, showLogos) { if (showLogos) imageUrlService.getItemImageUrl(item, ImageType.LOGO) else null },
+        logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
         plot = item.data.overview,
-        details = { ItemDetails(item) },
+        rested = rememberRested(item.id.toString()),
+        details = { TitleData(item, remaining = true) },
         modifier =
             Modifier
                 .fillMaxWidth()
                 .height(StoryHeight)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = SideRoom)
+                .padding(top = StoryTop)
                 .testTag("library_story"),
     )
 }

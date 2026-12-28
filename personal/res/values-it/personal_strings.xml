@@ -145,4 +145,10 @@
     <string name="personal_chapter_start">Inizio</string>
     <string name="personal_retry">Riprova</string>
     <string name="personal_row_failed">Impossibile caricare questa riga</string>
+    <string name="personal_filter_watched">Visti</string>
+    <string name="personal_filter_unwatched">Non visti</string>
+    <string name="personal_filter_favorite">Preferiti</string>
+    <string name="personal_filter_not_favorite">Non preferiti</string>
+    <string name="personal_order_playlist">Ordine della playlist</string>
+    <string name="personal_left_to_watch">%1$d da vedere</string>
 </resources>

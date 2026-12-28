@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +27,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -54,6 +52,7 @@ import com.github.damontecres.wholphin.ui.detail.collection.CollectionState
 import com.github.damontecres.wholphin.ui.detail.collection.CollectionViewModel
 import com.github.damontecres.wholphin.ui.main.settings.MoveDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
@@ -63,6 +62,8 @@ import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -81,8 +82,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
-import java.io.File
-import java.util.UUID
 
 /** Screenshots & a film of the new collection & playlist pages, saved when LIBRARY_SHOTS names a folder */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
@@ -267,7 +266,7 @@ class CollectionPlaylistShotsTest {
                     playlistItems[other] = moved
                 }
             }
-        show(PaddingValues(horizontal = 32.dp)) {
+        show(PaddingValues(0.dp)) {
             VideoPlaylistPage(
                 preferences = preferences,
                 destination = Destination.MediaItem(UUID(4, 0), BaseItemKind.PLAYLIST),
@@ -290,14 +289,14 @@ class CollectionPlaylistShotsTest {
     ) {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
-                WholphinTheme {
+                WholphinTheme { NewLook {
                     // The app's surface gives the text its color
                     Surface(shape = RectangleShape, modifier = Modifier.fillMaxSize()) {
                         Box(Modifier.padding(room)) {
                             page()
                         }
                     }
-                }
+                } }
             }
         }
         settle()

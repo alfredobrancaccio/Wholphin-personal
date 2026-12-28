@@ -183,8 +183,7 @@ fun MainMenuPage(
 
 /**
  * The room a page leaves at its sides. The margin of the new pages is 48 dp: the ones which have the
- * whole screen use [LocalStartMargin], so their rows reach its edge. The libraries already have 16 dp
- * of their own
+ * whole screen use [LocalStartMargin], so their rows reach its edge
  */
 internal fun pagePadding(destination: Destination): PaddingValues =
     when {
@@ -193,14 +192,13 @@ internal fun pagePadding(destination: Destination): PaddingValues =
         // A playlist's page leaves its own room: whether it is a music one is only known once loaded
         destination is Destination.MediaItem && destination.type == BaseItemKind.PLAYLIST -> PaddingValues(0.dp)
 
-        isLibraryPage(destination) -> PaddingValues(horizontal = PlayerTheme.ScreenPadding - 16.dp)
-
         else -> PaddingValues(start = PlayerTheme.ScreenPadding, end = 16.dp)
     }
 
-/** The Home, the details, the collections, the search, the people, Discover & the settings: all the screen */
+/** The Home, the details, the libraries, the collections, the search, the people, Discover & the settings */
 private fun isWholeScreen(destination: Destination): Boolean =
     isDetailsPage(destination) ||
+        isLibraryPage(destination) ||
         destination is Destination.Search ||
         destination is Destination.Settings ||
         destination is Destination.SubtitleSettings ||
@@ -213,6 +211,19 @@ private fun isWholeScreen(destination: Destination): Boolean =
         (
             destination is Destination.MediaItem &&
                 destination.type in setOf(BaseItemKind.PERSON, BaseItemKind.BOX_SET)
+        )
+
+/** The pages with the image of a title, or its colors, behind them */
+internal fun hasBackdrop(destination: Destination): Boolean =
+    isDetailsPage(destination) ||
+        isLibraryPage(destination) ||
+        destination is Destination.DiscoveredItem ||
+        destination == Destination.Discover ||
+        destination is Destination.DiscoverMoreResult ||
+        (
+            destination is Destination.MediaItem &&
+                destination.type in
+                setOf(BaseItemKind.PERSON, BaseItemKind.BOX_SET, BaseItemKind.PLAYLIST, BaseItemKind.EPISODE)
         )
 
 internal fun isDetailsPage(destination: Destination): Boolean =

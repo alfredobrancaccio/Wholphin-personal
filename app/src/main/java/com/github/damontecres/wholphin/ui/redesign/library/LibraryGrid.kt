@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -34,9 +35,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.detail.CardGrid
 import com.github.damontecres.wholphin.ui.detail.CardGridItem
@@ -44,17 +48,18 @@ import com.github.damontecres.wholphin.ui.detail.GridItemDetails
 import com.github.damontecres.wholphin.ui.playback.isBackwardButton
 import com.github.damontecres.wholphin.ui.playback.isForwardButton
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
-import kotlinx.coroutines.delay
 import kotlin.math.floor
+import kotlinx.coroutines.delay
 
 private const val SCROLL_MS = 250
 
 /** How long the counter stays after the last move */
 private const val COUNTER_MS = 1500L
 
-/** The room the letters take at the side of CardGrid: its padding & a button */
-private val LettersWidth = 34.dp
+/** The room the letters take at the side of CardGrid: its padding & a letter */
+internal val LettersWidth = 34.dp
 
 /** The space above the first row in CardGrid, where the focused row stays */
 private val GridTop = 16.dp
@@ -136,7 +141,7 @@ private fun PositionCounter(
         Text(
             text = "${counter.position + 1} / $size",
             color = PlayerTheme.Content,
-            fontSize = PlayerTheme.CaptionSize,
+            fontSize = AppText.Note,
             modifier =
                 Modifier
                     .background(LocalPageColors.current.panel.copy(alpha = .95f), PlayerTheme.RowShape)
@@ -145,6 +150,24 @@ private fun PositionCounter(
         )
     }
 }
+
+/** In place of the titles when there are none */
+@Composable
+internal fun EmptyText(
+    text: String = stringResource(R.string.no_results),
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        color = PlayerTheme.ContentMuted,
+        fontSize = AppText.Heading,
+        textAlign = TextAlign.Center,
+        modifier = modifier.testTag("empty_text"),
+    )
+}
+
+/** The page's margins around [LibraryGrid]: the letters are past the last card, in the margin */
+internal val GridSides = PaddingValues(start = SideRoom, end = SideRoom - LettersWidth)
 
 /** The size of an image in a grid */
 internal data class CellSize(
@@ -232,6 +255,8 @@ internal fun <T : CardGridItem> LibraryGrid(
             columns = columns,
             spacing = spacing,
             bringIntoViewSpec = scroll,
+            letterButtons = { letters, current, onClick, lettersModifier -> Letters(letters, current, onClick, lettersModifier) },
+            emptyText = { EmptyText() },
         )
         PositionCounter(
             counter,

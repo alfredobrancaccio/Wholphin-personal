@@ -23,7 +23,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -65,6 +67,7 @@ val SectionNamePadding = 12.dp
 fun SectionName(
     title: String,
     modifier: Modifier = Modifier,
+    fontSize: TextUnit = AppText.Body,
 ) {
     val menu = LocalMainMenu.current
     val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) FocusDirection.Right else FocusDirection.Left
@@ -81,7 +84,7 @@ fun SectionName(
                 }
             }.focusGroup(),
     ) {
-        NameSurface(title, menu, modifier)
+        NameSurface(title, menu, fontSize, modifier)
     }
 }
 
@@ -89,6 +92,7 @@ fun SectionName(
 private fun NameSurface(
     title: String,
     menu: MainMenu?,
+    fontSize: TextUnit,
     modifier: Modifier,
 ) {
     Surface(
@@ -113,7 +117,7 @@ private fun NameSurface(
                     .height(SectionNameHeight)
                     .padding(start = SectionNamePadding, end = SectionNamePadding),
         ) {
-            Text(text = title, fontSize = AppText.Body, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(text = title, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

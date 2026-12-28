@@ -28,7 +28,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
@@ -62,6 +61,8 @@ import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import io.mockk.mockk
+import java.util.UUID
+import kotlin.random.Random
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -75,8 +76,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.UUID
-import kotlin.random.Random
 
 /** The new library pages, with the remote */
 @OptIn(ExperimentalTestApi::class)
@@ -183,7 +182,6 @@ class LibraryTest {
         sortOptions: List<ItemSortBy> = MovieSortOptions,
         tabs: List<TabDetails> = emptyList(),
         savedPosition: Int = 0,
-        besideTheMenu: Boolean = false,
         baseFilter: GetItemsFilter = GetItemsFilter(),
         section: () -> Boolean = { false },
     ) {
@@ -197,7 +195,6 @@ class LibraryTest {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
                         LibraryScaffold(
                             // The room the closed side menu leaves to the pages
-                            modifier = if (besideTheMenu) Modifier.padding(start = 72.dp, end = 16.dp) else Modifier,
                             preferences = preferences,
                             title = "Film",
                             section = section(),
@@ -616,12 +613,16 @@ class LibraryTest {
         focused("view_0")
         // Layout, image type, aspect ratio, details, backdrop, titles, columns, spacing, scale, reset
         repeat(6) { press("down") }
-        press("left")
-        assertEquals(5, state.viewOptions.columns)
-        press("right", "right")
+        // OK opens the values, on the one in use: the grid changes at once & the panel stays
+        press("ok", "down", "ok")
         assertEquals(7, state.viewOptions.columns)
-        press("down", "right")
+        assertTrue(panelOpen())
+        // Left goes back to the entry
+        press("left")
+        focused("view_6")
+        press("down", "ok", "down", "ok", "back")
         assertEquals(18, state.viewOptions.spacing)
+        focused("view_7")
         press("up", "up", "ok")
         assertEquals(false, state.viewOptions.showTitles)
         press("up", "ok")
@@ -889,13 +890,12 @@ class LibraryTest {
         show()
         focusKey("key_view")
         press("ok")
-        // On a number it keeps changing it
+        // From the values it only goes back to the entries
         repeat(6) { press("down") }
+        press("ok")
         hold(left, repeats = 3)
-        assertEquals(2, state.viewOptions.columns)
-        assertTrue(panelOpen())
-        // On a choice it closes, once
-        press("up")
+        assertEquals(6, state.viewOptions.columns)
+        focused("view_6")
         hold(left)
         assertTrue(!panelOpen())
         focused("key_view")
@@ -912,7 +912,7 @@ class LibraryTest {
                 filter = PlayedFilter.set(true, FavoriteFilter.set(true, GetItemsFilter())),
                 items = DataLoadingState.Success(List(2140, ::movie)),
             )
-        show(tabs = movieTabs.map { TabDetails(StringStringProvider(context.getString(it))) }, besideTheMenu = true)
+        show(tabs = movieTabs.map { TabDetails(StringStringProvider(context.getString(it))) })
 
         fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
         val stateBounds = bounds("library_state")
@@ -921,7 +921,8 @@ class LibraryTest {
             assertTrue("tab $it is cut: $tab, the state starts at ${stateBounds.left}", tab.right < stateBounds.left)
             composeTestRule.onNodeWithTag("tab_$it").assertIsDisplayed()
         }
-        assertTrue(bounds("key_surprise").right.value <= 960f - 16f)
+        assertTrue(bounds("key_surprise").right.value <= 960f - 48f)
+        assertTrue(stateBounds.right.value <= 960f - 48f + 1f)
         val text =
             composeTestRule
                 .onNodeWithTag("library_state")
@@ -929,9 +930,9 @@ class LibraryTest {
                 .config[SemanticsProperties.Text]
                 .joinToString()
         val sort = context.getString(R.string.critic_rating)
-        assertTrue(text, text.startsWith("↓") && sort.take(5) in text)
-        // The number goes before the filters
-        assertTrue(text, "2140" !in text)
+        assertTrue(text, "$sort ↓" in text)
+        // The names of the filters do not fit: how many they are does
+        assertTrue(text, "2 filt" in text)
     }
 
     @Test
@@ -971,10 +972,14 @@ class LibraryTest {
         assertEquals(GetItemsFilter(), state.filter)
         assertEquals(order, state.sortAndDirection)
         assertEquals(view, state.viewOptions)
-        // The panel stays, on the first filter, and there is nothing left to reset
+        // The panel stays & so does the row, with nothing left to reset
         assertTrue(panelOpen())
+        focused("filter_reset")
+        calls.clear()
+        press("ok")
+        assertTrue(calls.none { it == "filter" })
+        press("down")
         focused("filter_0")
-        assertEquals(0, count("filter_reset"))
     }
 
     @Test
@@ -985,9 +990,10 @@ class LibraryTest {
         focusKey("key_filter")
         press("ok")
         // Nothing chosen by the user yet
-        assertEquals(0, count("filter_reset"))
-        press("back")
         calls.clear()
+        press("up", "ok")
+        assertTrue(calls.none { it == "filter" })
+        press("back")
         holdOk("key_filter")
         assertTrue(calls.none { it == "filter" })
         state = state.copy(filter = PlayedFilter.set(true, genrePage))
@@ -1034,36 +1040,31 @@ class LibraryTest {
     }
 
     @Test
-    fun noKeyLabelWhileItsPanelIsOpen() {
+    fun theKeysKeepTheirNamesWhileAPanelIsOpen() {
         show()
         listOf("key_filter" to "Filtri", "key_sort" to "Ordina", "key_view" to "Vista").forEach { (key, label) ->
             focusKey(key)
             assertEquals(label, 1, composeTestRule.onAllNodesWithText(label).fetchSemanticsNodes().size)
             press("ok")
-            // Only the title of the panel
-            assertEquals(label, 1, composeTestRule.onAllNodesWithText(label).fetchSemanticsNodes().size)
+            // And the title of the panel
+            assertEquals(label, 2, composeTestRule.onAllNodesWithText(label).fetchSemanticsNodes().size)
             press("back")
         }
     }
 
-    private fun checkThePanelsEndWithTheKeys(besideTheMenu: Boolean) {
-        show(besideTheMenu = besideTheMenu)
+    @Test
+    fun thePanelsEndWhereTheKeysDo() {
+        show()
         val end = composeTestRule.onNodeWithTag("key_surprise").getUnclippedBoundsInRoot().right
         listOf("key_filter", "key_sort", "key_view").forEach {
             focusKey(it)
             press("ok")
             val panel = composeTestRule.onNodeWithTag("player_panel").getUnclippedBoundsInRoot().right
             // The tag is inside the panel's own padding
-            assertEquals(it, end.value, panel.value + 8f, 1f)
+            assertEquals(it, end.value, panel.value, 1f)
             press("back")
         }
     }
-
-    @Test
-    fun thePanelsEndWhereTheKeysDo() = checkThePanelsEndWithTheKeys(false)
-
-    @Test
-    fun thePanelsFollowTheMargins() = checkThePanelsEndWithTheKeys(true)
 
     private fun counter(): String? =
         composeTestRule
@@ -1084,7 +1085,9 @@ class LibraryTest {
         composeTestRule.mainClock.advanceTimeBy(1500)
         composeTestRule.waitForIdle()
         assertEquals(null, counter())
-        press("down")
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onAllNodes(isFocused())[0].performKeyInput { pressKey(Key.DirectionDown) }
+        composeTestRule.mainClock.advanceTimeBy(600)
         assertEquals("8 / 60", counter())
     }
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -47,8 +49,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -75,6 +80,10 @@ data class PanelRow(
     val selected: Boolean = false,
     /** Current value, shown at the end */
     val value: String? = null,
+    /** The value was chosen by the user: it stands out from the others */
+    val chosenValue: Boolean = false,
+    /** Has nothing to do now: it can still have the focus, so what is around it does not move */
+    val faint: Boolean = false,
     /** Opens another level */
     val submenu: Boolean = false,
     /** Set for on/off options */
@@ -110,6 +119,8 @@ fun PlayerPanel(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onMenu: (() -> Unit)? = null,
+    /** The panel this is a level of, before the title */
+    parent: String? = null,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -135,7 +146,15 @@ fun PlayerPanel(
                 .testTag("player_panel"),
     ) {
         Text(
-            text = title,
+            text =
+                buildAnnotatedString {
+                    if (parent != null) {
+                        withStyle(SpanStyle(color = PlayerTheme.ContentMuted, fontWeight = FontWeight.Normal)) {
+                            append("$parent  ›  ")
+                        }
+                    }
+                    append(title)
+                },
             color = PlayerTheme.Content,
             fontSize = AppText.Body,
             lineHeight = AppText.BodyLine,
@@ -147,6 +166,9 @@ fun PlayerPanel(
         content()
     }
 }
+
+/** A long value, such as several genres, leaves its room to the name */
+private val ValueMaxWidth = 180.dp
 
 private val directions = setOf(FocusDirection.Up, FocusDirection.Down, FocusDirection.Left, FocusDirection.Right)
 
@@ -244,7 +266,11 @@ private fun PanelRowItem(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 24.dp),
+            modifier =
+                Modifier
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .heightIn(min = 24.dp)
+                    .alpha(if (row.faint) .45f else 1f),
         ) {
             if (row.image != null) {
                 row.image.invoke()
@@ -298,7 +324,15 @@ private fun PanelRowItem(
                 CheckMark()
             }
             row.value?.let {
-                Text(text = it, color = LocalContentColor.current.copy(alpha = .65f), fontSize = AppText.Note)
+                Text(
+                    text = it,
+                    color = LocalContentColor.current.copy(alpha = if (row.chosenValue) 1f else .65f),
+                    fontSize = AppText.Note,
+                    fontWeight = if (row.chosenValue) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = ValueMaxWidth),
+                )
             }
             row.checked?.let { SwitchIndicator(it) }
             row.endIcon?.let {

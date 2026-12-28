@@ -90,7 +90,7 @@ fun FocusTabs(
     restKey: Any? = null,
     state: LazyListState = rememberLazyListState(),
     chosenRequester: FocusRequester = remember { FocusRequester() },
-    textSize: TextUnit = PlayerTheme.CaptionSize,
+    textSize: TextUnit = AppText.Body,
     tabModifier: (Int) -> Modifier = { Modifier },
 ) {
     val scroll = rememberRowScroll(state, Motion.TAB_SCROLL_MS, Motion.TAB_REPEAT_MS)

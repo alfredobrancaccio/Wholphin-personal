@@ -145,4 +145,10 @@
     <string name="personal_chapter_start">Start</string>
     <string name="personal_retry">Try again</string>
     <string name="personal_row_failed">This row could not be loaded</string>
+    <string name="personal_filter_watched" tools:ignore="MissingTranslation">Watched</string>
+    <string name="personal_filter_unwatched" tools:ignore="MissingTranslation">Not watched</string>
+    <string name="personal_filter_favorite" tools:ignore="MissingTranslation">Favorites</string>
+    <string name="personal_filter_not_favorite" tools:ignore="MissingTranslation">Not favorites</string>
+    <string name="personal_order_playlist" tools:ignore="MissingTranslation">Playlist order</string>
+    <string name="personal_left_to_watch" tools:ignore="MissingTranslation">%1$d to watch</string>
 </resources>

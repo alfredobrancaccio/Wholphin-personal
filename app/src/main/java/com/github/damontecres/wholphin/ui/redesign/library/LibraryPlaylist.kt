@@ -7,74 +7,25 @@ package com.github.damontecres.wholphin.ui.redesign.library
  */
 
 import android.os.SystemClock
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
 import com.github.damontecres.wholphin.preferences.UserPreferences
-import com.github.damontecres.wholphin.ui.FontAwesome
-import com.github.damontecres.wholphin.ui.LocalImageUrlService
-import com.github.damontecres.wholphin.ui.cards.FavoriteIndicator
-import com.github.damontecres.wholphin.ui.cards.WatchedIcon
-import com.github.damontecres.wholphin.ui.components.CollectionFolderListDetails
 import com.github.damontecres.wholphin.ui.components.CollectionFolderViewModel
 import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuActions
@@ -88,35 +39,21 @@ import com.github.damontecres.wholphin.ui.data.AddToPlaylistDialog
 import com.github.damontecres.wholphin.ui.data.PlaylistSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.data.rememberAddToPlaylistDialog
-import com.github.damontecres.wholphin.ui.detail.AlphabetButtons
 import com.github.damontecres.wholphin.ui.detail.ConfirmMediaTypeDialog
 import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
 import com.github.damontecres.wholphin.ui.detail.PlaylistViewModel
-import com.github.damontecres.wholphin.ui.detail.music.MusicQueueMarker
-import com.github.damontecres.wholphin.ui.formatDuration
-import com.github.damontecres.wholphin.ui.formatTime
-import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.main.settings.MoveDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
-import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
-import com.github.damontecres.wholphin.ui.roundMinutes
-import com.github.damontecres.wholphin.ui.roundSeconds
-import com.github.damontecres.wholphin.ui.tryRequestFocus
-import com.github.damontecres.wholphin.ui.util.LocalClock
 import com.github.damontecres.wholphin.util.ApiRequestPager
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemKind
-import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SortOrder
-import org.jellyfin.sdk.model.extensions.ticks
-import java.util.UUID
 
 /** The same as PlaylistDetails, which keeps it private */
 private val PlaylistViewOptions =
@@ -171,15 +108,14 @@ fun PlaylistPage(
             }
     }
     val failed = state.item is DataLoadingState.Error || state.items is DataLoadingState.Error
-    // The menu leaves no room around a playlist: a music one takes the old pages', a video one the libraries'
-    val videoModifier = modifier.padding(horizontal = PlayerTheme.ScreenPadding - 16.dp)
+    // The menu leaves no room around a playlist: a music one takes the old pages'
     if (music == true) {
         val oldModifier = modifier.padding(start = PlayerTheme.ScreenPadding, end = 16.dp)
         PlaylistDetails(preferences, destination, oldModifier, collectionViewModel, viewModel)
     } else if (music == false || failed) {
-        VideoPlaylistPage(preferences, destination, collectionViewModel, viewModel, videoModifier)
+        VideoPlaylistPage(preferences, destination, collectionViewModel, viewModel, modifier)
     } else {
-        LoadingPage(videoModifier, focusEnabled = false)
+        LoadingPage(modifier, focusEnabled = false)
     }
 }
 
@@ -312,6 +248,8 @@ internal fun VideoPlaylistPage(
             }
     }
 
+    fun ready() = collectionViewModel.state.value.items is DataLoadingState.Success
+
     val model =
         LibraryModel(
             key = destination.itemId.toString(),
@@ -335,23 +273,61 @@ internal fun VideoPlaylistPage(
             longClick = { index, item -> showMenu(index, item, true) },
             list = { list ->
                 val music by viewModel.musicState.collectAsState()
-                PlaylistRows(
-                    preferences = preferences,
+                val pending = remember { PendingMove() }
+                val items by rememberUpdatedState(list.items)
+
+                /** @return where the item goes, 0 if it does not */
+                fun move(
+                    index: Int,
+                    item: BaseItem,
+                    direction: MoveDirection,
+                ): Int {
+                    if (!ready() || pending.isWaiting(items)) return 0
+                    val way = if (direction == MoveDirection.UP) -1 else 1
+                    if (index + way !in items.indices) return 0
+                    pending.target = index + way
+                    pending.item = item.id
+                    pending.since = SystemClock.uptimeMillis()
+                    viewModel.onMoveItem(index, item.id, direction)
+                    return way
+                }
+                val commands =
+                    remember(playlistState.canEdit) {
+                        listOfNotNull(
+                            RowCommand(
+                                name = "move_up",
+                                icon = R.drawable.personal_ic_move_up,
+                                label = R.string.personal_move_up,
+                                enabled = { it > 0 },
+                                onClick = { index, item -> move(index, item, MoveDirection.UP) },
+                            ).takeIf { playlistState.canEdit },
+                            RowCommand(
+                                name = "move_down",
+                                icon = R.drawable.personal_ic_move_down,
+                                label = R.string.personal_move_down,
+                                enabled = { it < items.lastIndex },
+                                onClick = { index, item -> move(index, item, MoveDirection.DOWN) },
+                            ).takeIf { playlistState.canEdit },
+                            RowCommand(
+                                name = "more",
+                                icon = R.drawable.personal_ic_more,
+                                label = R.string.more,
+                                onClick = { index, item ->
+                                    if (ready()) showMenu(index, item, false)
+                                    0
+                                },
+                            ),
+                        )
+                    }
+                TitleRows(
                     content = list,
-                    viewOptions =
-                        collectionViewModel.state
-                            .collectAsState()
-                            .value.viewOptions,
+                    viewOptions = state.viewOptions,
                     sortAndDirection = state.sortAndDirection,
                     letterPosition = { collectionViewModel.positionOfLetter(it) ?: -1 },
-                    canMove = playlistState.canEdit,
+                    numbered = state.sortAndDirection.sort == ItemSortBy.DEFAULT,
+                    commands = commands,
                     playingId = music.currentItemId,
                     queuedIds = music.queuedIds,
-                    ready = { collectionViewModel.state.value.items is DataLoadingState.Success },
-                    onMove = viewModel::onMoveItem,
-                    onMore = { index, item ->
-                        if (collectionViewModel.state.value.items is DataLoadingState.Success) showMenu(index, item, false)
-                    },
                 )
             },
         )
@@ -387,322 +363,4 @@ private class PendingMove {
 
     fun isWaiting(items: List<BaseItem?>): Boolean =
         target >= 0 && items.getOrNull(target)?.id != item && SystemClock.uptimeMillis() - since < MOVE_WAIT_MS
-}
-
-/**
- * The rows of a playlist. They are told apart by their place, so moving an item leaves the focus on
- * the place it moves to. Moving around composes no row: only the side parts read the position
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun PlaylistRows(
-    preferences: UserPreferences,
-    content: LibraryListContent,
-    viewOptions: ViewOptions,
-    sortAndDirection: SortAndDirection,
-    letterPosition: suspend (Char) -> Int,
-    canMove: Boolean,
-    playingId: UUID?,
-    queuedIds: Set<UUID>,
-    ready: () -> Boolean,
-    onMove: (Int, UUID, MoveDirection) -> Unit,
-    onMore: (Int, BaseItem) -> Unit,
-) {
-    val items = content.items
-    val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
-    // Where the focus goes when entering the list, only changed by a jump
-    var target by remember { mutableIntStateOf(Snapshot.withoutReadObservation { content.position() }) }
-    val requester = remember { FocusRequester() }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = target)
-    var inside by remember { mutableStateOf(false) }
-    val pending = remember { PendingMove() }
-    val dense = viewOptions.type == ViewOptionsType.DENSE_LIST
-
-    fun jumpTo(index: Int) {
-        if (index !in items.indices) return
-        scope.launch {
-            target = index
-            listState.scrollToItem(index)
-            requester.tryRequestFocus()
-        }
-    }
-
-    val away by remember { derivedStateOf { content.position() > 0 } }
-    BackHandler(inside && away) { jumpTo(0) }
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 12.dp),
-    ) {
-        if (viewOptions.showDetails) {
-            ListDetails(items, content.position, Modifier.fillMaxWidth(.28f).fillMaxHeight())
-        }
-        LazyColumn(
-            state = listState,
-            verticalArrangement = Arrangement.spacedBy(viewOptions.spacing.dp.coerceAtLeast(4.dp)),
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .focusRequester(content.focusRequester)
-                    .focusRestorer(requester)
-                    .onFocusChanged { inside = it.hasFocus }
-                    .testTag("playlist_rows"),
-        ) {
-            itemsIndexed(items, contentType = { _, _ -> "item" }) { index, item ->
-                PlaylistRow(
-                    item = item,
-                    index = index,
-                    number = if (sortAndDirection.sort == ItemSortBy.DEFAULT) index + 1 else null,
-                    dense = dense,
-                    playing = item != null && item.id == playingId,
-                    queued = item != null && item.id in queuedIds,
-                    canMove = canMove,
-                    moveUpAllowed = index > 0,
-                    moveDownAllowed = index < items.lastIndex,
-                    onClick = { item?.let { content.onClick(index, it) } },
-                    onLongClick = { item?.let { content.onLongClick(index, it) } },
-                    onPlay = { item?.let { content.onPlay(index, it) } },
-                    onMove = onMove@{ direction ->
-                        if (item == null || !ready() || pending.isWaiting(items)) return@onMove
-                        val up = direction == MoveDirection.UP
-                        if (if (up) index == 0 else index == items.lastIndex) return@onMove
-                        pending.target = index + if (up) -1 else 1
-                        pending.item = item.id
-                        pending.since = SystemClock.uptimeMillis()
-                        onMove(index, item.id, direction)
-                        focusManager.moveFocus(if (up) FocusDirection.Up else FocusDirection.Down)
-                    },
-                    onMore = { item?.let { onMore(index, it) } },
-                    modifier =
-                        (if (index == target) Modifier.focusRequester(requester) else Modifier)
-                            .onFocusChanged { if (it.hasFocus) content.onPosition(1, index) },
-                )
-            }
-        }
-        if (sortAndDirection.sort == ItemSortBy.SORT_NAME && items.isNotEmpty()) {
-            Letters(items, content.position, Modifier.align(Alignment.CenterVertically)) { letter ->
-                scope.launchIO {
-                    val index = letterPosition(letter)
-                    withContext(WholphinDispatchers.Main) { jumpTo(index) }
-                }
-            }
-        }
-    }
-}
-
-/** The details at the side, the app's ones: the only part composed again when the focus moves */
-@Composable
-private fun ListDetails(
-    items: List<BaseItem?>,
-    position: () -> Int,
-    modifier: Modifier,
-) {
-    CollectionFolderListDetails(item = items.getOrNull(position()), showLogo = true, modifier = modifier)
-}
-
-@Composable
-private fun Letters(
-    items: List<BaseItem?>,
-    position: () -> Int,
-    modifier: Modifier,
-    onClick: (Char) -> Unit,
-) {
-    val letters = stringResource(R.string.jump_letters)
-    val first =
-        items
-            .getOrNull(position())
-            ?.sortName
-            ?.firstOrNull()
-            ?.uppercaseChar()
-    val current =
-        when (first) {
-            null -> letters[0]
-            in 'A'..'Z' -> first
-            else -> letters[0]
-        }
-    AlphabetButtons(letters = letters, currentLetter = current, letterClicked = onClick, modifier = modifier)
-}
-
-/** One item on its whole line, with the keys to move it & its menu at the end */
-@Composable
-private fun PlaylistRow(
-    item: BaseItem?,
-    index: Int,
-    number: Int?,
-    dense: Boolean,
-    playing: Boolean,
-    queued: Boolean,
-    canMove: Boolean,
-    moveUpAllowed: Boolean,
-    moveDownAllowed: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onPlay: () -> Unit,
-    onMove: (MoveDirection) -> Unit,
-    onMore: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val height = if (dense) 44.dp else 60.dp
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().testTag("playlist_row_$index"),
-    ) {
-        Surface(
-            onClick = onClick,
-            onLongClick = onLongClick,
-            shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-            colors = rowColors(),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .height(height)
-                    .onKeyEvent {
-                        isPlayKeyUp(it).also { pressed -> if (pressed) onPlay() }
-                    }.testTag("card_$index"),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-            ) {
-                number?.let {
-                    Text(
-                        text = "$it",
-                        fontSize = PlayerTheme.CaptionSize,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        modifier = Modifier.widthIn(min = 28.dp),
-                    )
-                }
-                Thumbnail(item, height - 8.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = item?.title.orEmpty(),
-                        fontSize = PlayerTheme.BodySize,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    item?.subtitle?.takeIf { !dense }?.let {
-                        Text(
-                            text = it,
-                            fontSize = PlayerTheme.CaptionSize,
-                            color = LocalContentColor.current.copy(alpha = .65f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (item?.type == BaseItemKind.AUDIO) MusicQueueMarker(isPlaying = playing, isQueued = queued)
-                if (item?.favorite == true) FavoriteIndicator()
-                Times(item, dense)
-                if (item?.played == true) WatchedIcon(padding = 0.dp)
-            }
-        }
-        if (canMove) {
-            RowKey(R.string.fa_caret_up, R.string.personal_move_up, height, moveUpAllowed, "move_up_$index") {
-                onMove(MoveDirection.UP)
-            }
-            RowKey(R.string.fa_caret_down, R.string.personal_move_down, height, moveDownAllowed, "move_down_$index") {
-                onMove(MoveDirection.DOWN)
-            }
-        }
-        RowKey(R.string.fa_ellipsis_vertical, R.string.more, height, true, "more_$index", onMore)
-    }
-}
-
-@Composable
-private fun rowColors() =
-    ClickableSurfaceDefaults.colors(
-        containerColor = Color.White.copy(alpha = .06f),
-        contentColor = PlayerTheme.Content,
-        focusedContainerColor = PlayerTheme.FocusContainer,
-        focusedContentColor = PlayerTheme.FocusContent,
-        pressedContainerColor = PlayerTheme.FocusContainer,
-        pressedContentColor = PlayerTheme.FocusContent,
-    )
-
-/**
- * A key at the end of a row. It keeps the focus also when it can do nothing, such as moving up the
- * item which has just become the first
- */
-@Composable
-private fun RowKey(
-    icon: Int,
-    label: Int,
-    height: Dp,
-    enabled: Boolean,
-    testTag: String,
-    onClick: () -> Unit,
-) {
-    val description = stringResource(label)
-    Surface(
-        onClick = { if (enabled) onClick() },
-        shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors = rowColors(),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier =
-            Modifier
-                .size(width = 40.dp, height = height)
-                .semantics { contentDescription = description }
-                .testTag(testTag),
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Text(
-                text = stringResource(icon),
-                fontFamily = FontAwesome,
-                color = LocalContentColor.current.copy(alpha = if (enabled) 1f else .3f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Thumbnail(
-    item: BaseItem?,
-    height: Dp,
-) {
-    val imageUrlService = LocalImageUrlService.current
-    val pixels = with(LocalDensity.current) { height.roundToPx() }
-    val url =
-        remember(item, pixels) {
-            item?.let { it.imageUrlOverride ?: imageUrlService.getItemImageUrl(it, ImageType.PRIMARY, fillHeight = pixels) }
-        }
-    Box(
-        Modifier
-            .size(width = height * 16 / 9, height = height)
-            .background(Color.White.copy(alpha = .08f), PlayerTheme.RowShape),
-    ) {
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-    }
-}
-
-/** How long it lasts and, but for songs & dense rows, when it would end */
-@Composable
-private fun Times(
-    item: BaseItem?,
-    dense: Boolean,
-) {
-    val ticks = item?.data?.runTimeTicks ?: return
-    val song = item.type == BaseItemKind.AUDIO
-    val duration = remember(ticks, song) { if (song) ticks.ticks.roundSeconds else ticks.ticks.roundMinutes }
-    val resources = LocalResources.current
-    Column(horizontalAlignment = Alignment.End) {
-        Text(text = remember(resources, duration) { resources.formatDuration(duration) }, fontSize = PlayerTheme.CaptionSize, maxLines = 1)
-        if (!song && !dense) {
-            val now by LocalClock.current.now
-            val context = LocalContext.current
-            val end = formatTime(context, now.toLocalTime().plusSeconds(duration.inWholeSeconds))
-            Text(
-                text = stringResource(R.string.ends_at, end),
-                fontSize = PlayerTheme.CaptionSize,
-                color = LocalContentColor.current.copy(alpha = .65f),
-                maxLines = 1,
-            )
-        }
-    }
 }

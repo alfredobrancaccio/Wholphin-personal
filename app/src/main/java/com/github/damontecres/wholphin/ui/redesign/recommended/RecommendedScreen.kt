@@ -7,7 +7,6 @@ package com.github.damontecres.wholphin.ui.redesign.recommended
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -25,9 +24,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -53,7 +50,6 @@ import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
 import com.github.damontecres.wholphin.ui.redesign.home.StoryRows
-import com.github.damontecres.wholphin.ui.redesign.menu.pagePadding
 import com.github.damontecres.wholphin.ui.rememberPosition
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -90,20 +86,16 @@ fun RecommendedRows(
                 )
             },
         )
-    val start = pagePadding(destination).calculateStartPadding(LocalLayoutDirection.current)
-    RecommendedScreen(preferences, viewModel, start, onFocusPosition, modifier)
+    RecommendedScreen(preferences, viewModel, onFocusPosition, modifier)
 }
 
 /**
- * @param sidePadding what the menu's container leaves at each side of the page: the rows reach the
- * edges of the screen, as on Home
  * @param playlists the app's window, which needs the app around it: tests replace it
  */
 @Composable
 internal fun RecommendedScreen(
     preferences: UserPreferences,
     viewModel: RecommendedViewModel,
-    sidePadding: Dp,
     onFocusPosition: (RowColumn) -> Unit,
     modifier: Modifier = Modifier,
     playlists: @Composable (AddToPlaylistDialog) -> Unit = { it.Compose() },
@@ -187,7 +179,7 @@ internal fun RecommendedScreen(
                     modifier =
                         modifier
                             .then(tabs.rows)
-                            .wholeScreen(sidePadding),
+                            .underTheHeader(),
                 )
             }
 
@@ -269,21 +261,19 @@ private class TabsPassage(
 }
 
 /**
- * Laid out over the whole width & at the same height on the screen, whether the header over it is
+ * Laid out at the same height on the screen, whether the header over it is
  * there or not: nothing moves when the tabs hide. The content reaches the bottom of the screen
  */
 @Composable
-private fun Modifier.wholeScreen(sidePadding: Dp): Modifier {
+private fun Modifier.underTheHeader(): Modifier {
     val screenHeight = LocalWindowInfo.current.containerSize.height
     return layout { measurable, constraints ->
-        val side = sidePadding.roundToPx()
         val top = RowsTop.roundToPx()
         val header = screenHeight - constraints.maxHeight
-        val width = constraints.maxWidth + side * 2
         val placeable =
             measurable.measure(
-                constraints.copy(minWidth = width, maxWidth = width, minHeight = screenHeight - top, maxHeight = screenHeight - top),
+                constraints.copy(minHeight = screenHeight - top, maxHeight = screenHeight - top),
             )
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-side, top - header) }
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, top - header) }
     }
 }
