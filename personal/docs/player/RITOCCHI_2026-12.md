@@ -139,7 +139,7 @@ In `~/.gradle/gradle.properties` (fuori dal repository): daemon, parallel, confi
 2. **Memoria**: in memoria restano solo i fogli tenuti dal player, al massimo 3. Finché un foglio è in ritardo, l'ultima immagine può tenere il precedente come quarto.
 3. RGB_565 può mostrare bande di colore nelle sfumature delle anteprime.
 4. `PlayerTheme.CapsuleHeight` conserva il vecchio nome perché lo usa `ui/redesign/`.
-5. Gli APK installabili sopra quello attuale richiedono `PERSONAL_REVISION` ≥ 3.
+5. Per un nuovo APK `PERSONAL_REVISION` dev'essere più alta di quella installata: chiederla al proprietario (`../BUILD_APK.md`).
 
 ## Da provare sulla Fire TV
 

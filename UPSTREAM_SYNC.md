@@ -2,17 +2,29 @@
 
 Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in cima, mantenere la precedente come storico sintetico).
 
-## Interventi dopo l'ultima sincronizzazione
+## Sincronizzazione corrente — 2026-12-28 (sul ramo `feature/app-ui-redesign`, `main` non toccato)
+
+- **Upstream integrato**: `main` @ `993188ddde026df7a4e5338cf82d2f57d78a48fe` (`v1.1.2-77`). **È l'hash di partenza della prossima sincronizzazione.** Tag `v*`/`p*`: 63.
+- **Commit da compilare**: `c157da0d3f767c84053c703fd6aab0487fa1b6c2` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
+- **Novità**: `33b7acc9` credenziali cifrate nel database e nelle preferenze; `f048c368` «Riproduci» nel menu di album e brani; `993188dd` limite di canali audio anche nella transcodifica. Nessun altro commit.
+- **Conflitti**: nessuno nel testo. Adattati a mano: test di accesso (`accessToken` è un `EncryptedString`), `ContextMenuMusicPlayTest` (il nostro menu ha `onDismiss`), menu della nuova interfaccia per la musica.
+- **Difetti trovati nell'aggiornamento e corretti**: password vuota inviata a Seerr, doppia chiave al primo avvio, chiave illeggibile (`PERSONAL_CHANGES.md`, voce 16).
+- **Chi aggiorna resta collegato**: un token in chiaro si legge e viene riscritto cifrato; uno cifrato resta uguale; uno non decifrabile viene rifiutato dal server e porta al login. Provato con un database vero nei test e un archivio di chiavi finto; **non su un dispositivo**.
+- **Personalizzazioni**: tutte mantenute, nessuna diventata ufficiale. Invariati Next Up (numeri, ordine, predefiniti, traduzioni), `showGoToSeries`, proto, schema Room, `applicationId`, icona e banner, updater disattivato.
+- **Controlli**: `testDefaultDebugUnitTest` 1217 test, 19 saltati (producono solo schermate o filmati, su richiesta), 1 fallito: `MovieContentTest.theMenuOpensBesideWhatWasPressed` pretendeva ancora che il menu non coprisse la trama; aggiornato alla regola approvata e ripetuta solo la sua classe (24/0). ktlint 1.8.0 sui file Kotlin diversi da upstream: 0. `lintDefaultRelease` 252 errori / 124 avvisi / 3 suggerimenti, nessun errore nei file personali. `assembleDefaultDebug` e `assembleDefaultRelease` riusciti (non firmati per la release, senza MPV né decoder: qui non sono disponibili); APK eliminati. `PERSONAL_REVISION` invariata.
+- **Non provato su TV**: elenco in [`personal/docs/PROVA_TV.md`](personal/docs/PROVA_TV.md).
+
+## Interventi dopo la sincronizzazione del 2026-12-21
 
 ### 2026-12-28 — Nove correzioni dopo la prova su Fire TV (nessuna nuova sync upstream)
 - Player fermo fino al primo fotogramma, altezza dei menu, fine del giro continuo, sfondo nella pagina delle persone, sfondi che non arrivano, cast dell'episodio e della stagione, «Vai alla serie», volume della musica tema: `PERSONAL_CHANGES.md` (voce 15).
-- **Eseguito**: compilazione debug e i test delle parti toccate (player, menu, sfondo, persone, film, serie). **Non eseguito**: suite completa, `ktlint`, lint, build release, prova sulla TV.
+- **Eseguito**: compilazione debug e i test delle parti toccate (player, menu, sfondo, persone, film, serie). Suite completa, `ktlint`, lint e build: eseguiti dopo la sincronizzazione qui sopra.
 - **Aperto**: lo sfondo PNG 3840×2160 che non compariva non è stato riprodotto (serve il server vero). Il timeout di 10 s resta un'ipotesi: la conferma viene dal log `Backdrop failed`.
 
 ### 2026-12-28 — Stile definitivo di librerie, playlist, Scopri, ricerca, persone e finestre (nessuna nuova sync upstream)
 
 - Voce 15 di `PERSONAL_CHANGES.md`, rapporto `personal/docs/app-ui/stile-altre-pagine.md`.
-- Controlli: solo compilazione e test delle parti toccate, per decisione del proprietario. **Restano da fare, una volta sola, prima del prossimo APK**: `testDefaultDebugUnitTest` completa, ktlint, `lintDefaultRelease` (non oltre 252 errori), `assembleDefaultRelease`, `assembleDefaultDebug`. **Non provato su TV.**
+- Controlli: solo compilazione e test delle parti toccate, per decisione del proprietario. Eseguiti poi dopo la sincronizzazione qui sopra: `testDefaultDebugUnitTest` completa, ktlint, `lintDefaultRelease` (non oltre 252 errori), `assembleDefaultRelease`, `assembleDefaultDebug`. **Non provato su TV.**
 - Alla prossima sync: conservare i rami della nuova interfaccia in `PlaylistList.kt`, `PlaylistDetails.kt`, `DebugPage.kt`, `InstallUpdatePage.kt` e `submitColors` in `BackdropService.kt`.
 
 ### 2026-12-28 — Episodi e stagioni aperti da soli (nessuna nuova sync upstream)
@@ -196,7 +208,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
   - App di prova `test.bannerprobe.*`: A = difetto; B (icona wide sull'activity) = identica ad A, icona ignorata; C (wide su application+activity) = logo compresso in un quadrato, bande grigie; A v2 = nessun miglioramento dopo `install -r`, riavvio e reinstallazione pulita. App rimosse; Wholphin-Personal r2 intatta.
 - Decisione del proprietario: mantenere l'icona quadrata originale non deformata; **limitazione nota** del launcher Amazon **sulla sola configurazione testata** (non generalizzata ad altre versioni di Fire OS).
 - **Codice**: rimosso solo il workaround inefficace della r2 (`personal/res/mipmap-nodpi/ic_banner_wide.png` cancellato; `personal/res/mipmap-anydpi-v26/ic_banner.xml` ripristinato all'adaptive-icon della r1, identico a upstream/pacchetto grafico). Eliminata anche la duplicazione grafica (`IconDuplicates`). Invariati: manifest, categorie `LAUNCHER`/`LEANBACK_LAUNCHER`, `ic_banner.png` (banner rettangolare per i launcher che lo usano), `ic_launcher*` (quadrate), tutte le altre personalizzazioni.
-- **Nessuna r3**: `PERSONAL_REVISION` resta 1 (ultimo APK installato: r2, `versionCode` 63002 — dopo questa pulizia il prossimo APK utile richiede `PERSONAL_REVISION` ≥ 3). La pulizia sarà inclusa nel prossimo aggiornamento utile.
+- **Nessuna r3**: `PERSONAL_REVISION` resta 1 (a questa data era installata la r2, `versionCode` 63002, poi superata: il numero attuale va chiesto al proprietario). La pulizia sarà inclusa nel prossimo aggiornamento utile.
 - Verifiche 2026-12-22: `assembleDefaultRelease` OK (APK non firmato, non distribuito, cancellato); `aapt2 dump badging`: applicationId `io.github.alfredobrancaccio.wholphin.personal`, label "Wholphin Personal", `versionCode` 63001 (revisione 1 invariata), `LAUNCHER`+`LEANBACK_LAUNCHER` presenti; `aapt2 dump resources`: `mipmap/ic_banner` = PNG xhdpi (320×180) + XML `anydpi-v26` (adaptive-icon fornito), nessun `ic_banner_wide`. `lintDefaultRelease`: 252 errori / **108** avvisi (baseline upstream 252/107; +1 = `MonochromeLauncherIcon` contato due volte per l'override dell'icona), `IconDuplicates` assente. Test unitari e ktlint non rieseguiti: nessun codice Kotlin toccato.
 
 ### 2026-12-21 — Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up (nessuna nuova sync upstream)
@@ -211,10 +223,9 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - Causa: su Android 8+ `@mipmap/ic_banner` si risolveva nell'`adaptive-icon` XML (canvas quadrato) che oscurava il banner PNG 16:9. Soluzione: override `<bitmap>` + `ic_banner_wide.png` in `personal/res` (dettagli e verifica in `PERSONAL_CHANGES.md`, voce 5). Requisito permanente.
 - Verifiche eseguite: build `assembleDefaultRelease` (non firmata, non distribuita, APK cancellato); `aapt2 dump resources`: `mipmap/ic_banner` (anydpi-v26) = `bitmap` → `ic_banner_wide` (PNG 320×180 RGB), identico pixel per pixel a `ic_banner.png` fornito; label, `versionCode` 63001, applicationId e icona launcher invariati. Non eseguiti (non necessari): test unitari, ktlint, lint (nessun codice Kotlin toccato). **Non verificato su dispositivo**: la resa finale sul launcher Amazon va controllata sulla Fire TV con il prossimo APK; se persistesse, sospettare un banner a livello di activity/icona usata dal launcher e aggiornare questo registro.
 
-## Sincronizzazione corrente — 2026-12-21 (inizializzazione del repository)
+## Sincronizzazione precedente — 2026-12-21 (inizializzazione del repository)
 
 - **Upstream di riferimento**: `damontecres/Wholphin` `main` @ `0c2b871a63bc11360d4237c0f87a314c5709c60e` ("Improved start/stop activity tracking for music (#2377)", 2026-12-20), `git describe`: `v1.1.2-74-g0c2b871a`. Ultimo tag: `v1.1.2`.
-- **Hash upstream da usare come punto di partenza della prossima sync**: `0c2b871a63bc11360d4237c0f87a314c5709c60e`.
 - **Stato di `main` privato**: `c81e470c` (+ commit di documentazione), `git describe`: `v1.1.2-82-gc81e470c` (il contenuto è identico agli APK verificati, costruiti prima della riscrittura dei messaggi di commit: il loro `versionName` riporta `g98128581`; l'hash cambia con ogni commit).
 - **Pubblicazione**: *non ancora pubblicato* su `origin` (`alfredobrancaccio/Wholphin-personal`); in attesa di autorizzazione.
 
@@ -245,7 +256,7 @@ I tre commit funzionali provengono dal fork pubblico (`ce77acec`, `11525717`, `7
 ### Versione dell'APK personale
 - Variante di riferimento: **`defaultRelease`** (Android TV standard con Seerr, installata sulla Fire TV).
 - `versionName` = `git describe` (es. `1.1.2-83-gc355b095`), `PERSONAL_REVISION = 1`, `versionCode = 63 × 1000 + 1 = 63001` (63 = tag `v*`/`p*` upstream a questa sync).
-- **Ultimo APK distribuito e installato sulla Fire TV: r2, `versionCode` 63002** (firmato dal proprietario con la sua chiave; prima r1 = 63001). **Il valore nel repository `personal/version.properties` è `PERSONAL_REVISION=1` (non riflette la r2, costruita dal proprietario con revisione 2): la prossima distribuzione DEVE usare `PERSONAL_REVISION` ≥ 3, cioè `versionCode` ≥ 63003 (con 63 tag upstream; con più tag il prodotto cresce) — altrimenti l'aggiornamento sopra la r2 viene rifiutato.** Controllare con `git fetch upstream --tags` e `aapt2 dump badging`. Da aggiornare a ogni distribuzione.
+- **APK installato sulla Fire TV: chiedere il numero al proprietario** (o leggerlo dalla TV, `personal/docs/BUILD_APK.md`). A questa data era la r2 (63002), poi superata. Ogni nuova distribuzione usa una `PERSONAL_REVISION` più alta di quella installata; il file nel repository vale 1.
 - Nome file: `app/build/outputs/apk/default/release/Wholphin-Personal-default-release-<versionName>-r1.apk` (universale; esistono anche le varianti `-arm64-v8a`, `-armeabi-v7a`, `-x86_64`).
 - Gli APK di produzione sono costruiti dal proprietario sul suo PC con la sua chiave (mai nel repository né in questo ambiente). Gli APK costruiti qui per i test usavano chiavi temporanee eliminate e non vanno installati.
 

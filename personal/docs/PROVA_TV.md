@@ -1,0 +1,76 @@
+# Prova sulla TV
+
+Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato controllato solo con i test, non su una Fire TV.
+
+## Prima di tutto
+
+- [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti
+- [ ] Chiudi del tutto l'app e riaprila: sei ancora collegato
+- [ ] Scopri: Seerr è ancora collegato
+- [ ] **Riproduzione**: un film e un episodio partono; uscendo e rientrando riprendono dal punto giusto
+- [ ] Durante il caricamento ←/→ e avanti/indietro non fanno nulla; a video partito saltano
+- [ ] Episodio successivo: parte, e anche lì i tasti sono fermi fino alla prima immagine
+- [ ] Se usi MPV: un video parte e i tasti funzionano
+- [ ] **Fluidità**, anche a tasto tenuto: Home, librerie, Scopri, scheda film, scheda serie
+- [ ] **Altro e Cast**: su un titolo con trama lunga si vedono circa 5 persone; da Altro a Cast non si nota uno stacco
+- [ ] In fondo e in cima a un menu ci si ferma, anche a tasto tenuto
+- [ ] **Sfondo di «Mamma, ho perso l'aereo»**: aprilo e aspetta fino a due minuti
+
+### Se lo sfondo manca
+
+1. Vai subito in Impostazioni e tieni premuto OK su «Versione installata».
+2. Cerca una riga con `Backdrop failed` o `No backdrop` e fotografala. Si vedono solo le ultime 500 righe.
+
+Oppure, da un computer collegato alla Fire TV:
+
+```bash
+adb logcat -d | grep -i "backdrop"
+```
+
+## Schede e menu
+
+- [ ] Serie: OK tenuto su un episodio appena raggiunto → «Cast» è la prima voce e mostra le persone di quell'episodio; Indietro torna al menu, poi all'episodio
+- [ ] Serie: cambia stagione in fretta e apri subito Altro → Cast: è della stagione scelta
+- [ ] «Vai alla serie» manca nella scheda della serie e c'è in Home
+- [ ] Serie: stagioni ed episodi mai aperti si caricano senza salti; il tasto Riprendi è giusto all'apertura
+- [ ] Preferiti e visto: il segno compare subito e il focus resta dov'è
+- [ ] Persone: lo sfondo segue il titolo con il focus, anche in Scopri; in alto tornano i colori della foto; ricompare tornando da una scheda
+- [ ] Episodi e stagioni aperti dalla home di Android TV portano alla scheda della serie
+
+## Player
+
+- [ ] Pressione breve e lunga su Play/Pausa e a controlli nascosti; scorrimento veloce fluido, con le anteprime
+- [ ] Tasti Pausa e Play del telecomando: compare solo il cerchio bianco
+- [ ] Pausa: schermata con il logo dopo 2 secondi; Indietro
+- [ ] Barra bianca e nomi leggibili su scene chiare e con i sottotitoli
+- [ ] Pulsante Salta; prossimo episodio e prossimo film, con la loro transizione
+- [ ] Audio 5.1 di un video convertito dal server (cambiato nell'aggiornamento ufficiale)
+- [ ] Musica tema al volume massimo
+
+## Home, menu e telecomando
+
+- [ ] Guarda un minuto, torna: la Home non si svuota e il focus è al suo posto
+- [ ] Aggiunti di recente: serie, non episodi
+- [ ] Menu principale con ←, Indietro e ☰; chiudendolo si torna dov'eri
+- [ ] ☰ in altre pagine fa ciò che fa OK tenuto premuto
+- [ ] Il tasto Home con un pannello aperto, poi il ritorno nell'app
+- [ ] Album o brano: OK tenuto → «Riproduci», in Home, Consigliati e playlist
+
+## Librerie, Scopri, ricerca
+
+- [ ] Libreria grande: filtri (HD, 4K, generi, anni), ordine, lettere
+- [ ] Raccolte e playlist lunghe; Consigliati e «Vedi altro»
+- [ ] Scopri: stati dei titoli, una richiesta e il suo annullamento
+- [ ] Ricerca con tastiera e a voce; le frecce escono dal campo di testo
+- [ ] Locandine mancanti o di forma insolita
+
+## Impostazioni e accesso
+
+- [ ] Esci e rientra con password e con Quick Connect; cambia profilo; profilo con PIN
+- [ ] Scollega e ricollega Seerr con utente e password (corretto un difetto dell'aggiornamento ufficiale)
+- [ ] Aggiungi un titolo a una playlist, nuova ed esistente
+- [ ] Temi: testi leggibili da lontano
+
+## Dopo un uso lungo
+
+- [ ] Un'ora di uso normale: nessun rallentamento, nessuna chiusura, nessun lampeggio di loghi o sfondi

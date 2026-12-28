@@ -19,6 +19,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 13 | Redesign dell'interfaccia: Consigliati nelle librerie di film e serie | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 14 | Redesign dell'interfaccia: impostazioni, accesso e finestre (fase 7) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 15 | Nuovo stile: caratteri, sfondo, focus, Home, film, serie, menu e player | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
+| 16 | Correzioni agli aggiornamenti ufficiali del 22–23 dicembre 2026 | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 
 ---
 
@@ -236,6 +237,13 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
   - **Musica tema** (`ThemeSongPlayer.kt`, difetto di upstream): il volume massimo è 0,75, non 75. Da togliere quando upstream lo corregge.
 - **Regole e misure**: [`personal/docs/DESIGN_SYSTEM.md`](personal/docs/DESIGN_SYSTEM.md). **Rapporto, scelte e non verificato**: `personal/docs/app-ui/nuovo-stile.md`.
 - **Rimozione**: solo su richiesta del proprietario; i commit sono separati per argomento.
+
+## 16. Correzioni agli aggiornamenti ufficiali del 22–23 dicembre 2026
+
+- **Password di Seerr** (`SeerrServerRepository.kt`, difetto di `33b7acc9`): l'accesso con utente e password passava la password appena scritta a `decrypt`, che su un testo in chiaro restituisce nulla, quindi a Seerr arrivava una password vuota. Ora arriva quella scritta; salvata resta cifrata. *Rimozione*: quando upstream lo corregge.
+- **Chiave delle credenziali** (`CipherUtils.kt`): la creazione è sincronizzata, perché al primo avvio l'app e i lavori in background potevano creare due chiavi e perdere un token appena cifrato; se la chiave esiste ma non è più leggibile, cifrando se ne crea un'altra, altrimenti non si potrebbe più accedere. *Rimozione*: quando upstream copre entrambi i casi.
+- **«Riproduci» per album e brani** (`onClickPlayMusic`): collegato in `HomeScreen`, `RecommendedScreen`, `LibraryPlaylist`; le griglie delle librerie lo hanno da `ContextMenuUtils`. Non nelle raccolte: lì nemmeno l'originale lo offre.
+- **Test**: `data/CredentialsTest` (token in chiaro, cifrato, non decifrabile, primo avvio con più thread, password di Seerr), `SetupTest.aTokenWhichIsRefusedOrLostLeadsToTheLogin`; `ContextMenuMusicPlayTest` di upstream ha in più `onDismiss`, parametro del nostro menu.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
