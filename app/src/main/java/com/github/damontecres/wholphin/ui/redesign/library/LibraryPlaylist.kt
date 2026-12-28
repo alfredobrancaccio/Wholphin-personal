@@ -236,6 +236,7 @@ internal fun VideoPlaylistPage(
                             onSendMediaInfo = collectionViewModel::sendReportFor,
                             onDeleteItem = { collectionViewModel.deleteItem(index, item) },
                             onClickAddToQueue = { viewModel.addToQueue(it, 0) },
+                            onClickPlayMusic = viewModel::play,
                             onShowOverview = {},
                             onChooseVersion = { _, _ -> },
                             onChooseTracks = {},

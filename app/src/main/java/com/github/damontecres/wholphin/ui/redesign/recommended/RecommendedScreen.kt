@@ -135,6 +135,7 @@ internal fun RecommendedScreen(
                         onChooseVersion = { _, _ -> },
                         onChooseTracks = {},
                         onClearChosenStreams = {},
+                        onClickPlayMusic = viewModel::playMusic,
                     )
                 }
 

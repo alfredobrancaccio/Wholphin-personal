@@ -167,6 +167,7 @@ fun HomeScreen(
                                         onShowOverview = { overviewDialog = ItemDetailsDialogInfo(it) },
                                         onClearChosenStreams = {},
                                         onClickRemoveFromNextUp = viewModel::removeFromNextUp,
+                                        onClickPlayMusic = viewModel::playMusic,
                                     ),
                             )
                     }
