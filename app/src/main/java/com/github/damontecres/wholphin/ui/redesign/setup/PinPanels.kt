@@ -46,6 +46,7 @@ import com.github.damontecres.wholphin.ui.preferences.PinFlowState
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
+import com.github.damontecres.wholphin.ui.setup.rememberPinCheck
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
 /** The sign of a PIN key: the arrows of the pad or a digit */
@@ -161,7 +162,7 @@ internal fun PinEntryPanel(
     name: String,
     color: Color,
     imageUrl: String?,
-    onTextChange: (String) -> Unit,
+    onTextChange: (String) -> Boolean,
     onClickServerAuth: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -189,8 +190,7 @@ internal fun PinEntryPanel(
                     .testTag("pin_server_auth")
                     .onKeyEvent { event ->
                         pinKeys(event) { sign ->
-                            input += sign
-                            onTextChange(input)
+                            if (onTextChange(input + sign)) input += sign
                         }
                     },
         ) {
@@ -212,7 +212,7 @@ private fun PinStep(
     name: String?,
     color: Color?,
     imageUrl: String?,
-    onTextChange: (String) -> Unit,
+    onTextChange: (String) -> Boolean,
     onConfirm: ((String) -> Unit)?,
 ) {
     var input by remember { mutableStateOf("") }
@@ -240,8 +240,7 @@ private fun PinStep(
                         true
                     } else {
                         pinKeys(event) { sign ->
-                            input += sign
-                            onTextChange(input)
+                            if (onTextChange(input + sign)) input += sign
                         }
                     }
                 }.focusable(),
@@ -268,7 +267,9 @@ internal fun PinFlowPanel(
     name: String? = null,
     color: Color? = null,
     imageUrl: String? = null,
+    userRowId: Int = 0,
 ) {
+    val checkToRemove = rememberPinCheck(userRowId, currentPin, onRemovePin)
     val context = LocalContext.current
     val resources = LocalResources.current
     var step by remember {
@@ -285,7 +286,7 @@ internal fun PinFlowPanel(
                         name = name,
                         color = color,
                         imageUrl = imageUrl,
-                        onTextChange = { if (it == currentPin) onRemovePin() },
+                        onTextChange = checkToRemove,
                         onConfirm = null,
                     )
                 }
@@ -296,7 +297,7 @@ internal fun PinFlowPanel(
                         name = name,
                         color = color,
                         imageUrl = imageUrl,
-                        onTextChange = {},
+                        onTextChange = { true },
                         onConfirm = {
                             if (it.length >= 4) {
                                 pending = it
@@ -314,7 +315,7 @@ internal fun PinFlowPanel(
                         name = name,
                         color = color,
                         imageUrl = imageUrl,
-                        onTextChange = {},
+                        onTextChange = { true },
                         onConfirm = {
                             if (it == pending) {
                                 onAddPin(pending)

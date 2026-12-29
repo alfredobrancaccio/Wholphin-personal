@@ -64,6 +64,7 @@ import com.github.damontecres.wholphin.ui.setup.SwitchErrorMessage
 import com.github.damontecres.wholphin.ui.setup.SwitchUserResult
 import com.github.damontecres.wholphin.ui.setup.SwitchUserViewModel
 import com.github.damontecres.wholphin.ui.setup.rememberIdColor
+import com.github.damontecres.wholphin.ui.setup.rememberPinCheck
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.launch
@@ -370,11 +371,12 @@ private fun Users(
 
     pinUser?.let { user ->
         val name = user.user.name ?: user.user.id.toString()
+        val checkPin = rememberPinCheck(user.user.rowId, user.user.pin) { switchTo(user.user) }
         PinEntryPanel(
             name = name,
             color = rememberIdColor(user.user.id),
             imageUrl = user.imageUrl,
-            onTextChange = { if (it == user.user.pin) switchTo(user.user) },
+            onTextChange = checkPin,
             onClickServerAuth = {
                 showLoginFor(user.user)
                 pinUser = null

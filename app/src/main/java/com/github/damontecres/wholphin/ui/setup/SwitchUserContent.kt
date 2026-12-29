@@ -378,17 +378,14 @@ fun SwitchUserContent(
         }
     }
     switchUserWithPin?.let { user ->
+        val checkPin = rememberPinCheck(user.rowId, user.pin) { trySwitchUser(user) }
         PinEntryDialog(
             onDismissRequest = { switchUserWithPin = null },
             onClickServerAuth = {
                 showAddUserDialog(user)
                 switchUserWithPin = null
             },
-            onTextChange = {
-                if (it == user.pin) {
-                    trySwitchUser(user)
-                }
-            },
+            onTextChange = checkPin,
         )
     }
 }

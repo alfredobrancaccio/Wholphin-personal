@@ -22,9 +22,11 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -53,6 +55,8 @@ import java.util.concurrent.Executors
 import javax.crypto.KeyGeneratorSpi
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** What was saved before the credentials were encrypted, what is encrypted & what can no longer be read */
 @RunWith(RobolectricTestRunner::class)
@@ -111,6 +115,64 @@ class CredentialsTest {
         assertTrue(raw().startsWith(ENCRYPTED_PREFIX) && "prova-123" !in raw())
         assertEquals("prova-123", user().accessToken?.decrypted)
         assertEquals("UDLR", user().pin)
+    }
+
+    @Test
+    fun aPinSavedInClearIsEncryptedAndStillOpensTheProfile() =
+        runBlocking {
+            save(null)
+            assertTrue(pinMatches(user().pin, "UDLR"))
+            val repository =
+                ServerRepository(
+                    ApplicationProvider.getApplicationContext(),
+                    mockk(),
+                    database.serverDao(),
+                    mockk(),
+                    Dispatchers.Unconfined,
+                    mockk(),
+                )
+            repository.encryptStoredPins()
+            val saved = user().pin!!
+            assertTrue(saved.startsWith(ENCRYPTED_PREFIX) && "UDLR" !in saved)
+            assertTrue(pinMatches(saved, "UDLR"))
+            assertFalse(pinMatches(saved, "UDLL"))
+            repository.encryptStoredPins()
+            assertEquals(saved, user().pin)
+
+            repository.updateUserAuth(user(), "1234", false)
+            assertTrue(user().pin!!.startsWith(ENCRYPTED_PREFIX) && pinMatches(user().pin, "1234"))
+
+            // With the key lost the profile stays protected & no PIN opens it
+            FakeKeys.clear()
+            assertTrue(user().hasPin)
+            assertFalse(pinMatches(user().pin, "1234"))
+        }
+
+    @Test
+    fun afterFiveWrongPinsThereIsAWaitWhichGrowsAndLasts() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        var now = 1_000_000L
+
+        // A new one each time, as after a restart of the app
+        fun type(pin: String): PinResult {
+            val asking = PinAsking(context, 7) { now }
+            return (1..pin.length).map { asking.check("123456", pin.take(it)) }.last()
+        }
+        repeat(4) { assertEquals(PinResult.NotYet, type("0000")) }
+        // The right one, longer than the shortest, can still be finished at the fifth asking
+        assertEquals(PinResult.Right, type("123456"))
+        repeat(5) { assertEquals(PinResult.NotYet, type("0000")) }
+        assertEquals(PinResult.Wait(30.seconds), type("123456"))
+        now += 30_000
+        assertEquals(PinResult.NotYet, type("0000"))
+        assertEquals(PinResult.Wait(60.seconds), type("1"))
+        // The clock moved back does not make it longer
+        now -= 500_000
+        assertEquals(PinResult.Wait(60.seconds), type("1"))
+        now += 600_000
+        assertEquals(PinResult.Right, type("123456"))
+        assertEquals(PinResult.NotYet, type("0000"))
+        assertEquals(15.minutes, pinWait(40))
     }
 
     @Test

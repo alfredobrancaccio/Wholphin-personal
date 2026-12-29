@@ -561,6 +561,7 @@ fun AppSettingsPage(
         CompositionLocalProvider(LocalWholeTexts provides true) {
             PinFlowPanel(
                 currentPin = user.pin,
+                userRowId = user.rowId,
                 name = user.name ?: user.id.toString(),
                 color = rememberIdColor(user.id),
                 imageUrl = remember(user.id) { images.getUserImageUrl(user.id) },

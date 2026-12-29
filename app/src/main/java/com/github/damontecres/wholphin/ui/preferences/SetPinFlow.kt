@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.components.BasicDialog
 import com.github.damontecres.wholphin.ui.setup.PinEntryCreate
+import com.github.damontecres.wholphin.ui.setup.rememberPinCheck
 
 enum class PinFlowState {
     ENTER_PIN_TO_REMOVE,
@@ -33,7 +34,9 @@ fun SetPinFlow(
     onAddPin: (String) -> Unit,
     onRemovePin: () -> Unit,
     onDismissRequest: () -> Unit,
+    userRowId: Int = 0,
 ) {
+    val checkToRemove = rememberPinCheck(userRowId, currentPin, onRemovePin)
     val context = LocalContext.current
     var flowState by
         remember {
@@ -49,9 +52,7 @@ fun SetPinFlow(
                 PinFlowState.ENTER_PIN_TO_REMOVE -> {
                     PinEntryCreate(
                         title = R.string.enter_pin,
-                        onTextChange = {
-                            if (it == currentPin) onRemovePin.invoke()
-                        },
+                        onTextChange = checkToRemove,
                         onConfirm = null,
                         modifier = Modifier.padding(16.dp),
                     )
@@ -60,7 +61,7 @@ fun SetPinFlow(
                 PinFlowState.ENTER_PIN -> {
                     PinEntryCreate(
                         title = R.string.enter_pin,
-                        onTextChange = {},
+                        onTextChange = { true },
                         onConfirm = {
                             if (it.length >= 4) {
                                 pendingPin = it
@@ -81,7 +82,7 @@ fun SetPinFlow(
                 PinFlowState.CONFIRM_PIN -> {
                     PinEntryCreate(
                         title = R.string.confirm_pin,
-                        onTextChange = {},
+                        onTextChange = { true },
                         onConfirm = {
                             if (it == pendingPin) {
                                 onAddPin.invoke(pendingPin)

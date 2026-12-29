@@ -767,6 +767,7 @@ fun PreferencesContent(
             currentUser?.let { user ->
                 SetPinFlow(
                     currentPin = user.pin,
+                    userRowId = user.rowId,
                     onAddPin = {
                         viewModel.setPin(user, it)
                         showPinFlow = false

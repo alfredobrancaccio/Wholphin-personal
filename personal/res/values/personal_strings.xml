@@ -227,4 +227,5 @@
     <string name="personal_spoiler_plot" tools:ignore="MissingTranslation">Plot hidden</string>
     <string name="personal_subtitles_now" tools:ignore="MissingTranslation">Subtitles: %1$s</string>
     <string name="personal_subtitles_none" tools:ignore="MissingTranslation">This video has no subtitles</string>
+    <string name="personal_pin_wait" tools:ignore="MissingTranslation">Too many attempts: try again in %1$d seconds</string>
 </resources>

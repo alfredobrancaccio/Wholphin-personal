@@ -40,7 +40,7 @@ import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 
 @Composable
 fun PinEntry(
-    onTextChange: (String) -> Unit,
+    onTextChange: (String) -> Boolean,
     onClickServerAuth: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -84,8 +84,7 @@ fun PinEntry(
                                     Key.Nine, Key.NumPad9 -> "9"
                                     else -> return@onKeyEvent false
                                 }
-                            onTextChange.invoke(str)
-                            input = str
+                            if (onTextChange.invoke(str)) input = str
                             return@onKeyEvent true
                         } else {
                             return@onKeyEvent false
@@ -110,7 +109,7 @@ fun PinEntry(
 @Composable
 fun PinEntryCreate(
     @StringRes title: Int,
-    onTextChange: (String) -> Unit,
+    onTextChange: (String) -> Boolean,
     onConfirm: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -144,8 +143,7 @@ fun PinEntryCreate(
                                 Key.Nine, Key.NumPad9 -> "9"
                                 else -> return@onKeyEvent false
                             }
-                        onTextChange.invoke(str)
-                        input = str
+                        if (onTextChange.invoke(str)) input = str
                         return@onKeyEvent true
                     } else {
                         return@onKeyEvent false
@@ -228,7 +226,7 @@ fun PinEntryDots(
 @Composable
 fun PinEntryDialog(
     onDismissRequest: () -> Unit,
-    onTextChange: (String) -> Unit,
+    onTextChange: (String) -> Boolean,
     onClickServerAuth: () -> Unit,
 ) {
     BasicDialog(
@@ -247,7 +245,7 @@ fun PinEntryDialog(
 private fun PinEntryPreview() {
     WholphinTheme {
         PinEntry(
-            onTextChange = {},
+            onTextChange = { true },
             onClickServerAuth = {},
             modifier = Modifier,
         )

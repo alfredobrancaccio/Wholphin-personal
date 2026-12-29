@@ -303,7 +303,7 @@ class ServerRepository
             pin: String?,
             requireLogin: Boolean,
         ) {
-            val newUser = user.copy(pin = pin, requireLogin = requireLogin)
+            val newUser = user.copy(pin = pin?.let(::encryptIfNeeded), requireLogin = requireLogin)
             val updatedUser = serverDao.addOrUpdateUser(newUser)
             val cur = current.value
             if (cur?.user?.id == updatedUser.id && cur.server?.id == user.serverId) {
@@ -314,6 +314,20 @@ class ServerRepository
                 }
             }
         }
+
+        /** Wholphin-Personal: the PINs saved in clear by earlier versions. One which fails stays as it was */
+        suspend fun encryptStoredPins() =
+            withContext(ioDispatcher) {
+                try {
+                    serverDao
+                        .getServers()
+                        .flatMap { it.users }
+                        .filter { user -> user.pin?.let { !it.startsWith(ENCRYPTED_PREFIX) } == true }
+                        .forEach { serverDao.updateUser(it.copy(pin = encryptIfNeeded(it.pin!!))) }
+                } catch (ex: Exception) {
+                    Timber.e(ex, "Could not encrypt the saved PINs")
+                }
+            }
 
         suspend fun authorizeQuickConnect(code: String): Boolean =
             withContext(ioDispatcher) {

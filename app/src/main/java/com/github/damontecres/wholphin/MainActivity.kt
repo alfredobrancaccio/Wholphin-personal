@@ -552,6 +552,8 @@ class MainActivityViewModel
          */
         @VisibleForTesting
         internal suspend fun handleAppStart() {
+            // Wholphin-Personal: see [ServerRepository.encryptStoredPins]
+            serverRepository.encryptStoredPins()
             val signInAutomatically = preferences.data.first().signInAutomatically
             val currentUser = serverRepository.current.value
             if (signInAutomatically && currentUser != null && !currentUser.user.isProtected) {
