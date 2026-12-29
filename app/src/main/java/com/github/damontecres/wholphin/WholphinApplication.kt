@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composer
 import androidx.compose.runtime.ExperimentalComposeRuntimeApi
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.github.damontecres.wholphin.util.redact
 import dagger.hilt.android.HiltAndroidApp
 import org.acra.ACRA
 import org.acra.ReportField
@@ -28,7 +29,17 @@ class WholphinApplication :
         instance = this
 
         if (BuildConfig.DEBUG) {
-            Timber.plant(Timber.DebugTree())
+            // Wholphin-Personal: without tokens & passwords, see [redact]
+            Timber.plant(
+                object : Timber.DebugTree() {
+                    override fun log(
+                        priority: Int,
+                        tag: String?,
+                        message: String,
+                        t: Throwable?,
+                    ) = super.log(priority, tag, redact(message), t)
+                },
+            )
         } else {
             Timber.plant(
                 object : Timber.Tree() {
@@ -43,7 +54,7 @@ class WholphinApplication :
                         message: String,
                         t: Throwable?,
                     ) {
-                        Log.println(priority, tag ?: "Wholphin", message)
+                        Log.println(priority, tag ?: "Wholphin", redact(message))
                     }
                 },
             )

@@ -58,6 +58,7 @@ import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.isNewLook
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.redact
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -275,7 +276,7 @@ class DebugViewModel
                                         "E" -> Log.ERROR
                                         else -> Log.VERBOSE
                                     }
-                                logLines.add(LogcatLine(logLevel, line))
+                                logLines.add(LogcatLine(logLevel, redact(line)))
                             } else {
                                 break
                             }

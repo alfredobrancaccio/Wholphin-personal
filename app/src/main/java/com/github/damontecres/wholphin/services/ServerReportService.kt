@@ -9,6 +9,7 @@ import com.github.damontecres.wholphin.ui.detail.DebugViewModel.Companion.getLog
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.util.ExceptionHandler
+import com.github.damontecres.wholphin.util.redact
 import com.google.protobuf.MessageLiteOrBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -69,7 +70,7 @@ class ServerReportService
             val deviceProfile =
                 deviceProfileService.getOrCreateDeviceProfile(appPreferences, serverVersion)
             val deviceProfileJson = json.encodeToString(deviceProfile)
-            val body =
+            val report =
                 buildLogHeader("Send media info") + "\n\n" +
                     """
                     playbackPrefs=${appPreferences.playbackPreferences.toStringOneLine()}
@@ -80,6 +81,7 @@ class ServerReportService
 
                     deviceProfile=$deviceProfileJson
                     """.trimIndent()
+            val body = redact(report)
             body.chunked(2048).forEach { Timber.w(it) }
             Timber.w("End send media info")
 
@@ -105,7 +107,7 @@ class ServerReportService
             val logcat = getLogCatLines().joinToString("\n") { it.text }
             val header = buildLogHeader("Send App Logs")
             Timber.w(header)
-            val response by api.systemApi.logFile(header + "\n\n" + logcat)
+            val response by api.systemApi.logFile(redact(header + "\n\n" + logcat))
             showToast(context, "Sent! Filename=${response.fileName}")
         }
     }

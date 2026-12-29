@@ -48,7 +48,8 @@ class CrashReportSender : ReportSender {
                 for ((key, value) in errorContent.toMap()) {
                     obj.put(key, value)
                 }
-                val jsonStr = obj.toString(2)
+                // Wholphin-Personal: the report has the log & the stack trace of the app
+                val jsonStr = redact(obj.toString(2))
                 runBlocking {
                     val filename =
                         api.systemApi
