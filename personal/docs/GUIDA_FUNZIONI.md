@@ -138,6 +138,8 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## C. Sigle diverse della stessa lingua
 
+> **Passo 1 realizzato il 29 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 18). **Passo 2 da fare** (un altro agente): `StreamChoiceService` e `SavedTracks` non sono stati toccati per il confronto. Non provata sulla TV.
+
 **Troppo rischiosa per Sonnet in un colpo solo.** La scelta delle tracce ha molte regole che dipendono l'una dall'altra (scelta del titolo, della serie, preferenze, forzati, modalità Intelligente). Un errore non dà un messaggio: cambia in silenzio l'audio o i sottotitoli di titoli già sistemati. Dividere così:
 - **Passo 1, adatto a Sonnet**: la funzione che confronta le sigle, con i suoi test, e i soli punti in cui si mostra o si ordina una lista.
 - **Passo 2, per un modello più capace o con una revisione prima di pubblicare**: `StreamChoiceService` e `SavedTracks`.

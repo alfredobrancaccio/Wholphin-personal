@@ -77,6 +77,7 @@ import com.github.damontecres.wholphin.ui.redesign.dialogs.PanelScrollableDialog
 import com.github.damontecres.wholphin.ui.redesign.menuKey
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.util.ExceptionHandler
+import com.github.damontecres.wholphin.util.languageRank
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.MediaSourceInfo
@@ -764,7 +765,7 @@ fun chooseStream(
                     filteredStreams
                         .let {
                             if (type == MediaStreamType.SUBTITLE && preferredSubtitleLanguage.isNotNullOrBlank()) {
-                                it.sortedByDescending { it.language != null && it.language == preferredSubtitleLanguage }
+                                it.sortedByDescending { it.language.languageRank(preferredSubtitleLanguage) }
                             } else {
                                 it
                             }
