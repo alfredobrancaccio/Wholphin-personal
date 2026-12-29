@@ -296,6 +296,15 @@ class CollectionPlaylistTest {
     }
 
     @Test
+    fun noLanguageFiltersInCollectionsAndPlaylists() {
+        showCollection()
+        moveTo("key_filter")
+        press("ok")
+        assertTrue(count("filter_0") > 0)
+        assertTrue(!shown("Lingua audio") && !shown("Lingua sottotitoli"))
+    }
+
+    @Test
     fun panelsCloseToTheirKeyAndStayWhileResultsChange() {
         showCollection()
         moveTo("key_filter")

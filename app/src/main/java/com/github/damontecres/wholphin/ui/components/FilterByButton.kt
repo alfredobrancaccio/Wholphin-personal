@@ -38,6 +38,7 @@ import androidx.tv.material3.Text
 import androidx.tv.material3.surfaceColorAtElevation
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.api.seerr.model.TvShowStatus
+import com.github.damontecres.wholphin.data.filter.AudioLanguageFilter
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
 import com.github.damontecres.wholphin.data.filter.DecadeFilter
 import com.github.damontecres.wholphin.data.filter.DiscoverFilter
@@ -59,6 +60,7 @@ import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.data.filter.OfficialRatingFilter
 import com.github.damontecres.wholphin.data.filter.PlayedFilter
 import com.github.damontecres.wholphin.data.filter.StudioFilter
+import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.data.filter.VideoTypeFilter
 import com.github.damontecres.wholphin.data.filter.YearFilter
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
@@ -665,6 +667,14 @@ fun isFilterOptionSelected(
         CommunityRatingFilter -> {
             (currentValue as? Int) == option.value
         }
+
+        // Wholphin-Personal: an option has every code of its language
+        AudioLanguageFilter,
+        SubtitleLanguageFilter,
+        -> {
+            val chosen = (currentValue as? List<*>).orEmpty()
+            (option.value as List<*>).any { it in chosen }
+        }
     }
 
 fun updateFilter(
@@ -753,6 +763,16 @@ fun updateFilter(
                 value.value as? Int,
                 current,
             )
+        }
+
+        // Wholphin-Personal
+        AudioLanguageFilter,
+        SubtitleLanguageFilter,
+        -> {
+            val codes = (value.value as List<*>).map { it as String }
+            val chosen = (currentValue as? List<*>).orEmpty().map { it as String }
+            val newValue = if (isSelected) chosen - codes.toSet() else (chosen + codes).distinct()
+            filterOption.set(newValue.takeIf { it.isNotEmpty() }, current)
         }
     }
 

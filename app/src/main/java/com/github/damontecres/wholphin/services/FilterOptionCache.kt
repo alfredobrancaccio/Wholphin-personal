@@ -3,6 +3,7 @@ package com.github.damontecres.wholphin.services
 import android.content.Context
 import com.github.damontecres.wholphin.api.seerr.model.TvShowStatus
 import com.github.damontecres.wholphin.data.ServerRepository
+import com.github.damontecres.wholphin.data.filter.AudioLanguageFilter
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
 import com.github.damontecres.wholphin.data.filter.DecadeFilter
 import com.github.damontecres.wholphin.data.filter.DiscoverFilterBy
@@ -22,10 +23,13 @@ import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.filter.OfficialRatingFilter
 import com.github.damontecres.wholphin.data.filter.PlayedFilter
 import com.github.damontecres.wholphin.data.filter.StudioFilter
+import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.data.filter.VideoTypeFilter
 import com.github.damontecres.wholphin.data.filter.YearFilter
 import com.github.damontecres.wholphin.services.hilt.IoCoroutineScope
 import com.github.damontecres.wholphin.ui.showToast
+import com.github.damontecres.wholphin.util.canonicalLanguageKey
+import com.github.damontecres.wholphin.util.languageName
 import com.mayakapps.kache.InMemoryKache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -74,12 +78,14 @@ class FilterOptionCache
         suspend fun getFilterOptionValues(
             parentId: UUID?,
             filterOption: FilterBy<*, *>,
+            /** Wholphin-Personal: the kinds shown, which the languages are asked for */
+            includeItemTypes: List<BaseItemKind>? = null,
         ): List<FilterValueOption> {
-            val cacheKey = FilterOptionCacheKey(serverRepository.currentUser?.id, parentId, filterOption)
+            val cacheKey = FilterOptionCacheKey(serverRepository.currentUser?.id, parentId, filterOption, includeItemTypes)
             return try {
                 cache
-                    .getOrPut(cacheKey) { (userId, parentId, filterOption) ->
-                        getFilterOptionValues(userId, parentId, filterOption)
+                    .getOrPut(cacheKey) { (userId, parentId, filterOption, includeItemTypes) ->
+                        getFilterOptionValues(userId, parentId, filterOption, includeItemTypes)
                     }.orEmpty()
             } catch (ex: CancellationException) {
                 throw ex
@@ -94,6 +100,7 @@ class FilterOptionCache
             userId: UUID?,
             parentId: UUID?,
             filterOption: FilterBy<*, *>,
+            includeItemTypes: List<BaseItemKind>?,
         ) = when (filterOption) {
             GenreFilter -> {
                 api.genreApi
@@ -189,6 +196,22 @@ class FilterOptionCache
             is DiscoverFilterBy -> {
                 getDiscoverFilterOptionValues(filterOption)
             }
+
+            // Wholphin-Personal, from upstream PR 2363
+            AudioLanguageFilter,
+            SubtitleLanguageFilter,
+            -> {
+                val filters =
+                    api.filterApi
+                        .getQueryFilters(
+                            userId = userId,
+                            parentId = parentId,
+                            includeItemTypes = includeItemTypes,
+                        ).content
+                val values =
+                    if (filterOption == AudioLanguageFilter) filters.audioLanguages else filters.subtitleLanguages
+                languageOptions(values.orEmpty().mapNotNull { it.value })
+            }
         }
 
         private suspend fun getDiscoverFilterOptionValues(filterOption: DiscoverFilterBy<*>): List<FilterValueOption> {
@@ -266,5 +289,18 @@ class FilterOptionCache
             val userId: UUID?,
             val parentId: UUID?,
             val filterOption: FilterBy<*, *>,
+            val includeItemTypes: List<BaseItemKind>?,
         )
     }
+
+/**
+ * Wholphin-Personal: one choice for each language, with every code the server has for it, such as `it`
+ * & `ita`. Missing & undetermined ones are not offered
+ */
+internal fun languageOptions(codes: List<String>): List<FilterValueOption> =
+    codes
+        .filter { it.isNotBlank() && !it.equals("und", ignoreCase = true) }
+        .groupBy { canonicalLanguageKey(it) ?: it.lowercase() }
+        .map { (_, same) ->
+            FilterValueOption(languageName(same.first()).replaceFirstChar { it.titlecase() }, same.sorted())
+        }.sortedBy { it.name }

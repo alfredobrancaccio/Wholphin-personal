@@ -206,6 +206,8 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## E. Filtro librerie per lingua di audio e sottotitoli
 
+> **Realizzata il 29 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 18), per film e serie, nella nuova interfaccia. Il supporto del server è verificato nel sorgente di Jellyfin 12.4, non su un server vero; non provata sulla TV.
+
 **Esiste già.** Niente. Il kit Jellyfin in uso (1.9.4) ha i campi necessari: `audioLanguages` e `subtitleLanguages` in `GetItemsRequest` e nella risposta di `getQueryFilters`.
 
 **Da verificare per primo.** Che il server del proprietario risponda davvero con gli elenchi e filtri. La versione minima **non è stata verificata**: un server che non conosce il filtro può ignorarlo e mostrare tutto. Se non funziona, fermarsi e dirlo.

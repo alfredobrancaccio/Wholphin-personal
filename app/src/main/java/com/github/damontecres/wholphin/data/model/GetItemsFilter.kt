@@ -50,6 +50,9 @@ data class GetItemsFilter(
     val videoTypes: List<FilterVideoType>? = null,
     val years: List<Int>? = null,
     val decades: List<Int>? = null,
+    /** Wholphin-Personal: any of these codes of the server */
+    val audioLanguages: List<String>? = null,
+    val subtitleLanguages: List<String>? = null,
     val override: GetItemsFilterOverride = GetItemsFilterOverride.NONE,
 ) {
     /**
@@ -133,6 +136,8 @@ data class GetItemsFilter(
                     }
                 }
             },
+        audioLanguages = audioLanguages,
+        subtitleLanguages = subtitleLanguages,
     )
 
     fun applyTo(req: GetPersonsRequest) =
@@ -189,6 +194,8 @@ data class GetItemsFilter(
             videoTypes = videoTypes ?: filter.videoTypes,
             years = years ?: filter.years,
             decades = decades ?: filter.decades,
+            audioLanguages = audioLanguages ?: filter.audioLanguages,
+            subtitleLanguages = subtitleLanguages ?: filter.subtitleLanguages,
             override = override,
         )
 }

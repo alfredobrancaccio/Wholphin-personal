@@ -77,6 +77,12 @@ val DefaultPlaylistItemsOptions =
         DecadeFilter,
     )
 
+/** Wholphin-Personal: the filters of the films of a library, with the languages */
+val MovieLibraryFilterOptions = DefaultFilterOptions + listOf(AudioLanguageFilter, SubtitleLanguageFilter)
+
+/** Wholphin-Personal: the filters of the series of a library. The server looks at their episodes */
+val TvLibraryFilterOptions = DefaultTvFilterOptions + listOf(AudioLanguageFilter, SubtitleLanguageFilter)
+
 fun filterOptionsFor(collectionType: CollectionType?) =
     when (collectionType) {
         CollectionType.TVSHOWS -> DefaultTvFilterOptions
@@ -234,4 +240,32 @@ data object StudioFilter : ItemFilterBy<List<UUID>> {
         value: List<UUID>?,
         filter: GetItemsFilter,
     ): GetItemsFilter = filter.copy(studios = value)
+}
+
+/** Wholphin-Personal: the server's codes, any of which the item may have */
+data object AudioLanguageFilter : ItemFilterBy<List<String>> {
+    override val stringRes: Int = R.string.personal_filter_audio_language
+
+    override val supportMultiple: Boolean = true
+
+    override fun get(filter: GetItemsFilter): List<String>? = filter.audioLanguages
+
+    override fun set(
+        value: List<String>?,
+        filter: GetItemsFilter,
+    ): GetItemsFilter = filter.copy(audioLanguages = value)
+}
+
+/** Wholphin-Personal: the server's codes, any of which the item may have */
+data object SubtitleLanguageFilter : ItemFilterBy<List<String>> {
+    override val stringRes: Int = R.string.personal_filter_subtitle_language
+
+    override val supportMultiple: Boolean = true
+
+    override fun get(filter: GetItemsFilter): List<String>? = filter.subtitleLanguages
+
+    override fun set(
+        value: List<String>?,
+        filter: GetItemsFilter,
+    ): GetItemsFilter = filter.copy(subtitleLanguages = value)
 }

@@ -31,17 +31,21 @@ import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.filter.AudioLanguageFilter
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
 import com.github.damontecres.wholphin.data.filter.FavoriteFilter
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
+import com.github.damontecres.wholphin.data.filter.MovieLibraryFilterOptions
 import com.github.damontecres.wholphin.data.filter.PlayedFilter
+import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.services.languageOptions
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.CollectionFolderState
 import com.github.damontecres.wholphin.ui.components.CollectionFolderViewActions
@@ -116,6 +120,7 @@ class LibraryTest {
     private val mainMenu = MainMenu()
     private var openTab by mutableStateOf(1)
     private var valuesFail = false
+    private var languages = emptyList<FilterValueOption>()
     private var emptyWhenFiltered = false
     private var loadingWhenChanged = false
 
@@ -163,6 +168,7 @@ class LibraryTest {
                 return when (filterOption) {
                     PlayedFilter -> listOf(FilterValueOption("True", null), FilterValueOption("False", null))
                     GenreFilter -> genres
+                    AudioLanguageFilter, SubtitleLanguageFilter -> languages
                     else -> emptyList()
                 }
             }
@@ -548,6 +554,39 @@ class LibraryTest {
         assertEquals(GetItemsFilter(), state.filter)
         press("back")
         focused("key_filter")
+    }
+
+    @Test
+    fun severalLanguagesAreShownUnderTheKeysAndReset() {
+        languages = languageOptions(listOf("ita", "eng", "it", "und", ""))
+        assertEquals(listOf(listOf("it", "ita"), listOf("eng")).toSet(), languages.map { it.value }.toSet())
+        show(filterOptions = MovieLibraryFilterOptions)
+        focusKey("key_filter")
+        press("ok")
+        val audio = MovieLibraryFilterOptions.indexOf(AudioLanguageFilter)
+        // The list scrolls, a row exists only once it's reached
+        repeat(audio) { press("down") }
+        focused("filter_$audio")
+        // The first value after "All", then the second one too
+        press("ok", "down", "ok", "down", "ok")
+        assertEquals(setOf("eng", "it", "ita"), state.filter.audioLanguages?.toSet())
+        press("back")
+        focused("filter_$audio")
+        assertTrue(shown(languages.joinToString { it.name }))
+        repeat(audio + 1) { press("up") }
+        focused("filter_reset")
+        press("ok")
+        assertEquals(GetItemsFilter(), state.filter)
+    }
+
+    @Test
+    fun noLanguageFiltersWithoutLanguages() {
+        show(filterOptions = MovieLibraryFilterOptions)
+        focusKey("key_filter")
+        press("ok")
+        assertEquals(1, count("filter_${DefaultFilterOptions.lastIndex}"))
+        assertEquals(0, count("filter_${DefaultFilterOptions.size}"))
+        assertTrue(!shown("Lingua audio") && !shown("Lingua sottotitoli"))
     }
 
     private fun openThenLeave(how: String) {

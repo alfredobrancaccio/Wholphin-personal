@@ -47,11 +47,13 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.filter.AudioLanguageFilter
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
 import com.github.damontecres.wholphin.data.filter.FavoriteFilter
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.data.filter.PlayedFilter
+import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.preferences.AppChoicePreference
 import com.github.damontecres.wholphin.preferences.AppClickablePreference
@@ -254,6 +256,17 @@ internal fun FilterPanel(
     // Where to be again when coming back from the values
     var last by rememberSaveable { mutableIntStateOf(0) }
     val filter = open
+    // Wholphin-Personal: the languages are offered only if the server has some. Read here, to stay while
+    // the values of a filter are open
+    val offered =
+        filterOptions.filter { option ->
+            if (option != AudioLanguageFilter && option != SubtitleLanguageFilter) {
+                true
+            } else {
+                val loaded = key(option) { rememberValues(option, values) }
+                option.get(current) != null || (loaded as? Values.Ready)?.options?.isNotEmpty() == true
+            }
+        }
     PanelWindow(
         title = stringResource(filter?.stringRes ?: R.string.personal_key_filter),
         parent = if (filter != null) stringResource(R.string.personal_key_filter) else null,
@@ -265,7 +278,7 @@ internal fun FilterPanel(
         if (filter == null) {
             val all = stringResource(R.string.personal_filter_all)
             val rows =
-                filterOptions.mapIndexed { index, option ->
+                offered.mapIndexed { index, option ->
                     val chosen = chosenText(option, current, values)
                     PanelRow(
                         title = stringResource(option.stringRes),

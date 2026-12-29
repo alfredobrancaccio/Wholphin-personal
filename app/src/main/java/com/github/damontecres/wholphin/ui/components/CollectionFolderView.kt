@@ -586,6 +586,7 @@ class CollectionFolderViewModel
             filterOptionCache.getFilterOptionValues(
                 itemId.toUUID(),
                 filterOption,
+                includeItemTypes = state.value.filter.includeItemTypes,
             )
 
         /**

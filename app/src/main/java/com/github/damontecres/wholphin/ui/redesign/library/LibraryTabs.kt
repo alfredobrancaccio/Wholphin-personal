@@ -28,7 +28,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DefaultForFavoritesFilterOptions
-import com.github.damontecres.wholphin.data.filter.DefaultTvFilterOptions
+import com.github.damontecres.wholphin.data.filter.MovieLibraryFilterOptions
+import com.github.damontecres.wholphin.data.filter.TvLibraryFilterOptions
 import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.preferences.UserPreferences
@@ -167,6 +168,7 @@ fun MovieLibraryPage(
                     initialFilter = CollectionFolderFilter(filter = GetItemsFilter(includeItemTypes = listOf(BaseItemKind.MOVIE))),
                     recursive = true,
                     sortOptions = MovieSortOptions,
+                    filterOptions = MovieLibraryFilterOptions,
                     defaultViewOptions = ViewOptionsPoster,
                     playEnabled = true,
                     countPlural = R.plurals.personal_count_movies,
@@ -256,7 +258,7 @@ fun TvLibraryPage(
                 initialFilter = CollectionFolderFilter(filter = GetItemsFilter(includeItemTypes = listOf(BaseItemKind.SERIES))),
                 recursive = true,
                 sortOptions = SeriesSortOptions,
-                filterOptions = DefaultTvFilterOptions,
+                filterOptions = TvLibraryFilterOptions,
                 defaultViewOptions = ViewOptionsPoster,
                 playEnabled = false,
                 countPlural = R.plurals.personal_count_series,
