@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Wholphin-Personal: the database (servers, profiles, tokens, PINs) & the file with the last session
+    stay on this device. An update of the app keeps everything
+-->
+<!-- Android 11 and earlier -->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="io.github.alfredobrancaccio.wholphin.personal_server.xml" />
+    <exclude domain="sharedpref" path="io.github.alfredobrancaccio.wholphin.personal.debug_server.xml" />
+</full-backup-content>
