@@ -2,6 +2,22 @@
 
 Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato controllato solo con i test, non su una Fire TV.
 
+## Funzioni nuove (provale per prime)
+
+- [ ] **Niente spoiler** (Impostazioni → Interfaccia): serie a metà. Scheda serie, Home, Up Next, coda, ricerca, «Dettagli»: gli episodi non visti hanno immagine sfocata e nessuna trama; segnane uno visto e torna: è nitido. Ripeti con «Nascondi anche i titoli», con l'interfaccia originale e nella schermata iniziale di Android TV (cambia al passaggio successivo, non subito). Guarda se la riga degli episodi resta fluida
+- [ ] **Sottotitoli tornando indietro** (Impostazioni → Avanzate → Sottotitoli; video in riproduzione diretta, sottotitoli interni spenti, non con MPV): 10 s indietro, compaiono e spariscono al punto lasciato senza attese in più; scorrimento veloce; ripresa dalla pausa (niente); anche con ASS e libass
+- [ ] **Sottotitoli che seguono l'audio** (film con due lingue, completi e forzati): cambia audio e torna, partendo da spenti e da completi; scegline uno a mano nel mezzo: resta; episodio successivo; con un sottotitolo esterno e con MPV
+- [ ] **Sottotitoli Sì/No**: scegli la seconda lingua, spegni, riaccendi: torna la seconda, anche dopo essere uscito e all'episodio successivo
+- [ ] **Audio in lingua originale** (controlla in Jellyfin che il titolo abbia la lingua originale): film e serie stranieri; un titolo con audio scelto a mano non cambia
+- [ ] **Sigle di lingua**: annota audio e sottotitoli di tre titoli scelti a mano prima di installare: dopo sono uguali; la lingua preferita è in cima (`it`/`ita`)
+- [ ] **Stai ancora guardando?** (1 ora senza telecomando): domanda a fine video; Continua riparte; Esci e Indietro tornano alla pagina di partenza
+- [ ] **Timer di spegnimento** (player → Impostazioni): 15 minuti con avviso e «Altri 15 minuti»; «Fine episodio»; rientrando è Spento
+- [ ] **Visto passando al prossimo**: «Successivo» sui titoli di coda: il primo è visto; a metà episodio resta da riprendere
+- [ ] **Salta riassunti → Solo se continuo la serie**: nel successivo il riassunto si salta; rientrando nello stesso episodio compare il pulsante
+- [ ] **Una voce per serie** in «Continua a guardare», anche nella schermata iniziale di Android TV
+- [ ] **Filtro per lingua** nelle librerie: risultati giusti per film e serie; «Azzera filtri»
+- [ ] **Riduci memoria video** (opzioni di ExoPlayer): un film pesante da spento e da acceso, con salti
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti
@@ -38,21 +54,6 @@ adb logcat -d | grep -i "backdrop"
 - [ ] **Sottotitolo esterno mancante** (togli il file dal server durante una conversione): avviso breve e il video va avanti
 - [ ] **Impostazioni**: nessun testo finisce con «…», anche in «Riproduci automaticamente il prossimo episodio»; con spiegazioni lunghe il pannello scorre
 - [ ] «Mostra prossimo episodio»: chi aveva Automatico trova «Adattivo» già scelto, con la spiegazione
-
-## Funzioni del 29 dicembre
-
-- [ ] **Riduci memoria video** (Impostazioni → opzioni di ExoPlayer): stesso film pesante da spento e da acceso, uscendo dal player in mezzo; salti avanti e indietro senza attese insolite
-- [ ] **Salta riassunti → Solo se continuo la serie** (serie con segmenti «Recap»): finito un episodio, nel successivo il riassunto si salta; rientrando nello stesso episodio compare il pulsante; con «Successivo» a metà, pulsante
-- [ ] **Sottotitoli Sì/No**: film con due lingue, scegli la seconda, spegni, riaccendi: torna la seconda; esci a sottotitoli spenti, rientra, accendi: ancora la seconda. Ripeti con l'episodio successivo, con un sottotitolo esterno e con MPV. Con audio, capitoli e coda (sei tasti) le informazioni tecniche a sinistra si leggono ancora
-- [ ] **Sigle di lingua**: nel pannello Sottotitoli e nella scelta delle tracce dalla scheda i nomi delle lingue sono giusti e la lingua preferita è in cima (sottotitolo esterno `it`, traccia interna `ita`). Prima di installare, annotare audio e sottotitoli di tre titoli già scelti a mano: dopo sono uguali. Tasto Sì/No dei sottotitoli su un titolo già usato: torna la stessa traccia. In modalità Intelligente, con audio nella propria lingua, i sottotitoli non compaiono anche se le sigle sono diverse (`it` e `ita`)
-- [ ] **Filtro per lingua** (nuova interfaccia, librerie film e serie → Filtra): «Lingua audio» e «Lingua sottotitoli» mostrano le lingue del tuo server; scegliendone una o due i risultati sono giusti, anche per le serie; «Azzera filtri» li toglie
-- [ ] **Una voce per serie**: due episodi della stessa serie a metà e uno di un'altra finito: una scheda ciascuna, con l'episodio giusto, anche nella riga della schermata iniziale di Android TV; film tutti presenti; «Vedi altro» e «Togli»
-- [ ] **Visto passando al prossimo**: «Successivo» appena iniziano i titoli di coda, esci: il primo è visto e non è in «Continua a guardare»; a metà episodio resta da riprendere; lo stesso riguardando un episodio già visto; serie senza segmenti, all'80%; uscire con Indietro all'80%: come prima
-- [ ] **Stai ancora guardando?**: con 1 ora, lascia andare gli episodi senza toccare il telecomando: compare la domanda alla fine del video (non nei titoli di coda); Continua riparte e il conteggio ricomincia; Esci e Indietro tornano alla pagina di partenza; senza risposta parte il salvaschermo, e il tasto che lo chiude non preme Continua
-- [ ] **Timer di spegnimento** (player → Impostazioni): 15 minuti: tempo rimasto, avviso, «Altri 15 minuti», pausa, salvaschermo, punto salvato rientrando; timer che attraversa due episodi; «Fine episodio» con l'avvio automatico acceso; uscendo e rientrando è Spento
-- [ ] **Audio in lingua originale** (Impostazioni → riproduzione): prima controlla in Jellyfin che tre titoli abbiano la lingua originale; film straniero con due lingue, serie straniera, titolo con audio già scelto a mano (non cambia), titolo senza il dato (come prima)
-- [ ] **Sottotitoli che seguono l'audio** (film con due lingue, completi e forzati in entrambe): italiano senza sottotitoli → inglese: forzati inglesi; ritorno: spenti. Da completi: completi, e ritorno. Scegliere un sottotitolo nel mezzo e tornare: resta. Episodio successivo e ritorno. Tasto Sì/No dopo un cambio. Le tre scelte e l'interruttore. Con MPV e con un sottotitolo esterno
-- [ ] **Sottotitoli tornando indietro** (film con sottotitoli interni, spenti): 10 s indietro, compaiono e spariscono al punto lasciato, senza attese in più; tre pressioni; scorrimento veloce; ripresa dalla pausa (niente); uscire e rientrare (spenti); sottotitolo solo esterno (niente); con ASS e libass
 
 ## Schede e menu
 
