@@ -1,11 +1,15 @@
 package com.github.damontecres.wholphin.ui.redesign.home
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import com.github.damontecres.wholphin.data.CurrentUser
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.services.FilterOptionCache
+import com.github.damontecres.wholphin.services.KeyValueService
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.services.NavDrawerService
 import com.github.damontecres.wholphin.ui.main.settings.Library
@@ -44,6 +48,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 /** What the filters of the featured titles ask the server. Only made up data */
@@ -250,17 +255,34 @@ class FeaturedFiltersTest {
     /** The rows of a new load of the Home */
     private fun load(): List<HomeRowLoadingState> = ArrayList()
 
+    /** What the app keeps, only in memory */
+    private val store =
+        object : DataStore<Preferences> {
+            override val data = MutableStateFlow(emptyPreferences())
+
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+                transform(data.value).also { data.value = it }
+        }
+
+    private fun viewModel() = FeaturedViewModel(mockk(), mockk(relaxed = true), titles(), FeaturedVisits(KeyValueService(store)))
+
     private fun titles(): FeaturedTitles {
         val server =
             mockk<ServerRepository>(relaxed = true) {
-                every { current } returns MutableStateFlow<CurrentUser?>(null)
+                every { current } returns
+                    MutableStateFlow<CurrentUser?>(
+                        mockk {
+                            every { user.id } returns uuid("utente")
+                            every { server.id } returns uuid("server")
+                        },
+                    )
                 every { currentUser } returns null
             }
         val drawer =
             mockk<NavDrawerService> {
                 every { state } returns MutableStateFlow(NavDrawerItemState(allLibraries = listOf(films, series)))
             }
-        return FeaturedTitles(mockk(), server, mockk(), drawer, genres)
+        return FeaturedTitles(mockk(), server, KeyValueService(store), drawer, genres)
     }
 
     @Test
@@ -278,44 +300,74 @@ class FeaturedFiltersTest {
         }
 
     @Test
-    fun randomTitlesStayUntilTheHomeIsMadeAgain() {
-        val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE)
-        val pool = listOf("A", "B", "C", "D").map { title(it) }
+    fun randomTitlesStayUntilAnotherVisit() {
+        val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE, count = 3)
+        val pool = listOf("A", "B", "C", "D", "E").map { title(it) }
         val seen = mutableSetOf<UUID>()
         answer = { request ->
-            // The server's own order for the same titles, & another one each time for the random ones
-            request.ids?.let { ids -> pool.filter { it.id in ids && it.id !in seen }.reversed() } ?: pool.shuffled()
+            val ids = request.ids
+            pool
+                .filter { it.id !in seen }
+                .let { left -> if (ids == null) left.shuffled().take(request.limit!!) else left.filter { it.id in ids }.reversed() }
         }
 
-        fun home() = FeaturedViewModel(mockk(), mockk(relaxed = true), titles())
+        fun home() = viewModel()
 
         fun FeaturedViewModel.shown() = filtered.value!!.items.map { it.id }
         val home = home()
         val rows = load()
         home.loadFiltered(filters, rows)
         val first = home.shown()
-        assertEquals(4, first.size)
+        assertEquals(3, first.size)
 
         // Looked at again without a new load: nothing is asked
         home.loadFiltered(filters, rows)
         assertEquals(1, asked.size)
 
-        // Back from a film just watched, which leaves
+        // Back from a film just watched: the others stay where they were & one takes its place
         seen += first[1]
         home.loadFiltered(filters, load())
-        assertEquals(first - first[1], home.shown())
-        assertEquals(2, asked.size)
+        val after = home.shown()
+        assertEquals(listOf(first[0], first[2]), listOf(after[0], after[2]))
+        assertEquals(3, after.distinct().size)
+        assertFalse(first[1] in after)
 
-        // Made again: a new draw
-        home().loadFiltered(filters, rows)
+        // Also after the app was closed
+        asked.clear()
+        val again = home()
+        again.loadFiltered(filters, load())
+        assertEquals(after, again.shown())
+        assertEquals(1, asked.size)
+
+        // Another visit: a new draw
+        again.loadFiltered(filters, load(), visit = 1)
         assertEquals(listOf(ItemSortBy.RANDOM), asked.last().sortBy?.toList())
-        assertNull(asked.last().ids)
+    }
+
+    @Test
+    fun anotherVisitAfterFourHoursOrOnAnotherDay() {
+        val zone = ZoneOffset.UTC
+
+        fun at(
+            day: Int,
+            hour: Int,
+        ) = LocalDateTime.of(2026, 1, day, hour, 0).toInstant(zone).toEpochMilli()
+
+        fun back(
+            left: Long,
+            now: Long,
+        ) = FeaturedVisit(left, 7).arrived(now, zone)
+        assertEquals(FeaturedVisit(number = 7), back(at(1, 10), at(1, 13)))
+        assertEquals(FeaturedVisit(number = 8), back(at(1, 10), at(1, 14)))
+        assertEquals(FeaturedVisit(number = 8), back(at(1, 23), at(2, 0)))
+        // While it is in use nothing changes, also past midnight
+        assertEquals(FeaturedVisit(number = 7), FeaturedVisit(number = 7).arrived(at(5, 0), zone))
     }
 
     @Test
     fun withoutAnAnswerTheHomeHasNoneAndThoseOnScreenStay() {
         val filters = FeaturedFilters(minRating = 5)
-        val home = FeaturedViewModel(mockk(), mockk(relaxed = true), titles())
+        val home = viewModel()
         answer = { error("offline") }
         home.loadFiltered(filters, load())
         assertEquals(emptyList<BaseItem>(), home.filtered.value!!.items)

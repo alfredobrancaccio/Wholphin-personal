@@ -23,6 +23,7 @@ import com.github.damontecres.wholphin.services.NavDrawerService
 import com.github.damontecres.wholphin.ui.HomeItemFields
 import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -261,6 +262,58 @@ internal fun featuredFromAnswers(
     return featuredShared(pools, filters.count, filters.distribution == FeaturedDistribution.PROPORTIONAL) { it.id }
 }
 
+/** A title drawn for the Home & the library it takes the place of */
+@Serializable
+data class DrawnTitle(
+    val id: UUID,
+    val library: UUID? = null,
+)
+
+/** The titles on the Home, kept for the next time */
+@Serializable
+data class DrawnTitles(
+    val filters: FeaturedFilters,
+    val visit: Int,
+    val titles: List<DrawnTitle> = emptyList(),
+)
+
+/** A new draw of the titles */
+data class Draw(
+    val items: List<BaseItem>,
+    val libraries: Map<UUID, UUID?> = emptyMap(),
+)
+
+/**
+ * Those [kept], each place left free taken by a title of the same library, else of any
+ *
+ * @param places those of before, with the titles which are gone
+ */
+internal fun filledUp(
+    places: List<DrawnTitle>,
+    kept: List<BaseItem>,
+    new: Draw,
+    count: Int,
+): Draw {
+    val stay = kept.associateBy { it.id }
+    val spare = new.items.filter { it.id !in stay }.toMutableList()
+
+    fun take(library: UUID?): BaseItem? =
+        (spare.firstOrNull { new.libraries[it.id] == library } ?: spare.firstOrNull())?.also { spare.remove(it) }
+    val libraries = mutableMapOf<UUID, UUID?>()
+    val items =
+        places
+            .mapNotNull { place ->
+                val item = stay[place.id] ?: take(place.library)
+                item?.also { libraries[it.id] = if (it.id == place.id) place.library else new.libraries[it.id] }
+            }.toMutableList()
+    while (items.size < count) {
+        val item = take(null) ?: break
+        items.add(item)
+        libraries[item.id] = new.libraries[item.id]
+    }
+    return Draw(items.take(count), libraries)
+}
+
 /** The filters of the current user & the titles they choose, for the Home & for the page which sets them */
 @Singleton
 class FeaturedTitles
@@ -314,14 +367,20 @@ class FeaturedTitles
         suspend fun find(
             filters: FeaturedFilters,
             homeLibraries: List<UUID> = emptyList(),
-        ): List<BaseItem> {
+        ): List<BaseItem> = draw(filters, homeLibraries).items
+
+        /** As [find], knowing the library of each title */
+        suspend fun draw(
+            filters: FeaturedFilters,
+            homeLibraries: List<UUID>,
+        ): Draw {
             val libraries =
                 navDrawerService.state
                     .first { it.allLibraries.isNotEmpty() }
                     .allLibraries
                     .withFeatured()
             val found = ask(filters, libraries, homeLibraries)
-            if (found.isNotEmpty() || filters.genres.isEmpty()) return found
+            if (found.items.isNotEmpty() || filters.genres.isEmpty()) return found
             // Nothing: maybe the chosen genres are gone. The page of the filters forgets them
             val known = genres().keys
             val left = filters.genres.filterTo(mutableSetOf()) { it in known }
@@ -329,17 +388,37 @@ class FeaturedTitles
             return ask(filters.copy(genres = left), libraries, homeLibraries)
         }
 
+        /** Those kept from the last time, null before the first one */
+        suspend fun drawn(): DrawnTitles? {
+            val current = serverRepository.current.value ?: return null
+            return try {
+                keyValueService.get<DrawnTitles?>(current.user.id, drawnKey(current.server.id), null).first()
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Cannot read the titles of the last time")
+                null
+            }
+        }
+
+        suspend fun keep(titles: DrawnTitles) {
+            val current = serverRepository.current.value ?: return
+            keyValueService.save(current.user.id, drawnKey(current.server.id), titles)
+        }
+
         private suspend fun ask(
             filters: FeaturedFilters,
             libraries: List<Library>,
             homeLibraries: List<UUID>,
-        ): List<BaseItem> =
+        ): Draw =
             coroutineScope {
                 val answers =
                     featuredRequests(filters, libraries, serverRepository.currentUser?.id, homeLibraries = homeLibraries)
                         .map { request -> async { counted(filters, request) } }
                         .awaitAll()
-                featuredFromAnswers(answers, filters)
+                val items = featuredFromAnswers(answers, filters)
+                val of = answers.flatMap { answer -> answer.items.map { it.id to answer.request.parentId } }.toMap()
+                Draw(items, items.associate { it.id to of[it.id] })
             }
 
         private suspend fun counted(
@@ -357,19 +436,19 @@ class FeaturedTitles
 
         /** The same titles in the same order, as they are now, without those just watched */
         suspend fun refresh(
-            items: List<BaseItem>,
+            ids: List<UUID>,
             filters: FeaturedFilters,
         ): List<BaseItem> {
-            if (items.isEmpty()) return items
+            if (ids.isEmpty()) return emptyList()
             val now =
                 answer(
                     GetItemsRequest(
                         userId = serverRepository.currentUser?.id,
-                        ids = items.map { it.id },
+                        ids = ids,
                         fields = HomeItemFields,
                     ),
                 ).associateBy { it.id }
-            return items.mapNotNull { now[it.id] }.filter { isFeaturable(it, filters.onlyUnwatched) }
+            return ids.mapNotNull { now[it] }.filter { isFeaturable(it, filters.onlyUnwatched) }
         }
 
         private suspend fun answer(request: GetItemsRequest): List<BaseItem> =
@@ -379,4 +458,6 @@ class FeaturedTitles
                 .map { BaseItem(it, false) }
 
         private fun key(serverId: UUID) = "featured_$serverId"
+
+        private fun drawnKey(serverId: UUID) = "featured_drawn_$serverId"
     }

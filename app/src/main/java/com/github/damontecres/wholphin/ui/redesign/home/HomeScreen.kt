@@ -89,7 +89,10 @@ fun HomeScreen(
             filtered -> {
                 val model = featuredModel!!
                 val ready = loaded && state.refreshState == LoadingState.Success
-                LaunchedEffect(filters, ready, homeRows) { if (ready) model.loadFiltered(filters, homeRows) }
+                val visit = model.visit.collectAsStateWithLifecycle().value
+                LaunchedEffect(filters, ready, homeRows, visit) {
+                    if (ready && visit != null) model.loadFiltered(filters, homeRows, visit)
+                }
                 val titles by model.filtered.collectAsStateWithLifecycle()
                 titles?.takeIf { it.filters == filters }?.items
             }

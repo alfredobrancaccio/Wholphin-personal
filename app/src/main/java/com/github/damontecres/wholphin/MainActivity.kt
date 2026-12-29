@@ -51,6 +51,7 @@ import com.github.damontecres.wholphin.services.UpdateChecker
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.services.UserSwitchListener
 import com.github.damontecres.wholphin.services.hilt.AuthOkHttpClient
+import com.github.damontecres.wholphin.services.hilt.DefaultCoroutineScope
 import com.github.damontecres.wholphin.services.tvprovider.TvProviderSchedulerService
 import com.github.damontecres.wholphin.ui.CoilConfig
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
@@ -59,6 +60,7 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.PlayExternalViewModel
 import com.github.damontecres.wholphin.ui.redesign.StartLoading
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedVisits
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.theme.colors.PurpleThemeColors
@@ -72,6 +74,7 @@ import com.github.damontecres.wholphin.util.requestSerializersModule
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -148,6 +151,14 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var intentService: IntentService
+
+    // Wholphin-Personal: random featured titles
+    @Inject
+    lateinit var featuredVisits: FeaturedVisits
+
+    @Inject
+    @DefaultCoroutineScope
+    lateinit var appScope: CoroutineScope
 
     private var signInAuto = true
     private var playerBackend: PlayerBackend? = null
@@ -320,6 +331,7 @@ class MainActivity : AppCompatActivity() {
         Timber.d("onStop")
         screensaverService.stop(true)
         tvProviderSchedulerService.launchOneTimeRefresh()
+        appScope.launchDefault { featuredVisits.left() }
     }
 
     override fun onPause() {
@@ -330,6 +342,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         Timber.d("onStart")
+        appScope.launchDefault { featuredVisits.arrived() }
 
         lifecycleScope.launchDefault {
             val appPreferences = userPreferencesDataStore.data.first()

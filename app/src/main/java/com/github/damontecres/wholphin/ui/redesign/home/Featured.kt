@@ -90,7 +90,11 @@ class FeaturedViewModel
         private val api: ApiClient,
         private val serverRepository: ServerRepository,
         private val titles: FeaturedTitles,
+        visits: FeaturedVisits,
     ) : ViewModel() {
+        /** Null until it is read, see [FeaturedVisits] */
+        val visit: StateFlow<Int?> = visits.number.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         /** Null until they are read */
         val filters: StateFlow<FeaturedFilters?> = titles.filters.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -100,7 +104,7 @@ class FeaturedViewModel
         val filtered: StateFlow<FilteredTitles?> = _filtered
 
         private var filtering: Job? = null
-        private var filteredFor: Pair<FeaturedFilters, Any>? = null
+        private var filteredFor: Triple<FeaturedFilters, Any, Int>? = null
 
         private val _items = MutableStateFlow<List<BaseItem>?>(null)
 
@@ -111,17 +115,19 @@ class FeaturedViewModel
         private var starting: Job? = null
 
         /**
-         * Once for each load of the Home. Random titles stay the same until the Home is made again or
-         * the filters change: only those just watched leave
+         * Once for each load of the Home. Random titles are kept, also for the next start of the app,
+         * until [visit] or the filters change: only those just watched leave & others take their place
          *
          * @param rows the rows of that load
          */
         fun loadFiltered(
             filters: FeaturedFilters,
             rows: List<HomeRowLoadingState>,
+            visit: Int = 0,
         ) {
-            if (filteredFor?.first == filters && filteredFor?.second === rows) return
-            filteredFor = filters to rows
+            val now = filteredFor
+            if (now?.first == filters && now.second === rows && now.third == visit) return
+            filteredFor = Triple(filters, rows, visit)
             filtering?.cancel()
             filtering =
                 viewModelScope.launchIO {
@@ -129,8 +135,8 @@ class FeaturedViewModel
                     val items =
                         try {
                             withTimeoutOrNull(FILTERED_TIMEOUT_MS) {
-                                if (!shown.isNullOrEmpty() && filters.order == FeaturedOrder.RANDOM) {
-                                    titles.refresh(shown, filters)
+                                if (filters.order == FeaturedOrder.RANDOM) {
+                                    random(filters, recentlyAddedLibraries(rows), visit)
                                 } else {
                                     titles.find(filters, recentlyAddedLibraries(rows))
                                 }
@@ -144,6 +150,30 @@ class FeaturedViewModel
                     // Without an answer those on screen stay
                     _filtered.value = FilteredTitles(filters, items ?: shown.orEmpty())
                 }
+        }
+
+        private suspend fun random(
+            filters: FeaturedFilters,
+            homeLibraries: List<UUID>,
+            visit: Int,
+        ): List<BaseItem> {
+            val before = titles.drawn()?.takeIf { it.filters == filters && it.visit == visit && it.titles.isNotEmpty() }
+            val draw =
+                if (before == null) {
+                    titles.draw(filters, homeLibraries)
+                } else {
+                    val kept = titles.refresh(before.titles.map { it.id }, filters)
+                    val of = before.titles.associate { it.id to it.library }
+                    if (kept.size >= before.titles.size) {
+                        Draw(kept, of)
+                    } else {
+                        // Spare ones, as some of the new draw are on screen already
+                        val new = titles.draw(filters.copy(count = filters.count * 2), homeLibraries)
+                        filledUp(before.titles, kept, new, filters.count)
+                    }
+                }
+            titles.keep(DrawnTitles(filters, visit, draw.items.map { DrawnTitle(it.id, draw.libraries[it.id]) }))
+            return draw.items
         }
 
         /** @param count how many, for a Home which asks for no more than that */
