@@ -21,5 +21,7 @@ data class ActionKey(
     val open: Boolean = false,
     /** Read by accessibility services in place of the name, when that does not say what OK does */
     val description: String? = null,
+    /** Holding OK, & ☰ where the key answers to it */
+    val onLongClick: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )

@@ -298,7 +298,6 @@ class PlayerPanelsTest {
             listOf(
                 "overlay_audio",
                 "overlay_subtitles",
-                "overlay_subtitles_toggle",
                 "overlay_chapters",
                 "overlay_queue",
                 "overlay_settings",

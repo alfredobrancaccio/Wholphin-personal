@@ -1471,7 +1471,7 @@ class PlaybackViewModelTests {
         }
 
     @Test
-    fun `Only forced subtitles come back as such`() =
+    fun `The full ones over only forced go back to them`() =
         runTest(testDispatcher) {
             setupSubtitles()
             val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
@@ -1479,8 +1479,9 @@ class PlaybackViewModelTests {
             testScheduler.advanceUntilIdle()
             Assert.assertEquals(2, viewModel.subtitleIndex())
 
+            // From the forced ones to the full ones, then back
             toggle(viewModel)
-            Assert.assertEquals(LastSubtitle(onlyForced = true), lastSubtitles[movie.id])
+            Assert.assertEquals(3, viewModel.subtitleIndex())
             toggle(viewModel)
             Assert.assertEquals(TrackIndex.ONLY_FORCED, chosenSubtitles.last())
             Assert.assertEquals(2, viewModel.subtitleIndex())
@@ -2674,8 +2675,11 @@ class PlaybackViewModelTests {
             Assert.assertEquals(listOf<Pair<Int?, Int?>>(2 to 12), asked)
             coVerify(exactly = 1) { mockItemPlaybackRepository.saveAudioAndSubtitleSelection(any(), any(), 2, 12) }
             coVerify(exactly = 0) { mockItemPlaybackRepository.saveTrackSelection(any(), any(), any(), any()) }
-            // What the on & off button remembers is of choices made by hand
-            verify(exactly = 0) { mockSavedTracks.saveLastSubtitle(any(), any(), any()) }
+            // Kept for holding OK: what was in use before & the new language, not the track chosen by itself
+            val saved = mutableListOf<LastSubtitle>()
+            verify(exactly = 1) { mockSavedTracks.saveLastSubtitle(any(), any(), capture(saved)) }
+            Assert.assertEquals(10, saved.single().track?.index)
+            Assert.assertEquals("ita", saved.single().changedAudio)
             verify(exactly = 1) { Toast.makeText(any(), any<CharSequence>(), any()) }
         }
 
@@ -2756,6 +2760,37 @@ class PlaybackViewModelTests {
             toggle(viewModel)
             Assert.assertTrue(remembered.isEmpty())
             Assert.assertEquals(11, audio(viewModel, 1))
+        }
+
+    @Test
+    fun `Held after a change of audio it follows the new language`() =
+        runTest(testDispatcher) {
+            val viewModel = languages(subtitles = null)
+            // Italian audio: only the forced ones by itself, then the full Italian ones
+            audio(viewModel, 2)
+            toggle(viewModel)
+            Assert.assertEquals(12, viewModel.subtitleIndex())
+            // Off again, back to the forced ones which were there
+            toggle(viewModel)
+            Assert.assertEquals(13, viewModel.subtitleIndex())
+        }
+
+    @Test
+    fun `Held without subtitles in the video it only says so`() =
+        runTest(testDispatcher) {
+            setupSubtitles()
+            coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } answers {
+                successResponse(
+                    PlaybackInfoResponse(mediaSources = listOf(subtitleSource()), playSessionId = playSessionId),
+                )
+            }
+            coEvery { mockStreamChoiceService.chooseSource(any(), any()) } returns subtitleSource()
+            coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } returns null
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            var asked = false
+            toggle(viewModel) { asked = true }
+            Assert.assertFalse(asked)
+            Assert.assertTrue(chosenSubtitles.isEmpty())
         }
 
     @Test

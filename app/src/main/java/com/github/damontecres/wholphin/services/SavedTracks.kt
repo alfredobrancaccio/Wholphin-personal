@@ -85,11 +85,24 @@ data class TrackIdentity(
     }
 }
 
-/** The subtitles last in use for a movie or a series: a [track], or only the forced ones, which is not one */
+/**
+ * What holding OK on "Subtitles" goes back to, for a movie or a series. Fields are only ever added:
+ * what is saved must stay readable
+ */
 @Serializable
 data class LastSubtitle(
+    /** No longer written, saved by earlier versions */
     val onlyForced: Boolean = false,
+    /** The last full ones: forced ones never take their place */
     val track: TrackIdentity? = null,
+    /** The full ones were turned on over the forced ones */
+    val forcedBefore: Boolean = false,
+    /** Which forced ones, null if "Only forced" was the choice */
+    val forcedTrack: TrackIdentity? = null,
+    /** The language of the audio after it was last changed by hand */
+    val changedAudio: String? = null,
+    /** The full ones last in use with each language of the audio */
+    val byAudio: Map<String, TrackIdentity> = emptyMap(),
 )
 
 /** What there was before the audio was first changed by hand, to go back to with its language */

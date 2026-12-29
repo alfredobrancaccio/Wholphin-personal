@@ -165,9 +165,6 @@
     <string name="personal_reduce_video_memory_summary">Dal prossimo video ne viene caricato meno in anticipo: con file molto pesanti può fermarsi a caricare più spesso</string>
     <string name="personal_skip_recap_continuing">Solo se continuo la serie</string>
     <string name="personal_skip_recap_continuing_summary">Lo salta da sé se hai appena finito l\'episodio precedente, altrimenti chiede</string>
-    <string name="personal_key_subtitles_toggle">Sì/No</string>
-    <string name="personal_subtitles_turn_on">Attiva sottotitoli</string>
-    <string name="personal_subtitles_turn_off">Disattiva sottotitoli</string>
     <string name="personal_filter_audio_language">Lingua audio</string>
     <string name="personal_filter_subtitle_language">Lingua sottotitoli</string>
     <string name="personal_pass_out_title">Chiedi se stai ancora guardando</string>
@@ -204,4 +201,6 @@
     <string name="personal_spoiler_episode">Episodio %d</string>
     <string name="personal_spoiler_episode_unnumbered">Episodio</string>
     <string name="personal_spoiler_plot">Trama nascosta</string>
+    <string name="personal_subtitles_now">Sottotitoli: %1$s</string>
+    <string name="personal_subtitles_none">Questo video non ha sottotitoli</string>
 </resources>

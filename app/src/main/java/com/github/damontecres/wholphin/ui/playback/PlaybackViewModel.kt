@@ -65,12 +65,15 @@ import com.github.damontecres.wholphin.services.SavedTracks
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.SubtitlesBefore
+import com.github.damontecres.wholphin.services.SubtitlesShown
 import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.services.getPreferredLanguage
 import com.github.damontecres.wholphin.services.indexIn
+import com.github.damontecres.wholphin.services.isForcedOrSigns
 import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.services.isNumberedAs
+import com.github.damontecres.wholphin.services.subtitlesShown
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
@@ -86,10 +89,13 @@ import com.github.damontecres.wholphin.ui.playback.personal.SubtitlePlan
 import com.github.damontecres.wholphin.ui.playback.personal.audioChangedMessage
 import com.github.damontecres.wholphin.ui.playback.personal.countsAsWatched
 import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
+import com.github.damontecres.wholphin.ui.playback.personal.fullSubtitlesToTurnOn
 import com.github.damontecres.wholphin.ui.playback.personal.planSubtitles
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
 import com.github.damontecres.wholphin.ui.playback.personal.rewindReturn
+import com.github.damontecres.wholphin.ui.playback.personal.subtitlesMessage
 import com.github.damontecres.wholphin.ui.playback.personal.trickplayPrefetchOrder
+import com.github.damontecres.wholphin.ui.playback.personal.withFull
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyToMpv
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
@@ -103,6 +109,7 @@ import com.github.damontecres.wholphin.util.WholphinDispatchers
 import com.github.damontecres.wholphin.util.checkForSupport
 import com.github.damontecres.wholphin.util.mpv.mpvDeviceProfile
 import com.github.damontecres.wholphin.util.profile.Codec
+import com.github.damontecres.wholphin.util.sameLanguage
 import com.github.damontecres.wholphin.util.subtitleMimeTypes
 import com.github.damontecres.wholphin.util.supportItemKinds
 import dagger.assisted.Assisted
@@ -143,6 +150,7 @@ import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.PlayMethod
@@ -1268,6 +1276,7 @@ class PlaybackViewModel
                 return
             }
             Timber.d("Changing audio track to %s", index)
+            rememberAudioChange(currentPlayback, index)
             // Wholphin-Personal: null when the subtitles are not to be chosen along with it
             val plan = planSubtitlesFor(currentPlayback, index)
             val subtitleIndex: Int
@@ -1394,86 +1403,156 @@ class PlaybackViewModel
         private var subtitleJob: Job? = null
 
         /**
-         * Wholphin-Personal: turn the subtitles off, or back on: those last in use, else the usual choice
-         * of the app. [onNone] if neither gives a track. Ignored while a change is in progress
+         * Wholphin-Personal: holding OK on "Subtitles". With the full ones on, turn them off, back to the
+         * forced ones if those were there before; else turn the full ones on. [onNone] if there are none
+         * to choose by itself. Ignored while a change is in progress
          */
         fun toggleSubtitles(onNone: () -> Unit) {
             if (subtitleJob?.isActive == true) return
             subtitleJob =
                 viewModelScope.launchIO {
-                    val currentPlayback = state.value.currentPlayback ?: return@launchIO
-                    val index =
-                        if (currentPlayback.subtitleIndex.areSubtitlesOn) {
-                            TrackIndex.DISABLED
-                        } else {
-                            subtitlesToTurnOn(currentPlayback)
-                        }
-                    if (index != null) {
-                        changeSubtitleStream(index).join()
-                    } else {
-                        onMain { onNone() }
+                    val playback = state.value.currentPlayback ?: return@launchIO
+                    val subtitles = playback.subtitleStreams()
+                    if (subtitles.isEmpty()) {
+                        showToast(context, context.getString(R.string.personal_subtitles_none), Toast.LENGTH_SHORT)
+                        return@launchIO
                     }
+                    val index =
+                        if (subtitlesShownNow(playback) == SubtitlesShown.FULL) {
+                            subtitlesBelow(subtitles)
+                        } else {
+                            subtitlesToTurnOn(playback)
+                        }
+                    if (index == null) {
+                        onMain { onNone() }
+                        return@launchIO
+                    }
+                    changeSubtitleStream(index).join()
+                    val track = subtitles.firstOrNull { it.index == index }
+                    val shown =
+                        when {
+                            index == TrackIndex.DISABLED -> SubtitlesShown.OFF
+                            index == TrackIndex.ONLY_FORCED || track?.let(::isForcedOrSigns) == true -> SubtitlesShown.FORCED
+                            else -> SubtitlesShown.FULL
+                        }
+                    showToast(context, subtitlesMessage(context, shown, track?.language), Toast.LENGTH_SHORT)
                 }
         }
 
+        private fun CurrentPlayback.subtitleStreams() =
+            mediaSourceInfo.mediaStreams?.filter { it.type == MediaStreamType.SUBTITLE }.orEmpty()
+
+        private fun CurrentPlayback.audioLanguage() =
+            mediaSourceInfo.mediaStreams
+                ?.firstOrNull { it.type == MediaStreamType.AUDIO && it.index == audioIndex }
+                ?.language
+
+        private suspend fun subtitlesShownNow(playback: CurrentPlayback): SubtitlesShown =
+            subtitlesShown(
+                playback.subtitleStreams().firstOrNull { it.index == playback.subtitleIndex },
+                isOnlyForcedChosen(),
+            )
+
+        private fun lastSubtitle(): LastSubtitle? {
+            val item = currentItem.item.data
+            return serverRepository.currentUser?.let { savedTracks.lastSubtitle(it.rowId, item.seriesId ?: item.id) }
+        }
+
+        private fun saveLastSubtitle(last: LastSubtitle) {
+            val user = serverRepository.currentUser ?: return
+            val item = currentItem.item.data
+            savedTracks.saveLastSubtitle(user.rowId, item.seriesId ?: item.id, last)
+        }
+
+        /** What turning the full ones off leaves: the forced ones which were there before them, or nothing */
+        private fun subtitlesBelow(subtitles: List<MediaStream>): Int {
+            val last = lastSubtitle()
+            if (last?.forcedBefore != true) return TrackIndex.DISABLED
+            return last.forcedTrack?.findIn(subtitles)?.index ?: TrackIndex.ONLY_FORCED
+        }
+
+        /** The full ones to turn on, see [fullSubtitlesToTurnOn]; without any, the usual choice of the app */
         private suspend fun subtitlesToTurnOn(playback: CurrentPlayback): Int? {
             val item = currentItem.item.data
             val source = playback.mediaSourceInfo
-            val streams = source.mediaStreams?.filter { it.type == MediaStreamType.SUBTITLE }.orEmpty()
-            val last =
-                serverRepository.currentUser?.let { savedTracks.lastSubtitle(it.rowId, item.seriesId ?: item.id) }
-            if (last?.onlyForced == true) {
-                val forced =
-                    streamChoiceService.resolveSubtitleIndex(
-                        source = source,
-                        audioStreamIndex = playback.audioIndex,
-                        item = item,
-                        subtitleIndex = TrackIndex.ONLY_FORCED,
-                        prefs = preferences,
-                    )
-                if (forced != null) return TrackIndex.ONLY_FORCED
-            }
-            last?.track?.findIn(streams)?.let { return it.index }
+            val subtitles = playback.subtitleStreams()
+            val last = lastSubtitle()
+            val mode = preferences.appPreferences.playbackPreferences.subtitlesAfterAudioChange
+            val preferred =
+                getPreferredLanguage(
+                    MediaStreamType.SUBTITLE,
+                    preferences,
+                    serverRepository.currentUserDto?.configuration,
+                )
+            val audio = playback.audioLanguage()
+            fullSubtitlesToTurnOn(last, mode, audio, preferred, subtitles)?.let { return it.index }
+            // After a change of the audio the list is asked, rather than another language
+            if (mode != AudioChangeSubtitles.UNCHANGED && audio != null && last?.changedAudio?.sameLanguage(audio) == true) return null
             // As if nothing had been chosen, neither for the item nor for the series
-            return streamChoiceService
-                .chooseSubtitleStream(
-                    item = item,
-                    source = source,
-                    audioStream =
-                        source.mediaStreams?.firstOrNull {
-                            it.type == MediaStreamType.AUDIO && it.index == playback.audioIndex
-                        },
-                    itemPlayback = null,
-                    stc = emptyList(),
-                    prefs = preferences,
-                )?.stream
-                ?.index
+            val usual =
+                streamChoiceService
+                    .chooseSubtitleStream(
+                        item = item,
+                        source = source,
+                        audioStream =
+                            source.mediaStreams?.firstOrNull {
+                                it.type == MediaStreamType.AUDIO && it.index == playback.audioIndex
+                            },
+                        itemPlayback = null,
+                        stc = emptyList(),
+                        prefs = preferences,
+                    )?.stream
+            return usual?.takeUnless(::isForcedOrSigns)?.index
+                ?: preferred
+                    ?.let { language ->
+                        subtitles.firstOrNull { !isForcedOrSigns(it) && it.language.sameLanguage(language) }
+                    }?.index
         }
 
-        /** Wholphin-Personal: remember what is turned off, or what is chosen, to turn it on again */
+        /** Wholphin-Personal: remember what a choice of [index] by hand takes the place of */
         private suspend fun rememberSubtitles(
             playback: CurrentPlayback,
             index: Int,
         ) {
-            val user = serverRepository.currentUser ?: return
-            val item = currentItem.item.data
-            val inUse = if (index == TrackIndex.DISABLED) playback.subtitleIndex else index
-            val onlyForced =
-                if (index != TrackIndex.DISABLED) {
-                    index == TrackIndex.ONLY_FORCED
-                } else {
-                    inUse.areSubtitlesOn && isOnlyForcedChosen()
-                }
-            val last =
-                if (onlyForced) {
-                    LastSubtitle(onlyForced = true)
-                } else {
-                    val streams = playback.mediaSourceInfo.mediaStreams.orEmpty()
-                    streams
-                        .firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == inUse }
-                        ?.let { LastSubtitle(track = TrackIdentity.of(it, streams)) }
-                } ?: return
-            savedTracks.saveLastSubtitle(user.rowId, item.seriesId ?: item.id, last)
+            val subtitles = playback.subtitleStreams()
+            val active = subtitles.firstOrNull { it.index == playback.subtitleIndex }
+            val onlyForced = isOnlyForcedChosen()
+            val before = subtitlesShown(active, onlyForced)
+            val chosen = subtitles.firstOrNull { it.index == index }?.takeUnless(::isForcedOrSigns)
+            val full = chosen ?: active?.takeIf { before == SubtitlesShown.FULL } ?: return
+            val old = lastSubtitle()
+            var last = (old ?: LastSubtitle()).withFull(full, playback.audioLanguage(), subtitles)
+            if (chosen != null && before != SubtitlesShown.FULL) {
+                last =
+                    last.copy(
+                        forcedBefore = before == SubtitlesShown.FORCED,
+                        forcedTrack =
+                            active
+                                ?.takeIf { before == SubtitlesShown.FORCED && !onlyForced }
+                                ?.let { TrackIdentity.of(it, subtitles) },
+                    )
+            }
+            if (last != old) saveLastSubtitle(last)
+        }
+
+        /** Wholphin-Personal: the audio is about to be changed by hand to [audioIndex] */
+        private suspend fun rememberAudioChange(
+            playback: CurrentPlayback,
+            audioIndex: Int,
+        ) {
+            val old = playback.audioLanguage()
+            val new =
+                playback.mediaSourceInfo.mediaStreams
+                    ?.firstOrNull { it.type == MediaStreamType.AUDIO && it.index == audioIndex }
+                    ?.language
+            if (old == null || new == null || old.sameLanguage(new)) return
+            val subtitles = playback.subtitleStreams()
+            val active = subtitles.firstOrNull { it.index == playback.subtitleIndex }
+            var last = lastSubtitle() ?: LastSubtitle()
+            if (active != null && subtitlesShownNow(playback) == SubtitlesShown.FULL) {
+                last = last.withFull(active, old, subtitles)
+            }
+            saveLastSubtitle(last.copy(changedAudio = new))
         }
 
         fun changeSubtitleStream(index: Int): Job {
@@ -2138,17 +2217,7 @@ class PlaybackViewModel
         private suspend fun showRewindSubtitles() {
             val playback = state.value.currentPlayback ?: return
             val source = playback.mediaSourceInfo
-            var index = subtitlesToTurnOn(playback)
-            if (index == TrackIndex.ONLY_FORCED) {
-                index =
-                    streamChoiceService.resolveSubtitleIndex(
-                        source = source,
-                        audioStreamIndex = playback.audioIndex,
-                        item = currentItem.item.data,
-                        subtitleIndex = TrackIndex.ONLY_FORCED,
-                        prefs = preferences,
-                    )
-            }
+            val index = subtitlesToTurnOn(playback)
             val shown =
                 index != null &&
                     index >= 0 &&

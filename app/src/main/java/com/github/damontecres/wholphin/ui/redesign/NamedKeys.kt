@@ -111,6 +111,7 @@ fun NamedKey(
     val inPlayer = height < TitleKeyHeight
     Surface(
         onClick = key.onClick,
+        onLongClick = key.onLongClick,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             if (key.open) {

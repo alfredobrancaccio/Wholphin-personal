@@ -377,32 +377,44 @@ class PlaybackPageInteractionTest {
         assertFalse(exists("overlay_queue"))
     }
 
-    @Test
-    fun noSubtitlesSwitchWithoutSubtitles() {
-        setPage()
-        showControls()
-        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsDisplayed()
-        assertFalse(exists("overlay_subtitles_toggle"))
-    }
-
-    @Test
-    fun theSubtitlesSwitchKeepsTheFocus() {
-        state.value =
-            state.value.copy(
-                currentMediaInfo =
-                    CurrentMediaInfo.EMPTY.copy(
-                        subtitleStreams = listOf(mockk<SimpleMediaStream>(relaxed = true)),
-                    ),
-            )
+    private fun focusSubtitles() {
         setPage()
         showControls()
         press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        composeTestRule.onNodeWithTag("overlay_subtitles_toggle").assertIsFocused()
+        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
+    }
+
+    @Test
+    fun okOnSubtitlesOpensTheListOnly() {
+        focusSubtitles()
         press(Key.DirectionCenter)
         settle()
+        verify(exactly = 0) { viewModel.toggleSubtitles(any()) }
+        assertTrue(exists("player_panel"))
+    }
+
+    @Test
+    fun holdingOkOnSubtitlesSwitchesThemWithoutOpeningTheList() {
+        focusSubtitles()
+        composeTestRule.onNodeWithTag("overlay_subtitles").performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(1_500)
+            keyUp(Key.DirectionCenter)
+        }
+        settle()
         verify(exactly = 1) { viewModel.toggleSubtitles(any()) }
-        composeTestRule.onNodeWithTag("overlay_subtitles_toggle").assertIsFocused()
+        assertFalse(exists("player_panel"))
+        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
+    }
+
+    @Test
+    fun theMenuKeyOnSubtitlesDoesAsHolding() {
+        focusSubtitles()
+        press(Key.Menu)
+        settle()
+        verify(exactly = 1) { viewModel.toggleSubtitles(any()) }
+        assertFalse(exists("player_panel"))
+        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsFocused()
         assertTrue(controls.controlsVisible)
     }
 
