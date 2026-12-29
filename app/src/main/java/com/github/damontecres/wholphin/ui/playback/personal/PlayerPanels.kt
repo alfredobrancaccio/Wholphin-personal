@@ -45,6 +45,7 @@ import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
 import com.github.damontecres.wholphin.ui.playback.playbackScaleOptions
 import com.github.damontecres.wholphin.ui.playback.playbackSpeedOptions
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -454,9 +455,12 @@ private fun QueueList(
             }
         }
     var season: Int? = null
+    // Wholphin-Personal
+    val spoilers = LocalSpoilers.current
     val rows =
         entries.map { (index, entry) ->
             val item = entry.item
+            val shownName = if (spoilers.hidesTitle(item)) spoilers.episodeName(resources, item.data.indexNumber) else item.name
             val playing = index == data.currentIndex
             val episode = item.type == BaseItemKind.EPISODE
             val header =
@@ -468,9 +472,13 @@ private fun QueueList(
                 }
             val title =
                 if (episode) {
-                    listOfNotNull(item.data.indexNumber?.let { "E$it" }, item.name).joinToString(" · ")
+                    if (spoilers.hidesTitle(item)) {
+                        shownName.orEmpty()
+                    } else {
+                        listOfNotNull(item.data.indexNumber?.let { "E$it" }, item.name).joinToString(" · ")
+                    }
                 } else {
-                    item.name ?: ""
+                    shownName ?: ""
                 }
             val runtime = item.data.runTimeTicks?.ticks
             val status =
@@ -496,7 +504,12 @@ private fun QueueList(
                         ?.takeIf { it > 0 }
                         ?.let { percentage -> { (percentage / 100).toFloat() } }
                 }
-            val url = imageUrlService.rememberImageUrl(item)
+            val url =
+                if (spoilers.hides(item)) {
+                    remember(item) { imageUrlService.getItemImageUrl(item, ImageType.PRIMARY, blur = true) }
+                } else {
+                    imageUrlService.rememberImageUrl(item)
+                }
             val wide = episode || (item.aspectRatio ?: 1f) > 1f
             PanelRow(
                 title = title,

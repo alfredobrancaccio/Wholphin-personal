@@ -93,6 +93,7 @@ import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.showToast
+import com.github.damontecres.wholphin.ui.util.Spoilers
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.PlaybackItemState
@@ -1032,16 +1033,19 @@ class PlaybackViewModel
                         "subtitleIndex=$subtitleIndex, externalSubtitleCount=$externalSubtitleCount, externalSubtitle=$externalSubtitle",
                     )
 
+                    // Wholphin-Personal: the media session shows no spoiler either
+                    val spoilers = Spoilers.of(preferences.appPreferences)
                     val mediaItem =
                         MediaItem
                             .Builder()
                             .setMediaId(itemId.toString())
                             .setMediaMetadata(
-                                item.toMediaMetadata(
+                                spoilers.display(item, context.resources).toMediaMetadata(
                                     imageUrlService.getItemImageUrl(
                                         item,
                                         ImageType.PRIMARY,
                                         useSeriesForPrimary = true,
+                                        blur = spoilers.hides(item),
                                     ),
                                 ),
                             ).setUri(mediaUrl.toUri())

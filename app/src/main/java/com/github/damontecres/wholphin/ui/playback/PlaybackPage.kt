@@ -150,7 +150,9 @@ import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import com.github.damontecres.wholphin.ui.util.StreamFormatting
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.Media3SubtitleOverride
@@ -1161,8 +1163,10 @@ fun PlaybackPageContent(
             shownNextUp?.let { item ->
                 if (shownAsking) {
                     val image = nextUpImage(item)
+                    // Wholphin-Personal
+                    val shown = spoilerFree(item)
                     StillWatchingCard(
-                        title = listOfNotNull(item.data.seriesName, item.name ?: item.title).joinToString(" · "),
+                        title = listOfNotNull(item.data.seriesName, shown.name ?: shown.title).joinToString(" · "),
                         metadata = nextUpMetadata(item),
                         image = image,
                         onContinue = { startNext(item, image, null, 0f) },
@@ -1206,12 +1210,14 @@ fun PlaybackPageContent(
                     }
                 }
                 val seconds = if (autoPlayEnabled) secondsLeft else null
+                // Wholphin-Personal
+                val shown = spoilerFree(item)
                 NextUpEpisode(
                     // The name of the movie collection is not part of the playlist
                     overline = item.data.seriesName,
-                    title = item.name ?: item.title ?: "",
+                    title = shown.name ?: shown.title ?: "",
                     metadata = nextUpMetadata(item),
-                    description = item.data.overview,
+                    description = shown.data.overview,
                     image = image,
                     countdownSeconds = seconds,
                     countdownProgress = { progress.floatValue },
@@ -1350,9 +1356,11 @@ private fun Modifier.roundCorners(
 @Composable
 private fun nextUpImage(item: BaseItem): NextUpImage {
     val imageUrlService = LocalImageUrlService.current
-    return remember(item) {
+    // Wholphin-Personal
+    val blur = LocalSpoilers.current.hides(item)
+    return remember(item, blur) {
         NextUpImage(
-            url = imageUrlService.getItemImageUrl(item, ImageType.PRIMARY),
+            url = imageUrlService.getItemImageUrl(item, ImageType.PRIMARY, blur = blur),
             aspectRatio =
                 if (item.type == BaseItemKind.EPISODE) {
                     AspectRatios.WIDE

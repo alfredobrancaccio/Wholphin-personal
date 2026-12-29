@@ -103,6 +103,7 @@ import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -568,7 +569,8 @@ private fun ControllerContent(
 
         if (showTitle) {
             TitleInfo(
-                item = item,
+                // Wholphin-Personal
+                item = item?.let { spoilerFree(it) },
                 player = player,
                 showClock = showClock,
                 sleepTimer = sleepTimer,

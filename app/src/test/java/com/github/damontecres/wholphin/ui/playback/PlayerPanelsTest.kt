@@ -40,11 +40,14 @@ import com.github.damontecres.wholphin.test.movie
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.playback.personal.PanelData
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanelContent
+import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
 import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
 import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.Clock
 import com.github.damontecres.wholphin.ui.util.LocalClock
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
+import com.github.damontecres.wholphin.ui.util.Spoilers
 import com.github.damontecres.wholphin.util.LoadingState
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -154,11 +157,14 @@ class PlayerPanelsTest {
             every { vm.state } returns state
             every { vm.subtitleSearchState } returns MutableStateFlow(SubtitleSearchState())
             every { vm.currentUserDto } returns MutableStateFlow(null)
+            every { vm.sleep } returns MutableStateFlow(SleepTimerState())
             every { vm.controllerViewState } returns controls
             every { vm.shouldAutoPlayNextUp() } returns false
             every { vm.getTrickplayUrl(any(), any(), any()) } returns null
             coEvery { vm.cancelUpNextEpisode() } coAnswers { state.value = state.value.copy(nextUp = null) }
         }
+
+    private val imageUrlService = mockk<ImageUrlService>(relaxed = true)
 
     private fun setPage() {
         val preferences =
@@ -170,12 +176,12 @@ class PlayerPanelsTest {
                 },
                 null,
             )
-        val imageUrlService = mockk<ImageUrlService>(relaxed = true)
         composeTestRule.setContent {
             WholphinTheme {
                 // The look the app always gives to the player
                 CompositionLocalProvider(
                     LocalImageUrlService provides imageUrlService,
+                    LocalSpoilers provides spoilers,
                     LocalClock provides Clock(),
                 ) {
                     NewLook {
@@ -243,9 +249,11 @@ class PlayerPanelsTest {
                     seasonName = if (it < 5) "Season 1" else "Season 2",
                     parentIndexNumber = if (it < 5) 1 else 2,
                     indexNumber = it,
+                    overview = "Plot of $it",
                 ),
             )
         }
+    private var spoilers = Spoilers()
 
     private fun setContent(playDownload: Boolean = true) {
         state.value =
@@ -286,7 +294,17 @@ class PlayerPanelsTest {
     private fun open(tag: String) {
         showControls()
         press(Key.DirectionDown)
-        val order = listOf("overlay_audio", "overlay_subtitles", "overlay_chapters", "overlay_queue", "overlay_settings")
+        val order =
+            listOf(
+                "overlay_audio",
+                "overlay_subtitles",
+                "overlay_subtitles_toggle",
+                "overlay_chapters",
+                "overlay_queue",
+                "overlay_settings",
+            )
+                // The key which turns the subtitles on & off is there only with some to turn on
+                .filter { exists(it) }
         composeTestRule.onNodeWithTag(order.first()).assertIsFocused()
         repeat(order.indexOf(tag)) { press(Key.DirectionRight) }
         composeTestRule.onNodeWithTag(tag).assertIsFocused()
@@ -456,7 +474,8 @@ class PlayerPanelsTest {
         // Debug info
         press(Key.DirectionCenter)
         settle()
-        repeat(3) { press(Key.DirectionDown) }
+        // The sleep timer is between bitrate & debug
+        repeat(4) { press(Key.DirectionDown) }
         focused("setting_debug")
         composeTestRule.onNodeWithText("Show debug info").assertExists()
         press(Key.DirectionCenter)
@@ -630,5 +649,21 @@ class PlayerPanelsTest {
         shot("player_05_pausa")
         setNextUp()
         shot("player_06_a_seguire")
+    }
+
+    @Test
+    fun noSpoilersInTheQueueAndInUpNext() {
+        spoilers = Spoilers(hidden = true, titlesToo = true)
+        setContent()
+        open("overlay_queue")
+        composeTestRule.onNodeWithText("Episode 3", substring = false).assertExists()
+        composeTestRule.onNodeWithText("E3", substring = true).assertDoesNotExist()
+        verify { imageUrlService.getItemImageUrl(match<BaseItem> { it.id == episodes[2].id }, any(), any(), any(), any(), true) }
+        back()
+
+        state.value = state.value.copy(nextUp = episodes[3])
+        settle()
+        composeTestRule.onNodeWithText("Plot of 4", substring = true).assertDoesNotExist()
+        verify { imageUrlService.getItemImageUrl(match<BaseItem> { it.id == episodes[3].id }, any(), any(), any(), any(), true) }
     }
 }
