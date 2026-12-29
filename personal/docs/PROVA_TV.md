@@ -46,6 +46,7 @@ adb logcat -d | grep -i "backdrop"
 - [ ] **Sottotitoli Sì/No**: film con due lingue, scegli la seconda, spegni, riaccendi: torna la seconda; esci a sottotitoli spenti, rientra, accendi: ancora la seconda. Ripeti con l'episodio successivo, con un sottotitolo esterno e con MPV. Con audio, capitoli e coda (sei tasti) le informazioni tecniche a sinistra si leggono ancora
 - [ ] **Sigle di lingua**: nel pannello Sottotitoli e nella scelta delle tracce dalla scheda i nomi delle lingue sono giusti e la lingua preferita è in cima (sottotitolo esterno `it`, traccia interna `ita`). Prima di installare, annotare audio e sottotitoli di tre titoli già scelti a mano: dopo sono uguali. Tasto Sì/No dei sottotitoli su un titolo già usato: torna la stessa traccia. In modalità Intelligente, con audio nella propria lingua, i sottotitoli non compaiono anche se le sigle sono diverse (`it` e `ita`)
 - [ ] **Filtro per lingua** (nuova interfaccia, librerie film e serie → Filtra): «Lingua audio» e «Lingua sottotitoli» mostrano le lingue del tuo server; scegliendone una o due i risultati sono giusti, anche per le serie; «Azzera filtri» li toglie
+- [ ] **Una voce per serie**: due episodi della stessa serie a metà e uno di un'altra finito: una scheda ciascuna, con l'episodio giusto, anche nella riga della schermata iniziale di Android TV; film tutti presenti; «Vedi altro» e «Togli»
 
 ## Schede e menu
 

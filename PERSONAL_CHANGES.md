@@ -22,6 +22,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 16 | Correzioni agli aggiornamenti ufficiali del 22–23 dicembre 2026 | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 17 | Correzioni a difetti dell'originale: coda, tracce, voce, sottotitolo mancante; testi interi nelle impostazioni | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | issue 2393, 2029, 2401; PR 2030, 2252 di upstream |
 | 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 e 2363 di upstream, in parte |
+| 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 
 ---
 
@@ -276,6 +277,11 @@ Schede in [`personal/docs/GUIDA_FUNZIONI.md`](personal/docs/GUIDA_FUNZIONI.md). 
   - Test: `LanguageCodesTest`, `EquivalentLanguageChoiceTest`; `SavedTracksTest`, `TestTrackSelection` e `TestSeriesTrackChoice` passano senza modifiche. *Rimozione*: quando la PR 2384 è unita, verificando l'ordine tra sigla identica ed equivalente; `SavedTracks.kt` resta da noi, la PR non lo conosce.
 
 - **E, filtro librerie per lingua**: «Lingua audio» e «Lingua sottotitoli» nel pannello Filtra delle librerie di film e serie, solo nella nuova interfaccia (idea dalla PR 2363 di upstream). Gli elenchi vengono dal server (`Items/Filters2`); le sigle della stessa lingua (`it`, `ita`) sono una sola voce che le invia tutte, `und` è scartata, e senza lingue il filtro non compare. Più valori valgono «uno qualsiasi»; per le serie il server guarda gli episodi. Verificato nel sorgente di Jellyfin 12.4, **non su un server vero**. File: `data/filter/ItemFilterBy.kt`, `data/model/GetItemsFilter.kt` (due campi nuovi, i filtri salvati restano leggibili), `services/FilterOptionCache.kt`, `ui/components/CollectionFolderView.kt`, `ui/components/FilterByButton.kt`, `ui/redesign/library/LibraryPanels.kt`, `LibraryTabs.kt`. *Limiti*: l'interfaccia originale non ha i due filtri, quindi un filtro per lingua salvato vi resta applicato e il suo «azzera» non lo toglie (si toglie dalla nuova); sotto i tasti si leggono i nomi delle lingue, non se sono audio o sottotitoli. Test: `LibraryTest`, `CollectionPlaylistTest`, `GetItemsFilterLanguagesTest`. *Rimozione*: quando la PR 2363 o un filtro equivalente è in upstream, conservando i filtri salvati.
+## 19. Funzioni delle schede L, G, I, H, J, M (30 dicembre 2026)
+
+Schede in [`personal/docs/GUIDA_FUNZIONI.md`](personal/docs/GUIDA_FUNZIONI.md). Nessuna è provata su TV.
+
+- **L, una voce per serie** (solo nuova interfaccia): la riga unita chiede il doppio degli episodi da riprendere (`HomeDataService.kt`), così resta piena; la riga «Continua a guardare» di Android TV (`TvProviderWorker.kt`) tiene un programma per serie. La scelta tra i due (il più recente; a parità o senza date quello da riprendere) c'era già. Righe separate e interfaccia originale invariate. *Limite*: se cambia l'episodio della scheda col focus, il focus resta nella stessa posizione, non segue la serie. Test: `SeriesGroupingTest`. *Rimozione*: quando upstream raggruppa per serie queste righe.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

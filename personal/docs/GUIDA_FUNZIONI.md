@@ -468,7 +468,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## L. Continua a guardare: una voce per serie
 
-> **Da realizzare**, ma è già fatta in gran parte: la prima cosa è capire che cosa vede il proprietario.
+> **Realizzata il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). Non provata sulla TV. Fatti i punti 1, 2, 3 e 5; le due righe separate non cambiano. Se sotto il focus cambia episodio, la scheda è cercata ancora per id dell'episodio: se non c'è più, il focus resta nella stessa posizione, che può essere di un'altra serie.
 
 **Esiste già.** Con «Nuova interfaccia» `HomeDataService.fetchDataForRow` applica `onePerSeries()` (`services/personal/SeriesGrouping.kt`) alle tre righe:
 - **Continua a guardare e Prossimi insieme** (`ContinueWatchingCombined`, la riga predefinita della Home): `LatestNextUpService.buildCombined` ordina per data e resta l'elemento più recente di ogni serie, da riprendere o prossimo. È la regola chiesta;

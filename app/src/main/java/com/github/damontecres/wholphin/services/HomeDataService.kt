@@ -158,7 +158,8 @@ class HomeDataService
                     val resume =
                         latestNextUpService.getResume(
                             userDto.id,
-                            limit,
+                            // Some are left out, one card a series
+                            if (grouped) limit * 2 else limit,
                             true,
                             row.viewOptions.useSeries,
                         )

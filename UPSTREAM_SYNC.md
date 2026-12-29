@@ -16,6 +16,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
+### 2026-12-30 — Funzioni delle schede L, G, I, H, J, M (nessuna nuova sync upstream)
+
+- Voce 19 di `PERSONAL_CHANGES.md`.
+- **Eseguito per funzione**: compilazione debug e i test indicati nella scheda. **Non eseguiti**: suite completa, lint, build release.
+
 ### 2026-12-29 — Funzioni dalle schede della guida (nessuna nuova sync upstream)
 
 - Voce 18 di `PERSONAL_CHANGES.md`. F esclusa dal proprietario.

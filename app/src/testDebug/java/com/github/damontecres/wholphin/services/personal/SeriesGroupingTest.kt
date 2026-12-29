@@ -3,7 +3,9 @@ package com.github.damontecres.wholphin.services.personal
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
 import com.github.damontecres.wholphin.data.model.HomeRowViewOptions
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.DatePlayedService
 import com.github.damontecres.wholphin.services.HomeDataService
+import com.github.damontecres.wholphin.services.LatestNextUpService
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -22,6 +24,7 @@ import org.jellyfin.sdk.api.operations.LibraryApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.jellyfin.sdk.model.api.request.GetLatestMediaRequest
 import org.junit.After
@@ -29,6 +32,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDateTime
 import java.util.UUID
 
 /** An episode or a season is never shown on its own, only with "New interface" on */
@@ -196,14 +200,17 @@ class SeriesGroupingTest {
             assertEquals(listOf("f1", "f2", serie("A"), "f3"), names(list.toList()))
         }
 
-    private fun service(newInterface: Boolean): HomeDataService {
+    private fun service(
+        newInterface: Boolean,
+        latestNextUp: LatestNextUpService = mockk(relaxed = true),
+    ): HomeDataService {
         val preferences =
             mockk<UserPreferences> { every { appPreferences.interfacePreferences.newInterface } returns newInterface }
         return HomeDataService(
             api = api,
             authOkHttpClient = mockk(relaxed = true),
             serverRepository = mockk(relaxed = true),
-            latestNextUpService = mockk(relaxed = true),
+            latestNextUpService = latestNextUp,
             imageUrlService = mockk(relaxed = true),
             suggestionService = mockk(relaxed = true),
             userPreferencesService = mockk<UserPreferencesService> { coEvery { getCurrent() } returns preferences },
@@ -250,4 +257,87 @@ class SeriesGroupingTest {
                 }
         assertEquals(listOf("e2", "f1", "e3"), items.onePerSeries().map { it.data.name })
     }
+
+    private fun watched(
+        name: String,
+        series: String?,
+        day: Int?,
+    ) = com.github.damontecres.wholphin.data.model.BaseItem(
+        dto(name, if (series == null) BaseItemKind.MOVIE else BaseItemKind.EPISODE, series).copy(
+            userData =
+                day?.let {
+                    mockk<UserItemDataDto>(relaxed = true) {
+                        every { lastPlayedDate } returns LocalDateTime.of(2026, 12, it, 20, 0)
+                    }
+                },
+        ),
+        false,
+    )
+
+    /** The combined row, the next episodes dated by the last one seen of their series */
+    private suspend fun combined(
+        resume: List<com.github.damontecres.wholphin.data.model.BaseItem>,
+        nextUp: List<com.github.damontecres.wholphin.data.model.BaseItem>,
+        nextUpDays: Map<String, Int?>,
+    ): List<String?> {
+        val dates =
+            mockk<DatePlayedService> {
+                coEvery { getLastPlayed(any()) } answers {
+                    nextUpDays[firstArg<com.github.damontecres.wholphin.data.model.BaseItem>().data.name]
+                        ?.let { LocalDateTime.of(2026, 12, it, 20, 0) }
+                }
+            }
+        return LatestNextUpService(api, dates, mockk(), mockk())
+            .buildCombined(resume, nextUp)
+            .onePerSeries()
+            .map { it.data.name }
+    }
+
+    @Test
+    fun theMostRecentOfTheTwoRowsStandsForTheSeries() =
+        runTest {
+            val halfway = listOf(watched("half", "A", 5))
+            val next = listOf(watched("next", "A", null))
+            assertEquals(listOf("half"), combined(halfway, next, mapOf("next" to 1)))
+            assertEquals(listOf("next"), combined(halfway, next, mapOf("next" to 20)))
+            // The same date, or none: the one to resume
+            assertEquals(listOf("half"), combined(halfway, next, mapOf("next" to 5)))
+            assertEquals(listOf("half"), combined(listOf(watched("half", "A", null)), next, emptyMap()))
+        }
+
+    @Test
+    fun filmsStayAmongTheSeries() =
+        runTest {
+            val resume = listOf(watched("f1", null, 9), watched("e1", "A", 8), watched("f2", null, 7), watched("e2", "A", 6))
+            assertEquals(listOf("f1", "e1", "f2"), combined(resume, emptyList(), emptyMap()))
+        }
+
+    @Test
+    fun theCombinedRowStaysFull() =
+        runTest {
+            val asked = mutableListOf<Int>()
+            val started = listOf("e1", "e2", "e3").map { watched(it, "A", 9) } + watched("f1", null, 8) + watched("f2", null, 7)
+            val latest =
+                mockk<LatestNextUpService> {
+                    coEvery { getResume(any(), any(), any(), any()) } answers {
+                        asked += secondArg<Int>()
+                        started.take(secondArg<Int>())
+                    }
+                    coEvery { getNextUp(any(), any(), any(), any(), any(), any()) } returns emptyList()
+                    coEvery { buildCombined(any(), any()) } answers { firstArg() }
+                }
+            val row =
+                service(true, latest).fetchDataForRow(
+                    row = HomeRowConfig.ContinueWatchingCombined(HomeRowViewOptions()),
+                    scope = CoroutineScope(Dispatchers.Unconfined),
+                    prefs = mockk(relaxed = true),
+                    userDto = mockk(relaxed = true) { every { id } returns this@SeriesGroupingTest.id("user") },
+                    libraries = emptyList(),
+                    limit = 3,
+                    isRefresh = false,
+                ) as HomeRowLoadingState.Success
+            assertEquals(listOf(6), asked)
+            assertEquals(listOf("e1", "f1", "f2"), row.items.map { it?.data?.name })
+            assertEquals(true, row.showViewMore)
+        }
 }
