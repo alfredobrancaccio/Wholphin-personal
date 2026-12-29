@@ -307,6 +307,12 @@ internal fun PlaybackOverlay(
 
         // Wholphin-Personal: where the skip button is, & above it when both are there
         val skipShown = !scrubbing && currentSegment != null && openPanel == null && (controllerViewState.controlsVisible || skipPrompt)
+        // Wholphin-Personal: gone with the focus on it, the controls get it back
+        var noticeFocused by remember { mutableStateOf(false) }
+        val noticeHadFocus = remember(sleepNotice) { noticeFocused }
+        LaunchedEffect(sleepNotice) {
+            if (!sleepNotice && noticeHadFocus && controllerViewState.controlsVisible) focus.play.tryRequestFocus()
+        }
         if (sleepNotice) {
             val noticeFocus = remember { FocusRequester() }
             val takesFocus = !controllerViewState.controlsVisible && !skipPrompt
@@ -329,6 +335,7 @@ internal fun PlaybackOverlay(
                                     if (skipShown) PlayerTheme.CapsuleHeight + 8.dp else 0.dp,
                         ).testTag("sleep_notice")
                         .focusRequester(noticeFocus)
+                        .onFocusChanged { noticeFocused = it.isFocused }
                         .focusProperties {
                             down = if (skipShown) focus.segment else focus.play
                             left = FocusRequester.Cancel
@@ -341,6 +348,14 @@ internal fun PlaybackOverlay(
         val inControls = controllerViewState.controlsVisible && currentSegment != null && openPanel == null
         var shownSegment by remember { mutableStateOf(currentSegment) }
         if (currentSegment != null) shownSegment = currentSegment
+        // Wholphin-Personal: the segment ends with the focus on its button, which goes back to Play/Pause
+        var skipFocused by remember { mutableStateOf(false) }
+        val skipHadFocus = remember(inControls) { skipFocused }
+        LaunchedEffect(inControls) {
+            if (!inControls && skipHadFocus && controllerViewState.controlsVisible && openPanel == null) {
+                focus.play.tryRequestFocus()
+            }
+        }
         AnimatedVisibility(
             visible = !scrubbing && (inControls || (skipPrompt && currentSegment != null)),
             enter = fadeIn(tween(SKIP_IN_MS)),
@@ -390,6 +405,7 @@ internal fun PlaybackOverlay(
                                 left = FocusRequester.Cancel
                                 right = FocusRequester.Cancel
                             }.onFocusChanged {
+                                skipFocused = it.isFocused
                                 if (it.isFocused && controllerViewState.controlsVisible) controllerViewState.pulseControls()
                             },
                 )
@@ -726,6 +742,14 @@ private fun TopActions(
     modifier: Modifier = Modifier,
 ) {
     val down = Modifier.focusProperties { this.down = focus.play }
+    // Wholphin-Personal: on the last item there is no "Next": if it had the focus, its neighbour takes it
+    val restart = remember { FocusRequester() }
+    var nextFocused by remember { mutableStateOf(false) }
+    val nextHadFocus = remember(hasNext) { nextFocused }
+    LaunchedEffect(hasNext) {
+        // Twice: a row which restores its focus sends who comes from outside to its own choice
+        if (!hasNext && nextHadFocus) repeat(2) { restart.tryRequestFocus() }
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier =
@@ -749,7 +773,7 @@ private fun TopActions(
             iconRes = R.drawable.personal_ic_restart,
             label = stringResource(if (isPrevious()) R.string.player_previous else R.string.player_restart),
             onClick = onPrevious,
-            modifier = down.testTag("overlay_restart"),
+            modifier = down.focusRequester(restart).testTag("overlay_restart"),
         )
         if (hasNext) {
             TopActionButton(
@@ -763,7 +787,7 @@ private fun TopActions(
                         },
                     ),
                 onClick = onNext,
-                modifier = down.testTag("overlay_next"),
+                modifier = down.onFocusChanged { nextFocused = it.isFocused }.testTag("overlay_next"),
             )
         }
     }

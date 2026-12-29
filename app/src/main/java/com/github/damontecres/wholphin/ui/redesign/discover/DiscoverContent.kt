@@ -273,7 +273,8 @@ internal fun DiscoverDetailContent(
                     },
                     modifier = Modifier.focusRequester(main).then(memory.element(MAIN)),
                 )
-                NamedKeys(keys)
+                // The page sends it to the main button, see above
+                NamedKeys(keys, keepsFocus = false)
             }
         },
     )

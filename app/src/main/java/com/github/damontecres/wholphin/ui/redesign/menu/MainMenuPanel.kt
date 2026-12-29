@@ -32,6 +32,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -79,6 +80,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.Motion
+import com.github.damontecres.wholphin.ui.redesign.rememberFocusKeeper
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
 
@@ -243,9 +245,12 @@ private fun Panel(
     val veil = LocalPageColors.current.veil
     val veilStops = remember(veil) { veilStops(veil) }
 
+    val keeper = rememberFocusKeeper(entries.map { it.key }, enabled = live)
+
     fun rowModifier(key: String): Modifier =
         if (live) {
-            Modifier
+            keeper
+                .modifier(key)
                 .then(if (key == current) Modifier.focusRequester(focus) else Modifier)
                 .onFocusChanged { if (it.isFocused) state.focused = key }
                 .testTag("menu_$key")
@@ -295,8 +300,13 @@ private fun Panel(
                 modifier = list.padding(vertical = PanelVertical),
             ) {
                 groups.forEach { group ->
-                    Column(if (live) Modifier.testTag("menu_group_${group.key}") else Modifier) {
-                        group.entries.forEach { MenuRow(it, live, lit = state.focused == it.key, modifier = rowModifier(it.key)) }
+                    key(group.key) {
+                        Column(if (live) Modifier.testTag("menu_group_${group.key}") else Modifier) {
+                            group.entries.forEach {
+                                // By name: some come later, such as what is playing
+                                key(it.key) { MenuRow(it, live, lit = state.focused == it.key, modifier = rowModifier(it.key)) }
+                            }
+                        }
                     }
                 }
             }

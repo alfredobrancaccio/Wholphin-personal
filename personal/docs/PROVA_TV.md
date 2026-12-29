@@ -29,6 +29,11 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] **Filtro per lingua** nelle librerie: risultati giusti per film e serie; «Azzera filtri»
 - [ ] **Riduci memoria video** (opzioni di ExoPlayer): un film pesante da spento e da acceso, con salti
 
+## Focus sui tasti
+
+- [ ] Film iniziato: focus su «Visto», OK: «Dall'inizio» sparisce e il focus resta su «Visto»; di nuovo OK: ricompare e il focus resta
+- [ ] Player: sali su «Salta» e aspetta la fine del segmento: il focus va su Play/Pausa
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

@@ -932,6 +932,45 @@ class PlaybackPageInteractionTest {
         composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
     }
 
+    @Test
+    fun aKeyGoneUnderTheFocusGivesItBackToTheControls() {
+        state.value =
+            state.value.copy(
+                currentMediaInfo =
+                    CurrentMediaInfo.EMPTY.copy(
+                        chapters = listOf(mockk<com.github.damontecres.wholphin.data.model.Chapter>(relaxed = true)),
+                    ),
+            )
+        offerSegment()
+        state.value = state.value.copy(currentSegment = state.value.currentSegment?.copy(interacted = true))
+        setPage()
+        showControls()
+        press(Key.DirectionUp)
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+
+        // The segment ends
+        state.value = state.value.copy(currentSegment = null)
+        settle()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+
+        press(Key.DirectionUp)
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("overlay_next").assertIsFocused()
+        state.value = state.value.copy(playlist = Playlist(listOf(PlaylistItem.Media(current))))
+        settle()
+        composeTestRule.onNodeWithTag("overlay_restart").assertIsFocused()
+
+        // A key of the panels too: the one in its place takes over
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("overlay_chapters").assertIsFocused()
+        state.value = state.value.copy(currentMediaInfo = state.value.currentMediaInfo.copy(chapters = emptyList()))
+        settle()
+        composeTestRule.onNodeWithTag("overlay_settings").assertIsFocused()
+    }
+
     private fun offerSegment(segmentType: MediaSegmentType = MediaSegmentType.INTRO): UUID {
         val segmentId = UUID.randomUUID()
         val segment =

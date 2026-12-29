@@ -301,6 +301,9 @@ class MovieContentTest {
         )
 
     private var visible by mutableStateOf(true)
+
+    /** The movie after something about it changed, such as marked as watched */
+    private var changed by mutableStateOf<BaseItem?>(null)
     private var withBackdrop = true
 
     /** The background and text color the app's root gives to every page */
@@ -325,7 +328,7 @@ class MovieContentTest {
                             holder.SaveableStateProvider("movie") {
                                 CompositionLocalProvider(LocalStartMargin provides 48.dp) {
                                     MovieContent(
-                                        movie = shownMovie,
+                                        movie = changed ?: shownMovie,
                                         state = movieState,
                                         showLogos = true,
                                         actions = actions(),
@@ -390,6 +393,36 @@ class MovieContentTest {
             .let { it.width / 2 to it.height / 2 }
 
     private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    private fun unstarted() = BaseItem(movie.data.copy(userData = movie.data.userData?.copy(playbackPositionTicks = 0)))
+
+    @Test
+    fun theFocusStaysOnItsKeyWhileOthersComeAndGo() {
+        show()
+        press(List(3) { Key.DirectionRight })
+        focused("control_watched")
+
+        changed = unstarted()
+        settle()
+        assert(!exists("control_restart"))
+        focused("control_watched")
+
+        changed = movie
+        settle()
+        assert(exists("control_restart"))
+        focused("control_watched")
+    }
+
+    @Test
+    fun aKeyWhichGoesUnderTheFocusLeavesItToItsNeighbour() {
+        show()
+        press(Key.DirectionRight)
+        focused("control_restart")
+
+        changed = unstarted()
+        settle()
+        focused("control_favorite")
+    }
 
     @Test
     fun commandsOnlyForTheOpenTitle() {

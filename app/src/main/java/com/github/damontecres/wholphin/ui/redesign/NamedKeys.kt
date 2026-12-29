@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -83,20 +84,31 @@ internal fun keyColors(rest: Color = Color.Transparent) =
  * The secondary commands of an open title.
  *
  * What is in use has its icon filled, never another color. While the panel of one is open that one
- * stays white and the others step back
+ * stays white and the others step back.
+ *
+ * The focus stays on the same key while others come & go. If that very one goes, the nearest takes it
+ *
+ * @param keepsFocus false where the page already chooses where it goes
  */
 @Composable
 fun NamedKeys(
     keys: List<ActionKey>,
     modifier: Modifier = Modifier,
     height: Dp = TitleKeyHeight,
+    keepsFocus: Boolean = true,
 ) {
+    val keeper = rememberFocusKeeper(keys.map { it.testTag }, keepsFocus)
     Row(
         horizontalArrangement = Arrangement.spacedBy(RedesignTokens.KeyGap),
         modifier = modifier.testTag("action_keys"),
     ) {
         val anyOpen = keys.any { it.open }
-        keys.forEach { NamedKey(it, height, dimmed = anyOpen && !it.open) }
+        keys.forEach {
+            // By name, not by place
+            key(it.testTag) {
+                NamedKey(it, height, modifier = keeper.modifier(it.testTag), dimmed = anyOpen && !it.open)
+            }
+        }
     }
 }
 

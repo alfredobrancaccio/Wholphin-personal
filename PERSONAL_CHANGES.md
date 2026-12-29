@@ -24,6 +24,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 e 2363 di upstream, in parte |
 | 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 20 | Sottotitoli (forzati, pressione lunga, icona), sicurezza (PIN, backup, workflow, log, immagini, permessi), selezione in Home | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 22 | Il focus resta sul tasto scelto | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 21 | Contenuti in evidenza (distribuzione, Casuale, generi esclusi, Dinamico) e ordine delle impostazioni | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 
 ---
@@ -321,6 +322,16 @@ Niente è provato su TV né con un server vero. Chi non cambia nulla vede la Hom
 Test: `FeaturedPickTest`, `FeaturedDynamicTest`, `FeaturedFiltersTest`, `FeaturedSettingsTest`, `SettingsListsTest`.
 
 *Rimozione*: quando upstream offre contenuti in evidenza equivalenti.
+
+## 22. Il focus resta sul tasto scelto (30 dicembre 2026)
+
+Non provato su TV.
+
+- **Difetto**: i tasti di `NamedKeys` erano riconosciuti dalla posizione; quando uno spariva (per esempio «Dall'inizio» dopo «Visto») il focus restava al suo posto, sul tasto successivo. Ora ogni tasto ha la sua identità, e così le voci del menu principale. `ui/redesign/FocusKeeper.kt`: se sparisce il tasto col focus, va al più vicino (Scopri conserva la sua scelta).
+- **Player** (`overlay/PlaybackOverlay.kt`): «Salta» o l'avviso del timer che spariscono col focus lo rendono a Play/Pausa; «Successivo» a «Riavvia» (prima restava senza o finiva su «Esci»).
+- Test: `MovieContentTest`, `PlaybackPageInteractionTest`.
+
+*Rimozione*: con la nuova interfaccia; le correzioni del player quando upstream offre lo stesso.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

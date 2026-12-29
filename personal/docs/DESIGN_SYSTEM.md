@@ -55,6 +55,8 @@ Raggi 4 (immagini), 6 (tasti e righe), 8 (pannelli). Spazi 4, 8, 16, 24, 48; mar
 | Riproduci e Dettagli (in evidenza) | tasto lungo: 220×36 dp, **uno sotto l'altro** | bianco all'11% |
 | Esci, Riavvia, Successivo | 42×42 dp | senza fondo |
 
+**Il focus resta sul tasto scelto** finché non lo muove l'utente, anche se il tasto si sposta perché altri compaiono o spariscono (ogni tasto e voce del menu principale ha la sua identità, `FocusKeeper.kt`). Se sparisce proprio quello, va al più vicino della stessa riga, salvo dove la pagina sceglie già (Scopri: il tasto principale). Una riga nuova con tasti che cambiano usa `NamedKeys` o `rememberFocusKeeper`.
+
 Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo tasto resta bianco e gli altri scendono al 45%. Ciò che non è disponibile non compare.
 
 ## Schede
