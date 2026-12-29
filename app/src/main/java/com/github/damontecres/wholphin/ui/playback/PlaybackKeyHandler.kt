@@ -8,6 +8,7 @@ import androidx.compose.ui.input.key.type
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
+import com.github.damontecres.wholphin.ui.playback.personal.seekBackOnResume
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import kotlin.time.Duration
@@ -76,7 +77,7 @@ class PlaybackKeyHandler(
                     Util.handlePlayPauseButtonAction(player)
                     if (!wasPlaying) {
                         skipBackOnResume?.let {
-                            player.seekBack(it)
+                            player.seekBackOnResume(it)
                         }
                     }
                 } else {

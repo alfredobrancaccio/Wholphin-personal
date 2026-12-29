@@ -1061,7 +1061,7 @@ fun PlaybackPageContent(
 
             val subtitleVisible =
                 !scrubState.isActive &&
-                    state.currentPlayback?.subtitleIndexEnabled == true &&
+                    (state.currentPlayback?.subtitleIndexEnabled == true || state.rewindSubtitles) &&
                     !presentationState.coverSurface
 
             AndroidView(

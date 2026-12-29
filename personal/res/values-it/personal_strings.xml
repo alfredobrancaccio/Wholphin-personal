@@ -195,4 +195,6 @@
     <string name="personal_subtitles_forced">forzati</string>
     <string name="personal_subtitles_off">spenti</string>
     <string name="personal_audio_subtitles_changed">Audio: %1$s · Sottotitoli: %2$s</string>
+    <string name="personal_subtitles_on_rewind">Sottotitoli tornando indietro</string>
+    <string name="personal_subtitles_on_rewind_summary">Se sono spenti, compaiono mentre rivedi il pezzo saltato indietro. Solo per i sottotitoli interni al file, in riproduzione diretta con ExoPlayer: non con MPV, sottotitoli esterni o video convertito</string>
 </resources>

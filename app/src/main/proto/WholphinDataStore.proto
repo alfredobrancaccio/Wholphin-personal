@@ -109,6 +109,8 @@ message PlaybackPreferences {
   // Wholphin-Personal: what the subtitles become when the audio language is changed by hand
   AudioChangeSubtitles subtitles_after_audio_change = 102;
   bool full_subtitles_after_audio_change = 103;
+  // Wholphin-Personal: with the subtitles off, show them while what was skipped back over plays again
+  bool subtitles_on_rewind = 104;
 }
 
 // Wholphin-Personal

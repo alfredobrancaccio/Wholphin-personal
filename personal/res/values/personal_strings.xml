@@ -219,4 +219,6 @@
     <string name="personal_subtitles_forced" tools:ignore="MissingTranslation">forced</string>
     <string name="personal_subtitles_off" tools:ignore="MissingTranslation">off</string>
     <string name="personal_audio_subtitles_changed" tools:ignore="MissingTranslation">Audio: %1$s · Subtitles: %2$s</string>
+    <string name="personal_subtitles_on_rewind" tools:ignore="MissingTranslation">Subtitles when rewinding</string>
+    <string name="personal_subtitles_on_rewind_summary" tools:ignore="MissingTranslation">If they are off, they show while you watch again what you skipped back over. Only for subtitles inside the file, played directly with ExoPlayer: not with MPV, external subtitles or a converted video</string>
 </resources>

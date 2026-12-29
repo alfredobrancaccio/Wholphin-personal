@@ -623,6 +623,19 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.disabled,
             )
 
+        // Wholphin-Personal
+        val SubtitlesOnRewind =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.personal_subtitles_on_rewind,
+                defaultValue = false,
+                getter = { it.playbackPreferences.subtitlesOnRewind },
+                setter = { prefs, value ->
+                    prefs.updatePlaybackPreferences { subtitlesOnRewind = value }
+                },
+                summaryOn = R.string.personal_subtitles_on_rewind_summary,
+                summaryOff = R.string.personal_subtitles_on_rewind_summary,
+            )
+
         val RememberSelectedTab =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.remember_selected_tab,
@@ -1480,7 +1493,7 @@ val advancedPreferences =
         add(
             PreferenceGroup(
                 title = R.string.subtitles,
-                preferences = listOf(AppPreference.SubtitlesAfterAudioChange),
+                preferences = listOf(AppPreference.SubtitlesOnRewind, AppPreference.SubtitlesAfterAudioChange),
                 conditionalPreferences =
                     listOf(
                         ConditionalPreferences(

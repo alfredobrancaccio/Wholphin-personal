@@ -52,6 +52,7 @@ adb logcat -d | grep -i "backdrop"
 - [ ] **Timer di spegnimento** (player → Impostazioni): 15 minuti: tempo rimasto, avviso, «Altri 15 minuti», pausa, salvaschermo, punto salvato rientrando; timer che attraversa due episodi; «Fine episodio» con l'avvio automatico acceso; uscendo e rientrando è Spento
 - [ ] **Audio in lingua originale** (Impostazioni → riproduzione): prima controlla in Jellyfin che tre titoli abbiano la lingua originale; film straniero con due lingue, serie straniera, titolo con audio già scelto a mano (non cambia), titolo senza il dato (come prima)
 - [ ] **Sottotitoli che seguono l'audio** (film con due lingue, completi e forzati in entrambe): italiano senza sottotitoli → inglese: forzati inglesi; ritorno: spenti. Da completi: completi, e ritorno. Scegliere un sottotitolo nel mezzo e tornare: resta. Episodio successivo e ritorno. Tasto Sì/No dopo un cambio. Le tre scelte e l'interruttore. Con MPV e con un sottotitolo esterno
+- [ ] **Sottotitoli tornando indietro** (film con sottotitoli interni, spenti): 10 s indietro, compaiono e spariscono al punto lasciato, senza attese in più; tre pressioni; scorrimento veloce; ripresa dalla pausa (niente); uscire e rientrare (spenti); sottotitolo solo esterno (niente); con ASS e libass
 
 ## Schede e menu
 

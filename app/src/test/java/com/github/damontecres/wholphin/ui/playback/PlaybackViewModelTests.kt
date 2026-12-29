@@ -50,6 +50,7 @@ import com.github.damontecres.wholphin.test.movie
 import com.github.damontecres.wholphin.test.playlist
 import com.github.damontecres.wholphin.test.user
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.personal.ResumeStep
 import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
 import com.github.damontecres.wholphin.ui.successQueryResult
 import com.github.damontecres.wholphin.ui.successResponse
@@ -61,8 +62,10 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import io.mockk.verifyOrder
@@ -97,6 +100,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
 import org.jellyfin.sdk.model.api.PlaybackStopInfo
+import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.jellyfin.sdk.model.extensions.inWholeTicks
 import org.jellyfin.sdk.model.extensions.ticks
@@ -270,6 +274,7 @@ class PlaybackViewModelTests {
     @OptIn(ExperimentalCoroutinesApi::class)
     @After
     fun tearDown() {
+        unmockkObject(TrackSelectionUtils)
         WholphinDispatchers.reset()
     }
 
@@ -2820,5 +2825,145 @@ class PlaybackViewModelTests {
             nextInItalian(viewModel)
             Assert.assertEquals(30, audio(viewModel, 21))
             Assert.assertNull(remembered[movie2.id])
+        }
+
+    private var parameters: TrackSelectionParameters = TrackSelectionParameters.Builder().build()
+    private val rewoundTo = mockk<TrackSelectionParameters>()
+
+    /** Subtitles off, the setting on, at one minute of a directly played file */
+    private suspend fun TestScope.rewindable(
+        subtitles: Int? = null,
+        direct: Boolean = true,
+        external: Boolean = false,
+        on: Boolean = true,
+    ): PlaybackViewModel {
+        setupSubtitles()
+        setupPreferences { subtitlesOnRewind = on }
+        val track =
+            mediaSource.mediaStreams!!.first { it.type == MediaStreamType.SUBTITLE }.copy(
+                index = 3,
+                language = "ita",
+                isExternal = external,
+                deliveryMethod = if (external) SubtitleDeliveryMethod.EXTERNAL else SubtitleDeliveryMethod.EMBED,
+            )
+        val source =
+            mediaSource.copy(
+                supportsDirectPlay = direct,
+                transcodingUrl = "/transcoded",
+                mediaStreams = mediaSource.mediaStreams!!.filter { it.type != MediaStreamType.SUBTITLE } + track,
+            )
+        coEvery { mockStreamChoiceService.chooseSource(any(), any()) } returns source
+        coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } answers {
+            asked.add(null to null)
+            successResponse(PlaybackInfoResponse(mediaSources = listOf(source), playSessionId = playSessionId))
+        }
+        coEvery { mockStreamChoiceService.chooseAudioStream(source = any(), any(), any(), any(), any()) } returns
+            StreamChoiceResult(source.mediaStreams!!.first { it.type == MediaStreamType.AUDIO }, StreamChoiceReason.Unknown)
+        coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } answers {
+            StreamChoiceResult(track.takeIf { subtitles != null }, StreamChoiceReason.Unknown)
+        }
+        every { mockPlayer.trackSelectionParameters } answers { parameters }
+        every { mockPlayer.trackSelectionParameters = any() } answers { parameters = firstArg() }
+        mockkObject(TrackSelectionUtils)
+        every { TrackSelectionUtils.createTrackSelections(any(), any(), any(), any(), any()) } returns
+            TrackSelectionResult(rewoundTo, TrackSelected.SELECTED, TrackSelected.SELECTED)
+        val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+        testScheduler.advanceUntilIdle()
+        if (subtitles == null) {
+            // The first choice of the app was none, the one to turn on is this one
+            coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } returns
+                StreamChoiceResult(track, StreamChoiceReason.Unknown)
+        }
+        asked.clear()
+        every { mockPlayer.currentPosition } returns 50_000L
+        return viewModel
+    }
+
+    private fun TestScope.seek(
+        viewModel: PlaybackViewModel,
+        from: Long,
+        to: Long,
+    ) {
+        fun at(ms: Long) = Player.PositionInfo(null, 0, null, null, 0, ms, ms, -1, -1)
+        viewModel.onPositionDiscontinuity(at(from), at(to), Player.DISCONTINUITY_REASON_SEEK)
+        testScheduler.advanceTimeBy(10.milliseconds)
+        testScheduler.runCurrent()
+    }
+
+    private fun TestScope.reach(ms: Long) {
+        every { mockPlayer.currentPosition } returns ms
+        testScheduler.advanceTimeBy(300.milliseconds)
+        testScheduler.runCurrent()
+    }
+
+    @Test
+    fun `A rewind shows the subtitles until the point left, saving nothing`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            val before = parameters
+            seek(viewModel, 60_000, 50_000)
+            Assert.assertEquals(rewoundTo, parameters)
+            Assert.assertTrue(viewModel.state.value.rewindSubtitles)
+            Assert.assertEquals(TrackIndex.DISABLED, viewModel.subtitleIndex())
+            reach(59_000)
+            Assert.assertTrue(viewModel.state.value.rewindSubtitles)
+            reach(60_000)
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            Assert.assertEquals(before, parameters)
+            Assert.assertEquals(emptyList<Pair<Int?, Int?>>(), asked)
+            coVerify(exactly = 0) { mockItemPlaybackRepository.saveTrackSelection(any(), any(), any(), any()) }
+            verify(exactly = 0) { mockSavedTracks.saveLastSubtitle(any(), any(), any()) }
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `No subtitles for a rewind when they cannot or need not be`() =
+        runTest(testDispatcher) {
+            listOf<suspend () -> PlaybackViewModel>(
+                { rewindable(on = false) },
+                { rewindable(subtitles = 3) },
+                { rewindable(direct = false) },
+                { rewindable(external = true) },
+            ).forEach { playing ->
+                val viewModel = playing()
+                val before = parameters
+                seek(viewModel, 60_000, 50_000)
+                Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+                Assert.assertEquals(before, parameters)
+                unmockkObject(TrackSelectionUtils)
+            }
+        }
+
+    @Test
+    fun `The step back on resuming is not a rewind`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            ResumeStep.run { seek(viewModel, 60_000, 50_000) }
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `Another title or the button end them`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            seek(viewModel, 60_000, 50_000)
+            viewModel.playNextUp()
+            testScheduler.advanceTimeBy(100.milliseconds)
+            testScheduler.runCurrent()
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+        }
+
+    @Test
+    fun `The button during a rewind turns them on for good`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            seek(viewModel, 60_000, 50_000)
+            // For the app they are off, so the button turns them on for good
+            viewModel.toggleSubtitles { }
+            testScheduler.advanceTimeBy(100.milliseconds)
+            testScheduler.runCurrent()
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            Assert.assertEquals(3, viewModel.subtitleIndex())
         }
 }

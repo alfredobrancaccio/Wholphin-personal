@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
  * The new settings show exactly the lines of the current ones, in the same order & under the same
  * conditions: both pages are drawn, on a screen tall enough for all of them, and read back
  */
-@Config(sdk = [34], qualifiers = "it-w960dp-h3000dp-port-mdpi")
+@Config(sdk = [34], qualifiers = "it-w960dp-h4000dp-port-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class SettingsListsTest(

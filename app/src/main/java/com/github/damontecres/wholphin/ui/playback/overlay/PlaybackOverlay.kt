@@ -90,6 +90,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
 import com.github.damontecres.wholphin.ui.playback.personal.TimelineRow
 import com.github.damontecres.wholphin.ui.playback.personal.TopActionButton
+import com.github.damontecres.wholphin.ui.playback.personal.seekBackOnResume
 import com.github.damontecres.wholphin.ui.playback.personal.sleepTimeLeft
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.AppText
@@ -593,7 +594,7 @@ private fun ControllerContent(
                 interact()
                 if (showPlay) {
                     player.play()
-                    skipBackOnResume?.let { player.seekBack(it) }
+                    skipBackOnResume?.let { player.seekBackOnResume(it) }
                 } else {
                     player.pause()
                 }

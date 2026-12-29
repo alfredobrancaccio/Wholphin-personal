@@ -26,6 +26,8 @@ data class PlaybackState(
     val askStillWatching: Boolean = false,
     /** Wholphin-Personal: [nextUp] waits to be chosen, the sleep timer was reached */
     val nextUpHeld: Boolean = false,
+    /** Wholphin-Personal: subtitles on only while what was skipped back over plays again */
+    val rewindSubtitles: Boolean = false,
     val playlistIndex: Int = 0,
     val playlist: Playlist = Playlist(emptyList()),
     val maxBitrate: Long = -1L,

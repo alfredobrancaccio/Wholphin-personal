@@ -79,6 +79,7 @@ import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
 import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
 import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
+import com.github.damontecres.wholphin.ui.playback.personal.seekBackOnResume
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.skipStringRes
@@ -280,7 +281,7 @@ fun PlaybackButtons(
                     if (showPlay) {
                         player.play()
                         skipBackOnResume?.let {
-                            player.seekBack(it)
+                            player.seekBackOnResume(it)
                         }
                     } else {
                         player.pause()
