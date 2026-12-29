@@ -80,6 +80,8 @@ private const val FILTERED_TIMEOUT_MS = 8000L
 data class FilteredTitles(
     val filters: FeaturedFilters,
     val items: List<BaseItem>,
+    /** Why each one is there, only with the "Dynamic" order */
+    val reasons: Map<UUID, DrawnTitle> = emptyMap(),
 )
 
 /** One request for a Home without "Recently added" rows, or those of the user's filters */
@@ -131,14 +133,18 @@ class FeaturedViewModel
             filtering?.cancel()
             filtering =
                 viewModelScope.launchIO {
-                    val shown = _filtered.value?.takeIf { it.filters == filters }?.items
-                    val items =
+                    val shown = _filtered.value?.takeIf { it.filters == filters }
+                    val new =
                         try {
                             withTimeoutOrNull(FILTERED_TIMEOUT_MS) {
-                                if (filters.order == FeaturedOrder.RANDOM) {
-                                    random(filters, recentlyAddedLibraries(rows), visit)
-                                } else {
-                                    titles.find(filters, recentlyAddedLibraries(rows))
+                                when (filters.order) {
+                                    FeaturedOrder.RANDOM, FeaturedOrder.DYNAMIC -> {
+                                        kept(filters, recentlyAddedLibraries(rows), visit)
+                                    }
+
+                                    else -> {
+                                        FilteredTitles(filters, titles.find(filters, recentlyAddedLibraries(rows)))
+                                    }
                                 }
                             }
                         } catch (ex: CancellationException) {
@@ -148,32 +154,59 @@ class FeaturedViewModel
                             null
                         }
                     // Without an answer those on screen stay
-                    _filtered.value = FilteredTitles(filters, items ?: shown.orEmpty())
+                    _filtered.value = new ?: shown ?: withoutServer(filters, rows)
                 }
         }
 
-        private suspend fun random(
+        /** With the "Dynamic" order, those of the last time, else those just added */
+        private suspend fun withoutServer(
+            filters: FeaturedFilters,
+            rows: List<HomeRowLoadingState>,
+        ): FilteredTitles {
+            if (filters.order != FeaturedOrder.DYNAMIC) return FilteredTitles(filters, emptyList())
+            val before = titles.drawn()?.takeIf { it.filters == filters && it.items.isNotEmpty() }
+            return if (before == null) {
+                FilteredTitles(filters, featuredFromRows(rows, filters.count))
+            } else {
+                FilteredTitles(filters, before.items.map { BaseItem(it, false) }, before.titles.associateBy { it.id })
+            }
+        }
+
+        private suspend fun kept(
             filters: FeaturedFilters,
             homeLibraries: List<UUID>,
             visit: Int,
-        ): List<BaseItem> {
+        ): FilteredTitles {
+            val dynamic = filters.order == FeaturedOrder.DYNAMIC
             val before = titles.drawn()?.takeIf { it.filters == filters && it.visit == visit && it.titles.isNotEmpty() }
             val draw =
                 if (before == null) {
                     titles.draw(filters, homeLibraries)
                 } else {
-                    val kept = titles.refresh(before.titles.map { it.id }, filters)
-                    val of = before.titles.associate { it.id to it.library }
-                    if (kept.size >= before.titles.size) {
-                        Draw(kept, of)
+                    val still =
+                        if (dynamic) {
+                            titles.stillGood(before.titles)
+                        } else {
+                            titles.refresh(before.titles.map { it.id }, filters)
+                        }
+                    if (still.size >= before.titles.size) {
+                        Draw(still, before.titles.associateBy { it.id })
                     } else {
                         // Spare ones, as some of the new draw are on screen already
                         val new = titles.draw(filters.copy(count = filters.count * 2), homeLibraries)
-                        filledUp(before.titles, kept, new, filters.count)
+                        filledUp(before.titles, still, new, filters.count)
                     }
                 }
-            titles.keep(DrawnTitles(filters, visit, draw.items.map { DrawnTitle(it.id, draw.libraries[it.id]) }))
-            return draw.items
+            val drawn = draw.items.map { draw.titles[it.id] ?: DrawnTitle(it.id) }
+            val items = if (dynamic) draw.items.map { it.data } else emptyList()
+            titles.keep(DrawnTitles(filters, visit, drawn, items))
+            if (dynamic) titles.noteShown(drawn)
+            return FilteredTitles(filters, draw.items, if (dynamic) drawn.associateBy { it.id } else emptyMap())
+        }
+
+        /** A title which was opened does not rest, see [ShownTitles] */
+        fun opened(item: BaseItem) {
+            viewModelScope.launchIO { titles.noteOpened(item.id) }
         }
 
         /** @param count how many, for a Home which asks for no more than that */

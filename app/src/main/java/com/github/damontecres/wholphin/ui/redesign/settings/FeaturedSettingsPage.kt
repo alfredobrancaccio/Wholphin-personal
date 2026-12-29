@@ -419,7 +419,17 @@ fun FeaturedSettingsPage(
         }
 
         Order -> {
-            Choice(FeaturedOrder.entries, filters.order, { stringResource(it.label) }) { it, order -> it.copy(order = order) }
+            ChoicePanel(
+                title = stringResource(Order.title),
+                options = FeaturedOrder.entries.map { stringResource(it.label) },
+                subtitles =
+                    FeaturedOrder.entries.map {
+                        if (it == FeaturedOrder.DYNAMIC) stringResource(R.string.personal_featured_order_dynamic_about) else null
+                    },
+                selected = filters.order.ordinal,
+                onSelect = { index -> viewModel.change { it.copy(order = FeaturedOrder.entries[index]) } },
+                onDismiss = close,
+            )
         }
 
         Count -> {
@@ -500,4 +510,5 @@ private val FeaturedOrder.label
             FeaturedOrder.RECENT -> R.string.personal_featured_order_recent
             FeaturedOrder.RATING -> R.string.personal_featured_order_rating
             FeaturedOrder.RANDOM -> R.string.personal_featured_order_random
+            FeaturedOrder.DYNAMIC -> R.string.personal_featured_order_dynamic
         }

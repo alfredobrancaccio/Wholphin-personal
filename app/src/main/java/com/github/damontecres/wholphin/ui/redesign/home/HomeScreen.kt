@@ -41,6 +41,7 @@ import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.rememberPosition
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
+import java.util.UUID
 
 /** Home: the new one with "New interface" on */
 @Composable
@@ -75,6 +76,8 @@ fun HomeScreen(
     val filtered = filters?.asksServer == true
     val loaded = state.loadingState == LoadingState.Success
     val asked = featuredOn && !filtered && loaded && needsFeaturedRequest(homeRows)
+    // Only the "Dynamic" order says why a title is there
+    var reasons: Map<UUID, DrawnTitle> = emptyMap()
     val featured: List<BaseItem>? =
         when {
             !featuredOn -> {
@@ -94,7 +97,9 @@ fun HomeScreen(
                     if (ready && visit != null) model.loadFiltered(filters, homeRows, visit)
                 }
                 val titles by model.filtered.collectAsStateWithLifecycle()
-                titles?.takeIf { it.filters == filters }?.items
+                val now = titles?.takeIf { it.filters == filters }
+                reasons = now?.reasons.orEmpty()
+                now?.items
             }
 
             asked -> {
@@ -210,11 +215,18 @@ fun HomeScreen(
                 featuredWaiting = featured == null,
                 featuredActions =
                     FeaturedActions(
-                        open = { viewModel.navigationManager.navigateTo(it.destination()) },
-                        play = { featuredModel?.play(it, viewModel.navigationManager::navigateTo) },
+                        open = {
+                            featuredModel?.opened(it)
+                            viewModel.navigationManager.navigateTo(it.destination())
+                        },
+                        play = {
+                            featuredModel?.opened(it)
+                            featuredModel?.play(it, viewModel.navigationManager::navigateTo)
+                        },
                         // With its place in its row, so that what the menu does changes that row
                         menu = { onLongClickItem(placeOf(currentRows, it), it) },
                     ),
+                featuredLabel = { item -> reasons[item.id]?.let { featuredLabel(it) } },
                 modifier = modifier.pageVeil(PageVeil.Home),
             )
             overviewDialog?.let { info ->
@@ -259,3 +271,34 @@ private fun placeOf(
     }
     return RowColumn(-1, -1)
 }
+
+/** The few words which say why a title is featured. A surprise says nothing */
+@Composable
+private fun featuredLabel(title: DrawnTitle): String? =
+    when (title.kind) {
+        DynamicKind.NEW -> {
+            stringResource(R.string.personal_featured_label_new)
+        }
+
+        DynamicKind.FOLLOWED -> {
+            stringResource(
+                if (title.newSeason) {
+                    R.string.personal_featured_label_season
+                } else {
+                    R.string.personal_featured_label_episodes
+                },
+            )
+        }
+
+        DynamicKind.FOR_YOU -> {
+            title.about?.let { stringResource(R.string.personal_featured_label_for_you, it) }
+        }
+
+        DynamicKind.REDISCOVER -> {
+            stringResource(R.string.personal_featured_label_rediscover)
+        }
+
+        DynamicKind.SURPRISE, null -> {
+            null
+        }
+    }

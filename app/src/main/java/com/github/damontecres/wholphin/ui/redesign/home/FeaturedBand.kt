@@ -47,12 +47,15 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import coil3.imageLoader
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -88,6 +91,8 @@ private val StoryGap = 20.dp
 /** From the top of the screen to the longest story, under the name of the section */
 private val LongestStoryTop = 56.dp
 private val IndicatorsBottom = 43.dp
+private val LabelGap = 6.dp
+private val LabelWidth = 480.dp
 private const val PLOT_LINES = 2
 
 internal const val FEATURED_MS = 8000
@@ -122,6 +127,7 @@ internal fun FeaturedBand(
     onUp: () -> Unit,
     onDown: () -> Unit,
     modifier: Modifier = Modifier,
+    label: @Composable (BaseItem) -> String? = { null },
 ) {
     val at = index.coerceIn(0, items.lastIndex)
     val item = items[at]
@@ -215,15 +221,28 @@ internal fun FeaturedBand(
                         .padding(start = PlayerTheme.ScreenPadding, top = LongestStoryTop)
                         .height(rowTop - KeysBottom - StoryGap - LongestStoryTop),
             ) {
-                Story(
-                    title = shown.title ?: shown.name.orEmpty(),
-                    compact = false,
-                    level = StoryLevel.FULL,
-                    logoUrl = logoUrl(shown),
-                    plot = shown.data.overview,
-                    plotLines = PLOT_LINES,
-                    details = { TitleData(shown) },
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(LabelGap)) {
+                    // Why it is there, with the "Dynamic" order
+                    label(original)?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White.copy(alpha = .75f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(LabelWidth).testTag("featured_label"),
+                        )
+                    }
+                    Story(
+                        title = shown.title ?: shown.name.orEmpty(),
+                        compact = false,
+                        level = StoryLevel.FULL,
+                        logoUrl = logoUrl(shown),
+                        plot = shown.data.overview,
+                        plotLines = PLOT_LINES,
+                        details = { TitleData(shown) },
+                    )
+                }
             }
         }
         Column(

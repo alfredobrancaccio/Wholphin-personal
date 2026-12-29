@@ -182,6 +182,7 @@ internal fun StoryRows(
     featuredActions: FeaturedActions? = null,
     /** They are about to come: their place is kept */
     featuredWaiting: Boolean = false,
+    featuredLabel: @Composable (BaseItem) -> String? = { null },
     places: RowPlaces = RowPlaces.Home,
 ) {
     val columns = rememberSaveable(saver = Columns.Saver) { Columns() }
@@ -378,6 +379,7 @@ internal fun StoryRows(
                     bandItem = featured[it].id.toString()
                 },
                 actions = featuredActions!!,
+                label = featuredLabel,
                 showLogo = showLogo,
                 rowTop = BandRowTop,
                 requester = bandRequester,

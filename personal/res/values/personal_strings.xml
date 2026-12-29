@@ -109,6 +109,13 @@
     <string name="personal_featured_order_recent">Recently added</string>
     <string name="personal_featured_order_rating">Highest rated</string>
     <string name="personal_featured_order_random">Random</string>
+    <string name="personal_featured_order_dynamic">Dynamic</string>
+    <string name="personal_featured_order_dynamic_about">A mix of new titles, series you follow and more, each with its reason</string>
+    <string name="personal_featured_label_new">Just added</string>
+    <string name="personal_featured_label_season">New season</string>
+    <string name="personal_featured_label_episodes">New episodes</string>
+    <string name="personal_featured_label_for_you">Because you watched %1$s</string>
+    <string name="personal_featured_label_rediscover">Worth rediscovering</string>
     <string name="personal_featured_count">Number of titles</string>
     <string name="personal_featured_reset">Reset filters</string>
     <string name="personal_secondary_color">Secondary color</string>

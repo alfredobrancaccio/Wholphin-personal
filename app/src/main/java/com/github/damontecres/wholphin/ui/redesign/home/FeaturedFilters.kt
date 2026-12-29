@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.ImageType
@@ -62,7 +64,7 @@ enum class FeaturedQuality { ANY, HD, UHD }
 enum class FeaturedDistribution { BALANCED, PROPORTIONAL, NONE }
 
 @Serializable
-enum class FeaturedOrder { RECENT, RATING, RANDOM }
+enum class FeaturedOrder { RECENT, RATING, RANDOM, DYNAMIC }
 
 /**
  * As the user left them, saved for each user of each server. The defaults are the titles of always
@@ -89,6 +91,7 @@ data class FeaturedFilters(
 
 /** From a small answer: only what a library of both films & series cannot ask */
 private const val CHECKED_HERE = 30
+private const val SIMILAR_ASKED = 12
 private const val HD_WIDTH = 1200
 private const val UHD_WIDTH = 3800
 
@@ -154,7 +157,7 @@ internal fun featuredRequests(
                     sortBy =
                         listOf(
                             when (filters.order) {
-                                FeaturedOrder.RECENT -> ItemSortBy.DATE_CREATED
+                                FeaturedOrder.RECENT, FeaturedOrder.DYNAMIC -> ItemSortBy.DATE_CREATED
                                 FeaturedOrder.RATING -> ItemSortBy.COMMUNITY_RATING
                                 FeaturedOrder.RANDOM -> ItemSortBy.RANDOM
                             },
@@ -287,6 +290,12 @@ internal fun featuredFromAnswers(
 data class DrawnTitle(
     val id: UUID,
     val library: UUID? = null,
+    // The rest only with the "Dynamic" order
+    val kind: DynamicKind? = null,
+    val about: String? = null,
+    val fresh: Long = 0,
+    val newSeason: Boolean = false,
+    val episodes: List<UUID> = emptyList(),
 )
 
 /** The titles on the Home, kept for the next time */
@@ -295,12 +304,14 @@ data class DrawnTitles(
     val filters: FeaturedFilters,
     val visit: Int,
     val titles: List<DrawnTitle> = emptyList(),
+    // With the "Dynamic" order, to show them when the server does not answer
+    val items: List<BaseItemDto> = emptyList(),
 )
 
 /** A new draw of the titles */
 data class Draw(
     val items: List<BaseItem>,
-    val libraries: Map<UUID, UUID?> = emptyMap(),
+    val titles: Map<UUID, DrawnTitle> = emptyMap(),
 )
 
 /**
@@ -318,20 +329,23 @@ internal fun filledUp(
     val spare = new.items.filter { it.id !in stay }.toMutableList()
 
     fun take(library: UUID?): BaseItem? =
-        (spare.firstOrNull { new.libraries[it.id] == library } ?: spare.firstOrNull())?.also { spare.remove(it) }
-    val libraries = mutableMapOf<UUID, UUID?>()
+        (spare.firstOrNull { new.titles[it.id]?.library == library } ?: spare.firstOrNull())?.also { spare.remove(it) }
+    val titles = mutableMapOf<UUID, DrawnTitle>()
+
+    fun known(item: BaseItem) = new.titles[item.id] ?: DrawnTitle(item.id)
     val items =
         places
             .mapNotNull { place ->
-                val item = stay[place.id] ?: take(place.library)
-                item?.also { libraries[it.id] = if (it.id == place.id) place.library else new.libraries[it.id] }
+                val old = stay[place.id]
+                val item = old ?: take(place.library)
+                item?.also { titles[it.id] = if (old != null) place else known(it) }
             }.toMutableList()
     while (items.size < count) {
         val item = take(null) ?: break
         items.add(item)
-        libraries[item.id] = new.libraries[item.id]
+        titles[item.id] = known(item)
     }
-    return Draw(items.take(count), libraries)
+    return Draw(items.take(count), titles)
 }
 
 /** The filters of the current user & the titles they choose, for the Home & for the page which sets them */
@@ -399,6 +413,7 @@ class FeaturedTitles
                     .first { it.allLibraries.isNotEmpty() }
                     .allLibraries
                     .withFeatured()
+            if (filters.order == FeaturedOrder.DYNAMIC) return mix(filters, libraries, homeLibraries)
             val found = ask(filters, libraries, homeLibraries)
             if (found.items.isNotEmpty() || filters.genres.isEmpty()) return found
             // Nothing: maybe the chosen genres are gone. The page of the filters forgets them
@@ -416,6 +431,95 @@ class FeaturedTitles
             GetItemsRequestHandler
                 .execute(api, request.copy(genreIds = genres.toList(), limit = 0, enableTotalRecordCount = true))
                 .content.totalRecordCount
+
+        private val server =
+            object : DynamicServer {
+                override suspend fun answer(
+                    filters: FeaturedFilters,
+                    request: GetItemsRequest,
+                ) = counted(filters, request)
+
+                override suspend fun items(request: GetItemsRequest) = GetItemsRequestHandler.execute(api, request).content.items
+
+                override suspend fun similar(id: UUID) =
+                    api.libraryApi
+                        .getSimilarItems(
+                            itemId = id,
+                            userId = serverRepository.currentUser?.id,
+                            limit = SIMILAR_ASKED,
+                        ).content.items
+            }
+
+        private suspend fun mix(
+            filters: FeaturedFilters,
+            libraries: List<Library>,
+            homeLibraries: List<UUID>,
+        ): Draw {
+            val found =
+                dynamicCandidates(server, filters, libraries, serverRepository.currentUser?.id, homeLibraries)
+            val today = LocalDate.now().toEpochDay()
+            val chosen =
+                dynamicPick(
+                    found.candidates,
+                    filters.count,
+                    filters.distribution,
+                    found.totals,
+                    shownBefore().resting(found.candidates, today),
+                )
+            return Draw(
+                chosen.map { it.item },
+                chosen.associate {
+                    it.item.id to
+                        DrawnTitle(it.item.id, it.library, it.kind, it.about, it.fresh, it.newSeason, it.episodes)
+                },
+            )
+        }
+
+        /** The titles of [drawn] which may stay: those not watched since, nor their new episodes */
+        suspend fun stillGood(drawn: List<DrawnTitle>): List<BaseItem> {
+            if (drawn.isEmpty()) return emptyList()
+            val now =
+                answer(
+                    GetItemsRequest(
+                        userId = serverRepository.currentUser?.id,
+                        ids = drawn.flatMap { listOf(it.id) + it.episodes },
+                        fields = dynamicFields,
+                    ),
+                ).associateBy { it.id }
+            return drawn.mapNotNull { title ->
+                val item = now[title.id] ?: return@mapNotNull null
+                val good =
+                    if (title.kind == DynamicKind.FOLLOWED) {
+                        title.episodes.any { now[it]?.played == false }
+                    } else {
+                        !item.played && (item.data.userData?.playbackPositionTicks ?: 0) == 0L
+                    }
+                item.takeIf { good && isFeaturable(it, onlyUnwatched = false) }
+            }
+        }
+
+        private suspend fun shownBefore(): ShownTitles {
+            val current = serverRepository.current.value ?: return ShownTitles()
+            return try {
+                keyValueService.get(current.user.id, shownKey(current.server.id), ShownTitles()).first()
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Cannot read the titles shown")
+                ShownTitles()
+            }
+        }
+
+        suspend fun noteShown(titles: List<DrawnTitle>) {
+            val current = serverRepository.current.value ?: return
+            val new = shownBefore().shown(titles.map { it.id to it.fresh }, LocalDate.now().toEpochDay())
+            keyValueService.save(current.user.id, shownKey(current.server.id), new)
+        }
+
+        suspend fun noteOpened(id: UUID) {
+            val current = serverRepository.current.value ?: return
+            keyValueService.save(current.user.id, shownKey(current.server.id), shownBefore().opened(id))
+        }
 
         /** Those kept from the last time, null before the first one */
         suspend fun drawn(): DrawnTitles? {
@@ -447,7 +551,7 @@ class FeaturedTitles
                         .awaitAll()
                 val items = featuredFromAnswers(answers, filters)
                 val of = answers.flatMap { answer -> answer.items.map { it.id to answer.request.parentId } }.toMap()
-                Draw(items, items.associate { it.id to of[it.id] })
+                Draw(items, items.associate { it.id to DrawnTitle(it.id, of[it.id]) })
             }
 
         private suspend fun counted(
@@ -510,4 +614,6 @@ class FeaturedTitles
         private fun key(serverId: UUID) = "featured_$serverId"
 
         private fun drawnKey(serverId: UUID) = "featured_drawn_$serverId"
+
+        private fun shownKey(serverId: UUID) = "featured_shown_$serverId"
     }

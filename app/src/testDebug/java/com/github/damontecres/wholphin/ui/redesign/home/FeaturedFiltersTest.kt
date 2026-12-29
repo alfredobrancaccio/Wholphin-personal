@@ -8,11 +8,14 @@ import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.data.model.HomeRowConfig
+import com.github.damontecres.wholphin.data.model.HomeRowViewOptions
 import com.github.damontecres.wholphin.services.FilterOptionCache
 import com.github.damontecres.wholphin.services.KeyValueService
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.services.NavDrawerService
 import com.github.damontecres.wholphin.ui.main.settings.Library
+import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
@@ -29,6 +32,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.Response
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
@@ -283,7 +287,8 @@ class FeaturedFiltersTest {
             mockk<NavDrawerService> {
                 every { state } returns MutableStateFlow(NavDrawerItemState(allLibraries = listOf(films, series)))
             }
-        return FeaturedTitles(mockk(), server, KeyValueService(store), drawer, genres)
+        val api = mockk<ApiClient>(relaxed = true)
+        return FeaturedTitles(api, server, KeyValueService(store), drawer, genres)
     }
 
     @Test
@@ -377,6 +382,72 @@ class FeaturedFiltersTest {
         assertEquals(FeaturedVisit(number = 8), back(at(1, 23), at(2, 0)))
         // While it is in use nothing changes, also past midnight
         assertEquals(FeaturedVisit(number = 7), FeaturedVisit(number = 7).arrived(at(5, 0), zone))
+    }
+
+    @Test
+    fun dynamicTitlesComeBackWhenTheServerDoesNot() {
+        val filters = FeaturedFilters(order = FeaturedOrder.DYNAMIC, distribution = FeaturedDistribution.NONE)
+        answer = { request -> if (request.includeItemTypes?.size == 2) listOf(title("A")) else emptyList() }
+        val home = viewModel()
+        home.loadFiltered(filters, load())
+        assertEquals(
+            listOf("A"),
+            home.filtered.value!!
+                .items
+                .map { it.name },
+        )
+        assertEquals(
+            1,
+            home.filtered.value!!
+                .reasons.size,
+        )
+
+        answer = { error("offline") }
+        val again = viewModel()
+        again.loadFiltered(filters, load())
+        assertEquals(
+            listOf("A"),
+            again.filtered.value!!
+                .items
+                .map { it.name },
+        )
+
+        // Never drawn: those just added, without a reason
+        val rows =
+            listOf(
+                HomeRowLoadingState.Success(
+                    StringStringProvider("Riga"),
+                    listOf(BaseItem(title("B"), false)),
+                    rowType = HomeRowConfig.RecentlyAdded(films.itemId, HomeRowViewOptions()),
+                ),
+            )
+        val other = viewModel()
+        other.loadFiltered(filters.copy(count = 3), rows)
+        assertEquals(
+            listOf("B"),
+            other.filtered.value!!
+                .items
+                .map { it.name },
+        )
+        assertTrue(
+            other.filtered.value!!
+                .reasons
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun onlyTheDynamicOrderSaysWhy() {
+        answer = { listOf(title("A")) }
+        listOf(FeaturedOrder.RECENT, FeaturedOrder.RATING, FeaturedOrder.RANDOM).forEach { order ->
+            val home = viewModel()
+            home.loadFiltered(FeaturedFilters(order = order, minRating = 1), load())
+            assertTrue(
+                home.filtered.value!!
+                    .reasons
+                    .isEmpty(),
+            )
+        }
     }
 
     @Test

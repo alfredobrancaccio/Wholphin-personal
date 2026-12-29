@@ -118,6 +118,13 @@
     <string name="personal_featured_order_recent">Aggiunti di recente</string>
     <string name="personal_featured_order_rating">Valutazione più alta</string>
     <string name="personal_featured_order_random">Casuale</string>
+    <string name="personal_featured_order_dynamic">Dinamico</string>
+    <string name="personal_featured_order_dynamic_about">Novità, serie che segui e altro, ognuno con il suo motivo</string>
+    <string name="personal_featured_label_new">Appena aggiunto</string>
+    <string name="personal_featured_label_season">Nuova stagione</string>
+    <string name="personal_featured_label_episodes">Nuovi episodi</string>
+    <string name="personal_featured_label_for_you">Perché hai visto %1$s</string>
+    <string name="personal_featured_label_rediscover">Da riscoprire</string>
     <string name="personal_featured_count">Numero di titoli</string>
     <string name="personal_featured_reset">Azzera filtri</string>
     <string name="personal_secondary_color">Colore secondario</string>
