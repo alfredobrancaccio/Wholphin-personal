@@ -21,6 +21,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 15 | Nuovo stile: caratteri, sfondo, focus, Home, film, serie, menu e player | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 16 | Correzioni agli aggiornamenti ufficiali del 22–23 dicembre 2026 | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
 | 17 | Correzioni a difetti dell'originale: coda, tracce, voce, sottotitolo mancante; testi interi nelle impostazioni | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | issue 2393, 2029, 2401; PR 2030, 2252 di upstream |
+| 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 di upstream, in parte |
 
 ---
 
@@ -256,6 +257,12 @@ Issue e pull request sono di `damontecres/Wholphin`.
 - **Sottotitolo esterno mancante** (PR 2252): durante la transcodifica, se la traccia non si trova non si richiede più lo stesso video all'infinito; il tipo del sottotitolo viene dall'estensione dell'indirizzo. In più, solo nostro: se è il file del sottotitolo a dare errore, il video riparte una volta senza; in entrambi i casi un breve avviso (`player_subtitle_missing`). *Rimozione*: la prima parte quando la PR 2252 è unita; la seconda quando anche upstream fa partire il video senza sottotitolo.
 - **Testi interi nelle impostazioni**: `LocalWholeTexts` in `PlayerPanel.kt`, acceso da `SidePanel` (spento per le playlist) e dal PIN aperto dalle impostazioni; senza limiti di righe `SettingsRow.kt`, `ValueRow.kt`, `SettingsLayout.kt`, `SettingsBackTo.kt`. *Rimozione*: non prevista.
 - **Test**: `PlaylistCreatorTest`, `PlaybackViewModelTests`, `PlayExternalViewModelTest`, `SavedTracksTest`, `StreamChoiceServiceTest`, `TestSeriesTrackChoice`, `TestVoiceInputManager`, `WholeTextsItalianTest` e `WholeTextsEnglishTest` (aprono ogni riga e pannello delle impostazioni).
+
+## 18. Funzioni dalle schede della guida (29 dicembre 2026)
+
+Schede in [`personal/docs/GUIDA_FUNZIONI.md`](personal/docs/GUIDA_FUNZIONI.md). Nessuna è provata su TV.
+
+- **B, «Riduci memoria video»**: interruttore nelle opzioni di ExoPlayer, spento di base (`reduce_video_memory = 100` in `PlaybackOverrides`). Acceso, `PlayerFactory` dà a ExoPlayer un `LoadControl` con 64 MB di dati in attesa; spento, il player è creato come prima. Vale dalla prossima apertura del player; MPV, player esterno e musica non cambiano. Idea dalla PR 2251, senza la scelta automatica né il suo numero di campo (15 è `avc_level`). Test: `ReduceVideoMemoryPreferenceTest`. *Rimozione*: quando upstream offre un'impostazione equivalente; mai riusare il campo 100.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

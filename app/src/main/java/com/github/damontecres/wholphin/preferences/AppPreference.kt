@@ -1041,6 +1041,19 @@ sealed interface AppPreference<Pref, T> {
                 destination = Destination.Settings(PreferenceScreenOption.MPV),
             )
 
+        // Wholphin-Personal
+        val ReduceVideoMemory =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.personal_reduce_video_memory,
+                defaultValue = false,
+                getter = { it.playbackPreferences.overrides.reduceVideoMemory },
+                setter = { prefs, value ->
+                    prefs.updatePlaybackOverrides { reduceVideoMemory = value }
+                },
+                summaryOn = R.string.personal_reduce_video_memory_summary,
+                summaryOff = R.string.personal_reduce_video_memory_summary,
+            )
+
         val HdrFormatSettings =
             AppDestinationPreference<AppPreferences>(
                 title = R.string.hdr_formats,
@@ -1317,6 +1330,7 @@ private val ExoPlayerSettings =
         AppPreference.HdrFormatSettings,
         AppPreference.AvcLevelOverride,
         AppPreference.HevcLevelOverride,
+        AppPreference.ReduceVideoMemory,
     )
 
 private val HdrFormatSettings =

@@ -1,6 +1,6 @@
 # Guida per aggiungere funzioni
 
-Per l'agente che realizza le funzioni A–F. Le regole stanno in [`CLAUDE.md`](../../CLAUDE.md), l'aspetto in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), il player in [`PLAYBACK_UI.md`](PLAYBACK_UI.md): qui c'è solo ciò che serve per orientarsi. Verificata leggendo il codice il 29 dicembre 2026 (`e3e4b0e7b`). Le funzioni della parte 2 sono **pianificate, non realizzate**; nulla di ciò che le riguarda è stato compilato o provato.
+Per l'agente che realizza le funzioni A–F. Le regole stanno in [`CLAUDE.md`](../../CLAUDE.md), l'aspetto in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), il player in [`PLAYBACK_UI.md`](PLAYBACK_UI.md): qui c'è solo ciò che serve per orientarsi. Verificata leggendo il codice il 29 dicembre 2026 (`e3e4b0e7b`). Lo stato di ogni funzione della parte 2 è scritto in cima alla sua scheda; nessuna è stata provata sulla TV.
 
 `P/` = `app/src/main/java/com/github/damontecres/wholphin/`. I punti del codice sono indicati per nome, perché i numeri di riga cambiano.
 
@@ -105,6 +105,8 @@ Controlli: regola «Controlli» di `CLAUDE.md` (test della parte toccata, una vo
 **Sulla TV.** Serve una serie con segmenti «Recap» sul server. Finire un episodio e lasciar partire il successivo: il riassunto si salta. Uscire, rientrare nello stesso episodio dall'inizio: compare il pulsante. Premere «Successivo» a metà: pulsante.
 
 ## B. «Riduci memoria video»
+
+> **Realizzata il 29 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 18). Non provata sulla TV.
 
 **Esiste già.** Niente. `PlayerFactory.createVideoPlayer` crea ExoPlayer con i valori normali di Media3 1.11.1: circa 138 MB per video e audio insieme.
 
@@ -232,6 +234,8 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 **Sulla TV.** Libreria di film: scegliere una lingua, aprire tre risultati e controllarne le tracce. Aggiungere una seconda lingua: il conteggio non deve calare. Combinare con un genere, saltare a una lettera, azzerare. Ripetere con le serie. In raccolte e playlist la voce non c'è.
 
 ## F. Dimensione dei sottotitoli a immagine
+
+> **Esclusa dal proprietario il 29 dicembre 2026: non realizzarla.**
 
 **Esiste già.** Solo l'opacità (`SubtitleSettings.ImageOpacity`). La dimensione del testo non ha effetto sui sottotitoli a immagine (PGS, VobSub).
 

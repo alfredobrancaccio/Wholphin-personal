@@ -161,4 +161,6 @@
     <string name="personal_next_up_adaptive">Adattivo</string>
     <string name="personal_next_up_adaptive_summary">Durante i titoli di coda, se arrivano alla fine del video; altrimenti a fine riproduzione</string>
     <string name="player_subtitle_missing">Sottotitolo non disponibile, il video continua senza</string>
+    <string name="personal_reduce_video_memory">Riduci memoria video</string>
+    <string name="personal_reduce_video_memory_summary">Dal prossimo video ne viene caricato meno in anticipo: con file molto pesanti può fermarsi a caricare più spesso</string>
 </resources>

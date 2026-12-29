@@ -39,6 +39,10 @@ adb logcat -d | grep -i "backdrop"
 - [ ] **Impostazioni**: nessun testo finisce con «…», anche in «Riproduci automaticamente il prossimo episodio»; con spiegazioni lunghe il pannello scorre
 - [ ] «Mostra prossimo episodio»: chi aveva Automatico trova «Adattivo» già scelto, con la spiegazione
 
+## Funzioni del 29 dicembre
+
+- [ ] **Riduci memoria video** (Impostazioni → opzioni di ExoPlayer): stesso film pesante da spento e da acceso, uscendo dal player in mezzo; salti avanti e indietro senza attese insolite
+
 ## Schede e menu
 
 - [ ] Serie: OK tenuto su un episodio appena raggiunto → «Cast» è la prima voce e mostra le persone di quell'episodio; Indietro torna al menu, poi all'episodio

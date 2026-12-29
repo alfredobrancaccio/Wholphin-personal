@@ -16,6 +16,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
+### 2026-12-29 — Funzioni dalle schede della guida (nessuna nuova sync upstream)
+
+- Voce 18 di `PERSONAL_CHANGES.md`. F esclusa dal proprietario.
+- **Eseguito per funzione**: compilazione debug e i soli test indicati nella scheda. **Non eseguiti**: suite completa, lint, build release (dopo le funzioni dell'altro agente).
+
 ### 2026-12-28 — Sei correzioni: coda, tracce, voce, sottotitolo mancante, testi, «Adattivo» (nessuna nuova sync upstream)
 
 - Voce 17 di `PERSONAL_CHANGES.md`. Issue di origine 2393, 2029, 2401; pull request 2030 e 2252, adattate e non unite.

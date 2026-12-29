@@ -168,4 +168,6 @@
         <item></item>
     </string-array>
     <string name="player_subtitle_missing" tools:ignore="MissingTranslation">Subtitle not available, playing without it</string>
+    <string name="personal_reduce_video_memory" tools:ignore="MissingTranslation">Reduce video memory</string>
+    <string name="personal_reduce_video_memory_summary" tools:ignore="MissingTranslation">From the next video less of it is loaded in advance: with very heavy files it may stop to load more often</string>
 </resources>

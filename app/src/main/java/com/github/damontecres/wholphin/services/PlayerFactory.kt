@@ -14,6 +14,7 @@ import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.Renderer
@@ -54,6 +55,9 @@ import timber.log.Timber
 import java.lang.reflect.Constructor
 import javax.inject.Inject
 import javax.inject.Singleton
+
+// Wholphin-Personal: data kept waiting with "Reduce video memory"
+private const val REDUCED_BUFFER_BYTES = 64 * 1024 * 1024
 
 /**
  * Constructs a [Player] instance for video playback
@@ -176,7 +180,17 @@ class PlayerFactory
                             .setMediaSourceFactory(mediaSourceFactory)
                             .setRenderersFactory(renderersFactory)
                             .setTrackSelector(trackSelector)
-                            .build()
+                            // Wholphin-Personal: without the setting, Media3 keeps its own buffer
+                            .apply {
+                                if (prefs.overrides.reduceVideoMemory) {
+                                    setLoadControl(
+                                        DefaultLoadControl
+                                            .Builder()
+                                            .setTargetBufferBytes(REDUCED_BUFFER_BYTES)
+                                            .build(),
+                                    )
+                                }
+                            }.build()
                             .apply {
                                 assHandler?.init(this)
                                 withContext(WholphinDispatchers.Main) {
