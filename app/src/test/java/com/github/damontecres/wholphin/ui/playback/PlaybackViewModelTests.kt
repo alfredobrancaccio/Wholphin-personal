@@ -76,6 +76,7 @@ import org.jellyfin.sdk.api.operations.VideoApi
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.api.MediaSegmentDtoQueryResult
 import org.jellyfin.sdk.model.api.MediaSegmentType
@@ -1206,6 +1207,136 @@ class PlaybackViewModelTests {
             } finally {
                 viewModel.segmentJob?.cancel()
             }
+        }
+
+    private val seriesId = UUID.randomUUID()
+
+    private fun episodeDto(
+        number: Int,
+        series: UUID = seriesId,
+    ) = movie(name = "Episode $number").copy(
+        type = BaseItemKind.EPISODE,
+        seriesId = series,
+        parentIndexNumber = 1,
+        indexNumber = number,
+    )
+
+    /**
+     * Plays [first] then a second episode with a recap, with "Only if I'm continuing the series"
+     *
+     * The movie before them has no segments, else waiting for the start never ends
+     */
+    private suspend fun TestScope.withRecapScenario(
+        first: BaseItemDto = episodeDto(1),
+        between: PlaylistItem? = null,
+        firstSegments: List<MediaSegmentDto> = emptyList(),
+        leave: suspend TestScope.(PlaybackViewModel) -> Unit,
+        skips: Boolean,
+    ) {
+        val second = episodeDto(2)
+        val items =
+            listOfNotNull(
+                PlaylistItem.Media(BaseItem(movie)),
+                PlaylistItem.Media(BaseItem(first)),
+                between,
+                PlaylistItem.Media(BaseItem(second)),
+            )
+        setupForPlaylist(Playlist(items))
+        setupPreferences {
+            showNextUpWhen = ShowNextUpWhen.DURING_CREDITS
+            skipRecaps = SkipSegmentBehavior.ASK_TO_SKIP
+            skipRecapWhenContinuing = true
+        }
+        val recap = outro(5.0, 10.0, type = MediaSegmentType.RECAP, itemId = second.id)
+        items.forEach {
+            val itsSegments =
+                when (it.id) {
+                    first.id -> firstSegments
+                    second.id -> listOf(recap)
+                    else -> emptyList()
+                }
+            coEvery { mockMediaSegmentsApi.getItemSegments(it.id) } returns
+                successResponse(segmentsResult(itsSegments))
+        }
+        setPosition(5.5)
+        val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+        try {
+            // This starts an infinite loop
+            viewModel.playNextUp()
+            advanceSegmentTicks()
+            leave(viewModel)
+            setPosition(5.5)
+            advanceSegmentTicks()
+            Assert.assertEquals(
+                recap,
+                viewModel.state.value.currentSegment
+                    ?.segment,
+            )
+            Assert.assertEquals(
+                skips,
+                viewModel.state.value.currentSegment
+                    ?.interacted,
+            )
+            verify(exactly = if (skips) 1 else 0) { mockPlayer.seekTo(recap.endTicks.ticks.inWholeMilliseconds + 1) }
+        } finally {
+            viewModel.segmentJob?.cancel()
+        }
+    }
+
+    private fun TestScope.end(viewModel: PlaybackViewModel) {
+        viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+        testScheduler.advanceTimeBy(100.milliseconds)
+    }
+
+    @Test
+    fun `Recap skipped after the previous episode ended`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withRecapScenario(leave = {
+                end(it)
+                it.playNextUp()
+            }, skips = true)
+        }
+
+    @Test
+    fun `Recap asked after Next in the middle of an episode`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withRecapScenario(leave = { it.playNextUp() }, skips = false)
+        }
+
+    @Test
+    fun `Recap asked after an episode of another series`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withRecapScenario(first = episodeDto(1, UUID.randomUUID()), leave = {
+                end(it)
+                it.playNextUp()
+            }, skips = false)
+        }
+
+    @Test
+    fun `Recap skipped with an intro between the two episodes`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withRecapScenario(between = PlaylistItem.Intro(BaseItem(movie(name = "Server intro"))), leave = {
+                // The episode ends and the intro starts by itself, then it ends too
+                end(it)
+                end(it)
+            }, skips = true)
+        }
+
+    @Test
+    fun `Recap skipped after Next Up appeared during the credits`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            val first = episodeDto(1)
+            withRecapScenario(
+                first = first,
+                firstSegments = listOf(outro(100.0, 120.0, itemId = first.id)),
+                leave = {
+                    setPosition(101.0)
+                    advanceSegmentTicks()
+                    Assert.assertNotNull(it.state.value.nextUp)
+                    it.playNextUp()
+                },
+                skips = true,
+            )
         }
 
     @Test

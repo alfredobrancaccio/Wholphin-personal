@@ -170,4 +170,18 @@
     <string name="player_subtitle_missing" tools:ignore="MissingTranslation">Subtitle not available, playing without it</string>
     <string name="personal_reduce_video_memory" tools:ignore="MissingTranslation">Reduce video memory</string>
     <string name="personal_reduce_video_memory_summary" tools:ignore="MissingTranslation">From the next video less of it is loaded in advance: with very heavy files it may stop to load more often</string>
+    <string name="personal_skip_recap_continuing" tools:ignore="MissingTranslation">Only if I\'m continuing the series</string>
+    <string name="personal_skip_recap_continuing_summary" tools:ignore="MissingTranslation">Skips it by itself if you have just finished the previous episode, otherwise asks</string>
+    <string-array name="personal_skip_recap_behaviors">
+        <item>@string/skip_ignore</item>
+        <item>@string/skip_automatically</item>
+        <item>@string/skip_ask</item>
+        <item>@string/personal_skip_recap_continuing</item>
+    </string-array>
+    <string-array name="personal_skip_recap_summaries">
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>@string/personal_skip_recap_continuing_summary</item>
+    </string-array>
 </resources>

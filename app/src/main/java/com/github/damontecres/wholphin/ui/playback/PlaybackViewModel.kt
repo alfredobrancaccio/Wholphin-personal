@@ -72,6 +72,7 @@ import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.showToast
+import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.PlaybackItemState
@@ -114,6 +115,7 @@ import org.jellyfin.sdk.api.client.extensions.trickPlayApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.api.sockets.subscribe
 import org.jellyfin.sdk.model.DeviceInfo
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.MediaSegmentType
@@ -459,6 +461,11 @@ class PlaybackViewModel
             }
         }
 
+        /** Wholphin-Personal: a random order is never continuing the series */
+        private val shuffled =
+            (destination as? Destination.Playback)?.shuffle == true ||
+                (destination as? Destination.PlaybackList)?.shuffle == true
+
         /** Wholphin-Personal: how many items are being read before they play */
         private val itemsBeingRead = AtomicInteger()
 
@@ -579,6 +586,7 @@ class PlaybackViewModel
                 }
                 this@PlaybackViewModel.currentItem = playlistItem
                 this@PlaybackViewModel.itemId = item.id
+                continuingSeries = !shuffled && followsEpisode(finishedEpisode, item.data)
 
                 val isLiveTv = item.type == BaseItemKind.TV_CHANNEL
                 val base = item.data
@@ -1278,6 +1286,7 @@ class PlaybackViewModel
                 Timber.v("Playback state is STATE_ENDED")
                 // The one which ended is being replaced already
                 if (itemsBeingRead.get() > 0) return
+                rememberFinished()
                 viewModelScope.launchDefault {
                     when (val nextItem = state.value.nextItem()) {
                         is PlaylistItem.Intro -> {
@@ -1318,6 +1327,16 @@ class PlaybackViewModel
             }
         }
 
+        /** Wholphin-Personal: the last episode which ended, or reached Next Up, since the player was opened */
+        private var finishedEpisode: BaseItemDto? = null
+
+        /** Wholphin-Personal: whether what plays follows [finishedEpisode], decided when it starts */
+        private var continuingSeries = false
+
+        private fun rememberFinished() {
+            (currentItem as? PlaylistItem.Media)?.let { finishedEpisode = it.item.data }
+        }
+
         // Variables for tracking segment state
         @VisibleForTesting
         internal var segmentJob: Job? = null
@@ -1346,6 +1365,16 @@ class PlaybackViewModel
             segmentJob =
                 viewModelScope.launchIO {
                     val prefs = preferences.appPreferences.playbackPreferences
+                    // Wholphin-Personal: skipped without asking while watching one episode after the other
+                    val skipRecaps =
+                        if (continuingSeries &&
+                            prefs.skipRecapWhenContinuing &&
+                            prefs.skipRecaps == SkipSegmentBehavior.ASK_TO_SKIP
+                        ) {
+                            SkipSegmentBehavior.AUTO_SKIP
+                        } else {
+                            prefs.skipRecaps
+                        }
                     val segments by api.mediaSegmentApi.getItemSegments(itemId)
                     if (segments.items.isNotEmpty()) {
                         while (isActive) {
@@ -1403,6 +1432,7 @@ class PlaybackViewModel
                                     if (nextItem is PlaylistItem.Media) {
                                         Timber.v("Setting next up during outro to ${nextItem?.id}")
                                         if (isTerminalOutro) automaticNextUpOutros.add(currentSegment.id)
+                                        rememberFinished()
                                         _state.update { it.copy(nextUp = nextItem.item) }
                                     }
                                 } else {
@@ -1421,7 +1451,7 @@ class PlaybackViewModel
                                         when (currentSegment.type) {
                                             MediaSegmentType.COMMERCIAL -> prefs.skipCommercials
                                             MediaSegmentType.PREVIEW -> prefs.skipPreviews
-                                            MediaSegmentType.RECAP -> prefs.skipRecaps
+                                            MediaSegmentType.RECAP -> skipRecaps
                                             MediaSegmentType.OUTRO -> outroBehavior
                                             MediaSegmentType.INTRO -> prefs.skipIntros
                                             MediaSegmentType.UNKNOWN -> SkipSegmentBehavior.IGNORE
@@ -1606,6 +1636,8 @@ class PlaybackViewModel
         }
 
         fun playPrevious() {
+            // Wholphin-Personal: going elsewhere is not continuing the series
+            finishedEpisode = null
             viewModelScope.launchDefault {
                 playlistMutex.withLock {
                     val state = state.value
@@ -1636,6 +1668,8 @@ class PlaybackViewModel
         }
 
         fun playItemInPlaylist(item: BaseItem) {
+            // Wholphin-Personal: going elsewhere is not continuing the series
+            finishedEpisode = null
             viewModelScope.launchDefault {
                 playlistMutex.withLock {
                     val state = state.value

@@ -102,6 +102,8 @@ message PlaybackPreferences {
   bool movie_collection_next_up = 27;
   // Only used when auto_play_next is true, also auto plays the next movie of a collection
   bool auto_play_next_movies = 28;
+  // Wholphin-Personal: with skip_recaps = ASK_TO_SKIP, skips by itself after the previous episode
+  bool skip_recap_when_continuing = 100;
 }
 
 enum DpadSeekMode {

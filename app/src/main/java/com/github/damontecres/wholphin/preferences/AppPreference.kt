@@ -746,17 +746,22 @@ sealed interface AppPreference<Pref, T> {
                 valueToIndex = { if (it != SkipSegmentBehavior.UNRECOGNIZED) it.number else 0 },
             )
 
+        // Wholphin-Personal: a fourth choice, saved as "ask" plus a flag
         val SkipRecaps =
-            AppChoicePreference<AppPreferences, SkipSegmentBehavior>(
+            AppChoicePreference<AppPreferences, SkipRecapChoice>(
                 title = R.string.skip_recap_behavior,
-                defaultValue = SkipSegmentBehavior.IGNORE,
-                getter = { it.playbackPreferences.skipRecaps },
+                defaultValue = SkipRecapChoice.IGNORE,
+                getter = { SkipRecapChoice.of(it.playbackPreferences) },
                 setter = { prefs, value ->
-                    prefs.updatePlaybackPreferences { skipRecaps = value }
+                    prefs.updatePlaybackPreferences {
+                        skipRecaps = value.behavior
+                        skipRecapWhenContinuing = value == SkipRecapChoice.WHEN_CONTINUING
+                    }
                 },
-                displayValues = R.array.skip_behaviors,
-                indexToValue = { SkipSegmentBehavior.forNumber(it) },
-                valueToIndex = { if (it != SkipSegmentBehavior.UNRECOGNIZED) it.number else 0 },
+                displayValues = R.array.personal_skip_recap_behaviors,
+                subtitles = R.array.personal_skip_recap_summaries,
+                indexToValue = { SkipRecapChoice.entries[it] },
+                valueToIndex = { it.ordinal },
             )
 
         val SkipSegments =

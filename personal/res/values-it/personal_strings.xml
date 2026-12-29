@@ -163,4 +163,6 @@
     <string name="player_subtitle_missing">Sottotitolo non disponibile, il video continua senza</string>
     <string name="personal_reduce_video_memory">Riduci memoria video</string>
     <string name="personal_reduce_video_memory_summary">Dal prossimo video ne viene caricato meno in anticipo: con file molto pesanti può fermarsi a caricare più spesso</string>
+    <string name="personal_skip_recap_continuing">Solo se continuo la serie</string>
+    <string name="personal_skip_recap_continuing_summary">Lo salta da sé se hai appena finito l\'episodio precedente, altrimenti chiede</string>
 </resources>

@@ -47,7 +47,7 @@ class AppPreferencesSerializer
                                 skipOutros = AppPreference.SkipOutros.defaultValue
                                 skipCommercials = AppPreference.SkipCommercials.defaultValue
                                 skipPreviews = AppPreference.SkipPreviews.defaultValue
-                                skipRecaps = AppPreference.SkipRecaps.defaultValue
+                                skipRecaps = AppPreference.SkipRecaps.defaultValue.behavior
                                 passOutProtectionMs =
                                     AppPreference.PassOutProtection.defaultValue.hours.inWholeMilliseconds
                                 showNextUpWhen = AppPreference.ShowNextUpTiming.defaultValue

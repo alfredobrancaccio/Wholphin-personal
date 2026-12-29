@@ -74,6 +74,8 @@ Controlli: regola «Controlli» di `CLAUDE.md` (test della parte toccata, una vo
 
 ## A. Salto del riassunto «Solo se continuo la serie»
 
+> **Realizzata il 29 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 18). Non provata sulla TV.
+
 **Esiste già.** `AppPreference.SkipRecaps` con Ignora (predefinito), Salta automaticamente, Chiedi se saltare. La logica è in `PlaybackViewModel.listenForSegments`; il pulsante è `personal/SkipButton.kt`. Manca la quarta scelta.
 
 **Come salvarla.** Non aggiungere un valore a `SkipSegmentBehavior`: enum e array `skip_behaviors` servono a cinque impostazioni. Usare un bool `skip_recap_when_continuing = 100` in `PlaybackPreferences`. La quarta scelta scrive `skip_recaps = ASK_TO_SKIP` e il bool a `true`; le altre tre lo rimettono a `false`. Le preferenze salvate restano valide e una versione che non conosce il campo mostra il pulsante.

@@ -42,6 +42,7 @@ adb logcat -d | grep -i "backdrop"
 ## Funzioni del 29 dicembre
 
 - [ ] **Riduci memoria video** (Impostazioni → opzioni di ExoPlayer): stesso film pesante da spento e da acceso, uscendo dal player in mezzo; salti avanti e indietro senza attese insolite
+- [ ] **Salta riassunti → Solo se continuo la serie** (serie con segmenti «Recap»): finito un episodio, nel successivo il riassunto si salta; rientrando nello stesso episodio compare il pulsante; con «Successivo» a metà, pulsante
 
 ## Schede e menu
 
