@@ -169,6 +169,8 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## D. Pulsante che accende e spegne i sottotitoli
 
+> **Realizzata il 29 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 18); il proprietario ha deciso: per le serie vale per tutta la serie, per i film solo per il film. Non provata sulla TV.
+
 **Esiste già.** Il tasto Sottotitoli, sempre presente, apre il pannello con «Nessuno». Anche il tasto del telecomando apre il pannello. Nessun interruttore, e **l'ultima traccia si perde**: `changeSubtitleStream` salva ogni scelta, e con «Nessuno» `SavedTracks.save` cancella la traccia ricordata.
 
 **Da chiedere prima al proprietario.** In una serie «Nessuno» oggi vale anche per gli altri episodi. Il pulsante deve fare lo stesso? Proposta: sì, perché due modi di spegnere con effetti diversi confondono.

@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.model.areSubtitlesOn
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
 import com.github.damontecres.wholphin.ui.formatTime
@@ -418,6 +419,7 @@ private class OverlayFocus {
     val keys = FocusRequester()
     val audio = FocusRequester()
     val subtitles = FocusRequester()
+    val subtitlesToggle = FocusRequester()
     val chapters = FocusRequester()
     val queue = FocusRequester()
     val settings = FocusRequester()
@@ -640,6 +642,8 @@ private fun ControllerContent(
                                 openPanel = openPanel,
                                 focus = focus,
                                 openDialog = openDialog,
+                                subtitlesOn = currentPlayback?.subtitleIndex?.areSubtitlesOn == true,
+                                onToggleSubtitles = { onPlaybackActionClick(PlaybackAction.ToggleSubtitles) },
                             ),
                         modifier =
                             Modifier
@@ -799,6 +803,8 @@ private fun panelKeys(
     openPanel: PlaybackDialogType?,
     focus: OverlayFocus,
     openDialog: (PlaybackDialogType) -> Unit,
+    subtitlesOn: Boolean,
+    onToggleSubtitles: () -> Unit,
 ): List<ActionKey> {
     val up = Modifier.focusProperties { this.up = focus.play }
 
@@ -829,6 +835,23 @@ private fun panelKeys(
                 "overlay_subtitles",
             ),
         )
+        if (currentMediaInfo.subtitleStreams.isNotEmpty()) {
+            add(
+                ActionKey(
+                    icon = R.drawable.personal_ic_subtitles,
+                    activeIcon = R.drawable.personal_ic_subtitles_filled,
+                    active = subtitlesOn,
+                    label = stringResource(R.string.personal_key_subtitles_toggle),
+                    description =
+                        stringResource(
+                            if (subtitlesOn) R.string.personal_subtitles_turn_off else R.string.personal_subtitles_turn_on,
+                        ),
+                    testTag = "overlay_subtitles_toggle",
+                    modifier = up.focusRequester(focus.subtitlesToggle),
+                    onClick = onToggleSubtitles,
+                ),
+            )
+        }
         if (chapters.isNotEmpty()) {
             add(control(PlaybackDialogType.CHAPTERS, R.drawable.personal_ic_chapters, R.string.chapters, "overlay_chapters"))
         }

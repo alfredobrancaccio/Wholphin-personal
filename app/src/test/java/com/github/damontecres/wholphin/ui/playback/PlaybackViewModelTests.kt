@@ -1,5 +1,9 @@
 package com.github.damontecres.wholphin.ui.playback
 
+import com.github.damontecres.wholphin.services.TrackIdentity
+import com.github.damontecres.wholphin.services.SavedTracks
+import com.github.damontecres.wholphin.services.LastSubtitle
+import com.github.damontecres.wholphin.data.model.ItemPlayback
 import android.content.Context
 import android.widget.Toast
 import androidx.media3.common.C
@@ -118,6 +122,7 @@ class PlaybackViewModelTests {
     private val mockImageUrlService = mockk<ImageUrlService>(relaxed = true)
     private val mockScreensaverService = mockk<ScreensaverService>(relaxed = true)
     private val mockMusicService = mockk<MusicService>(relaxed = true)
+    private val mockSavedTracks = mockk<SavedTracks>(relaxed = true)
 
     private val mockLibraryApi = mockk<LibraryApi>()
     private val mockMediaInfoApi = mockk<MediaInfoApi>()
@@ -144,6 +149,7 @@ class PlaybackViewModelTests {
             imageUrlService = mockImageUrlService,
             screensaverService = mockScreensaverService,
             musicService = mockMusicService,
+            savedTracks = mockSavedTracks,
             destination = destination,
         )
 
@@ -1337,6 +1343,153 @@ class PlaybackViewModelTests {
                 },
                 skips = true,
             )
+        }
+
+    /** The subtitles remembered, as the real [SavedTracks] would keep them */
+    private val lastSubtitles = mutableMapOf<UUID, LastSubtitle>()
+
+    /** The indexes chosen through [ItemPlaybackRepository] */
+    private val chosenSubtitles = mutableListOf<Int>()
+
+    private fun subtitleSource(vararg tracks: Pair<Int, String>) =
+        mediaSource.copy(
+            mediaStreams =
+                mediaSource.mediaStreams!!.filter { it.type != MediaStreamType.SUBTITLE } +
+                    tracks.map { (index, language) ->
+                        mediaSource.mediaStreams!!
+                            .first { it.type == MediaStreamType.SUBTITLE }
+                            .copy(index = index, language = language, title = language, isExternal = false)
+                    },
+        )
+
+    /**
+     * Plays the first of the playlist with English & Italian subtitles, the Italian one in use
+     *
+     * The second one has them with other numbers
+     */
+    private fun setupSubtitles() {
+        setupForPlaylist()
+        setupPreferences { }
+        val first = subtitleSource(2 to "eng", 3 to "ita")
+        val second = subtitleSource(4 to "ita", 5 to "eng")
+        val sources = mapOf(movie.id to first, movie2.id to second, movie3.id to second)
+        coEvery { mockStreamChoiceService.chooseSource(any(), any()) } answers {
+            sources.getValue(firstArg<BaseItemDto>().id)
+        }
+        coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } answers {
+            successResponse(
+                PlaybackInfoResponse(mediaSources = listOf(sources.getValue(firstArg())), playSessionId = playSessionId),
+            )
+        }
+        coEvery { mockStreamChoiceService.chooseAudioStream(any(), any(), any(), any(), any()) } returns
+            StreamChoiceResult(
+                first.mediaStreams!!.first { it.type == MediaStreamType.AUDIO },
+                StreamChoiceReason.Unknown,
+            )
+        coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } answers {
+            val source = secondArg<MediaSourceInfo>()
+            StreamChoiceResult(source.mediaStreams!!.first { it.language == "ita" }, StreamChoiceReason.Unknown)
+        }
+        coEvery { mockStreamChoiceService.resolveSubtitleIndex(any(), any(), any(), any(), any()) } answers {
+            val index = arg<Int>(3)
+            if (index == TrackIndex.ONLY_FORCED) 2 else index
+        }
+        coEvery { mockStreamChoiceService.getSeriesTrackChoices(any<BaseItemDto>(), any<SeriesTrackChoiceType>()) } returns emptyList()
+        coEvery { mockItemPlaybackRepository.saveTrackSelection(any(), any(), any(), any()) } answers {
+            val index = thirdArg<Int>()
+            chosenSubtitles.add(index)
+            ItemPlayback(userId = 1, itemId = firstArg<BaseItem>().id, subtitleIndex = index)
+        }
+        every { mockSavedTracks.saveLastSubtitle(any(), any(), any()) } answers {
+            lastSubtitles[secondArg<UUID>()] = thirdArg<LastSubtitle>()
+        }
+        every { mockSavedTracks.lastSubtitle(any(), any()) } answers { lastSubtitles[secondArg<UUID>()] }
+    }
+
+    private fun PlaybackViewModel.subtitleIndex() = state.value.currentPlayback?.subtitleIndex
+
+    private fun TestScope.toggle(
+        viewModel: PlaybackViewModel,
+        onNone: () -> Unit = {},
+    ) {
+        viewModel.toggleSubtitles(onNone)
+        testScheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `Subtitles turned off come back with the same track`() =
+        runTest(testDispatcher) {
+            setupSubtitles()
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            viewModel.changeSubtitleStream(2)
+            testScheduler.advanceUntilIdle()
+
+            toggle(viewModel)
+            Assert.assertEquals(TrackIndex.DISABLED, viewModel.subtitleIndex())
+            toggle(viewModel)
+            // English, not the usual Italian
+            Assert.assertEquals(2, viewModel.subtitleIndex())
+            Assert.assertEquals(listOf(2, TrackIndex.DISABLED, 2), chosenSubtitles)
+        }
+
+    @Test
+    fun `Subtitles come back in another item with other numbers`() =
+        runTest(testDispatcher) {
+            setupSubtitles()
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            // What the series remembers, the key being the movie itself here
+            lastSubtitles[movie2.id] =
+                LastSubtitle(
+                    track =
+                        TrackIdentity.of(
+                            subtitleSource(2 to "eng", 3 to "ita").mediaStreams!!.first { it.index == 2 },
+                            subtitleSource(2 to "eng", 3 to "ita").mediaStreams!!,
+                        ),
+                )
+            coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } returns null
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            toggle(viewModel)
+            Assert.assertEquals(5, viewModel.subtitleIndex())
+        }
+
+    @Test
+    fun `Only forced subtitles come back as such`() =
+        runTest(testDispatcher) {
+            setupSubtitles()
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            viewModel.changeSubtitleStream(TrackIndex.ONLY_FORCED)
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(2, viewModel.subtitleIndex())
+
+            toggle(viewModel)
+            Assert.assertEquals(LastSubtitle(onlyForced = true), lastSubtitles[movie.id])
+            toggle(viewModel)
+            Assert.assertEquals(TrackIndex.ONLY_FORCED, chosenSubtitles.last())
+            Assert.assertEquals(2, viewModel.subtitleIndex())
+        }
+
+    @Test
+    fun `A second press during a change is ignored`() =
+        runTest(testDispatcher) {
+            setupSubtitles()
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            viewModel.toggleSubtitles { }
+            viewModel.toggleSubtitles { }
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf(TrackIndex.DISABLED), chosenSubtitles)
+        }
+
+    @Test
+    fun `Without a track to turn on the panel is asked for`() =
+        runTest(testDispatcher) {
+            setupSubtitles()
+            coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } returns null
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            var asked = false
+            toggle(viewModel) { asked = true }
+            Assert.assertTrue(asked)
+            Assert.assertTrue(chosenSubtitles.isEmpty())
         }
 
     @Test

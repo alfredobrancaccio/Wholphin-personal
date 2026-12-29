@@ -43,6 +43,7 @@ adb logcat -d | grep -i "backdrop"
 
 - [ ] **Riduci memoria video** (Impostazioni → opzioni di ExoPlayer): stesso film pesante da spento e da acceso, uscendo dal player in mezzo; salti avanti e indietro senza attese insolite
 - [ ] **Salta riassunti → Solo se continuo la serie** (serie con segmenti «Recap»): finito un episodio, nel successivo il riassunto si salta; rientrando nello stesso episodio compare il pulsante; con «Successivo» a metà, pulsante
+- [ ] **Sottotitoli Sì/No**: film con due lingue, scegli la seconda, spegni, riaccendi: torna la seconda; esci a sottotitoli spenti, rientra, accendi: ancora la seconda. Ripeti con l'episodio successivo, con un sottotitolo esterno e con MPV. Con audio, capitoli e coda (sei tasti) le informazioni tecniche a sinistra si leggono ancora
 
 ## Schede e menu
 

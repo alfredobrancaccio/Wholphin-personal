@@ -68,6 +68,23 @@ class SavedTracksTest {
     ) = service.chooseSubtitleStream("eng", streams.filter { it.type == MediaStreamType.SUBTITLE }, choice, emptyList(), prefs)
 
     @Test
+    fun theLastSubtitlesDoNotChangeTheChoiceOfTheItem() {
+        val chosen = choice(subtitle = 5)
+        service.saveTrack(chosen, MediaStreamType.SUBTITLE, 5, before)
+        val title = UUID(3, 3)
+        assertNull(saved.lastSubtitle(1, title))
+        saved.saveLastSubtitle(1, title, LastSubtitle(track = TrackIdentity.of(before[3], before)))
+        assertEquals(5, subtitleOf(chosen, before).stream?.index)
+        assertEquals("eng", saved.lastSubtitle(1, title)?.track?.language)
+        assertNull(saved.lastSubtitle(2, title))
+        // Forgetting what was chosen for the item keeps them
+        saved.forget(chosen)
+        assertEquals("eng", saved.lastSubtitle(1, title)?.track?.language)
+        saved.saveLastSubtitle(1, title, LastSubtitle(onlyForced = true))
+        assertEquals(LastSubtitle(onlyForced = true), saved.lastSubtitle(1, title))
+    }
+
+    @Test
     fun theChosenAudioIsTheSameTrack() {
         val chosen = choice(audio = 2)
         service.saveTrack(chosen, MediaStreamType.AUDIO, 2, before)

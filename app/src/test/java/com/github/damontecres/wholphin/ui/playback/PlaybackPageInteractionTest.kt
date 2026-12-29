@@ -374,6 +374,35 @@ class PlaybackPageInteractionTest {
     }
 
     @Test
+    fun noSubtitlesSwitchWithoutSubtitles() {
+        setPage()
+        showControls()
+        composeTestRule.onNodeWithTag("overlay_subtitles").assertIsDisplayed()
+        assertFalse(exists("overlay_subtitles_toggle"))
+    }
+
+    @Test
+    fun theSubtitlesSwitchKeepsTheFocus() {
+        state.value =
+            state.value.copy(
+                currentMediaInfo =
+                    CurrentMediaInfo.EMPTY.copy(
+                        subtitleStreams = listOf(mockk<SimpleMediaStream>(relaxed = true)),
+                    ),
+            )
+        setPage()
+        showControls()
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("overlay_subtitles_toggle").assertIsFocused()
+        press(Key.DirectionCenter)
+        settle()
+        verify(exactly = 1) { viewModel.toggleSubtitles(any()) }
+        composeTestRule.onNodeWithTag("overlay_subtitles_toggle").assertIsFocused()
+        assertTrue(controls.controlsVisible)
+    }
+
+    @Test
     fun overlayNavigationReachesEveryRow() {
         setPage()
         showControls()

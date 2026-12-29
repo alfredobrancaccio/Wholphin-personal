@@ -556,6 +556,13 @@ fun PlaybackPageContent(
                 viewModel.changeSubtitleStream(it.index)
             }
 
+            PlaybackAction.ToggleSubtitles -> {
+                viewModel.toggleSubtitles {
+                    playbackDialog = PlaybackDialogType.CAPTIONS
+                    controllerViewState.showControls()
+                }
+            }
+
             PlaybackAction.SearchCaptions -> {
                 controllerViewState.hideControls()
                 viewModel.searchForSubtitles()

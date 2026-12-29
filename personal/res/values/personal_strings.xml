@@ -184,4 +184,7 @@
         <item></item>
         <item>@string/personal_skip_recap_continuing_summary</item>
     </string-array>
+    <string name="personal_key_subtitles_toggle" tools:ignore="MissingTranslation">On/Off</string>
+    <string name="personal_subtitles_turn_on" tools:ignore="MissingTranslation">Turn subtitles on</string>
+    <string name="personal_subtitles_turn_off" tools:ignore="MissingTranslation">Turn subtitles off</string>
 </resources>

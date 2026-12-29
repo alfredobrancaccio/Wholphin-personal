@@ -110,6 +110,9 @@ sealed interface PlaybackAction {
         val index: Int,
     ) : PlaybackAction
 
+    /** Wholphin-Personal: the subtitles off, or back on */
+    data object ToggleSubtitles : PlaybackAction
+
     data class ToggleAudio(
         val index: Int,
     ) : PlaybackAction

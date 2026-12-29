@@ -18,6 +18,7 @@ import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -74,6 +75,13 @@ data class TrackIdentity(
         )
     }
 }
+
+/** The subtitles last in use for a movie or a series: a [track], or only the forced ones, which is not one */
+@Serializable
+data class LastSubtitle(
+    val onlyForced: Boolean = false,
+    val track: TrackIdentity? = null,
+)
 
 private val MediaStream.fileName: String?
     get() =
@@ -160,6 +168,29 @@ class SavedTracks
             // Chosen before the identities were saved: the number is all there is, from now on there is more
             return streams.firstOrNull { it.index == index }?.also { save(choice, type, index, streams) }
         }
+
+        private fun lastKey(
+            userId: Int,
+            titleId: UUID,
+        ) = "last/$userId/$titleId"
+
+        /** The subtitles to turn back on for [titleId], a movie or a series */
+        fun lastSubtitle(
+            userId: Int,
+            titleId: UUID,
+        ): LastSubtitle? =
+            try {
+                saved.getString(lastKey(userId, titleId), null)?.let { Json.decodeFromString<LastSubtitle>(it) }
+            } catch (ex: IllegalArgumentException) {
+                Timber.w(ex, "Unreadable last subtitle")
+                null
+            }
+
+        fun saveLastSubtitle(
+            userId: Int,
+            titleId: UUID,
+            last: LastSubtitle,
+        ) = saved.edit { putString(lastKey(userId, titleId), Json.encodeToString(last)) }
 
         fun forget(choice: ItemPlayback) =
             saved.edit {

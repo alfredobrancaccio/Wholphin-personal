@@ -46,7 +46,7 @@ I tasti dei pannelli usano `NamedKeys` di `../redesign/NamedKeys.kt`, lo stesso 
 
 In alto a sinistra: **Esci**, **Riavvia** (diventa **Precedente** nei primi secondi, se esiste un precedente), **Successivo** (solo se esiste; l'etichetta dice se episodio, film o elemento). In alto a destra: titolo, episodio oppure anno e durata, ora di fine, orologio se attivo.
 
-In basso: riga con **Play/Pausa** (l'unico tasto rotondo), tempo trascorso, barra, tempo rimanente; sotto, le informazioni tecniche a sinistra (dai dati reali della sessione, ciò che non è noto non compare) e i tasti dei pannelli a destra: Audio, Sottotitoli, Capitoli, Coda, Impostazioni. Compaiono solo quelli con qualcosa da offrire; Sottotitoli c'è sempre, perché permette anche di cercarli e scaricarli.
+In basso: riga con **Play/Pausa** (l'unico tasto rotondo), tempo trascorso, barra, tempo rimanente; sotto, le informazioni tecniche a sinistra (dai dati reali della sessione, ciò che non è noto non compare) e i tasti dei pannelli a destra: Audio, Sottotitoli, Sì/No (sottotitoli), Capitoli, Coda, Impostazioni. Compaiono solo quelli con qualcosa da offrire; Sottotitoli c'è sempre, perché permette anche di cercarli e scaricarli.
 
 **Pulsante Salta** (intro, sigla finale, riassunto, anteprima, pubblicità): **un solo componente** (`personal/SkipButton.kt`, deciso dal proprietario il 23 dicembre 2026), **nello stesso posto** con e senza controlli: a destra sopra la barra, col margine `PlayerTheme.ScreenPadding`. Quando i controlli compaiono o spariscono non si sposta e non è mai doppio.
 
@@ -125,6 +125,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 |---|---|---|
 | Traccia audio | Audio | se ci sono tracce |
 | Sottotitoli: Nessuno, Solo forzati, tracce | Sottotitoli | sempre |
+| Sottotitoli sì/no, senza pannello | tasto «Sì/No» dopo Sottotitoli, icona piena quando sono accesi | se il video ha almeno un sottotitolo; se non trova una traccia da accendere apre il pannello Sottotitoli |
 | Cerca e scarica sottotitoli (lingua, risultati, download) | Sottotitoli | attivo con il permesso di gestione sottotitoli |
 | Capitoli (miniatura, orario, capitolo in corso) | Capitoli | se ci sono capitoli |
 | Coda completa, compresi gli elementi già visti, con avanzamento | Coda | con più di un elemento, intro escluse; gli elementi hanno solo i dati da mostrare (`QueueItemFields`), il resto si legge quando stanno per partire |

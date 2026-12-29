@@ -64,3 +64,6 @@ object TrackIndex {
      */
     const val ONLY_FORCED = -3
 }
+
+/** Wholphin-Personal: a subtitle track is in use, or only the forced ones are asked for */
+val Int.areSubtitlesOn: Boolean get() = this >= 0 || this == TrackIndex.ONLY_FORCED
