@@ -38,6 +38,7 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 - [ ] Impostazioni → Contenuti in evidenza: «Mostra il motivo» compare sotto Ordine solo con «Dinamico», spento
 - [ ] Acceso: scritta sopra il titolo, leggibile anche su immagini chiare; i titoli in evidenza non cambiano
+- [ ] Titolo molto lungo (con e senza logo): titolo, dati e scritta restano nella larghezza della trama
 
 ## Prima di tutto
 

@@ -11,9 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
@@ -103,6 +106,8 @@ class HomeRowsTest {
     private var drawerState = NavDrawerState()
     private var featured by mutableStateOf(emptyList<BaseItem>())
     private var featuredWaiting by mutableStateOf(false)
+    private var reason by mutableStateOf<FeaturedReason?>(null)
+    private var fontScale by mutableStateOf(1f)
     private val menu = MainMenu()
     private val backdrops = mutableListOf<String>()
     private var backdrop by mutableStateOf<BaseItem?>(null)
@@ -232,16 +237,20 @@ class HomeRowsTest {
             row("Consigliati", films("Consiglio", 8)),
         )
 
-    private var white = false
+    private var white by mutableStateOf(false)
 
     private fun whiteImage() = Bitmap.createBitmap(960, 540, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
 
     private fun show() {
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalImageUrlService provides imageUrlService,
+                LocalDensity provides Density(density.density, fontScale),
+            ) {
                 WholphinTheme(appThemeColors = AppThemeColors.PURPLE) {
                     CompositionLocalProvider(LocalStartMargin provides 48.dp) {
-                        Stage(backdrop?.id?.toString(), if (white) { _ -> whiteImage() } else { name -> scene(name, 960, 540) }) {
+                        Stage(backdrop?.id?.toString(), { name -> if (white) whiteImage() else scene(name, 960, 540) }) {
                             if (inMenu) {
                                 MainMenuScaffold(
                                     destination = Destination.Home(),
@@ -293,6 +302,7 @@ class HomeRowsTest {
                     header = { SectionName("Home", it.testTag("section_name")) },
                     featured = featured,
                     featuredWaiting = featuredWaiting,
+                    featuredLabel = { reason },
                     featuredActions =
                         FeaturedActions(
                             open = { calls += "open ${it.name}" },
@@ -566,6 +576,92 @@ class HomeRowsTest {
         focused("section_name")
         press(Key.DirectionDown)
         focused("featured_play")
+    }
+
+    private val longTitle =
+        "Le straordinarie avventure della spedizione scientifica oltre il circolo polare artico nell'inverno più lungo"
+
+    private fun because(name: String) = FeaturedReason("Perché hai visto $name", "Scelto per te")
+
+    private fun checkReason(title: String) {
+        elapse(1500)
+        val heading = bounds(title)
+        val keys = bounds("featured_play")
+        val data = bounds("title_data")
+        reason = because(longTitle)
+        settle()
+        val label = bounds("featured_label")
+        composeTestRule.onNodeWithText("Scelto per te").assertExists()
+        assertEquals(heading.left, label.left, .5f)
+        // A wide logo, here four times as wide as high, is seen only at the bottom of its room
+        val seen = if (title == "story_logo") heading.bottom - heading.width / 4 else heading.top
+        assertEquals(seen - 10, label.bottom, 1f)
+        assertTrue("$label", label.width <= 300 && label.top >= 56)
+        assertTrue("$heading $data", heading.width <= 500 && data.width <= 500 && data.height < 30)
+        // Nothing moves for it
+        assertEquals(heading, bounds(title))
+        assertEquals(keys, bounds("featured_play"))
+        reason = because("Dune")
+        settle()
+        composeTestRule.onNodeWithText("Perché hai visto Dune").assertExists()
+    }
+
+    @Test
+    fun theReasonStandsOverALongTitle() {
+        showBand(longTitle, "Due")
+        checkReason("story_title")
+    }
+
+    @Test
+    fun theReasonStandsOverALogo() {
+        composeTestRule.mainClock.autoAdvance = false
+        featured = listOf(item(longTitle, logo = true), item("Due"))
+        rows = standard()
+        show()
+        checkReason("story_logo")
+    }
+
+    @Test
+    fun theReasonIsLeftOutWithoutRoom() {
+        fontScale = 1.8f
+        showBand(longTitle, "Due")
+        val heading = bounds("story_title")
+        reason = because("Dune")
+        settle()
+        composeTestRule.onNodeWithTag("featured_label").assertIsNotDisplayed()
+        assertEquals(heading, bounds("story_title"))
+    }
+
+    /** Only for the report: nothing is checked */
+    @Test
+    fun screenshotsOfTheReason() {
+        if (System.getenv("REDESIGN_SHOTS") == null) return
+        composeTestRule.mainClock.autoAdvance = false
+        inMenu = true
+        rows = standard()
+        featured = listOf(item("Interstellar"), item("Due"))
+        reason = because("Dune")
+        show()
+        elapse(1000)
+        shot("motivo_it")
+        white = true
+        backdrop = featured[1]
+        settle()
+        shot("motivo_it_bianco")
+        white = false
+        featured = listOf(item(longTitle), item("Due"))
+        reason = because(longTitle)
+        elapse(1000)
+        shot("motivo_it_titolo_lungo")
+        featured = listOf(item(longTitle, logo = true), item("Due"))
+        elapse(1000)
+        shot("motivo_it_logo")
+        reason = FeaturedReason("Because you watched $longTitle", "Picked for you")
+        elapse(1000)
+        shot("motivo_en_logo")
+        featured = listOf(item(longTitle), item("Due"))
+        elapse(1000)
+        shot("motivo_en_titolo_lungo")
     }
 
     /** With the user's filters the titles come after the rows, which do not move for them */

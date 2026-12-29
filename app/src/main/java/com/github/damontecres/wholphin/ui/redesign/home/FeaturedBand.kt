@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -73,6 +74,7 @@ import com.github.damontecres.wholphin.ui.redesign.LongKey
 import com.github.damontecres.wholphin.ui.redesign.LongKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.LongKeyWidth
 import com.github.damontecres.wholphin.ui.redesign.Motion
+import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 import com.github.damontecres.wholphin.ui.redesign.TitleData
@@ -102,9 +104,10 @@ private const val PLOT_LINES = 2
 
 internal const val FEATURED_MS = 8000
 
-/** Why a title is featured */
+/** Why a title is featured, [short] when [text] does not fit whole */
 data class FeaturedReason(
     val text: String,
+    val short: String? = null,
 )
 
 /** Only text, on the shade the image already has */
@@ -114,12 +117,19 @@ private fun ReasonText(reason: FeaturedReason) {
         LocalTextStyle.current.merge(
             TextStyle(fontSize = ReasonSize, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = REASON_ALPHA)),
         )
+    val measurer = rememberTextMeasurer()
+    val max = with(LocalDensity.current) { ReasonMaxWidth.roundToPx() }
+    val text =
+        remember(reason, style, max, measurer) {
+            val fits = measurer.measure(reason.text, style, softWrap = false, maxLines = 1).size.width <= max
+            if (fits) reason.text else reason.short ?: reason.text
+        }
     Text(
-        text = reason.text,
+        text = text,
         style = style,
         maxLines = 1,
         softWrap = false,
-        overflow = TextOverflow.Ellipsis,
+        overflow = TextOverflow.Clip,
         modifier = Modifier.widthIn(max = ReasonMaxWidth).testTag("featured_label"),
     )
 }
@@ -257,7 +267,9 @@ internal fun FeaturedBand(
                     logoUrl = logoUrl(shown),
                     plot = shown.data.overview,
                     plotLines = PLOT_LINES,
+                    headWidth = RedesignTokens.PlotWidth,
                     aboveTitle = reason?.let { { ReasonText(it) } },
+                    aboveTitleLimit = LongestStoryTop,
                     details = { TitleData(shown) },
                 )
             }

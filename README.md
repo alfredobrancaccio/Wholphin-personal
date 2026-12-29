@@ -27,6 +27,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 - The ☰ button opens and closes the menu on Home and in settings, and elsewhere does what holding OK does.
 - A title's menu opens next to the card you pressed.
 - Choose an app theme for the page background, separately from the secondary color.
+- Very long titles of featured films and series stay within the width of the plot. †
 - Featured titles in "Dynamic" order can show why each one is there, as small text above the title; off by default. †
 - The focus stays on the button you chose when other buttons appear or disappear around it. †
 - Smoother scrolling at a steady speed while a direction is held, with images prepared ahead.

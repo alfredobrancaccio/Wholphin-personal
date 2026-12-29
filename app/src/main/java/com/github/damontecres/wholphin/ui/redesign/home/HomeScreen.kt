@@ -306,5 +306,6 @@ private fun featuredLabel(title: DrawnTitle): FeaturedReason? {
                 null
             }
         }
-    return text?.let { FeaturedReason(it) }
+    val short = if (title.kind == DynamicKind.FOR_YOU) stringResource(R.string.personal_featured_label_picked) else null
+    return text?.let { FeaturedReason(it, short) }
 }

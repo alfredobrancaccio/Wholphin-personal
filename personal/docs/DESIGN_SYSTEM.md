@@ -55,7 +55,9 @@ Raggi 4 (immagini), 6 (tasti e righe), 8 (pannelli). Spazi 4, 8, 16, 24, 48; mar
 | Riproduci e Dettagli (in evidenza) | tasto lungo: 220×36 dp, **uno sotto l'altro** | bianco all'11% |
 | Esci, Riavvia, Successivo | 42×42 dp | senza fondo |
 
-**Motivo nei contenuti in evidenza** (a scelta, spento di base): **solo testo**, senza fondo, bordo o icona. 14 sp Medium, bianco al 72% come la riga dei dati, una riga, allineato a sinistra con titolo o logo e circa 10 dp sopra di loro (del logo conta la parte visibile). Si legge con la sola sfumatura della pagina.
+**Motivo nei contenuti in evidenza** (a scelta, spento di base): **solo testo**, senza fondo, bordo o icona. 14 sp Medium, bianco al 72% come la riga dei dati, una riga, allineato a sinistra con titolo o logo e circa 10 dp sopra di loro (del logo conta la parte visibile). Si legge con la sola sfumatura della pagina. Al massimo 300 dp: se «Perché hai visto <titolo>» non ci sta intero diventa «Scelto per te», senza puntini. Se non c'è spazio sotto il nome della sezione non compare, e nulla si sposta.
+
+Nei contenuti in evidenza titolo e riga dei dati non superano la larghezza della trama (`PlotWidth`, 500 dp): il titolo si rimpicciolisce e sta in due righe, i dati in una.
 
 **Il focus resta sul tasto scelto** finché non lo muove l'utente, anche se il tasto si sposta perché altri compaiono o spariscono (ogni tasto e voce del menu principale ha la sua identità, `FocusKeeper.kt`). Se sparisce proprio quello, va al più vicino della stessa riga, salvo dove la pagina sceglie già (Scopri: il tasto principale). Una riga nuova con tasti che cambiano usa `NamedKeys` o `rememberFocusKeeper`.
 

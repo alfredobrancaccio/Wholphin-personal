@@ -341,7 +341,8 @@ Non provato su TV.
 - Interruttore sotto «Ordine», solo con «Dinamico», **spento di base** anche per i filtri già salvati (`FeaturedFilters.showReason`). È solo grafica: `FeaturedFilters.chosen` lo esclude da confronti e richieste.
 - Acceso: solo testo (14 sp Medium, bianco al 72%, senza fondo) circa 10 dp sopra titolo o logo, senza spostarli (`Story.aboveTitle`, `FeaturedBand.kt`).
 - Spiegazione di «Dinamico» corretta: non promette più un motivo per ogni titolo.
-- Test: `FeaturedFiltersTest`, `FeaturedSettingsTest`.
+- Testi lunghi: scritta entro 300 dp («Scelto per te» se il titolo non ci sta), assente se manca spazio; titolo e dati dei contenuti in evidenza entro la trama. Le altre pagine nuove, controllate leggendo il codice, hanno già limiti: nessuna modifica.
+- Test: `FeaturedFiltersTest`, `FeaturedSettingsTest`, `HomeRowsTest`.
 
 *Rimozione*: con la nuova interfaccia.
 

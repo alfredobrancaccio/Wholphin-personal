@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -71,9 +72,10 @@ fun StoryTitle(
     modifier: Modifier = Modifier,
     logoUrl: String? = null,
     above: (@Composable () -> Unit)? = null,
+    aboveLimit: Dp = 0.dp,
 ) {
     if (logoUrl == null) {
-        TitleOnly(title, compact, modifier, above)
+        TitleOnly(title, compact, modifier, above, aboveLimit)
         return
     }
     key(title, logoUrl) {
@@ -107,10 +109,10 @@ fun StoryTitle(
             modifier = modifier.heightIn(min = height),
         ) {
             if (gaveUp || logo == Logo.Failed) {
-                TitleOnly(title, compact, above = above)
+                TitleOnly(title, compact, above = above, aboveLimit = aboveLimit)
             } else if (logo is Logo.Ready) {
                 // A wide logo leaves the top of its room empty
-                Above(above, emptyTop = { it.height - it.width * logo.image.height / logo.image.width.coerceAtLeast(1) }) {
+                Above(above, aboveLimit, emptyTop = { it.height - it.width * logo.image.height / logo.image.width.coerceAtLeast(1) }) {
                     Image(
                         painter = remember(logo) { logo.image.asPainter(context) },
                         contentDescription = title,
@@ -131,11 +133,13 @@ fun StoryTitle(
 private val AboveGap = 10.dp
 
 /**
- * [above] over [content] without taking room: nothing moves for it.
+ * [above] over [content] without taking room: nothing moves for it. It is left out when it would
+ * reach higher than [limit] from the top of the screen
  */
 @Composable
 private fun Above(
     above: (@Composable () -> Unit)?,
+    limit: Dp,
     emptyTop: (IntSize) -> Int = { 0 },
     content: @Composable () -> Unit,
 ) {
@@ -150,7 +154,8 @@ private fun Above(
             main.place(0, 0)
             val empty = emptyTop(IntSize(main.width, main.height)).coerceAtLeast(0)
             val y = empty - over.height - AboveGap.roundToPx()
-            over.placeRelative(0, y)
+            val top = coordinates?.positionInRoot()?.y ?: return@layout
+            if (top + y >= limit.roundToPx()) over.placeRelative(0, y)
         }
     }
 }
@@ -169,6 +174,7 @@ private fun TitleOnly(
     compact: Boolean,
     modifier: Modifier = Modifier,
     above: (@Composable () -> Unit)? = null,
+    aboveLimit: Dp = 0.dp,
 ) {
     if (compact) {
         TitleText(title, RedesignTokens.TitleCompactSize, 1, modifier.widthIn(max = TitleMaxWidth))
@@ -195,7 +201,7 @@ private fun TitleOnly(
                         } ?: RedesignTokens.TitleSteps.last()
                     ).also { titleSizes.put(key, it) }
                 }
-            Above(above) { TitleText(title, size, 2) }
+            Above(above, aboveLimit) { TitleText(title, size, 2) }
         }
     }
 }
@@ -325,8 +331,12 @@ fun Story(
     plotLines: Int? = null,
     rested: Boolean = true,
     details: (@Composable () -> Unit)? = null,
+    headWidth: Dp = Dp.Unspecified,
     aboveTitle: (@Composable () -> Unit)? = null,
+    aboveTitleLimit: Dp = 0.dp,
 ) {
+    // The title & the data are no wider than this
+    val head = if (headWidth == Dp.Unspecified) Modifier else Modifier.widthIn(max = headWidth)
     Column(modifier.keptClear()) {
         if (!kicker.isNullOrBlank() && level != StoryLevel.TITLE_ONLY) {
             StoryName(kicker)
@@ -337,8 +347,9 @@ fun Story(
             title = title,
             compact = compact,
             logoUrl = logoUrl,
-            modifier = if (compact) Modifier else Modifier.weight(1f, fill = false),
+            modifier = head.then(if (compact) Modifier else Modifier.weight(1f, fill = false)),
             above = aboveTitle,
+            aboveLimit = aboveTitleLimit,
         )
         if (level == StoryLevel.TITLE_ONLY) return@Column
         if (subtitle != null) {
@@ -348,6 +359,7 @@ fun Story(
         if (details != null || (compact && badges.isNotEmpty())) {
             Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
             Row(
+                modifier = head,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
