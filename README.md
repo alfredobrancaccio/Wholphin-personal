@@ -1,32 +1,132 @@
-# Wholphin - an OSS Android TV client for Jellyfin
+# Wholphin Personal - an unofficial version of Wholphin for Jellyfin
 
 > "Never half-phin two jellies. Always wholphin one jelly."
 
-Wholphin is an open-source Android TV client for Jellyfin. It aims to provide a different app UI that's inspired by Plex for users interested in migrating to Jellyfin.
+Wholphin Personal is an **unofficial, personal version** of [Wholphin](https://github.com/damontecres/Wholphin), the open-source Android TV client for Jellyfin by [damontecres](https://github.com/damontecres). It follows the official project closely and adds the changes its owner wants on a Fire TV.
 
-This is not a fork of the [official client](https://github.com/jellyfin/jellyfin-androidtv). Wholphin's user interface and controls have been written completely from scratch. Wholphin supports playing media using either ExoPlayer or MPV.
+It is not made, endorsed or supported by the Wholphin project. **Please do not report problems with this version to the official project.**
 
-<p align="center">
-<a href="https://github.com/damontecres/Wholphin/releases">
-<img alt="Current Release" src="https://img.shields.io/github/release/damontecres/wholphin.svg"/>
-</a>
-<a href="https://translate.codeberg.org/engage/wholphin/">
-<img src="https://translate.codeberg.org/widget/wholphin/wholphin/svg-badge.svg" alt="Translation status" />
-</a>
-<br/>
-<a href="https://play.google.com/store/apps/details?id=com.github.damontecres.wholphin">
-<img width="180" alt="Get Wholphin on Google Play" src="https://github.com/user-attachments/assets/2550a4cb-ce46-47a1-ae24-f33a169234b7"/>
-</a>
-<a href="https://www.amazon.com/gp/product/B0G8RQQR9T/ref=mas_pm_wholphin">
-<img width="180" alt="Get Wholphin on Amazon AppStore" src="https://github.com/user-attachments/assets/1f3a3b26-4b4f-44b1-9741-f4c895c8a53b"/>
-</a>
+Like Wholphin, this is not a fork of the [official Jellyfin client](https://github.com/jellyfin/jellyfin-androidtv), and it plays media using either ExoPlayer or MPV. It installs next to Wholphin, with its own name, icon, settings and sign-in.
 
+![Home in the new interface](personal/docs/app-ui/nuovo-stile-correzioni/home_evidenza.jpg)
 
-</p>
+<sub>The pictures on this page are drawn by the app's tests with placeholder artwork, in Italian.</sub>
 
-![v0_5_1_home](https://github.com/user-attachments/assets/62bb1703-abdf-4154-9054-e00b6ceb57b5)
+## What's different from Wholphin
+
+"New interface" means the setting of that name (Advanced settings > Interface), which is **off by default**. Changed defaults apply to new installs only; saved settings are never changed. New texts are in English and Italian.
+
+**†** = not yet tried on a real TV. See [What has been tried on a TV](#what-has-been-tried-on-a-tv).
+
+### New features and changes
+
+#### New interface (off by default)
+
+- A new look for Home, movies, series, libraries, collections, playlists, Discover, search, people, settings, sign-in and dialogs, with full-screen artwork and buttons that always show their name.
+- A main menu that opens as a panel over the page, in place of the icon column; Back on Home opens it and never closes the app.
+- The ☰ button opens and closes the menu on Home and in settings, and elsewhere does what holding OK does.
+- A title's menu opens next to the card you pressed.
+- Choose an app theme for the page background, separately from the secondary color.
+- Smoother scrolling at a steady speed while a direction is held, with images prepared ahead.
+- Settings values open in a side panel, and long titles and explanations are never cut off.
+
+#### Home
+
+- The first row features a few titles on the whole screen, with Play and Details (can be turned off).
+- The plot and details of the focused card are shown above the rows.
+- Choose which libraries, types, minimum rating and quality, years and number of titles are featured, or unwatched only. †
+- Leave genres out of the featured titles. †
+- Share the featured places between libraries: balanced (default), proportional to their size, or without distinction. †
+- Order the featured titles by recently added, rating, random or "Dynamic", which mixes new titles, series you follow and suggestions and says why each one is there. †
+- Random featured titles stay the same while you use the app, and are drawn again after a longer break. †
+- "Continue watching" combined with "Next up" shows each series once, also on the Android TV home screen. †
+
+#### Movies, series and people
+
+- A series and its episodes share one page, with seasons as tabs; single episode and season pages are gone.
+- Home and library rows show the series, never loose episodes or seasons.
+- A movie page has one row for each collection the movie is in.
+- Cast is in the More menu, and each episode has its own cast.
+- Search and person pages show the series in place of single episodes.
+
+#### Libraries and Discover
+
+- The sort order and filters in use are written under the buttons, and "Clear filters" is always there.
+- Filter movie and series libraries by audio and subtitle language (new interface only). †
+- The "Recommended" tab of movie and series libraries looks like Home.
+- Discover has one button that follows a title's state, a side panel for requests, and asks before cancelling a request or excluding a title.
+
+#### Next up and episodes
+
+- "Next up" also for movies in a collection, following the TMDb collection (on by default).
+- Auto play next can be off, episodes only, or episodes and movies (**off by default**).
+- "Adaptive" next up (default): it appears when the credits start if nothing comes after them, otherwise at the end.
+- Skip recaps only when you are continuing the series. †
+- The title you leave for the next one is marked watched if you were near its end. †
+- Pass out protection asks "Are you still watching?" instead of only stopping. †
+
+#### Player (all of these also with the new interface off)
+
+- A redesigned player: separate named buttons, side panels instead of dialogs, a white progress bar without a playhead dot, controls that slide in from the top and bottom.
+- A short press on left or right skips; holding it scrubs through the previews at high speed.
+- Back cancels scrubbing, and Back while paused leaves only the picture.
+- A pause screen with the logo of the movie or series.
+- Pausing from the remote shows just the round Play/Pause button.
+- A single Skip button, in the same place with and without the controls.
+- The full queue, including what you have already watched.
+- Subtitle search and download inside the player.
+- A new Up Next screen: the episode picture expands to full screen, movies cross-fade.
+- Preview images are downloaded ahead to the disk cache.
+- Sleep timer: a number of minutes, or the end of the episode or movie. †
+
+#### Audio and subtitles
+
+- Hold OK (or press ☰) on the Subtitles button to turn full subtitles off and on. †
+- When you change the audio language, subtitles follow it (default), use your preferred language, or stay as they are. †
+- Audio in the original language of the title (**off by default**). †
+- Show subtitles for a moment when you rewind with them off (**off by default**; ExoPlayer and direct play only). †
+- Forced subtitles are recognised from their title or file name, not only from the flag in the file. †
+- Different codes for the same language (`it`, `ita`, `it-IT`) are treated as one. †
+
+#### Settings and performance
+
+- No spoilers: blurred pictures and no plot for episodes not watched yet, with an option to hide their titles too (**both off by default**). †
+- "Reduce video memory" in the ExoPlayer options (**off by default**). †
+- A new "Audio and subtitles" group, with related settings moved next to each other. †
+
+#### Privacy and security
+
+- Profile PINs are stored encrypted, and repeated wrong PINs have to wait. †
+- The database and sign-in data are left out of Android backups and device transfers. †
+- Tokens and passwords are removed from logs and crash reports. †
+- The Android TV home screen loads images only from your saved servers. †
+- The permissions needed only by the in-app updater are removed. †
+
+#### App
+
+- Its own name ("Wholphin Personal"), app ID, dolphin icon and TV banner.
+- The in-app updater is disabled.
+
+### Bug fixes
+
+These are problems of the official app, fixed here. None of these fixes is confirmed on a real TV yet.
+
+- On slow servers a long queue could time out, leaving no next episode.
+- A chosen audio or subtitle track could change after the server added a subtitle file.
+- Voice search could stay stuck after returning its result.
+- A missing external subtitle could make a converted video retry forever; it now plays without it.
+- Signing in to Seerr with a password sent an empty password.
+- Saved sign-ins could be lost at first start, or become unusable if the encryption key was lost.
+- The keyboard could stay open after a search on Fire TV.
+- Theme music at the highest volume was far louder than intended.
+- Excluding a movie in Discover excluded it as a series.
+- "View more" for a Discover genre could show titles outside that genre.
+- A slow, older answer could replace newer results in libraries, search and Discover.
+- A Seerr error during a search now shows a message.
 
 ## Features
+
+Everything Wholphin offers that this version keeps.
 
 ### User interface
 
@@ -35,9 +135,8 @@ This is not a fork of the [official client](https://github.com/jellyfin/jellyfin
     - Option to combine the Continue Watching & Next Up into a single row
     - Pin collections, playlists, favorites, genres, and studios
     - Remove series from next up
-- A navigation drawer for quick access to libraries, favorites, search, and settings from almost anywhere in the app
+- Quick access to libraries, favorites, search, and settings from almost anywhere in the app
 - Integration with [Seerr](https://github.com/seerr-team/seerr) to discover new movies and TV shows
-    - Note: only available when installed from [GitHub](https://github.com/damontecres/Wholphin/releases/latest) or the [Play store](https://play.google.com/store/apps/details?id=com.github.damontecres.wholphin)
 - Customize library display
   - Option to show Movie/TV Show titles
   - Choose image types & size
@@ -65,56 +164,77 @@ This is not a fork of the [official client](https://github.com/jellyfin/jellyfin
 - Auto play next episodes with pass out protection
 - Option for automatic refresh rate & resolution switching on supported displays
 - Trickplay (video preview) support
-- Subtly show playback position along the bottom of the screen while seeking w/ D-Pad
-
-### Roadmap
-
-See [here for the roadmap](https://github.com/damontecres/Wholphin/wiki#roadmap)
 
 ## Installation
 
-Using [Google Play](https://play.google.com/store/apps/details?id=com.github.damontecres.wholphin) or [Amazon appstore](https://www.amazon.com/gp/product/B0G8RQQR9T/ref=mas_pm_wholphin) are the fastest way to install. But you can follow these instructions to install without needing an app store
+This version is not in any app store, and no ready-made APK is published here. You build the APK and install it by hand.
 
-Downloader Code: `8668671`
+### Building the APK
 
-1. Enable side-loading "unknown" apps
-    - https://androidtvnews.com/unknown-sources-chromecast-google-tv/
-    - https://www.xda-developers.com/how-to-sideload-apps-android-tv/
-    - https://developer.android.com/distribute/marketing-tools/alternative-distribution#unknown-sources
-    - https://www.aftvnews.com/how-to-enable-apps-from-unknown-sources-on-an-amazon-fire-tv-or-fire-tv-stick/
-2. Install the APK on your Android TV device with one of these options:
-    - Install a browser program such as [Downloader](https://www.aftvnews.com/downloader/), use it to get the latest apk with short code `8668671` or URL: http://aftv.news/8668671
-    - Download the latest APK release from the [releases page](https://github.com/damontecres/Wholphin/releases/latest) or http://aftv.news/8668671
-        - Put the APK on an SD Card/USB stick/network share and use a file manager app from the Google Play Store / Amazon AppStore (e.g. `FX File Explorer`). Android's preinstalled file manager probably will not work!
-        - Use `Send files to TV` from the Google Play Store on your phone & TV
-        - (Expert) Use [ADB](https://developer.android.com/studio/command-line/adb) to install the APK from your computer ([guide](https://fossbytes.com/side-load-apps-android-tv/#h-how-to-sideload-apps-on-your-android-tv-using-adb))
+You need JDK 21, the Android SDK (`platforms;android-37.1`, `build-tools;37.0.0`) and your own signing key.
+
+1. Clone this repository with its full history and switch to the branch with these changes, `feature/app-ui-redesign`.
+2. Fetch the official version tags, which the version number is made from:
+
+```bash
+git remote add upstream https://github.com/damontecres/Wholphin
+```
+
+```bash
+git fetch upstream --tags
+```
+
+3. Copy `personal/signing.properties.example` to `personal/signing.properties` and fill in your key.
+4. Add MPV and the extra decoders, as explained in [wholphin-extensions](https://github.com/damontecres/wholphin-extensions). Without them the build still succeeds, but MPV does not work and fewer formats are supported.
+5. Build:
+
+```bash
+./gradlew assembleDefaultRelease
+```
+
+The file to install is the one in `app/build/outputs/apk/default/release/` without an architecture suffix.
+
+### Installing
+
+1. Allow apps from unknown sources on your TV.
+2. Copy the APK to the TV with a USB stick, a network share or a file transfer app, and open it. Or install it from a computer with [ADB](https://developer.android.com/tools/adb):
+
+```bash
+adb install -r Wholphin-Personal-default-release-<version>.apk
+```
 
 ### Upgrading the app
 
-After the initial install above, the app will automatically check for updates. The updates can be installed in settings.
-
-The first time you attempt an update, the OS should guide you through enabling the required additional permissions for the app to install updates.
-
-Note: if installed via an app store, the app store will handle updates.
+There is no automatic update. Install the new APK over the old one: it must be signed with the same key and have a higher `PERSONAL_REVISION` (in `personal/version.properties`) or more official tags. Settings and sign-ins are kept.
 
 ## Compatibility
 
-Requires Android 6+ (or Fire TV OS 6+) and Jellyfin server `10.10.x` or `10.11.x` (tested on primarily `10.11`).
+Requires Android 7+ (or Fire TV OS 6+) and Jellyfin server `10.10.x` or `10.11.x`, as for Wholphin.
 
-The app is tested on a variety of Android TV/Fire TV OS devices, but if you encounter issues, please file an issue!
+This version is made for Fire TV. Other Android TV devices may work but have not been tried.
 
-Seerr integration is generally tested with the latest stable version. Older versions may not work as expected. The Seerr server should configured with integration to your Jellyfin server for full compatibility.
+Seerr integration is generally tested with the latest stable version. The Seerr server should be configured with integration to your Jellyfin server for full compatibility.
+
+On the tested Fire TV (Stick 4K, Fire OS 6) the launcher shows a square icon with grey bars instead of the wide banner, as it does for other sideloaded apps.
+
+### What has been tried on a TV
+
+- Earlier builds of the new interface and player went through several rounds of testing on a real Fire TV, and were corrected afterwards.
+- The latest changes, everything marked † and the bug fixes have only been checked by automated tests. The current build as a whole has not been tried on a TV. The list of checks still to do is in [`PROVA_TV.md`](personal/docs/PROVA_TV.md) (in Italian).
 
 ## Contributions
 
-Issues and pull requests are always welcome! Please check before submitting that your issue or pull request is not a duplicate.
+This version is maintained for its owner's own use, with no promise of support. Contributions to Wholphin itself belong in the [official project](https://github.com/damontecres/Wholphin), after reproducing the problem with the official app.
 
-If you plan to contribute, please read the [contributing guide](CONTRIBUTING.md)!
+The technical notes (in Italian) are in [`PERSONAL_CHANGES.md`](PERSONAL_CHANGES.md) and [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
-You can [help translate Wholphin](https://translate.codeberg.org/engage/wholphin/)!
+## License
+
+[GNU GPL v2](LICENSE), the same as Wholphin.
 
 ## Acknowledgements
 
+- Thanks to [damontecres](https://github.com/damontecres) and the Wholphin contributors: this version is their app with some changes on top
 - Thanks to the Jellyfin team for creating and maintaining such a great open-source media server
 - Thanks to the official Jellyfin Android TV client developers, some code for creating the device direct play profile is adapted from there
 - Thanks to the Jellyfin Kotlin SDK developers for making it easier to interact with the Jellyfin server API
@@ -122,21 +242,8 @@ You can [help translate Wholphin](https://translate.codeberg.org/engage/wholphin
 
 ## Additional screenshots
 
-### Customized home page
-![customize_home_example](https://github.com/user-attachments/assets/9a4f04b7-9604-4ea7-b352-50f2b15dc2f1)
-
-### Movie library browsing
-![v0_5_1_library](https://github.com/user-attachments/assets/fad0424b-0631-4438-a8bc-d4fbb95a5bf3)
-
-### Movie page
-![v0_5_1_movie](https://github.com/user-attachments/assets/849aad34-49d5-4864-8de7-005bbcb68ac6)
-
 ### Series page
-![v0_5_1_series](https://github.com/user-attachments/assets/655389e1-6a6f-43bc-85e1-e2feffb20429)
+![Series page](personal/docs/app-ui/nuovo-stile-correzioni/serie.jpg)
 
-### Genres in library
-![v0_5_1_genres](https://github.com/user-attachments/assets/5bbcbeb6-edc9-42c7-a1d8-d92fa432a498)
-
-
-### Playlist
-![v0_5_1_playlist](https://github.com/user-attachments/assets/98268f7d-479d-41c6-b47b-3e67bbe661bc)
+### Movie library
+![Movie library](personal/docs/app-ui/stile-altre-pagine/01_libreria.jpg)

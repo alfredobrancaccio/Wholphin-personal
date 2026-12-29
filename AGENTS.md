@@ -1,6 +1,6 @@
 # AGENTS.md — Wholphin-Personal
 
-Fork privato e personalizzato di [damontecres/Wholphin](https://github.com/damontecres/Wholphin) per Fire TV.
+Versione personale e non ufficiale (repository pubblico) di [damontecres/Wholphin](https://github.com/damontecres/Wholphin) per Fire TV.
 
 Leggere, nell'ordine:
 
@@ -14,6 +14,8 @@ Il player è in iterazione di design: vedi in `CLAUDE.md` cosa è approvato e qu
 Le differenze documentate sono volute: non trattarle come bug. Nessuna revisione grafica può rimuovere o compromettere impostazioni o funzioni del player senza autorizzazione del proprietario.
 
 Ogni modifica significativa aggiorna la documentazione nello stesso intervento.
+
+Ogni funzione o correzione visibile aggiunta, cambiata o tolta aggiorna anche `README.md` (regola in `CLAUDE.md`, anche per le sincronizzazioni: il README ufficiale non sovrascrive il nostro).
 
 ## Git
 

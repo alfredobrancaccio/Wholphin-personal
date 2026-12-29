@@ -6,7 +6,7 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 
 | | |
 |---|---|
-| Repository | `alfredobrancaccio/Wholphin-personal` (privato) |
+| Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
 | Commit | `aca5ca9b456c8648023f75619392a089c43c8070` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |

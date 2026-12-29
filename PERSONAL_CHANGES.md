@@ -10,16 +10,16 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 1 | Next Up per le saghe cinematografiche | `personal/next-up-movie-collections` | `af7c0b59` (merge `9cdbac80`) | `movie-collection-next-up` @ `ce77acec` |
 | 2 | Modalità «Adattivo» (`AUTOMATIC`) per Next Up | `personal/next-up-automatic` | `c75bdbba` (merge `4e19c13a`) | `automatic-next-up` @ `11525717` |
 | 3 | Chiusura tastiera dopo la ricerca | `personal/search-keyboard-dismissal` | `e6a00dbc` (merge `cc0bc7fc`) | `fix-search-keyboard-dismissal` @ `7235557c` |
-| 4–6 | Identità, logo, versione, firma, updater | `personal/branding` | `ecb12c6a` (merge `c81e470c`) | — (solo privato) |
-| 7 | Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up | — (direttamente su `main`) | vedi `UPSTREAM_SYNC.md` | — (solo privato) |
-| 8 | Overlay di riproduzione, scrubbing e Up Next in stile Netflix | `feature/playback-ui-redesign` | non ancora committato | — (solo privato) |
-| 9 | Redesign dell'interfaccia: base comune e scheda film (fasi 1 e 2) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
-| 10 | Redesign dell'interfaccia: librerie (fase 5, blocco 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
-| 12 | Redesign dell'interfaccia: Scopri (fase 6) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
-| 13 | Redesign dell'interfaccia: Consigliati nelle librerie di film e serie | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
-| 14 | Redesign dell'interfaccia: impostazioni, accesso e finestre (fase 7) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
-| 15 | Nuovo stile: caratteri, sfondo, focus, Home, film, serie, menu e player | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
-| 16 | Correzioni agli aggiornamenti ufficiali del 22–23 dicembre 2026 | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo privato) |
+| 4–6 | Identità, logo, versione, firma, updater | `personal/branding` | `ecb12c6a` (merge `c81e470c`) | — (solo nostra) |
+| 7 | Predefiniti, ordine e traduzioni italiane delle impostazioni Next Up | — (direttamente su `main`) | vedi `UPSTREAM_SYNC.md` | — (solo nostra) |
+| 8 | Overlay di riproduzione, scrubbing e Up Next in stile Netflix | `feature/playback-ui-redesign` | non ancora committato | — (solo nostra) |
+| 9 | Redesign dell'interfaccia: base comune e scheda film (fasi 1 e 2) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo nostra) |
+| 10 | Redesign dell'interfaccia: librerie (fase 5, blocco 1) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo nostra) |
+| 12 | Redesign dell'interfaccia: Scopri (fase 6) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo nostra) |
+| 13 | Redesign dell'interfaccia: Consigliati nelle librerie di film e serie | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo nostra) |
+| 14 | Redesign dell'interfaccia: impostazioni, accesso e finestre (fase 7) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo nostra) |
+| 15 | Nuovo stile: caratteri, sfondo, focus, Home, film, serie, menu e player | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo nostra) |
+| 16 | Correzioni agli aggiornamenti ufficiali del 22–23 dicembre 2026 | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | — (solo nostra) |
 | 17 | Correzioni a difetti dell'originale: coda, tracce, voce, sottotitolo mancante; testi interi nelle impostazioni | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | issue 2393, 2029, 2401; PR 2030, 2252 di upstream |
 | 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 e 2363 di upstream, in parte |
 | 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |

@@ -263,7 +263,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Sincronizzazione precedente — 2026-12-21 (inizializzazione del repository)
 
 - **Upstream di riferimento**: `damontecres/Wholphin` `main` @ `0c2b871a63bc11360d4237c0f87a314c5709c60e` ("Improved start/stop activity tracking for music (#2377)", 2026-12-20), `git describe`: `v1.1.2-74-g0c2b871a`. Ultimo tag: `v1.1.2`.
-- **Stato di `main` privato**: `c81e470c` (+ commit di documentazione), `git describe`: `v1.1.2-82-gc81e470c` (il contenuto è identico agli APK verificati, costruiti prima della riscrittura dei messaggi di commit: il loro `versionName` riporta `g98128581`; l'hash cambia con ogni commit).
+- **Stato di `main` nostro**: `c81e470c` (+ commit di documentazione), `git describe`: `v1.1.2-82-gc81e470c` (il contenuto è identico agli APK verificati, costruiti prima della riscrittura dei messaggi di commit: il loro `versionName` riporta `g98128581`; l'hash cambia con ogni commit).
 - **Pubblicazione**: *non ancora pubblicato* su `origin` (`alfredobrancaccio/Wholphin-personal`); in attesa di autorizzazione.
 
 ### Modifiche integrate
@@ -303,6 +303,6 @@ I tre commit funzionali provengono dal fork pubblico (`ce77acec`, `11525717`, `7
 3. **Aggiornamenti integrati disattivati** per scelta; si aggiorna via `adb install -r`/sideload del nuovo APK.
 4. Lint fallisce anche su upstream: confrontare sempre con la baseline di `lintDefaultRelease` sopra (252 errori / 107 avvisi su upstream puro; 252 / 108 su `main` dopo la rimozione del workaround banner).
 5. Grafica: icona quadrata e banner sono quelli forniti dal proprietario, verificati su Fire TV reale (2026-12-22). **Limitazione nota**: sulla Fire TV Stick 4K AFTMM, Fire OS 6.7.1.1, il launcher Amazon mostra le app sideloaded con icona quadrata e bande grigie, ignorando il banner (non risolvibile, tentativi in `PERSONAL_CHANGES.md` voce 5). `ic_launcher-playstore.png` è in `personal/branding/` ma non usato dall'app.
-6. I workflow CI di upstream (`.github/workflows`) non è adattato al repository privato; non fa parte del flusso personale.
+6. I workflow CI di upstream (`.github/workflows`) non è adattato al nostro repository; non fa parte del flusso personale.
 7. Numeri di campo proto (27, 28, `AUTOMATIC = 3`) potrebbero essere reclamati dall'upstream in futuro: controllare a ogni sync.
 8. **Tag upstream assenti su `origin`**: il push dei tag è rifiutato (HTTP 403 dall'ambiente cloud). Prima di qualsiasi build: `git fetch upstream --tags` e verificare `git tag --list 'v*' 'p*' | wc -l` ≥ 63. Un conteggio inferiore abbasserebbe il `versionCode` e impedirebbe l'aggiornamento. Non ritentare il push dei tag.
