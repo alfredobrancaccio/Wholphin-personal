@@ -4,13 +4,19 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 ## Funzioni nuove (provale per prime)
 
+- [ ] **Home senza aver cambiato nulla**: stessi titoli in evidenza, stesso ordine e stessi tempi di prima
+- [ ] **Distribuzione tra le librerie**: con «Valutazione più alta» ogni libreria ha i suoi titoli; con «Proporzionale» la grande ne ha di più e la piccola almeno uno
+- [ ] **Casuale**: restano gli stessi entrando e uscendo da schede e player (quello visto viene sostituito); dopo 4 ore fuori dall'app o il giorno dopo sono nuovi
+- [ ] **Generi da escludere**: nessun titolo di quel genere, anche se è tra quelli inclusi
+- [ ] **Dinamico**: le etichette sono giuste («Nuovi episodi» sulle serie che segui, «Perché hai visto…»), la Home non rallenta all'apertura; con il server spento all'apertura restano i titoli salvati
+- [ ] **Impostazioni**: gruppo «Audio e sottotitoli», salto dei segmenti in Riproduzione, contenuti in evidenza sotto «Personalizza home page»; i valori sono quelli di prima
 - [ ] **PIN**: quello di prima funziona ancora; cinque errori di fila: compare l'attesa, che resta anche chiudendo l'app; «accesso al server» entra comunque
 - [ ] **Schermata iniziale di Android TV**: le righe hanno ancora le immagini
 - [ ] **Forzati**: un video con una traccia «Forzati» o «Signs» non segnata nel file è trattato come forzato (nome, scelta automatica, icona)
 - [ ] **Lingua alla riaccensione**: cambia l'audio, spegni e riaccendi: completi nella lingua scelta dall'impostazione
 - [ ] **Home**: guarda un episodio da «Continua a guardare» e torna: la selezione è sulla stessa serie
 - [ ] **Niente spoiler** (Impostazioni → Interfaccia): serie a metà. Scheda serie, Home, Up Next, coda, ricerca, «Dettagli»: gli episodi non visti hanno immagine sfocata e nessuna trama; segnane uno visto e torna: è nitido. Ripeti con «Nascondi anche i titoli», con l'interfaccia originale e nella schermata iniziale di Android TV (cambia al passaggio successivo, non subito). Guarda se la riga degli episodi resta fluida
-- [ ] **Sottotitoli tornando indietro** (Impostazioni → Avanzate → Sottotitoli; video in riproduzione diretta, sottotitoli interni spenti, non con MPV): 10 s indietro, compaiono e spariscono al punto lasciato senza attese in più; scorrimento veloce; ripresa dalla pausa (niente); anche con ASS e libass
+- [ ] **Sottotitoli tornando indietro** (Impostazioni → Audio e sottotitoli; video in riproduzione diretta, sottotitoli interni spenti, non con MPV): 10 s indietro, compaiono e spariscono al punto lasciato senza attese in più; scorrimento veloce; ripresa dalla pausa (niente); anche con ASS e libass
 - [ ] **Sottotitoli che seguono l'audio** (film con due lingue, completi e forzati): cambia audio e torna, partendo da spenti e da completi; scegline uno a mano nel mezzo: resta; episodio successivo; con un sottotitolo esterno e con MPV
 - [ ] **Sottotitoli, pressione lunga**: tenendo OK su «Sottotitoli» si accendono e spengono senza aprire l'elenco al rilascio, e il focus resta lì; lo stesso con ☰; icona piena solo con i completi; partendo dai forzati ci si torna; anche nell'episodio successivo
 - [ ] **Audio in lingua originale** (controlla in Jellyfin che il titolo abbia la lingua originale): film e serie stranieri; un titolo con audio scelto a mano non cambia

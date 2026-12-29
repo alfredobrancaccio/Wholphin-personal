@@ -28,7 +28,7 @@ I tasti dei pannelli usano `NamedKeys` di `../redesign/NamedKeys.kt`, lo stesso 
 ## Telecomando a controlli nascosti
 
 - **Sinistra/destra, pressione breve**: salta indietro/avanti di quanto impostato, al rilascio. Compare solo la quantità saltata, sul lato della direzione; le pressioni consecutive nella stessa direzione si sommano. Tre punte sottili e vicine, nella direzione del salto (proposta A, scelta dal proprietario il 27 dicembre 2026), attraversate da una luce a ogni pressione, con sotto il totale («+30 s», «−10 s») a 20 sp semi grassetto; ombra morbida e uniforme sotto punte e cifre, nessun contorno netto né riquadro, 800 ms dall'ultima pressione (`personal/SkipSeconds.kt`). Compare in 120 ms e svanisce negli ultimi 200. Premendo ancora la luce prosegue da dov'è, senza ripartire. Cifre di larghezza uguale e punte ferme mentre il totale cresce. Cambiando direzione un lato svanisce mentre compare l'altro. Lo spostamento parte sempre subito.
-  Con la preferenza **«Modalità barra di avanzamento con D-Pad»** (Avanzate, Riproduzione, dopo il salto dei segmenti; rimessa dal proprietario il 23 dicembre 2026) alla quantità saltata si aggiunge (`personal/DpadSeekPreview.kt`):
+  Con la preferenza **«Modalità barra di avanzamento con D-Pad»** (Avanzate, Riproduzione, dopo la scala del contenuto; rimessa dal proprietario il 23 dicembre 2026) alla quantità saltata si aggiunge (`personal/DpadSeekPreview.kt`):
 
   | Scelta | Cosa si aggiunge |
   |---|---|
@@ -138,9 +138,9 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 
 «Modalità barra di avanzamento con D-Pad» non sta nei pannelli: è nelle impostazioni dell'app (Avanzate, Riproduzione), come in upstream. Era stata nascosta nel commit `cb6346cd` (motivazione non nota) e rimessa il 23 dicembre 2026. I valori salvati non sono mai cambiati.
 
-Cambiando l'audio verso un'altra lingua, i sottotitoli si adeguano secondo l'impostazione «Quando cambio la lingua dell'audio, i sottotitoli» (Avanzate, Sottotitoli), con un avviso breve («Audio: … · Sottotitoli: …»). Un secondo cambio durante il primo è ignorato.
+Cambiando l'audio verso un'altra lingua, i sottotitoli si adeguano secondo l'impostazione «Quando cambio la lingua dell'audio, i sottotitoli» (Impostazioni, Audio e sottotitoli), con un avviso breve («Audio: … · Sottotitoli: …»). Un secondo cambio durante il primo è ignorato.
 
-Con «Sottotitoli tornando indietro» acceso (Avanzate, Sottotitoli), un salto indietro a sottotitoli spenti li mostra fino al punto lasciato; per l'app restano spenti (la pressione lunga su «Sottotitoli» li accende davvero).
+Con «Sottotitoli tornando indietro» acceso (Impostazioni, Audio e sottotitoli), un salto indietro a sottotitoli spenti li mostra fino al punto lasciato; per l'app restano spenti (la pressione lunga su «Sottotitoli» li accende davvero).
 
 Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'uscita se era attiva.
 
