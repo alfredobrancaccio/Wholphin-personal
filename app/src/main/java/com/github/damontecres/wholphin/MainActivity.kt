@@ -62,7 +62,9 @@ import com.github.damontecres.wholphin.ui.redesign.StartLoading
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.theme.colors.PurpleThemeColors
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import com.github.damontecres.wholphin.ui.util.ProvideLocalClock
+import com.github.damontecres.wholphin.ui.util.Spoilers
 import com.github.damontecres.wholphin.util.DebugLogTree
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
@@ -251,7 +253,11 @@ class MainActivity : AppCompatActivity() {
                             LaunchedEffect(appPreferences.debugLogging) {
                                 DebugLogTree.INSTANCE.enabled = appPreferences.debugLogging
                             }
-                            CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+                            CompositionLocalProvider(
+                                LocalImageUrlService provides imageUrlService,
+                                // Wholphin-Personal
+                                LocalSpoilers provides Spoilers.of(appPreferences),
+                            ) {
                                 WholphinTheme(
                                     true,
                                     appThemeColors = appPreferences.interfacePreferences.appThemeColors,

@@ -62,6 +62,8 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.extensions.ticks
 import java.util.UUID
@@ -292,13 +294,16 @@ private fun EpisodeCard(
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Wholphin-Personal
+    val spoilers = LocalSpoilers.current
+    val shown = episode?.let { spoilerFree(it) }
     MediaCard(
         width = episodeWidth(episode),
         height = EpisodeHeight,
         onClick = onClick,
         onLongClick = onLongClick,
-        title = episode?.let { episodeTitle(it) },
-        subtitle = episode?.let { episodeNote(LocalResources.current, it, stringResource(R.string.player_watched)) },
+        title = shown?.let { if (spoilers.hidesTitle(it)) it.name.orEmpty() else episodeTitle(it) },
+        subtitle = shown?.let { episodeNote(LocalResources.current, it, stringResource(R.string.player_watched)) },
         modifier = modifier.onFocusChanged { if (it.isFocused) onFocused() },
     ) {
         EpisodeImage(episode)
@@ -306,7 +311,10 @@ private fun EpisodeCard(
 }
 
 @Composable
-private fun BoxScope.EpisodeImage(episode: BaseItem?) {
+private fun BoxScope.EpisodeImage(original: BaseItem?) {
+    // Wholphin-Personal
+    val spoilers = LocalSpoilers.current
+    val episode = original?.let { spoilerFree(it) }
     val prefs = LocalInterfaceCustomization.current
     val imageUrlService = LocalImageUrlService.current
     val fillHeight = with(LocalDensity.current) { EpisodeHeight.roundToPx() }
@@ -314,7 +322,13 @@ private fun BoxScope.EpisodeImage(episode: BaseItem?) {
         remember(episode, fillHeight) {
             episode?.let {
                 it.imageUrlOverride
-                    ?: imageUrlService.getItemImageUrl(it, ImageType.PRIMARY, fillHeight = fillHeight, useSeriesForPrimary = false)
+                    ?: imageUrlService.getItemImageUrl(
+                        it,
+                        ImageType.PRIMARY,
+                        fillHeight = fillHeight,
+                        useSeriesForPrimary = false,
+                        blur = spoilers.hides(it),
+                    )
             }
         }
     var failed by remember(imageUrl) { mutableStateOf(false) }

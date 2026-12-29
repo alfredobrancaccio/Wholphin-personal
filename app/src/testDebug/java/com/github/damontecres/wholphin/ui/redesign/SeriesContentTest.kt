@@ -48,15 +48,19 @@ import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
+import com.github.damontecres.wholphin.ui.util.Spoilers
 import com.github.damontecres.wholphin.util.DataLoadingState
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -82,6 +86,7 @@ class SeriesContentTest {
     val composeTestRule = createComposeRule()
 
     private var shots = false
+    private var spoilers = Spoilers()
     private var seasonsOpen = false
     private var slow = false
 
@@ -248,7 +253,7 @@ class SeriesContentTest {
         }
 
     private val page: @androidx.compose.runtime.Composable () -> Unit = {
-        CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
+        CompositionLocalProvider(LocalImageUrlService provides imageUrlService, LocalSpoilers provides spoilers) {
             WholphinTheme {
                 val colors = MaterialTheme.colorScheme
                 CompositionLocalProvider(LocalContentColor provides colors.onSurface, LocalStartMargin provides 48.dp) {
@@ -832,5 +837,26 @@ class SeriesContentTest {
         assertEquals(SeasonCast(season, CastContent.Loading), cast(null))
         assertEquals(SeasonCast(null, ofSeries), cast(PeopleOf(season.id, CastContent.Loaded(emptyList()))))
         assertEquals(SeasonCast(null, ofSeries), cast(PeopleOf(season.id, CastContent.Failed)))
+    }
+
+    @Test
+    fun noSpoilersForTheEpisodesNotSeen() {
+        val seen = first[0].run { copy(data = data.copy(userData = data.userData!!.copy(played = true))) }
+        state = state.copy(episodes = listOf(seen) + first.drop(1))
+        every { imageUrlService.getItemImageUrl(any<BaseItem>(), any(), any(), any(), any(), any()) } returns "x?blur=20"
+        spoilers = Spoilers(hidden = true, titlesToo = true)
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        focused("episode_1")
+
+        assertTrue(composeTestRule.onAllNodesWithText("Episodio 2").fetchSemanticsNodes().isNotEmpty())
+        composeTestRule.onNodeWithText("Episodio 1-2", substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Trama di Episodio 1-2", substring = true).assertDoesNotExist()
+        assertTrue(composeTestRule.onAllNodesWithText("Episodio 1-1", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertFalse(described("Episodio 1-2"))
+        verify { imageUrlService.getItemImageUrl(match<BaseItem> { it.id == first[1].id }, any(), any(), any(), any(), true) }
+        verify(exactly = 0) {
+            imageUrlService.getItemImageUrl(match<BaseItem> { it.id == seen.id }, any(), any(), any(), any(), true)
+        }
     }
 }

@@ -72,6 +72,7 @@ import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.logoSize
 import com.github.damontecres.wholphin.ui.redesign.sizedLogoUrl
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.ImageType
@@ -204,7 +205,9 @@ internal fun FeaturedBand(
     val towardsEnd = if (rtl) Key.DirectionLeft else Key.DirectionRight
 
     Box(modifier.fillMaxSize().testTag("featured")) {
-        Crossfade(item, animationSpec = tween(Motion.MOVE_MS), label = "featured") { shown ->
+        Crossfade(item, animationSpec = tween(Motion.MOVE_MS), label = "featured") { original ->
+            // Wholphin-Personal
+            val shown = spoilerFree(original)
             Box(
                 contentAlignment = Alignment.BottomStart,
                 modifier =

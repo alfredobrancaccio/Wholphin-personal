@@ -33,6 +33,7 @@ import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.letNotEmpty
 import com.github.damontecres.wholphin.ui.redesign.isNewLook
 import com.github.damontecres.wholphin.ui.util.LocalClock
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import com.github.damontecres.wholphin.ui.util.StreamFormatting.formatAudioCodec
 import com.github.damontecres.wholphin.ui.util.StreamFormatting.formatSubtitleCodec
 import com.github.damontecres.wholphin.util.languageName
@@ -59,6 +60,9 @@ data class ItemDetailsDialogInfo(
     val tagline: String? = null,
     val directors: List<String> = emptyList(),
     val remaining: Duration? = null,
+    /** Wholphin-Personal: an episode not seen yet & its number, for "No spoilers" */
+    val unseenEpisode: Boolean = false,
+    val episodeNumber: Int? = null,
 ) {
     constructor(item: BaseItem) : this(
         title = item.name ?: "",
@@ -74,6 +78,8 @@ data class ItemDetailsDialogInfo(
                 .filter { it.type == PersonKind.DIRECTOR }
                 .mapNotNull { it.name },
         remaining = item.timeRemainingOrRuntime.takeIf { item.type != BaseItemKind.SERIES },
+        unseenEpisode = item.type == BaseItemKind.EPISODE && item.data.userData?.played != true,
+        episodeNumber = item.data.indexNumber,
     )
 }
 
@@ -87,6 +93,23 @@ fun ItemDetailsDialog(
     onDismissRequest: () -> Unit,
 ) {
     val resources = LocalResources.current
+    // Wholphin-Personal: the plot is all there is here, so it says that it is hidden. A path tells the name
+    val spoilers = LocalSpoilers.current
+    val hidden = spoilers.hidden && info.unseenEpisode
+    val hiddenPlot = stringResource(R.string.personal_spoiler_plot)
+
+    @Suppress("NAME_SHADOWING")
+    val info =
+        if (!hidden) {
+            info
+        } else {
+            info.copy(
+                title = if (spoilers.titlesToo) spoilers.episodeName(resources, info.episodeNumber) else info.title,
+                overview = hiddenPlot,
+                tagline = null,
+                files = if (spoilers.titlesToo) info.files.map { it.copy(path = null, name = null) } else info.files,
+            )
+        }
     // Extract stringResource calls outside of ScrollableDialog's non-composable lambda
     val pathLabel = stringResource(R.string.path)
     val fileSizeLabel = stringResource(R.string.file_size)

@@ -3,6 +3,7 @@ package com.github.damontecres.wholphin.services
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.github.damontecres.wholphin.data.model.BaseItem
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.model.UUID
@@ -198,6 +199,8 @@ class ImageUrlService
             fillWidth: Int? = null,
             fillHeight: Int? = null,
             useSeriesForPrimary: Boolean? = null,
+            /** Wholphin-Personal: "No spoilers", only if the image is of the item itself */
+            blur: Boolean = false,
         ): String? =
             if (item != null) {
                 getItemImageUrl(
@@ -217,7 +220,7 @@ class ImageUrlService
                     parentLogoTag = item.data.parentLogoImageTag,
                     parentThumbTag = item.data.parentThumbImageTag,
                     parentBackdropTags = item.data.parentBackdropImageTags.orEmpty(),
-                )
+                ).let { url -> if (blur && url != null) blurredImageUrl(url, item.id) else url }
             } else {
                 null
             }
@@ -284,3 +287,27 @@ class ImageUrlService
             private const val QUALITY = 96
         }
     }
+
+/** Small too: less to download, and hardly readable where the server does not blur */
+private const val BLUR = 20
+private const val BLUR_HEIGHT = 180
+
+/** Wholphin-Personal: [url] asked blurred if it is of [itemId], not of its series */
+internal fun blurredImageUrl(
+    url: String,
+    itemId: UUID,
+): String {
+    val own = "/items/${itemId.toString().replace("-", "")}/"
+    if (!url.replace("-", "").contains(own, ignoreCase = true)) return url
+    val parsed = url.toHttpUrlOrNull() ?: return url
+    return parsed
+        .newBuilder()
+        .apply {
+            listOf("fillWidth", "fillHeight", "maxWidth", "maxHeight", "width", "height").forEach {
+                removeAllQueryParameters(it)
+            }
+        }.setQueryParameter("fillHeight", BLUR_HEIGHT.toString())
+        .setQueryParameter("blur", BLUR.toString())
+        .build()
+        .toString()
+}

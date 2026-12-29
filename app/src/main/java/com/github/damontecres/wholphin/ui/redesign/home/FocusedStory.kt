@@ -17,6 +17,7 @@ import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import org.jellyfin.sdk.model.api.BaseItemKind
 
@@ -58,10 +59,12 @@ private fun NameStory(
 
 @Composable
 private fun ItemStory(
-    item: BaseItem,
+    original: BaseItem,
     room: Dp,
     showLogo: Boolean,
 ) {
+    // Wholphin-Personal
+    val item = spoilerFree(original)
     val partOfSeries =
         (item.type == BaseItemKind.EPISODE || item.type == BaseItemKind.SEASON) && item.data.seriesName != null
     val logo = rememberSizedLogoUrl(item).takeIf { showLogo }

@@ -605,7 +605,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## O. Niente spoiler
 
-> **Da realizzare in tre passi**, un commit ciascuno. Adatta a Sonnet, con revisione dell'elenco delle schermate a ogni passo.
+> **Passo 1 realizzato il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). Passi 2 e 3 da fare.
 >
 > **Deciso dal proprietario**: un episodio iniziato ma non visto resta nascosto.
 

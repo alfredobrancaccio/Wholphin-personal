@@ -69,6 +69,8 @@ import com.github.damontecres.wholphin.ui.redesign.rememberRowScroll
 import com.github.damontecres.wholphin.ui.redesign.sizedLogoUrl
 import com.github.damontecres.wholphin.ui.redesign.uniqueKeys
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import org.jellyfin.sdk.model.api.BaseItemKind
 
@@ -157,7 +159,7 @@ internal fun StoryRow(
                 } else {
                     val item = items[index]
                     StoryCard(
-                        item = item,
+                        original = item,
                         state = state,
                         height = height,
                         onClick = { item?.let { onClickItem(RowColumn(row, index), it) } },
@@ -183,13 +185,16 @@ internal fun StoryRow(
 /** A card with the image, the shape & the marks the row's settings ask for */
 @Composable
 private fun StoryCard(
-    item: BaseItem?,
+    original: BaseItem?,
     state: HomeRowLoadingState.Success,
     height: Dp,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Wholphin-Personal
+    val spoilers = LocalSpoilers.current
+    val item = original?.let { spoilerFree(it) }
     val options = state.viewOptions
     val episode = item?.type == BaseItemKind.EPISODE
     val named = item?.type == BaseItemKind.GENRE || item?.type == BaseItemKind.STUDIO
@@ -225,6 +230,7 @@ private fun StoryCard(
                         fillWidth = null,
                         fillHeight = fillHeight,
                         useSeriesForPrimary = options.useSeries,
+                        blur = spoilers.hides(item),
                     )
             }
         if (named) {

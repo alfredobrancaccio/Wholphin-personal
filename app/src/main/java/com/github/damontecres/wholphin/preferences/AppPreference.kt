@@ -636,6 +636,32 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.personal_subtitles_on_rewind_summary,
             )
 
+        // Wholphin-Personal
+        val HideSpoilers =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.personal_hide_spoilers,
+                defaultValue = false,
+                getter = { it.interfacePreferences.hideSpoilers },
+                setter = { prefs, value ->
+                    prefs.updateInterfacePreferences { hideSpoilers = value }
+                },
+                summaryOn = R.string.personal_hide_spoilers_summary,
+                summaryOff = R.string.personal_hide_spoilers_summary,
+            )
+
+        // Wholphin-Personal
+        val HideSpoilerTitles =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.personal_hide_spoiler_titles,
+                defaultValue = false,
+                getter = { it.interfacePreferences.hideSpoilerTitles },
+                setter = { prefs, value ->
+                    prefs.updateInterfacePreferences { hideSpoilerTitles = value }
+                },
+                summaryOn = R.string.personal_hide_spoiler_titles_summary,
+                summaryOff = R.string.personal_hide_spoiler_titles_summary,
+            )
+
         val RememberSelectedTab =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.remember_selected_tab,
@@ -1323,6 +1349,18 @@ val basicPreferences =
                     AppPreference.CardInterface,
                     AppPreference.ThemeColors,
                     AppPreference.ScreensaverSettings,
+                ),
+        ),
+        // Wholphin-Personal
+        PreferenceGroup(
+            title = R.string.personal_spoilers,
+            preferences = listOf(AppPreference.HideSpoilers),
+            conditionalPreferences =
+                listOf(
+                    ConditionalPreferences(
+                        { it.interfacePreferences.hideSpoilers },
+                        listOf(AppPreference.HideSpoilerTitles),
+                    ),
                 ),
         ),
         PreferenceGroup(

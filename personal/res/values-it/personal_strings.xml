@@ -197,4 +197,12 @@
     <string name="personal_audio_subtitles_changed">Audio: %1$s · Sottotitoli: %2$s</string>
     <string name="personal_subtitles_on_rewind">Sottotitoli tornando indietro</string>
     <string name="personal_subtitles_on_rewind_summary">Se sono spenti, compaiono mentre rivedi il pezzo saltato indietro. Solo per i sottotitoli interni al file, in riproduzione diretta con ExoPlayer: non con MPV, sottotitoli esterni o video convertito</string>
+    <string name="personal_spoilers">Niente spoiler</string>
+    <string name="personal_hide_spoilers">Nascondi gli spoiler</string>
+    <string name="personal_hide_spoilers_summary">Gli episodi non ancora visti, anche se iniziati, hanno l\'immagine sfocata e nessuna trama</string>
+    <string name="personal_hide_spoiler_titles">Nascondi anche i titoli</string>
+    <string name="personal_hide_spoiler_titles_summary">Il loro nome diventa «Episodio 4»</string>
+    <string name="personal_spoiler_episode">Episodio %d</string>
+    <string name="personal_spoiler_episode_unnumbered">Episodio</string>
+    <string name="personal_spoiler_plot">Trama nascosta</string>
 </resources>

@@ -257,6 +257,9 @@ message InterfacePreferences {
   bool home_featured_hidden = 101;
   // Wholphin-Personal: the background of the new interface. Unset, it follows app_theme_colors
   PageTheme page_theme = 102;
+  // Wholphin-Personal: "No spoilers" for the episodes not seen yet, their names too if asked
+  bool hide_spoilers = 103;
+  bool hide_spoiler_titles = 104;
 }
 
 message CardInterfacePreferences {

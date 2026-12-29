@@ -29,6 +29,7 @@ import com.github.damontecres.wholphin.ui.components.TrailerDialog
 import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.extensions.ticks
 import kotlin.time.Duration
@@ -384,7 +385,12 @@ private fun SeriesRowStory(
     }
     when (row) {
         "episode" -> {
-            val episode = state.episodes.takeIf { index in it.indices }?.get(index)
+            // Wholphin-Personal
+            val episode =
+                state.episodes
+                    .takeIf { index in it.indices }
+                    ?.get(index)
+                    ?.let { spoilerFree(it) }
             if (episode != null) {
                 Story(
                     title = episode.name.orEmpty(),
