@@ -14,8 +14,13 @@ env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx12g -XX:MaxMetaspaceSize=1024m'"
   TAG_NAME: ${{ github.ref_name }}
 
+permissions:
+  contents: read
+
 jobs:
   publish:
+    # Wholphin-Personal: releases are published by upstream only, never from this repository
+    if: github.repository == 'damontecres/Wholphin'
     runs-on: ubuntu-latest
     permissions:
       contents: write
