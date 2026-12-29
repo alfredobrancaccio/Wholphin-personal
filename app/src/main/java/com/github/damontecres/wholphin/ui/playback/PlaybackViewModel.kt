@@ -31,15 +31,12 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ItemPlaybackDao
 import com.github.damontecres.wholphin.data.ItemPlaybackRepository
 import com.github.damontecres.wholphin.data.ServerRepository
+import com.github.damontecres.wholphin.data.model.ActivationFlag
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
 import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.data.model.SeriesTrackChoiceType
-import com.github.damontecres.wholphin.data.model.ActivationFlag
-import com.github.damontecres.wholphin.services.LastSubtitle
-import com.github.damontecres.wholphin.services.SavedTracks
-import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.data.model.areSubtitlesOn
 import com.github.damontecres.wholphin.mpv.MpvPlayer
@@ -53,14 +50,17 @@ import com.github.damontecres.wholphin.preferences.enabled
 import com.github.damontecres.wholphin.services.DatePlayedService
 import com.github.damontecres.wholphin.services.DeviceProfileService
 import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.services.LastSubtitle
 import com.github.damontecres.wholphin.services.MusicService
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.PlayerFactory
 import com.github.damontecres.wholphin.services.PlaylistCreationResult
 import com.github.damontecres.wholphin.services.PlaylistCreator
 import com.github.damontecres.wholphin.services.RefreshRateService
+import com.github.damontecres.wholphin.services.SavedTracks
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.StreamChoiceService
+import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.services.indexIn
 import com.github.damontecres.wholphin.services.isNumberedAs
@@ -71,13 +71,13 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
 import com.github.damontecres.wholphin.ui.playback.personal.trickplayPrefetchOrder
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyToMpv
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.showToast
-import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.PlaybackItemState
@@ -1255,11 +1255,13 @@ class PlaybackViewModel
                     inUse.areSubtitlesOn &&
                         (
                             chosen == TrackIndex.ONLY_FORCED ||
-                                chosen == TrackIndex.UNSPECIFIED &&
-                                streamChoiceService
-                                    .getSeriesTrackChoices(item, SeriesTrackChoiceType.SUBTITLE)
-                                    .firstOrNull()
-                                    ?.activation == ActivationFlag.ONLY_FORCED
+                                (
+                                    chosen == TrackIndex.UNSPECIFIED &&
+                                        streamChoiceService
+                                            .getSeriesTrackChoices(item, SeriesTrackChoiceType.SUBTITLE)
+                                            .firstOrNull()
+                                            ?.activation == ActivationFlag.ONLY_FORCED
+                                )
                         )
                 }
             val last =
@@ -1275,40 +1277,41 @@ class PlaybackViewModel
         }
 
         fun changeSubtitleStream(index: Int): Job =
-            viewModelScope.launchIO {
-                val currentPlayback = state.value.currentPlayback
-                if (currentPlayback != null) {
-                    Timber.d("Changing subtitle track to %s", index)
-                    rememberSubtitles(currentPlayback, index)
-                    saveTrackSelection(index, MediaStreamType.SUBTITLE)
-                    _state.update {
-                        it.copy(
-                            currentPlayback = it.currentPlayback?.copy(subtitleIndex = index),
+            viewModelScope
+                .launchIO {
+                    val currentPlayback = state.value.currentPlayback
+                    if (currentPlayback != null) {
+                        Timber.d("Changing subtitle track to %s", index)
+                        rememberSubtitles(currentPlayback, index)
+                        saveTrackSelection(index, MediaStreamType.SUBTITLE)
+                        _state.update {
+                            it.copy(
+                                currentPlayback = it.currentPlayback?.copy(subtitleIndex = index),
+                            )
+                        }
+
+                        // Resolve ONLY_FORCED to actual track index for playback
+                        val resolvedIndex =
+                            streamChoiceService.resolveSubtitleIndex(
+                                source = currentPlayback.mediaSourceInfo,
+                                audioStreamIndex = currentPlayback.audioIndex,
+                                item = currentItem.item.data,
+                                subtitleIndex = index,
+                                prefs = preferences,
+                            )
+
+                        changeStreams(
+                            item = currentItem.item,
+                            sourceId = currentPlayback.mediaSourceInfo.id,
+                            audioIndex = currentPlayback.audioIndex,
+                            subtitleIndex = resolvedIndex,
+                            positionMs = onMain { player.currentPosition },
+                            enableDirectPlay = true,
                         )
+                    } else {
+                        Timber.w("Trying to change subtitle, but currentPlayback is null")
                     }
-
-                    // Resolve ONLY_FORCED to actual track index for playback
-                    val resolvedIndex =
-                        streamChoiceService.resolveSubtitleIndex(
-                            source = currentPlayback.mediaSourceInfo,
-                            audioStreamIndex = currentPlayback.audioIndex,
-                            item = currentItem.item.data,
-                            subtitleIndex = index,
-                            prefs = preferences,
-                        )
-
-                    changeStreams(
-                        item = currentItem.item,
-                        sourceId = currentPlayback.mediaSourceInfo.id,
-                        audioIndex = currentPlayback.audioIndex,
-                        subtitleIndex = resolvedIndex,
-                        positionMs = onMain { player.currentPosition },
-                        enableDirectPlay = true,
-                    )
-                } else {
-                    Timber.w("Trying to change subtitle, but currentPlayback is null")
-                }
-            }.also { subtitleJob = it }
+                }.also { subtitleJob = it }
 
         fun changeMaxBitrate(newMaxBitrate: Long) {
             viewModelScope.launchIO {
