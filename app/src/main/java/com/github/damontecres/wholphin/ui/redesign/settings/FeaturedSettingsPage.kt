@@ -28,6 +28,7 @@ import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.preferences.ConditionalPreferences
 import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.redesign.HomeFeaturedPreference
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedDistribution
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedFilters
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedOrder
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedQuality
@@ -144,6 +145,7 @@ private fun line(title: Int) = AppClickablePreference<FeaturedSettings>(title)
 
 private val Show = line(R.string.personal_featured_show)
 private val Libraries = line(R.string.personal_featured_libraries)
+private val Distribution = line(R.string.personal_featured_distribution)
 private val Type = line(R.string.personal_featured_type)
 private val Rating = line(R.string.personal_featured_rating)
 private val Quality = line(R.string.personal_featured_quality)
@@ -163,7 +165,7 @@ private val groups =
                 listOf(
                     ConditionalPreferences(
                         { it.shown },
-                        listOf(Libraries, Type, Rating, Quality, Genres, FromYear, Unwatched, Order, Count, Reset),
+                        listOf(Libraries, Distribution, Type, Rating, Quality, Genres, FromYear, Unwatched, Order, Count, Reset),
                     ),
                 ),
         ),
@@ -255,6 +257,7 @@ fun FeaturedSettingsPage(
                         RowValue(
                             when (preference) {
                                 Libraries -> chosenNames(libraries.associate { it.itemId to it.name }, filters.libraries, true)
+                                Distribution -> stringResource(filters.distribution.label)
                                 Type -> stringResource(filters.type.label)
                                 Rating -> ratingLabel(filters.minRating)
                                 Quality -> stringResource(filters.quality.label)
@@ -336,6 +339,17 @@ fun FeaturedSettingsPage(
             )
         }
 
+        Distribution -> {
+            ChoicePanel(
+                title = stringResource(Distribution.title),
+                options = FeaturedDistribution.entries.map { stringResource(it.label) },
+                subtitles = FeaturedDistribution.entries.map { stringResource(it.about) },
+                selected = filters.distribution.ordinal,
+                onSelect = { index -> viewModel.change { it.copy(distribution = FeaturedDistribution.entries[index]) } },
+                onDismiss = close,
+            )
+        }
+
         Type -> {
             Choice(FeaturedType.entries, filters.type, { stringResource(it.label) }) { it, type -> it.copy(type = type) }
         }
@@ -401,6 +415,22 @@ private fun chosenNames(
 @Composable
 private fun ratingLabel(rating: Int?): String =
     rating?.let { stringResource(R.string.personal_featured_rating_from, it) } ?: stringResource(R.string.personal_featured_any)
+
+private val FeaturedDistribution.label
+    get() =
+        when (this) {
+            FeaturedDistribution.BALANCED -> R.string.personal_featured_distribution_balanced
+            FeaturedDistribution.PROPORTIONAL -> R.string.personal_featured_distribution_proportional
+            FeaturedDistribution.NONE -> R.string.personal_featured_distribution_none
+        }
+
+private val FeaturedDistribution.about
+    get() =
+        when (this) {
+            FeaturedDistribution.BALANCED -> R.string.personal_featured_distribution_balanced_about
+            FeaturedDistribution.PROPORTIONAL -> R.string.personal_featured_distribution_proportional_about
+            FeaturedDistribution.NONE -> R.string.personal_featured_distribution_none_about
+        }
 
 private val FeaturedType.label
     get() =

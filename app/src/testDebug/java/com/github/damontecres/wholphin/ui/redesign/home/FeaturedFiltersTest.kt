@@ -10,6 +10,7 @@ import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.services.NavDrawerService
 import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import io.mockk.coEvery
 import io.mockk.every
@@ -97,7 +98,16 @@ class FeaturedFiltersTest {
     fun oneRequestForAllTheLibraries() {
         val genre = uuid("Fantascienza")
         val request =
-            ask(FeaturedFilters(minRating = 7, genres = setOf(genre), fromYear = 2024, order = FeaturedOrder.RATING, count = 8)).single()
+            ask(
+                FeaturedFilters(
+                    minRating = 7,
+                    genres = setOf(genre),
+                    fromYear = 2024,
+                    order = FeaturedOrder.RATING,
+                    count = 8,
+                    distribution = FeaturedDistribution.NONE,
+                ),
+            ).single()
         assertNull(request.parentId)
         assertEquals(listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), request.includeItemTypes?.toList())
         assertEquals(7.0, request.minCommunityRating)
@@ -107,7 +117,7 @@ class FeaturedFiltersTest {
         assertEquals(listOf(ItemSortBy.COMMUNITY_RATING), request.sortBy?.toList())
         assertEquals(listOf(ImageType.BACKDROP), request.imageTypes?.toList())
         assertEquals(8, request.limit)
-        assertNull(ask(FeaturedFilters(onlyUnwatched = false)).single().isPlayed)
+        assertNull(ask(FeaturedFilters(onlyUnwatched = false)).first().isPlayed)
     }
 
     @Test
@@ -119,7 +129,30 @@ class FeaturedFiltersTest {
         )
         assertEquals(listOf(series.itemId), ask(filters.copy(type = FeaturedType.SERIES)).map { it.parentId })
         // All of those chosen are gone: as if none had been
-        assertNull(ask(FeaturedFilters(libraries = setOf(uuid("Tolta")))).single().parentId)
+        val gone = FeaturedFilters(libraries = setOf(uuid("Tolta")))
+        assertNull(ask(gone.copy(distribution = FeaturedDistribution.NONE)).single().parentId)
+        assertEquals(listOf(films.itemId, series.itemId), ask(gone).map { it.parentId })
+    }
+
+    @Test
+    fun theLibrariesOfTheHomeWhenNoneIsChosen() {
+        fun parents(
+            filters: FeaturedFilters,
+            home: List<UUID>,
+        ) = featuredRequests(filters, listOf(films, series, mixed), null, homeLibraries = home).map { it.parentId }
+        val home = listOf(mixed.itemId, uuid("Musica"), films.itemId)
+        listOf(FeaturedOrder.RATING, FeaturedOrder.RANDOM).forEach {
+            assertEquals(listOf(mixed.itemId, films.itemId), parents(FeaturedFilters(order = it), home))
+        }
+        assertEquals(listOf(series.itemId), parents(FeaturedFilters(libraries = setOf(series.itemId)), home))
+        assertEquals(listOf(films.itemId, series.itemId, mixed.itemId), parents(FeaturedFilters(), emptyList()))
+    }
+
+    @Test
+    fun filtersSavedBeforeTheNewChoicesStayAsTheyWere() {
+        val saved = Json.decodeFromString<FeaturedFilters>("""{"minRating":7,"order":"RANDOM","count":4}""")
+        assertEquals(FeaturedFilters(minRating = 7, order = FeaturedOrder.RANDOM, count = 4), saved)
+        assertEquals(FeaturedDistribution.BALANCED, saved.distribution)
     }
 
     @Test
@@ -159,7 +192,11 @@ class FeaturedFiltersTest {
             listOf(title("C", BaseItemKind.SERIES, added = 3, rating = 8f), title("A", added = 5), title("Puntata", BaseItemKind.EPISODE))
                 .map { BaseItem(it, false) }
 
-        fun names(filters: FeaturedFilters) = featuredFromAnswers(listOf(first, second), filters).map { it.name }
+        fun names(filters: FeaturedFilters) =
+            featuredFromAnswers(
+                listOf(first, second).map { FeaturedAnswer(GetItemsRequest(), it) },
+                filters.copy(distribution = FeaturedDistribution.NONE),
+            ).map { it.name }
         assertEquals(listOf("A", "C", "B"), names(FeaturedFilters()))
         assertEquals(listOf("B", "C", "A"), names(FeaturedFilters(order = FeaturedOrder.RATING)))
         assertEquals(setOf("A", "B", "C"), names(FeaturedFilters(order = FeaturedOrder.RANDOM)).toSet())
@@ -210,6 +247,9 @@ class FeaturedFiltersTest {
         WholphinDispatchers.IO = Dispatchers.IO
     }
 
+    /** The rows of a new load of the Home */
+    private fun load(): List<HomeRowLoadingState> = ArrayList()
+
     private fun titles(): FeaturedTitles {
         val server =
             mockk<ServerRepository>(relaxed = true) {
@@ -233,12 +273,13 @@ class FeaturedFiltersTest {
             asked.clear()
             answer = { emptyList() }
             assertTrue(titles().find(FeaturedFilters(genres = setOf(uuid("Giallo")))).isEmpty())
-            assertEquals(1, asked.size)
+            // One for each library
+            assertEquals(2, asked.size)
         }
 
     @Test
     fun randomTitlesStayUntilTheHomeIsMadeAgain() {
-        val filters = FeaturedFilters(order = FeaturedOrder.RANDOM)
+        val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE)
         val pool = listOf("A", "B", "C", "D").map { title(it) }
         val seen = mutableSetOf<UUID>()
         answer = { request ->
@@ -250,7 +291,7 @@ class FeaturedFiltersTest {
 
         fun FeaturedViewModel.shown() = filtered.value!!.items.map { it.id }
         val home = home()
-        val rows = listOf("righe")
+        val rows = load()
         home.loadFiltered(filters, rows)
         val first = home.shown()
         assertEquals(4, first.size)
@@ -261,7 +302,7 @@ class FeaturedFiltersTest {
 
         // Back from a film just watched, which leaves
         seen += first[1]
-        home.loadFiltered(filters, listOf("righe"))
+        home.loadFiltered(filters, load())
         assertEquals(first - first[1], home.shown())
         assertEquals(2, asked.size)
 
@@ -276,17 +317,17 @@ class FeaturedFiltersTest {
         val filters = FeaturedFilters(minRating = 5)
         val home = FeaturedViewModel(mockk(), mockk(relaxed = true), titles())
         answer = { error("offline") }
-        home.loadFiltered(filters, listOf(1))
+        home.loadFiltered(filters, load())
         assertEquals(emptyList<BaseItem>(), home.filtered.value!!.items)
         answer = { listOf(title("A")) }
-        home.loadFiltered(filters, listOf(2))
+        home.loadFiltered(filters, load())
         assertEquals(
             1,
             home.filtered.value!!
                 .items.size,
         )
         answer = { error("offline") }
-        home.loadFiltered(filters, listOf(3))
+        home.loadFiltered(filters, load())
         assertEquals(
             1,
             home.filtered.value!!

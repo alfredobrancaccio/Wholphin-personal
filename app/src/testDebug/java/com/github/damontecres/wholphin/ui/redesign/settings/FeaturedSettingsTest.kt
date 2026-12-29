@@ -128,7 +128,7 @@ class FeaturedSettingsTest {
         assertEquals(1, dialogs())
         press(Key.Back)
         focused("Serie TV")
-        press(Key.DirectionDown, 2)
+        press(Key.DirectionDown, 3)
         press(Key.DirectionCenter)
         press(Key.DirectionDown, 3)
         press(Key.DirectionCenter)
@@ -149,7 +149,7 @@ class FeaturedSettingsTest {
         // The titles of always are not checked
         coVerify(exactly = 0) { titles.find(any()) }
         assertTrue(composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isEmpty())
-        press(Key.DirectionDown, 7)
+        press(Key.DirectionDown, 8)
         press(Key.DirectionCenter)
         settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithTag("featured_unwatched").assertIsFocused()
@@ -162,7 +162,7 @@ class FeaturedSettingsTest {
         settle { composeTestRule.onAllNodes(hasText("Tutte")).fetchSemanticsNodes().isEmpty() }
         press(Key.DirectionDown)
         focused("Film")
-        press(Key.DirectionDown, 6)
+        press(Key.DirectionDown, 7)
         press(Key.DirectionCenter)
         settle { !saved.onlyUnwatched }
         assertEquals(setOf(uuid("Film")), saved.libraries)
@@ -185,7 +185,7 @@ class FeaturedSettingsTest {
     fun screenshots() {
         saved = FeaturedFilters(minRating = 7, quality = FeaturedQuality.HD, genres = setOf(uuid("Giallo"), uuid("Azione")))
         show()
-        press(Key.DirectionDown, 4)
+        press(Key.DirectionDown, 5)
         shot("impostazioni_evidenza")
         press(Key.DirectionDown)
         press(Key.DirectionCenter)

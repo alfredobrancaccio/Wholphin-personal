@@ -93,6 +93,13 @@
     <string name="personal_featured_show_about">Film e serie in alto nella Home</string>
     <string name="personal_featured_libraries">Librerie</string>
     <string name="personal_featured_all_libraries">Tutte</string>
+    <string name="personal_featured_distribution">Distribuzione tra le librerie</string>
+    <string name="personal_featured_distribution_balanced">Equilibrata</string>
+    <string name="personal_featured_distribution_balanced_about">Lo stesso spazio a ogni libreria</string>
+    <string name="personal_featured_distribution_proportional">Proporzionale</string>
+    <string name="personal_featured_distribution_proportional_about">Più spazio alle librerie più grandi, almeno un titolo a ognuna</string>
+    <string name="personal_featured_distribution_none">Senza distinzioni</string>
+    <string name="personal_featured_distribution_none_about">Come un\'unica libreria</string>
     <string name="personal_featured_type">Tipo</string>
     <string name="personal_featured_type_all">Film e serie</string>
     <string name="personal_featured_type_movies">Solo film</string>

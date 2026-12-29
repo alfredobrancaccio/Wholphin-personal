@@ -47,6 +47,10 @@ internal fun isFeaturable(
 
 private fun HomeRowLoadingState.isRecentlyAdded() = this is HomeRowLoadingState.Success && rowType is HomeRowConfig.RecentlyAdded
 
+/** The libraries of the "Recently added" rows, in their order */
+internal fun recentlyAddedLibraries(rows: List<HomeRowLoadingState>): List<UUID> =
+    rows.mapNotNull { ((it as? HomeRowLoadingState.Success)?.rowType as? HomeRowConfig.RecentlyAdded)?.parentId }
+
 /** Whether the Home has no row to take them from */
 internal fun needsFeaturedRequest(rows: List<HomeRowLoadingState>): Boolean =
     rows.none { it.isRecentlyAdded() || (it is HomeRowLoadingState.Error) }
@@ -114,7 +118,7 @@ class FeaturedViewModel
          */
         fun loadFiltered(
             filters: FeaturedFilters,
-            rows: Any,
+            rows: List<HomeRowLoadingState>,
         ) {
             if (filteredFor?.first == filters && filteredFor?.second === rows) return
             filteredFor = filters to rows
@@ -128,7 +132,7 @@ class FeaturedViewModel
                                 if (!shown.isNullOrEmpty() && filters.order == FeaturedOrder.RANDOM) {
                                     titles.refresh(shown, filters)
                                 } else {
-                                    titles.find(filters)
+                                    titles.find(filters, recentlyAddedLibraries(rows))
                                 }
                             }
                         } catch (ex: CancellationException) {

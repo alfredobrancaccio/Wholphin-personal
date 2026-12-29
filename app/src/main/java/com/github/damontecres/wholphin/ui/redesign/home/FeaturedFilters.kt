@@ -58,6 +58,9 @@ enum class FeaturedType { ALL, MOVIES, SERIES }
 enum class FeaturedQuality { ANY, HD, UHD }
 
 @Serializable
+enum class FeaturedDistribution { BALANCED, PROPORTIONAL, NONE }
+
+@Serializable
 enum class FeaturedOrder { RECENT, RATING, RANDOM }
 
 /**
@@ -76,6 +79,7 @@ data class FeaturedFilters(
     val onlyUnwatched: Boolean = true,
     val order: FeaturedOrder = FeaturedOrder.RECENT,
     val count: Int = FEATURED_MAX,
+    val distribution: FeaturedDistribution = FeaturedDistribution.BALANCED,
 ) {
     /** The rows of the Home have what the defaults ask, also for another number of titles */
     val asksServer: Boolean get() = copy(count = FEATURED_MAX) != FeaturedFilters()
@@ -108,12 +112,14 @@ private val Library.onlyKind: BaseItemKind?
  * The requests for [filters], never more than the libraries. A chosen library which is gone is ignored
  *
  * @param libraries those [withFeatured]
+ * @param homeLibraries those with a "Recently added" row on the Home, in its order
  */
 internal fun featuredRequests(
     filters: FeaturedFilters,
     libraries: List<Library>,
     userId: UUID?,
     thisYear: Int = LocalDate.now().year,
+    homeLibraries: List<UUID> = emptyList(),
 ): List<GetItemsRequest> {
     val wanted =
         when (filters.type) {
@@ -121,7 +127,11 @@ internal fun featuredRequests(
             FeaturedType.MOVIES -> listOf(BaseItemKind.MOVIE)
             FeaturedType.SERIES -> listOf(BaseItemKind.SERIES)
         }
-    val chosen = libraries.filter { it.itemId in filters.libraries }
+    val chosen =
+        libraries
+            .filter { it.itemId in filters.libraries }
+            .ifEmpty { homeLibraries.mapNotNull { id -> libraries.find { it.itemId == id } } }
+    val proportional = filters.distribution == FeaturedDistribution.PROPORTIONAL
 
     // Series have no quality: only with films alone the server can be asked for it
     fun request(
@@ -158,12 +168,19 @@ internal fun featuredRequests(
             )
     }
 
-    if (chosen.isNotEmpty()) {
-        return chosen.mapNotNull { library ->
-            wanted
-                .filter { library.onlyKind == null || library.onlyKind == it }
-                .takeIf { it.isNotEmpty() }
-                ?.let { request(library.itemId, it) }
+    // One for each library, unless they are all one
+    val each = chosen.ifEmpty { if (filters.distribution == FeaturedDistribution.NONE) emptyList() else libraries }
+    if (each.isNotEmpty()) {
+        return each.flatMap { library ->
+            val kinds = wanted.filter { library.onlyKind == null || library.onlyKind == it }
+            when {
+                kinds.isEmpty() -> emptyList()
+
+                // To count what each one has, the server is asked for its quality: films on their own
+                proportional && filters.quality != FeaturedQuality.ANY -> kinds.map { request(library.itemId, listOf(it)) }
+
+                else -> listOf(request(library.itemId, kinds))
+            }
         }
     }
     // All of them at once, or films & series on their own when each has its libraries
@@ -211,24 +228,37 @@ internal fun List<BaseItem>.withQuality(
     return filter { it.type != BaseItemKind.MOVIE || (it.data.width ?: 0) >= minWidth }
 }
 
-/** The answers as one list, each title once */
+/** What the server answered to [request] */
+internal data class FeaturedAnswer(
+    val request: GetItemsRequest,
+    val items: List<BaseItem>,
+    val total: Int = items.size,
+)
+
+/** The answers as one list, each title once, shared between the libraries as [filters] say */
 internal fun featuredFromAnswers(
-    answers: List<List<BaseItem>>,
+    answers: List<FeaturedAnswer>,
     filters: FeaturedFilters,
 ): List<BaseItem> {
-    val items =
-        answers
-            .flatten()
-            .distinctBy { it.id }
-            .filter { isFeaturable(it, filters.onlyUnwatched) }
-    val ordered =
-        when {
-            answers.size < 2 -> items
+    fun List<FeaturedAnswer>.titles(): List<BaseItem> {
+        val items =
+            flatMap { it.items }
+                .distinctBy { it.id }
+                .filter { isFeaturable(it, filters.onlyUnwatched) }
+        return when {
+            size < 2 -> items
             filters.order == FeaturedOrder.RECENT -> items.sortedByDescending { it.data.dateCreated }
             filters.order == FeaturedOrder.RATING -> items.sortedByDescending { it.data.communityRating ?: 0f }
             else -> items.shuffled()
         }
-    return ordered.take(filters.count)
+    }
+    if (filters.distribution == FeaturedDistribution.NONE) return answers.titles().take(filters.count)
+    val pools =
+        answers
+            .groupBy { it.request.parentId }
+            .values
+            .map { library -> Pool(library.titles(), library.sumOf { it.total }) }
+    return featuredShared(pools, filters.count, filters.distribution == FeaturedDistribution.PROPORTIONAL) { it.id }
 }
 
 /** The filters of the current user & the titles they choose, for the Home & for the page which sets them */
@@ -276,33 +306,54 @@ class FeaturedTitles
                 .mapNotNull { option -> (option.value as? UUID)?.let { it to option.name } }
                 .toMap()
 
-        /** Throws if the server does not answer */
-        suspend fun find(filters: FeaturedFilters): List<BaseItem> {
+        /**
+         * Throws if the server does not answer
+         *
+         * @param homeLibraries see [featuredRequests]
+         */
+        suspend fun find(
+            filters: FeaturedFilters,
+            homeLibraries: List<UUID> = emptyList(),
+        ): List<BaseItem> {
             val libraries =
                 navDrawerService.state
                     .first { it.allLibraries.isNotEmpty() }
                     .allLibraries
                     .withFeatured()
-            val found = ask(filters, libraries)
+            val found = ask(filters, libraries, homeLibraries)
             if (found.isNotEmpty() || filters.genres.isEmpty()) return found
             // Nothing: maybe the chosen genres are gone. The page of the filters forgets them
             val known = genres().keys
             val left = filters.genres.filterTo(mutableSetOf()) { it in known }
             if (known.isEmpty() || left.size == filters.genres.size) return found
-            return ask(filters.copy(genres = left), libraries)
+            return ask(filters.copy(genres = left), libraries, homeLibraries)
         }
 
         private suspend fun ask(
             filters: FeaturedFilters,
             libraries: List<Library>,
+            homeLibraries: List<UUID>,
         ): List<BaseItem> =
             coroutineScope {
                 val answers =
-                    featuredRequests(filters, libraries, serverRepository.currentUser?.id)
-                        .map { request -> async { answer(request).withQuality(filters, request) } }
+                    featuredRequests(filters, libraries, serverRepository.currentUser?.id, homeLibraries = homeLibraries)
+                        .map { request -> async { counted(filters, request) } }
                         .awaitAll()
                 featuredFromAnswers(answers, filters)
             }
+
+        private suspend fun counted(
+            filters: FeaturedFilters,
+            request: GetItemsRequest,
+        ): FeaturedAnswer {
+            val count = filters.distribution == FeaturedDistribution.PROPORTIONAL
+            val result =
+                GetItemsRequestHandler
+                    .execute(api, if (count) request.copy(enableTotalRecordCount = true) else request)
+                    .content
+            val items = result.items.map { BaseItem(it, false) }.withQuality(filters, request)
+            return FeaturedAnswer(request, items, if (count) result.totalRecordCount else items.size)
+        }
 
         /** The same titles in the same order, as they are now, without those just watched */
         suspend fun refresh(

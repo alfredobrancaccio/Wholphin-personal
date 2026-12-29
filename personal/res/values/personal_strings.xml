@@ -84,6 +84,13 @@
     <string name="personal_featured_show_about">Films and series at the top of Home</string>
     <string name="personal_featured_libraries">Libraries</string>
     <string name="personal_featured_all_libraries">All</string>
+    <string name="personal_featured_distribution">Sharing between libraries</string>
+    <string name="personal_featured_distribution_balanced">Balanced</string>
+    <string name="personal_featured_distribution_balanced_about">The same room for each library</string>
+    <string name="personal_featured_distribution_proportional">Proportional</string>
+    <string name="personal_featured_distribution_proportional_about">More room to the larger libraries, at least one title each</string>
+    <string name="personal_featured_distribution_none">No distinction</string>
+    <string name="personal_featured_distribution_none_about">As if they were one library</string>
     <string name="personal_featured_type">Type</string>
     <string name="personal_featured_type_all">Films and series</string>
     <string name="personal_featured_type_movies">Films only</string>
