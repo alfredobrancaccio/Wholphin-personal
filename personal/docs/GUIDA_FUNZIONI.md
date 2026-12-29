@@ -1,10 +1,10 @@
 # Guida per aggiungere funzioni
 
-Per l'agente che realizza le funzioni A–F. Le regole stanno in [`CLAUDE.md`](../../CLAUDE.md), l'aspetto in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), il player in [`PLAYBACK_UI.md`](PLAYBACK_UI.md): qui c'è solo ciò che serve per orientarsi. Verificata leggendo il codice il 29 dicembre 2026 (`e3e4b0e7b`). Lo stato di ogni funzione della parte 2 è scritto in cima alla sua scheda; nessuna è stata provata sulla TV.
+Per l'agente che realizza le funzioni delle schede A–O. Le regole stanno in [`CLAUDE.md`](../../CLAUDE.md), l'aspetto in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), il player in [`PLAYBACK_UI.md`](PLAYBACK_UI.md): qui c'è solo ciò che serve per orientarsi. Parte 1 e schede A–F verificate leggendo il codice il 29 dicembre 2026 (`e3e4b0e7b`); schede G–O lo stesso giorno, sul codice con C passo 2. Lo stato di ogni funzione della parte 2 è scritto in cima alla sua scheda; nessuna è stata provata sulla TV.
 
 `P/` = `app/src/main/java/com/github/damontecres/wholphin/`. I punti del codice sono indicati per nome, perché i numeri di riga cambiano.
 
-**Ordine consigliato: B, F, A, D, C, E.** Una funzione alla volta, un commit ciascuna.
+**Fatte: A, B, C, D, E. Esclusa: F. Da fare, in quest'ordine: L, G, I, H, J, M, N, O, K.** Una funzione alla volta, un commit ciascuna. **Non affidare a Sonnet: K, e il passo 2 di M.**
 
 ---
 
@@ -53,7 +53,7 @@ Il nome di un tasto del player sta su una riga: dev'essere corto anche in italia
 
 ## Da non toccare
 
-Schema Room (`P/data/AppDatabase.kt`), numeri dei campi proto, `applicationId`, firma, `PERSONAL_REVISION`, icona e banner, barra senza pallino, transizioni e proporzioni di Up Next, valori predefiniti di Next Up, righe della Home, musica, Live TV, foto, ramo `feature/app-ui-stile-precedente`.
+Schema Room (`P/data/AppDatabase.kt`), numeri dei campi proto, `applicationId`, firma, `PERSONAL_REVISION`, icona e banner, barra senza pallino, transizioni e proporzioni di Up Next, valori predefiniti di Next Up, righe della Home (salvo ciò che dice la scheda L), musica, Live TV, foto, ramo `feature/app-ui-stile-precedente`.
 
 ## Prima di consegnare
 
@@ -67,10 +67,19 @@ Controlli: regola «Controlli» di `CLAUDE.md` (test della parte toccata, una vo
 |---|---|---|---|
 | A | Salto del riassunto | medio | sì, seguendo la regola scritta sotto |
 | B | Riduci memoria video | basso | sì |
-| C | Sigle della stessa lingua | **alto** | **solo il passo 1** |
+| C | Sigle della stessa lingua | **alto** | **solo il passo 1** (realizzata tutta) |
 | D | Sottotitoli sì/no | medio | sì, dopo una risposta del proprietario |
 | E | Filtro per lingua | medio | sì, dopo la verifica sul server |
-| F | Dimensione sottotitoli a immagine | basso | sì |
+| F | Dimensione sottotitoli a immagine | basso | esclusa |
+| G | Visto automatico passando al prossimo | medio | sì: rispettare l'ordine delle due richieste al server |
+| H | Timer di spegnimento | medio | sì, dopo I |
+| I | «Stai ancora guardando?» | medio | sì |
+| J | Audio in lingua originale | medio | sì, con revisione: tocca la scelta delle tracce |
+| K | Volume notturno | **alto** | **no**: prova di ascolto prima di tutto |
+| L | Continua a guardare, una voce per serie | basso | sì, dopo una risposta del proprietario |
+| M | Sottotitoli che seguono l'audio | **alto** | **solo il passo 1** (impostazioni, funzioni pure e test) |
+| N | Sottotitoli tornando indietro | medio | sì, dopo M e con una prova sulla TV |
+| O | Niente spoiler | medio, per il numero di schermate | sì, in tre passi |
 
 ## A. Salto del riassunto «Solo se continuo la serie»
 
@@ -271,8 +280,388 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 **Sulla TV.** Film con sottotitoli PGS riprodotto senza conversione, a 100%, 70% e 30%: posizione giusta anche con righe in alto. Poi un film con sottotitoli di testo: identico a prima. Riprovare con un video HDR e con lo stile separato.
 
+## G. Visto automatico passando al prossimo
+
+> **Da realizzare.**
+
+**Esiste già.** Il server segna da sé come visto un video lasciato oltre il 90% (soglia sua, modificabile); sotto salva il punto. Oggi chi passa al prossimo durante i titoli di coda, all'80%, lascia l'episodio in «Continua a guardare». `FavoriteWatchManager.setWatched` segna come visto ma il ViewModel del player non lo usa. Nessuna impostazione: vale sempre.
+
+**File.**
+- nuovo `P/ui/playback/personal/WatchedOnNext.kt`: funzione pura che decide
+- `PlaybackViewModel.kt`: `playNextUp`, `listenForSegments`, `refreshLeftItem`, `disconnectPlayer`; nuovo parametro `FavoriteWatchManager`
+- `P/util/TrackActivityPlaybackListener.kt`: `release()`
+
+**Comportamento esatto.**
+1. Vale per ogni passaggio al prossimo chiesto o automatico: tasto «Successivo», Up Next (con OK o alla fine del conto), tasto del telecomando o comando remoto. Tutti chiamano `playNextUp()`.
+2. **Il punto si legge quando si passa**, prima di cambiare `playlistIndex`: titolo, posizione, durata, segmenti.
+3. Con almeno un segmento `OUTRO` che comincia nella seconda metà del video: visto se la posizione è all'inizio del primo di questi o oltre. La soglia del 75% allora **non** conta.
+4. Senza un segmento così: visto se la posizione supera il 75% della durata (`player.duration`, altrimenti `runTimeTicks`). Senza durata: niente.
+5. **Si segna dopo il resoconto di fine del video lasciato.** `TrackActivityPlaybackListener.release()` lo manda senza aspettare, e solo quando il prossimo è già caricato: se arriva dopo il segno, tra il 5% e il 90% il server riscrive il punto e il titolo torna in «Continua a guardare». Quindi `release` riceve un blocco da eseguire nella stessa coroutine, dopo la risposta (anche se il resoconto fallisce).
+6. Poi `refreshQueueItem`, che oggi aspetta due secondi fissi: per il video segnato va chiamata dopo il segno, così la coda mostra «Visto».
+
+**Casi limite.**
+- `playNextUp()` richiama sé stessa se un elemento non si può riprodurre: quel giro non segna niente. Separare la richiesta dal nuovo tentativo.
+- Uscire subito dopo aver premuto «Successivo», prima che il prossimo parta: il resoconto lo manda `disconnectPlayer`, e il segno deve partire lo stesso. La coroutine non può quindi essere quella del ViewModel, che muore: usare quella del listener.
+- **Uscire dal player**, STOP da remoto, «Precedente» e scelta dalla coda: come oggi, niente segno.
+- Introduzioni del server (`PlaylistItem.Intro`) e Live TV: mai. Con un'introduzione tra due episodi, l'episodio si segna quando si passa all'introduzione.
+- Segmenti non ancora arrivati o lettura fallita: valgono come «non li conosce», cioè 75%. Tenere l'elenco in una variabile legata all'`itemId`: oggi vive solo dentro `segmentJob`, e `resetSegmentState` la deve azzerare solo **dopo** il punto 2.
+- Già visto: nessuna richiesta.
+- Errore del server: una riga nel log, nessun messaggio, il prossimo parte comunque.
+
+**PR.** Nessuna.
+
+**Test.** Funzione pura: prima e dopo l'inizio dei titoli, titoli al 95% con posizione all'80% (no), senza titoli al 75% esatto (no) e al 76% (sì), durata assente, `OUTRO` nella prima metà. `PlaybackViewModelTests`: ordine «resoconto di fine, poi visto»; «Successivo», Up Next, «Precedente», coda, uscita, elemento illeggibile, uscita subito dopo «Successivo».
+
+**Sulla TV.** Serie con titoli di coda segnalati: «Successivo» appena iniziano, uscire, controllare che il primo sia visto e non in «Continua a guardare». Ripetere a metà episodio: resta da riprendere. Ripetere con una serie senza segmenti, all'80%. Infine uscire con Indietro all'80%: come oggi.
+
+## H. Timer di spegnimento
+
+> **Da realizzare.** Dopo I: usano lo stesso controllo su ciò che parte da solo.
+
+**Esiste già.** Niente. Mettere in pausa salva già il punto: `TrackActivityPlaybackListener.onIsPlayingChanged` manda la posizione al server, e `screensaverService.keepScreenOn(false)` libera lo schermo.
+
+**File.**
+- nuovi `P/ui/playback/personal/SleepTimer.kt` (stato e conto, senza Android) e `SleepTimerNotice.kt` (avviso)
+- `PlaybackViewModel.kt`: possiede il timer; `playNextUp`, `onPlaybackStateChanged`, `listenForSegments`
+- `PlaybackDialog.kt`: nuovo `PlaybackDialogType.SLEEP_TIMER`; `personal/PlayerPanels.kt`: riga in `SettingsRoot` e pannello
+- `PlaybackPage.kt`, `overlay/PlaybackOverlay.kt`; `personal_strings.xml` nelle due lingue
+
+**Comportamento esatto.**
+1. Riga «Timer di spegnimento» in Altro del player, con il valore in uso. Pannello: Spento, 15, 30, 45, 60, 90 minuti, Fine episodio (con un film «Fine film»). Si apre sulla voce in uso; scegliere di nuovo la stessa voce riparte da capo.
+2. Il timer conta il tempo reale (`SystemClock.elapsedRealtime`), anche in pausa e mentre carica. Non è salvato: vive nel ViewModel, quindi continua tra gli episodi e sparisce uscendo dal player.
+3. **Tempo rimasto**: nella riga («23 min») e, a controlli aperti, in piccolo accanto all'orologio. Mai sul video a controlli nascosti.
+4. **A un minuto dalla fine** compare un avviso piccolo, al posto e con lo stile del pulsante Salta (`personal/SkipButton.kt`): «Pausa tra 1 minuto» e il tasto «Altri 15 minuti». Resta fino alla scadenza. A controlli nascosti prende il focus, quindi OK aggiunge 15 minuti alla scadenza; Indietro lo chiude senza fermare il timer. A controlli o pannello aperti compare **senza** prendere il focus.
+5. **Alla scadenza**: `player.pause()`, controlli visibili, timer su Spento. Riproduci riprende normalmente.
+6. **Fine episodio**: finito il video in corso non parte niente. Up Next può comparire, senza conto alla rovescia; il timer torna su Spento quando il video finisce o quando si sceglie a mano un altro video. Nessun avviso a un minuto.
+
+**Casi limite.**
+- Tutto ciò che parte da solo deve passare dallo stesso controllo: conto di Up Next (`shouldAutoPlayNextUp`), fine del video con introduzione dopo (`PlaylistItem.Intro` in `onPlaybackStateChanged` chiama `playNextUp()` subito).
+- Scadenza con Up Next aperto: il conto si ferma (stessa strada di Indietro: `autoPlayEnabled = false`) e, se il video scorre ancora sotto, va in pausa. Il velo bianco del conto non cambia aspetto.
+- Scadenza **mentre si carica** il prossimo: `player.pause()` prima che il nuovo video parta non basta, perché il caricamento lo avvia. Ricordare la scadenza e avviare il video in pausa.
+- Avviso e pulsante Salta insieme: il focus resta a Salta, l'avviso sta sopra.
+- Avviso e Up Next insieme: l'avviso non si mostra; decide il controllo sul conto.
+- Durante lo scorrimento veloce l'avviso aspetta.
+- App in secondo piano: `LifecycleStartEffect` rilascia il player; al ritorno il timer, se scaduto, non mette in pausa un video che non sta andando.
+- Player esterno: la voce non esiste, il pannello non si apre.
+- Il tempo rimasto si aggiorna una volta al minuto (ogni secondo solo nell'ultimo minuto): deve ridisegnare solo il suo testo.
+
+**PR.** Nessuna.
+
+**Test.** `SleepTimer` con orologio finto: scelte, avviso a 60 s, altri 15 minuti, scadenza, scadenza in pausa. `PlaybackViewModelTests`: continua con `playNextUp`, «Fine episodio» con e senza introduzione, scadenza durante il caricamento. `PlaybackPageInteractionTest`: focus dell'avviso a controlli nascosti e aperti, con Salta visibile.
+
+**Sulla TV.** Timer a 15 minuti: controllare tempo rimasto, avviso, «Altri 15 minuti» (30 minuti in tutto), pausa, salvaschermo dopo la pausa, punto salvato rientrando. Timer che attraversa due episodi. «Fine episodio» con l'avvio automatico acceso. Uscire e rientrare: Spento.
+
+## I. «Stai ancora guardando?»
+
+> **Da realizzare.**
+
+**Esiste già.** `AppPreference.PassOutProtection`, da 0 (spenta) a 3 ore, predefinito 2, nel gruppo del prossimo episodio delle impostazioni principali. `shouldAutoPlayNextUp()` la confronta con `lastInteractionDate`: passato quel tempo, Up Next compare senza conto alla rovescia. Il titolo italiano di upstream («Protezione dallo spegnimento») non fa capire che cosa sia.
+
+**File.**
+- `AppPreference.kt`: solo titolo e spiegazione di `PassOutProtection`; `personal_strings.xml` nelle due lingue
+- `PlaybackViewModel.kt`: `shouldAutoPlayNextUp`, `listenForSegments`, `onPlaybackStateChanged`, `PlaybackState`
+- `PlaybackPage.kt` (Up Next) e `NextUpEpisode.kt`
+
+**Comportamento esatto.**
+1. Titolo «Chiedi se stai ancora guardando», spiegazione «Dopo queste ore senza toccare il telecomando il prossimo episodio non parte da solo». Testi `personal_…`: non modificare `strings.xml` di upstream. Valore salvato (`passOutProtectionMs`), scelte e predefinito non cambiano.
+2. `shouldAutoPlayNextUp()` diventa una scelta tra tre: **parte da solo**, **chiede** (avvio automatico acceso ma tempo superato), **non parte** (avvio automatico spento: come oggi).
+3. Quando **chiede**, Up Next non si apre durante i titoli di coda, nemmeno con «Adattivo» o «Durante i titoli»: il video arriva in fondo e solo allora (`STATE_ENDED`) compare la scheda. La decisione si prende quando Up Next si aprirebbe, e si ripete a fine video: se intanto si è toccato il telecomando, vale la regola normale.
+4. La scheda è quella di Up Next, con il titolo «Stai ancora guardando?», il prossimo video, e due tasti: **Continua**, già selezionato, ed **Esci**. Nessun conto, nessun velo.
+5. **Continua** usa `startNext(…, null, …)`, l'unica strada con cui Up Next avvia il prossimo: chiama già `reportInteraction()`, che azzera il conteggio, e mantiene le transizioni.
+6. **Esci** e **Indietro** chiamano `navigationManager.goBack()`.
+7. Senza risposta non parte nulla. A video finito il player non riproduce, quindi `onIsPlayingChanged` ha già chiamato `keepScreenOn(false)`: il salvaschermo può partire e non serve altro.
+
+**Casi limite.**
+- Prima introduzione, poi episodio: a fine video l'introduzione oggi parte subito. Quando **chiede**, la domanda viene prima dell'introduzione e mostra l'episodio dopo di essa.
+- «Mostra prossimo» su Mai: oggi a fine video non parte niente da solo. Resta così, nessuna domanda.
+- Ultimo della coda: nessuna domanda, si esce come oggi.
+- Il tasto che chiude il salvaschermo non deve premere anche Continua: verificarlo nel test.
+- Up Next di una raccolta di film segue `autoPlayNextMovies`: la domanda vale anche lì.
+- `reportInteraction()` conta i tasti: i comandi remoti non passano di lì. Non cambiarlo.
+- Selezionare il video riporta a schermo intero in Up Next; a video finito non serve: nella domanda il video non è selezionabile.
+
+**PR.** Nessuna.
+
+**Test.** `PlaybackViewModelTests`: le tre risposte; tempo superato durante i titoli, con «Adattivo» e «Durante i titoli» (nessun Up Next prima della fine); tasto premuto nel frattempo; introduzione in mezzo; Mai. `PlaybackPageInteractionTest`: Continua ha il focus e avvia una volta sola; Esci e Indietro escono; il tempo passa e non succede niente. `SettingsListsTest`, `WholeTextsTest`.
+
+**Sulla TV.** La scelta più breve è un'ora: mettere 1 ora e lasciar andare gli episodi senza toccare nulla. Controllare domanda, Continua, conteggio ripartito, poi di nuovo ed Esci. Una volta non rispondere: deve comparire il salvaschermo.
+
+## J. Audio in lingua originale
+
+> **Da realizzare.** Il dato esiste ed è utilizzabile solo quando c'è: vedi sotto.
+
+**Verificato nel codice pubblico di Jellyfin 12.4** (non su un server vero).
+- Ogni titolo ha `OriginalLanguage`, mandato in `BaseItemDto` senza chiederlo; il kit in uso (1.9.4) lo legge (`originalLanguage`).
+- Lo riempiono TMDb per **film e serie** (sigla a due lettere, affidabile), i file NFO e la modifica a mano. Se manca, OMDb scrive la **prima lingua del suo elenco, con il nome in inglese** («English»): non è una sigla e può non essere quella originale.
+- Per episodi e stagioni di solito è vuoto. Il server risale a stagione e serie, ma solo per i propri calcoli: nella risposta l'episodio resta senza. Va letta la **serie**.
+- La colonna è nata con una versione recente del database: i titoli già presenti restano senza dato finché non se ne aggiornano i metadati.
+- `MediaStream.isOriginal` viene dal file e quasi nessun file lo indica: da usare solo per scegliere tra più tracce della lingua giusta.
+- Nel profilo Jellyfin la lingua audio può valere `OriginalLanguage`. La nostra app oggi la prende per una sigla e non trova niente.
+
+**Conclusione.** Affidabile quando è una sigla riconosciuta. Se manca o è un nome, l'app fa come oggi.
+
+**Esiste già.** `StreamChoiceService.chooseAudioStream`: titolo, poi stagione o serie, poi lingua del profilo, poi traccia predefinita, poi la prima.
+
+**File.**
+- `WholphinDataStore.proto`: bool `original_language_audio = 101` in `PlaybackPreferences`
+- `AppPreference.kt`: un `AppSwitchPreference` accanto alle altre voci della riproduzione; `personal_strings.xml` nelle due lingue
+- `StreamChoiceService.kt`: `chooseAudioStream` e chi la chiama
+- nuovo `P/services/OriginalLanguage.kt`: legge e ricorda la lingua della serie
+
+**Comportamento esatto.**
+1. Spento di base. Spento, nessuna lettura in più e stessa scelta di oggi.
+2. Acceso, il passaggio nuovo sta **dopo** le scelte a mano (titolo, poi stagione o serie) e **prima** della lingua del profilo.
+3. Lingua: quella del titolo; se manca ed è un episodio, quella della serie (`seriesId`). La stagione si salta: quasi mai ha un dato proprio.
+4. Tracce: prima la sigla identica, poi `sameLanguage`. Tra più tracce della lingua: non commento, poi `isOriginal`, poi predefinita, poi più canali.
+5. Dato assente, nome al posto della sigla o nessuna traccia in quella lingua: come oggi.
+6. I sottotitoli seguono le regole di oggi con il nuovo audio: in modalità Intelligente potranno comparire. Dirlo nella spiegazione.
+
+**Casi limite.**
+- `chooseAudioStream` è usata anche dalle schede, per mostrare la traccia che partirà: scheda e player devono dire la stessa cosa, e la lettura della serie non deve rallentare la scheda. Una lettura per serie, tenuta in memoria per la sessione e per utente; se fallisce o supera 2 secondi, come oggi, senza ricordare l'errore.
+- **La scelta automatica non si salva mai**: diventerebbe «a mano» e resterebbe spegnendo l'interruttore.
+- Una serie doppiata in cui si è scelto l'italiano a mano: resta italiano.
+- Cinese: TMDb usa `zh`, ma anche `cn` per il cantonese, che non è una sigla di lingua. Non trovandola, come oggi.
+- Titoli senza lingua (`xx`, `und`): come oggi.
+- Commento del regista nella lingua originale: escluderlo solo se il titolo della traccia lo dice; se è l'unica, sceglierla no: come oggi.
+
+**PR.** Nessuna nota.
+
+**Test.** `StreamChoiceServiceTest` o un file nuovo, sul modello di `EquivalentLanguageChoiceTest`: spento; film; episodio con la lingua della serie; scelta del titolo e della serie che vincono; `ja`/`jpn`; «English» ignorato; traccia mancante; lettura fallita; niente salvato. Preferenza salvata senza il campo letta come spenta. `SettingsListsTest`, `WholeTextsTest`.
+
+**Sulla TV.** Prima controllare in Jellyfin, nella modifica dei metadati di tre titoli, che la lingua originale ci sia; se manca, aggiornare i metadati. Film straniero con due lingue; serie straniera; titolo con audio già scelto a mano (non cambia); titolo senza dato (come prima).
+
+## K. Volume notturno
+
+> **Da realizzare, non da Sonnet.** Serve prima una prova di ascolto sulla TV del proprietario. Se la prova non convince, fermarsi.
+
+**Esiste già.** Niente. Media3 1.11.1 permette di elaborare l'audio (`AudioProcessor`, da passare in `buildAudioSink` di `WholphinRenderersFactory`) ma non ha un compressore pronto. `DynamicsProcessing` di Android richiede la versione 9; la Fire TV Stick 4K di riferimento ha la 7.1. `LoudnessEnhancer` alza soltanto: non riduce i suoni forti. Di MPV l'app usa solo il ritardo dei sottotitoli: il suo codice è in una libreria a parte, e nel nostro repository non c'è modo di mettervi un filtro audio.
+
+**File.**
+- nuovo `P/util/audio/NightVolumeProcessor.kt`: estende `BaseAudioProcessor`
+- `P/services/PlayerFactory.kt`: `WholphinRenderersFactory.buildAudioSink`, solo per il video
+- `PlaybackViewModel.kt`, `PlaybackDialog.kt`, `personal/PlayerPanels.kt`; `personal_strings.xml` nelle due lingue
+
+**Comportamento esatto.**
+1. Interruttore «Volume notturno» in Altro del player. Effetto immediato, senza fermare il video.
+2. Riduce i picchi (soglia, rapporto, attacco rapido, rilascio lento) con lo stesso guadagno su tutti i canali, recupera un po' di volume e un limitatore impedisce la distorsione. Con 5.1 o 7.1 in PCM alza di poco il canale centrale, dove stanno i dialoghi. In stereo la voce non è separabile: si riduce solo la differenza tra forte e piano.
+3. Spento, l'audio passa **identico, bit per bit**. L'elaboratore resta inserito ma non attivo.
+4. **Non disponibile** (riga `enabled = false` con la spiegazione sotto) in questi casi:
+   - audio diretto alla soundbar o al televisore: «L'audio va direttamente alla soundbar: usa la sua modalità notte»;
+   - MPV: «Non disponibile con questo player».
+5. Dura fino all'uscita dal player, anche tra gli episodi; non si salva.
+
+**Casi limite.**
+- Non forzare **mai** la decodifica per rendere possibile l'effetto: si perderebbe Dolby Atmos o il surround. Nessun cambio di traccia, nessuna conversione chiesta al server.
+- Riconoscere l'audio diretto: oggi il menu usa `currentPlayback.audioDecoder == null` per disattivare la velocità. Va bene come partenza, ma verificare anche il formato di uscita dell'`AudioSink`: con la decodifica in offload o in tunneling gli elaboratori non lavorano. Il tunneling è un'impostazione sperimentale: se acceso, non disponibile.
+- Il tipo di audio può cambiare tra un episodio e l'altro o cambiando traccia: la riga si aggiorna, l'interruttore resta com'era e riprende effetto quando può.
+- PCM a 16 bit e in virgola mobile, mono, stereo, 5.1, 7.1; l'ordine dei canali va letto dal formato, non supposto. Formato non previsto: passa invariato.
+- Fluidità: nessuna memoria allocata a ogni blocco. Misurare fotogrammi persi e temperatura con un 4K HDR.
+- Audio e video restano allineati: niente ritardo oltre pochi millisecondi (guardare avanti al massimo 5 ms).
+- La musica (`createAudioPlayer`) non cambia.
+- `WholphinRenderersFactory` è avvolto da `AssRenderersFactory` quando i sottotitoli ASS usano libass: controllare che l'uscita audio resti la nostra.
+
+**PR.** Nessuna.
+
+**Test.** Sull'elaboratore, con campioni finti: spento identico, picchi ridotti, parti piane non abbassate, nessun campione oltre il massimo, tutti i formati, salto che azzera lo stato. Menu: riga disponibile, con audio diretto, con MPV.
+
+**Sulla TV.** Una scena con esplosioni e dialoghi: AAC stereo, 5.1 decodificato, Dolby diretto alla soundbar (voce non disponibile e suono invariato). Dieci minuti di 4K HDR con l'effetto acceso: nessuno scatto e labiale giusto.
+
+## L. Continua a guardare: una voce per serie
+
+> **Da realizzare**, ma è già fatta in gran parte: la prima cosa è capire che cosa vede il proprietario.
+
+**Esiste già.** Con «Nuova interfaccia» `HomeDataService.fetchDataForRow` applica `onePerSeries()` (`services/personal/SeriesGrouping.kt`) alle tre righe:
+- **Continua a guardare e Prossimi insieme** (`ContinueWatchingCombined`, la riga predefinita della Home): `LatestNextUpService.buildCombined` ordina per data e resta l'elemento più recente di ogni serie, da riprendere o prossimo. È la regola chiesta;
+- **Continua a guardare** (`ContinueWatching`): solo gli episodi iniziati, uno per serie;
+- **Prossimi episodi** (`NextUp`): uno per serie.
+
+**Che cosa manca davvero.**
+1. Chi tiene le due righe **separate** può vedere la stessa serie in entrambe, se l'episodio iniziato non è quello che il server considera il prossimo.
+2. La riga unita chiede `limit` episodi da riprendere: se molti sono della stessa serie, resta più corta del dovuto. La riga separata ne chiede già il doppio.
+3. La riga «Continua a guardare» della schermata iniziale di Android TV (`TvProviderWorker.getPotentialItems`) può mostrare due episodi iniziati della stessa serie.
+4. Interfaccia originale: non raggruppa. Resta com'è, la regola è della nuova.
+
+**File.** `HomeDataService.kt`, `LatestNextUpService.kt` (solo se serve), `P/services/tvprovider/TvProviderWorker.kt`. È la sola eccezione alla regola «righe della Home da non toccare», autorizzata dal proprietario il 29 dicembre 2026.
+
+**Comportamento esatto.**
+1. Riga unita: una scheda per serie. Vince l'elemento con la data di visione più recente; a parità o senza date vince quello da riprendere. Un episodio lasciato a metà mesi fa **non** vince su una serie poi continuata.
+2. Riga unita: chiedere al server `limit * 2` da riprendere quando si raggruppa, poi `take(limit)`.
+3. Riga di Android TV: stesso `onePerSeries()`, dopo `buildCombined`, solo con «Nuova interfaccia».
+4. Righe separate: vedi la domanda al proprietario. Senza risposta non cambiarle.
+5. Film: stesso elenco, stesso ordine, nessuna perdita. `seriesKey` di un film è il suo id.
+
+**Da chiedere prima al proprietario.** Usa la riga unita o le due separate? Se separate, vuole che diventino una? Esiste già il modo: Impostazioni della Home, «Combina Continua a Guardare & Prossimo Episodio». Proposta: usare quello, senza cambiare le righe da soli.
+
+**Casi limite.**
+- «Vedi altro» passa dalla stessa `fetchDataForRow`: controllare che resti raggruppato e che `showViewMore`, calcolato sul numero di schede, compaia ancora.
+- «Togli da Continua a guardare» sull'unica scheda di una serie può far comparire un altro suo episodio lasciato a metà: è giusto, ma va provato.
+- Riguardare una serie (`enableRewatchingNextUp`): il server può dare due prossimi per la stessa serie; ne resta uno.
+- La stessa serie in due librerie ha due `seriesId`: due schede, come oggi.
+- Il focus dopo l'aggiornamento della riga resta sulla stessa serie anche se l'episodio cambia: oggi si cerca per id dell'episodio. Verificare, senza rifare il meccanismo.
+
+**PR.** Nessuna.
+
+**Test.** `SeriesGroupingTest` ha già il caso base. Aggiungere: da riprendere più recente, prossimo più recente, stessa data, senza data, tre episodi iniziati della stessa serie con riga ancora piena, film tra le serie. Un test per `TvProviderWorker` solo se la parte si può isolare in una funzione.
+
+**Sulla TV.** Lasciare a metà due episodi della stessa serie e finirne uno di un'altra: una scheda ciascuna, con l'episodio giusto. Film iniziati: tutti presenti. «Vedi altro» e «Togli».
+
+## M. Sottotitoli che seguono l'audio
+
+> **Da realizzare, non da Sonnet.** Molte regole che dipendono l'una dall'altra e scelte salvate: gli errori non danno messaggi. A Sonnet si può dare il passo 1; il passo 2 a un modello più capace, con revisione prima di pubblicare.
+
+**Esiste già.** `PlaybackViewModel.changeAudioStream` salva l'audio e chiama `changeStreams` con i sottotitoli in uso; solo «Solo forzati» viene ricalcolato sulla nuova lingua. `changeSubtitleStream` ricorda (`rememberSubtitles`) e salva (`saveTrackSelection`). `isForcedOrSigns` riconosce i forzati, `sameLanguage` le sigle equivalenti.
+
+**File.**
+- *Passo 1*: `WholphinDataStore.proto`, `AppPreference.kt`, `personal_strings.xml` nelle due lingue, nuovo `P/services/SubtitlesAfterAudio.kt` (funzioni pure) con i suoi test
+- *Passo 2*: `PlaybackViewModel.kt` (`changeAudioStream`, `changeSubtitleStream`, `toggleSubtitles`), `P/data/ItemPlaybackRepository.kt` (salvare le due scelte insieme), `P/services/SavedTracks.kt` (chiave nuova)
+
+**Impostazioni.** In `PlaybackPreferences`:
+- `AudioChangeSubtitles subtitles_after_audio_change = 102`, enum nuovo: `FOLLOW_AUDIO = 0` (predefinita), `PREFERRED_LANGUAGE = 1`, `UNCHANGED = 2`. Zero è il predefinito: al primo cambio di audio chi aggiorna **nota la differenza**: è voluto dal proprietario e va scritto nel rapporto.
+- `bool full_subtitles_after_audio_change = 103`, spento.
+- Testi: «Quando cambio la lingua dell'audio, i sottotitoli» → «Seguono l'audio», «Usano la lingua preferita», «Non cambiano». Interruttore «Attiva i sottotitoli completi anche se erano spenti», visibile solo con le prime due (`ConditionalPreferences`).
+- La lingua preferita si legge con `getPreferredLanguage(SUBTITLE, …)`: è quella del profilo Jellyfin, a meno che nell'app non se ne sia scelta un'altra per quell'utente («Usa il profilo» è il predefinito). Così vale la stessa lingua che l'app usa all'avvio. Se è vuota, sotto l'opzione si legge «Nel profilo Jellyfin non è impostata una lingua per i sottotitoli: non cambia nulla», e così è.
+
+**Comportamento esatto.** Si applica solo in `changeAudioStream`, cioè quando l'audio si cambia a mano, e solo se le due lingue sono **conosciute e diverse** per `sameLanguage`. Altrimenti il codice di oggi, senza differenze.
+
+1. **Stato di prima**, uno tra tre: *completi* (traccia attiva non forzata), *forzati* (traccia per cui vale `isForcedOrSigns`, o scelta «Solo forzati»), *spenti*.
+2. **Lingua stabilita**: quella del nuovo audio, o quella preferita del profilo.
+3. **Risultato** nella lingua stabilita:
+
+| Prima | Interruttore | Primo tentativo | Poi | Altrimenti |
+|---|---|---|---|---|
+| completi | qualsiasi | completi | forzati | spenti |
+| forzati o spenti | spento | forzati | | spenti |
+| forzati o spenti | acceso | completi | forzati | spenti |
+
+4. Tra più tracce adatte: sigla identica prima di quella equivalente; poi, tra i completi, non per non udenti prima; poi predefinita; poi ordine del file. Una traccia senza lingua non vale come lingua stabilita.
+5. **Partenza.** Al primo cambio si ricordano lingua dell'audio, stato e traccia (`TrackIdentity`) dei sottotitoli. Tornando a un audio di quella lingua, i sottotitoli tornano esattamente così, compreso «spenti» e «Solo forzati», senza passare dalla tabella. Poi la partenza si dimentica.
+6. Cambi in fila (A, B, C): lo stato di prima è sempre quello della **partenza**, non quello calcolato per B. Con completi in A, solo forzati in B e completi in C, in C tornano completi.
+7. **Scelta a mano dei sottotitoli nel frattempo** (pannello o tasto Sì/No): vince, la partenza si cancella, e il cambio successivo riparte da lì.
+8. **Una sola richiesta**: si calcola tutto prima, si salvano audio e sottotitoli insieme, si aggiorna lo stato una volta e si chiama `changeStreams` una volta.
+9. **Avviso breve**: «Audio: Inglese · Sottotitoli: forzati», oppure «completi» o «spenti»; se la lingua dei sottotitoli non è quella dell'audio, la dice («Sottotitoli: Italiano, forzati»). Stesso mezzo dell'avviso di sottotitolo mancante (`showToast`). Nessun avviso se la regola non si è applicata.
+10. **Serie**: le scelte si salvano come quelle dal pannello (`saveTrackSelection`), quindi valgono per gli episodi successivi. La partenza si salva in `personal_saved_tracks` con la chiave nuova `before/<utente>/<serie o film>`: così il ritorno alla lingua di partenza funziona anche nell'episodio dopo o riaprendo il player. Room non cambia.
+
+**Convivenza con il tasto Sì/No.** La regola automatica **non** chiama `rememberSubtitles`: la chiave `last/…` cambia solo per scelte a mano. Se la regola ha spento i sottotitoli e si preme Sì, tornano gli ultimi usati a mano, anche se in un'altra lingua. È una scelta a mano, quindi vale il punto 7.
+
+**Casi limite.**
+- `currentPlayback.subtitleIndex` contiene il numero già risolto: per sapere se era «Solo forzati» si guarda anche `currentItemPlayback` e la scelta della serie, come fa già `rememberSubtitles`. Estrarre quel calcolo e usarlo in entrambi.
+- Risultato «forzati»: salvare la **traccia**, non `ONLY_FORCED`, che cerca prima nella lingua del profilo e darebbe un'altra lingua.
+- Risultato «spenti»: si salva `TrackIndex.DISABLED`. Negli episodi successivi restano spenti anche se lì i forzati esistono: è come dal pannello, e la regola non si applica mai all'avvio. Scriverlo tra i limiti.
+- Episodio successivo senza la traccia forzata salvata: decidono le regole normali dell'app, che possono mostrare i completi. Coprirlo con un test che fissa il comportamento; non cambiare `StreamChoiceService`.
+- Traccia senza lingua: `saveTrackSelection` non aggiorna la scelta della serie (limite già noto).
+- Due pressioni rapide: ignorare la seconda finché la prima non è finita, con lo stesso `subtitleJob` del tasto Sì/No.
+- Sottotitolo esterno o video convertito: il video si ricarica una volta sola, come oggi cambiando audio.
+- `changeStreams` può rinumerare le tracce: passare sempre i due numeri della stessa sorgente.
+- Cambio di versione del file o di titolo: la partenza di un film non vale per un altro.
+- Audio in lingua originale (J): scelto all'avvio, non è un cambio a mano.
+
+**PR.** Nessuna nota.
+
+**Test.** Uno per combinazione, sulle funzioni pure:
+- 3 stati × 2 interruttori × 4 contenuti nella lingua stabilita (completi e forzati, solo completi, solo forzati, nessuno) = 24 casi, per «Seguono l'audio» e per «Usano la lingua preferita»: 48. Un solo test con una tabella dei risultati attesi scritta a mano, non ricavata dal codice;
+- «Non cambiano»: i 3 stati restano;
+- lingua preferita vuota; audio vecchio o nuovo senza lingua; stessa lingua con sigle diverse; traccia di segni senza la spunta «forzato»; solo sigla equivalente.
+
+`PlaybackViewModelTests`: ritorno alla partenza dai 3 stati; A, B, C; scelta a mano nel mezzo dal pannello e dal tasto; una sola chiamata a `changeStreams` e due scelte salvate; `last/…` invariata; mai all'avvio; episodio successivo; episodio successivo e ritorno; doppia pressione. `SavedTracksTest`: la chiave nuova non altera le altre. `TestTrackSelection` e `TestSeriesTrackChoice` devono passare **senza modificarli**. `SettingsListsTest`, `WholeTextsTest`.
+
+**Sulla TV.** Film con due lingue, completi e forzati in entrambe. Italiano senza sottotitoli → inglese: forzati inglesi; ritorno: spenti. Ripetere partendo da completi. Scegliere un sottotitolo nel mezzo e tornare: resta. Episodio successivo. Tasto Sì/No dopo un cambio. Le tre scelte e l'interruttore. Con MPV e con un sottotitolo esterno.
+
+## N. Sottotitoli tornando indietro
+
+> **Da realizzare.** Dopo M, che cambia le stesse funzioni.
+
+**Esiste già.** Il tasto Sì/No (`toggleSubtitles`) trova la traccia da accendere con `subtitlesToTurnOn`. `changeStreamsDirectPlay` cambia traccia senza ricaricare, ma sta dentro `changeStreams`, che se non riesce **chiede al server**: qui non va usata.
+
+**File.**
+- `WholphinDataStore.proto`: bool `subtitles_on_rewind = 104` in `PlaybackPreferences`; `AppPreference.kt`; `personal_strings.xml` nelle due lingue
+- nuovo `P/ui/playback/personal/RewindSubtitles.kt`: punto di arrivo e stato
+- `PlaybackViewModel.kt`: `onPositionDiscontinuity`, stato; `PlaybackPage.kt`: `subtitleVisible`
+
+**Comportamento esatto.**
+1. Spento di base. Acceso, agisce solo se i sottotitoli sono **spenti** e il video è in riproduzione diretta.
+2. Un salto indietro si riconosce in un punto solo, `Player.Listener.onPositionDiscontinuity` con motivo `SEEK` e posizione nuova minore della vecchia: copre tasti, Play/Pausa con sinistra, scorrimento veloce, capitoli e comandi remoti. Restano esclusi i salti sotto 2 secondi e il piccolo ritorno di `SkipBackOnResume` quando si riprende dalla pausa: quest'ultimo va segnalato da chi lo fa.
+3. **Punto di partenza**: la posizione da cui si è saltato. Saltando indietro ancora, resta la più avanzata.
+4. Traccia: quella che accenderebbe il tasto Sì/No, senza aprire il pannello. Se è esterna, non supportata o non c'è: **non fa nulla**.
+5. Si accende con `TrackSelectionUtils.createTrackSelections` e `player.trackSelectionParameters`, senza passare da `changeStreams`. Se `bothSelected` è falso, non fa nulla.
+6. **Non si salva niente**: né la scelta del titolo, né della serie, né `last/…`; `currentPlayback.subtitleIndex` resta spento. Uno stato a parte (`rewindSubtitle`) serve solo a disegnarli: `subtitleVisible` oggi richiede `subtitleIndexEnabled`.
+7. Quando la posizione raggiunge il punto di partenza si spengono, rimettendo i parametri com'erano. Lo stesso subito, se si salta avanti oltre quel punto, si cambia titolo, audio o sottotitoli, si apre Up Next.
+
+**Casi limite.**
+- Un salto in avanti che resta prima del punto di partenza non spegne niente.
+- Il tasto Sì/No premuto mentre sono accesi così: per l'app sono spenti, quindi li accende davvero, e restano.
+- Il pannello Sottotitoli mostra «Nessuno» selezionato: giusto, la scelta è quella.
+- Media3, accendendo una traccia, può dover rileggere un pezzo di file. Un salto indietro lo fa già: accendere **nello stesso momento** del salto, non dopo. Se sulla TV si vede un'attesa in più rispetto al salto di oggi, fermarsi e dirlo.
+- Salto indietro di mezz'ora: restano accesi per mezz'ora. È quanto chiesto.
+- Sottotitoli forzati attivi: non sono «spenti», quindi non fa nulla.
+- MPV: funziona solo se cambia traccia senza ricaricare; da verificare, altrimenti escluderlo.
+- Con libass le righe ASS non passano da `SubtitleView`: verificare che si accendano e si spengano.
+- Il controllo della posizione usa un giro ogni 250 ms, attivo solo mentre sono accesi.
+
+**PR.** Nessuna.
+
+**Test.** Stato puro: un salto, due salti, avanti prima e oltre il punto, sotto 2 secondi. `PlaybackViewModelTests`: niente salvato e `changeStreams` mai chiamata; traccia esterna, video convertito, sottotitoli già accesi, cambio di titolo, tasto Sì/No nel mezzo. `SettingsListsTest`, `WholeTextsTest`.
+
+**Sulla TV.** Film con sottotitoli interni, spenti: 10 secondi indietro, compaiono e spariscono al punto giusto, senza attese in più. Tre pressioni. Scorrimento veloce. Uscire e rientrare: ancora spenti. Con un sottotitolo solo esterno: non succede niente.
+
+## O. Niente spoiler
+
+> **Da realizzare in tre passi**, un commit ciascuno. Adatta a Sonnet, con revisione dell'elenco delle schermate a ogni passo.
+
+**Esiste già.** Il server sa sfocare: le immagini accettano `blur`, e nel codice di Jellyfin 12.4 è ancora applicato (`SkiaEncoder`, `CreateBlur`). `ImageUrlService.getItemImageUrl(itemId, …)` ha già il parametro; la versione che riceve un `BaseItem` no. `Modifier.blur` di Compose non fa nulla sotto Android 12: **non usarlo**.
+
+**Metodo.** Chiedere al server l'immagine già sfocata. È il più leggero: la TV riceve un'immagine normale, senza calcoli né memoria in più, su ogni versione di Android. Chiederla anche piccola (altezza al massimo 180 px) e lasciarla ingrandire: scarica meno. Valore di partenza `blur = 20`; provarlo a occhio. L'indirizzo è diverso da quello normale, quindi la cache delle immagini non li confonde.
+
+**File.**
+- `WholphinDataStore.proto`, in `InterfacePreferences`: `bool hide_spoilers = 103`, `bool hide_spoiler_titles = 104`; `AppPreference.kt`; `personal_strings.xml` nelle due lingue
+- nuovo `P/ui/util/Spoilers.kt`: la regola in un posto solo, con un `CompositionLocal` per le schermate
+- `P/services/ImageUrlService.kt`: `blur` nella versione con `BaseItem`
+- le schermate qui sotto
+
+**Regola.** È uno spoiler un **episodio non segnato come visto** (`type == EPISODE` e `played == false`), anche se iniziato. Mai film, stagioni e serie. Con «Niente spoiler» acceso:
+- immagine **dell'episodio** sfocata; locandina, sfondo e logo della serie restano nitidi (con `useSeriesForPrimary` l'immagine è già della serie: non sfocarla);
+- trama nascosta: al suo posto niente, senza riga vuota né testo di avviso; dove la trama è tutto il contenuto, «Trama nascosta»;
+- con «Nascondi anche i titoli» (visibile solo con il primo acceso): «Episodio 4», dove serve con la stagione; senza numero, «Episodio».
+
+**Passo 1. Regola, impostazioni, serie e Home nuove.** `ui/redesign/EpisodeRow.kt`, `SeriesContent.kt`, `home/StoryRow.kt`, `home/FocusedStory.kt`, `home/FeaturedBand.kt`; dettagli dell'episodio `ui/data/ItemDetailsDialogInfo.kt`.
+
+**Passo 2. Player.** Up Next (`nextUpImage`, `description` e titolo in `PlaybackPage.kt`), coda (`QueueList` in `PlayerPanels.kt`), schermata di pausa (`PauseScreen.kt`), titolo e dati per la sessione multimediale (`CurrentMediaInfo.kt`). L'espansione di Up Next usa la stessa immagine: riceve quella sfocata e **non va modificata**. Capitoli e anteprime di scorrimento restano nitidi: servono a orientarsi nel video che si sta guardando.
+
+**Passo 3. Tutto il resto.** Librerie, ricerca, persone, raccolte e playlist della nuova interfaccia (`library/`, `search/SearchCards.kt`, `person/`, `CollectionRows.kt`); interfaccia originale (`ItemCardImage.kt`, `BannerCard.kt`, `GridCard.kt`, `FocusedEpisodeHeader.kt`, `EpisodeDetailsHeader.kt`, `HomePage.kt`); schermata iniziale di Android TV (`TvProviderWorker.kt`); salvaschermo, se mostra episodi. Per non dimenticarne:
+```bash
+grep -rnE 'overview|getItemImageUrl|imageUrlOverride|rememberImageUrl' app/src/main/java --include=*.kt
+```
+Scrivere nel rapporto l'elenco dei punti trovati, uno per uno: fatto, o perché no.
+
+**Casi limite.**
+- Segnato visto (anche da G o dal menu): alla rilettura dell'elemento immagine, trama e titolo tornano. L'URL va calcolato con `remember` anche su `played` e sull'impostazione.
+- `imageUrlOverride` ha un indirizzo già pronto: per un episodio non visto non usarlo.
+- Elementi senza `userData`: valgono come non visti. Verificare però che le richieste leggere (`SlimItemFields`, `QueueItemFields`) portino lo stato di visione, o si sfocherebbe tutto.
+- Sfondo a tutto schermo: per un episodio è di solito quello della serie; se l'indirizzo è dell'episodio, sfocarlo.
+- Descrizioni per l'accessibilità: non devono dire il titolo nascosto.
+- Server che ignora `blur`: l'immagine arriverebbe nitida. Le versioni diverse dalla 12.4 non sono state verificate; con l'altezza ridotta resta almeno poco leggibile.
+- Prima visualizzazione: il server crea una seconda versione di ogni immagine. La riga può riempirsi più lentamente la prima volta.
+- La ricerca trova un episodio per titolo: il titolo resta nascosto nel risultato.
+- Il testo libero della trama della **serie** non è toccato.
+
+**PR.** Nessuna nota.
+
+**Test.** La regola: visto, non visto, iniziato, film, serie, senza `userData`, senza numero. Un test per ogni passo che disegna una schermata con un episodio visto e uno non visto e controlla che trama e titolo del secondo non ci siano e che il suo indirizzo contenga `blur`. Impostazione spenta: indirizzi identici a oggi. `SettingsListsTest`, `WholeTextsTest`.
+
+**Sulla TV.** Serie a metà: scheda, Home, Up Next, coda, pausa, ricerca, dettagli. Segnare visto un episodio e tornare: nitido. Fluidità della riga degli episodi come prima. Riprovare con i titoli nascosti e con l'interfaccia originale.
+
 ---
 
 ## Perché quest'ordine
 
-**B** e **F** sono piccole, isolate e servono a prendere pratica con impostazioni, proto e testi. **A** tocca solo il salto dei segmenti. **D** lavora su `SavedTracks`, che **C** poi modifica: farle nell'ordine opposto obbligherebbe a rivedere C. **E** viene per ultima perché riusa le sigle di C e dipende dal server.
+*Prime schede (A–F, concluse).* **B** e **A** erano piccole e isolate; **D** lavorava su `SavedTracks`, che **C** ha poi modificato; **E** riusa le sigle di C. **F** è esclusa.
+
+*Nuove schede (G–O).*
+1. **L** è quasi tutta fatta: basta una verifica e una risposta del proprietario.
+2. **G** è piccola e tocca `playNextUp`, che I e H usano.
+3. **I** divide in tre la decisione «parte da solo»; **H** aggiunge a quella stessa decisione la fine dell'episodio. Nell'ordine opposto si scriverebbe due volte.
+4. **J** tocca solo la scelta all'avvio.
+5. **M** cambia il cambio di traccia a video aperto; **N** si appoggia al risultato e va dopo.
+6. **O** tocca molte schermate ma nessuna logica: può andare in qualunque momento, meglio da sola.
+7. **K** per ultima, solo dopo una prova di ascolto.
+
+**Numeri dei campi già assegnati a queste schede**: `PlaybackPreferences` 101 (J), 102 e 103 (M), 104 (N); `InterfacePreferences` 103 e 104 (O). In uso prima: `PlaybackPreferences` 100, `InterfacePreferences` 100–102. Se una scheda non si realizza, il suo numero resta libero ma non va dato a un'altra.
