@@ -44,4 +44,13 @@ class RedactTest {
             "Intent { act=android.intent.action.VIEW dat=wholphin://play flg=0x10000000 }",
         ).forEach { check(it, it) }
     }
+
+    /** Every line of the log goes through it, some of them very long */
+    @Test(timeout = 5_000)
+    fun longLinesAreQuick() {
+        val long = "a".repeat(200_000) + " x-".repeat(20_000) + "://".repeat(5_000)
+        assertEquals(long, redact(long))
+        assertEquals("$long token=***", redact("$long token=abc"))
+        assertEquals("password=\"***\"", redact("password=\"" + "p".repeat(100_000) + "\""))
+    }
 }
