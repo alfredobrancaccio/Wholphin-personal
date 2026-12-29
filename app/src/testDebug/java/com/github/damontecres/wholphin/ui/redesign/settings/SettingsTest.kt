@@ -394,7 +394,7 @@ class SettingsTest {
     @Test
     fun fewValuesAreAListOnTheCurrentOne() {
         show()
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
         downTo("Chiedi se stai ancora guardando")
         press(Key.DirectionRight)
         assertEquals(1, dialogs())
@@ -445,7 +445,7 @@ class SettingsTest {
     @Test
     fun linesAppearingUnderTheFocusedOneKeepIt() {
         show(PreferenceScreenOption.ADVANCED)
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
         focused("Backend di riproduzione")
         val before = models.prefs.playbackPreferences.playerBackend
         // MPV: there is no libmpv here, so the check goes back to ExoPlayer
@@ -507,7 +507,8 @@ class SettingsTest {
     @Test
     fun theMenuEntriesAreShownHiddenAndMoved() {
         show()
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
+        press(Key.DirectionRight)
         downTo("Personalizza gli elementi del menu")
         press(Key.DirectionCenter)
         composeTestRule.onNodeWithTag("pin_0").assertIsFocused()
