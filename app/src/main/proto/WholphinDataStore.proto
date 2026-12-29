@@ -104,6 +104,8 @@ message PlaybackPreferences {
   bool auto_play_next_movies = 28;
   // Wholphin-Personal: with skip_recaps = ASK_TO_SKIP, skips by itself after the previous episode
   bool skip_recap_when_continuing = 100;
+  // Wholphin-Personal: the audio in the language the title was made in, when the server knows it
+  bool original_language_audio = 101;
 }
 
 enum DpadSeekMode {

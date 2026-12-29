@@ -183,4 +183,6 @@
     <string name="personal_sleep_seconds">%d s</string>
     <string name="personal_sleep_warning">Pausa tra 1 minuto</string>
     <string name="personal_sleep_more">Altri 15 minuti</string>
+    <string name="personal_original_language_audio">Audio in lingua originale</string>
+    <string name="personal_original_language_audio_summary">Sceglie l\'audio nella lingua originale del titolo, quando il server la conosce. Con i sottotitoli in modalità Intelligente potranno comparire</string>
 </resources>

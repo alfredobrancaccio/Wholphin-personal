@@ -50,6 +50,7 @@ adb logcat -d | grep -i "backdrop"
 - [ ] **Visto passando al prossimo**: «Successivo» appena iniziano i titoli di coda, esci: il primo è visto e non è in «Continua a guardare»; a metà episodio resta da riprendere; serie senza segmenti, all'80%; uscire con Indietro all'80%: come prima
 - [ ] **Stai ancora guardando?**: con 1 ora, lascia andare gli episodi senza toccare il telecomando: compare la domanda alla fine del video (non nei titoli di coda); Continua riparte e il conteggio ricomincia; Esci e Indietro tornano alla pagina di partenza; senza risposta parte il salvaschermo, e il tasto che lo chiude non preme Continua
 - [ ] **Timer di spegnimento** (player → Impostazioni): 15 minuti: tempo rimasto, avviso, «Altri 15 minuti», pausa, salvaschermo, punto salvato rientrando; timer che attraversa due episodi; «Fine episodio» con l'avvio automatico acceso; uscendo e rientrando è Spento
+- [ ] **Audio in lingua originale** (Impostazioni → riproduzione): prima controlla in Jellyfin che tre titoli abbiano la lingua originale; film straniero con due lingue, serie straniera, titolo con audio già scelto a mano (non cambia), titolo senza il dato (come prima)
 
 ## Schede e menu
 

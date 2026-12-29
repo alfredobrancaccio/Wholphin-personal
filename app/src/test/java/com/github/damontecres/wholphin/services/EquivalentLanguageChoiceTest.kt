@@ -35,7 +35,7 @@ class EquivalentLanguageChoiceTest {
         language: String?,
         mode: SubtitlePlaybackMode = SubtitlePlaybackMode.DEFAULT,
         audio: String? = language,
-    ) = StreamChoiceService(mockServerRepo(audio, mode, language), mockk<SeriesTrackChoiceDao>(), saved)
+    ) = StreamChoiceService(mockServerRepo(audio, mode, language), mockk<SeriesTrackChoiceDao>(), saved, mockk(relaxed = true))
 
     private fun choice(
         audio: Int = TrackIndex.UNSPECIFIED,

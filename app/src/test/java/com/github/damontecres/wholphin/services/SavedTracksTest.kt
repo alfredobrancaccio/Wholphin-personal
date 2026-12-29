@@ -31,6 +31,7 @@ class SavedTracksTest {
             mockServerRepo("eng", null, "eng"),
             mockk<SeriesTrackChoiceDao>(),
             saved,
+            mockk(relaxed = true),
         )
     private val prefs = UserPreferences(AppPreferences.getDefaultInstance(), null)
 

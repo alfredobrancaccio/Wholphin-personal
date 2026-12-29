@@ -388,7 +388,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## J. Audio in lingua originale
 
-> **Da realizzare.** Il dato esiste ed è utilizzabile solo quando c'è: vedi sotto.
+> **Realizzata il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). Non provata sulla TV. La lingua originale è verificata solo nel sorgente di Jellyfin 12.4, non su un server vero.
 
 **Verificato nel codice pubblico di Jellyfin 12.4** (non su un server vero).
 - Ogni titolo ha `OriginalLanguage`, mandato in `BaseItemDto` senza chiederlo; il kit in uso (1.9.4) lo legge (`originalLanguage`).

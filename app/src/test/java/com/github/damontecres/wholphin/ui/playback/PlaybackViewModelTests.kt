@@ -1390,7 +1390,7 @@ class PlaybackViewModelTests {
                 PlaybackInfoResponse(mediaSources = listOf(sources.getValue(firstArg())), playSessionId = playSessionId),
             )
         }
-        coEvery { mockStreamChoiceService.chooseAudioStream(any(), any(), any(), any(), any()) } returns
+        coEvery { mockStreamChoiceService.chooseAudioStream(source = any(), any(), any(), any(), any()) } returns
             StreamChoiceResult(
                 first.mediaStreams!!.first { it.type == MediaStreamType.AUDIO },
                 StreamChoiceReason.Unknown,

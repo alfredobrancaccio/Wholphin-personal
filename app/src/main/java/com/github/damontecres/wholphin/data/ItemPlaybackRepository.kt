@@ -66,7 +66,15 @@ class ItemPlaybackRepository
                     item.data,
                     SeriesTrackChoiceType.SUBTITLE,
                 )
-            return getChosenItemFromPlayback(item, itemPlayback, audioStc, subtitleStc, prefs)
+            return getChosenItemFromPlayback(
+                item,
+                itemPlayback,
+                audioStc,
+                subtitleStc,
+                prefs,
+                // Wholphin-Personal: as the player will choose
+                streamChoiceService.originalLanguageFor(item.data, prefs),
+            )
         }
 
         /**
@@ -80,6 +88,7 @@ class ItemPlaybackRepository
             audioStc: List<SeriesTrackChoice>,
             subtitleStc: List<SeriesTrackChoice>,
             prefs: UserPreferences,
+            originalLanguage: String? = null,
         ): ChosenStreams? {
             Timber.v(
                 "For %s: itemPlayback=%s, audioStc=%s, subtitleStc=%s",
@@ -101,6 +110,7 @@ class ItemPlaybackRepository
                         itemPlayback = itemPlayback,
                         stc = audioStc,
                         prefs = prefs,
+                        originalLanguage = originalLanguage,
                     )
                 val subtitleStream =
                     streamChoiceService.chooseSubtitleStream(

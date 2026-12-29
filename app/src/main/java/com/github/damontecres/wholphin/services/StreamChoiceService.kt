@@ -45,6 +45,7 @@ class StreamChoiceService
         private val serverRepository: ServerRepository,
         private val seriesTrackChoiceDao: SeriesTrackChoiceDao,
         private val savedTracks: SavedTracks,
+        private val originalLanguage: OriginalLanguage,
     ) {
         private val userConfig: UserConfiguration? get() = serverRepository.currentUserDto?.configuration
 
@@ -142,6 +143,12 @@ class StreamChoiceService
                 result
             }
 
+        /** Wholphin-Personal: the original language of [item], only if the audio is to be chosen by it */
+        suspend fun originalLanguageFor(
+            item: BaseItemDto,
+            prefs: UserPreferences,
+        ): String? = if (prefs.appPreferences.playbackPreferences.originalLanguageAudio) originalLanguage.of(item) else null
+
         /**
          * Returns the audio stream that should play
          */
@@ -155,7 +162,7 @@ class StreamChoiceService
             val stc = stc ?: getSeriesTrackChoices(item, SeriesTrackChoiceType.AUDIO)
             return source.mediaStreams?.letNotEmpty { streams ->
                 val candidates = streams.filter { it.type == MediaStreamType.AUDIO }
-                chooseAudioStream(candidates, itemPlayback, stc, prefs)
+                chooseAudioStream(candidates, itemPlayback, stc, prefs, originalLanguageFor(item, prefs))
             }
         }
 
@@ -167,6 +174,7 @@ class StreamChoiceService
             itemPlayback: ItemPlayback?,
             stc: List<SeriesTrackChoice>,
             prefs: UserPreferences,
+            originalLanguage: String? = null,
         ): StreamChoiceResult {
             // Wholphin-Personal: the track itself, its number may have changed. Without it, as if nothing was chosen
             if (itemPlayback?.audioIndexEnabled == true) {
@@ -181,17 +189,20 @@ class StreamChoiceService
                     null with StreamChoiceReason.from(first)
                 } else if (result.isEmpty() && stc.size > 1) {
                     // SeriesTrackChoice did not apply to any streams, but there are more options
-                    chooseAudioStream(candidates, null, stc.subList(1, stc.size), prefs)
+                    chooseAudioStream(candidates, null, stc.subList(1, stc.size), prefs, originalLanguage)
                 } else if (result.isEmpty()) {
                     // SeriesTrackChoice did not apply to any streams, so use regular selection logic
                     Timber.v("No audio STC applied")
-                    chooseAudioStream(candidates, null, emptyList(), prefs)
+                    chooseAudioStream(candidates, null, emptyList(), prefs, originalLanguage)
                 } else {
                     // Otherwise, use the best scored stream
                     Timber.v("Using audio STC from %s", first.parentId)
                     result.first().stream with StreamChoiceReason.from(first, result)
                 }
             } else {
+                // Wholphin-Personal: before the language of the profile, after what was chosen by hand
+                originalTrack(candidates, originalLanguage)
+                    ?.let { return it with StreamChoiceReason.UserPreferences }
                 val audioLanguage = getPreferredLanguage(MediaStreamType.AUDIO, prefs, userConfig)
                 val stream =
                     if (audioLanguage.isNotNullOrBlank()) {
@@ -211,6 +222,31 @@ class StreamChoiceService
                 stream with StreamChoiceReason.UserPreferences
             }
         }
+
+        /** Wholphin-Personal: the best track in [language], a commentary never */
+        private fun originalTrack(
+            candidates: List<MediaStream>,
+            language: String?,
+        ): MediaStream? {
+            if (language == null) return null
+            val spoken = candidates.filterNot { it.isCommentary }
+            val pool =
+                spoken
+                    .filter { it.language.equals(language, ignoreCase = true) }
+                    .ifEmpty { spoken.filter { it.language.sameLanguage(language) } }
+            return pool.maxWithOrNull(
+                compareBy<MediaStream> { it.isOriginal == true }
+                    .thenBy { it.isDefault }
+                    .thenBy { it.channels ?: 0 },
+            )
+        }
+
+        /** Only when the title of the track says so */
+        private val MediaStream.isCommentary: Boolean
+            get() =
+                listOfNotNull(title, displayTitle).any {
+                    it.contains("comment", ignoreCase = true) || it.contains("kommentar", ignoreCase = true)
+                }
 
         /**
          * Returns the subtitle stream that should play

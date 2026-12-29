@@ -584,6 +584,19 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.disabled,
             )
 
+        // Wholphin-Personal
+        val OriginalLanguageAudio =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.personal_original_language_audio,
+                defaultValue = false,
+                getter = { it.playbackPreferences.originalLanguageAudio },
+                setter = { prefs, value ->
+                    prefs.updatePlaybackPreferences { originalLanguageAudio = value }
+                },
+                summaryOn = R.string.personal_original_language_audio_summary,
+                summaryOff = R.string.personal_original_language_audio_summary,
+            )
+
         val RememberSelectedTab =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.remember_selected_tab,
@@ -1424,6 +1437,7 @@ val advancedPreferences =
                         AppPreference.OneClickPause,
                         AppPreference.ControllerTimeout,
                         AppPreference.CinemaMode,
+                        AppPreference.OriginalLanguageAudio,
                         AppPreference.GlobalContentScale,
                         AppPreference.SkipSegments,
                         AppPreference.DpadSeekModePref,
