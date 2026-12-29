@@ -92,6 +92,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
 import com.github.damontecres.wholphin.ui.playback.personal.TimelineRow
 import com.github.damontecres.wholphin.ui.playback.personal.TopActionButton
+import com.github.damontecres.wholphin.ui.playback.personal.isFullSubtitle
 import com.github.damontecres.wholphin.ui.playback.personal.seekBackOnResume
 import com.github.damontecres.wholphin.ui.playback.personal.sleepTimeLeft
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
@@ -691,6 +692,11 @@ private fun ControllerContent(
                                 openPanel = openPanel,
                                 focus = focus,
                                 openDialog = openDialog,
+                                fullSubtitlesOn =
+                                    isFullSubtitle(
+                                        currentPlayback?.mediaSourceInfo?.mediaStreams,
+                                        currentPlayback?.subtitleIndex,
+                                    ),
                                 onToggleSubtitles = { onPlaybackActionClick(PlaybackAction.ToggleSubtitles) },
                             ),
                         modifier =
@@ -870,6 +876,7 @@ private fun panelKeys(
     openPanel: PlaybackDialogType?,
     focus: OverlayFocus,
     openDialog: (PlaybackDialogType) -> Unit,
+    fullSubtitlesOn: Boolean,
     onToggleSubtitles: () -> Unit,
 ): List<ActionKey> {
     val up = Modifier.focusProperties { this.up = focus.play }
@@ -903,6 +910,8 @@ private fun panelKeys(
             )
         add(
             subtitles.copy(
+                active = fullSubtitlesOn,
+                activeIcon = R.drawable.personal_ic_subtitles_filled,
                 onLongClick = onToggleSubtitles,
                 modifier =
                     subtitles.modifier.onKeyEvent {

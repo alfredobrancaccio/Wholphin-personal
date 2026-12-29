@@ -15,6 +15,7 @@ import com.github.damontecres.wholphin.services.isForcedOrSigns
 import com.github.damontecres.wholphin.util.languageName
 import com.github.damontecres.wholphin.util.sameLanguage
 import org.jellyfin.sdk.model.api.MediaStream
+import org.jellyfin.sdk.model.api.MediaStreamType
 
 private fun List<MediaStream>.of(
     language: String,
@@ -55,6 +56,15 @@ fun fullSubtitlesToTurnOn(
     val language = if (mode == AudioChangeSubtitles.FOLLOW_AUDIO) audio else preferred
     return language?.let { subtitles.of(it, forced = false) ?: subtitles.of(it, forced = true) } ?: lastFull
 }
+
+/** Whether the subtitles of number [index] are full ones, which the icon of "Subtitles" says */
+fun isFullSubtitle(
+    streams: List<MediaStream>?,
+    index: Int?,
+): Boolean =
+    streams
+        ?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
+        ?.let { !isForcedOrSigns(it) } == true
 
 /** [full] are the full ones in use, with [audio] being heard */
 fun LastSubtitle.withFull(

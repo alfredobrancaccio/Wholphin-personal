@@ -302,7 +302,7 @@ class PlayerPanelsTest {
                 "overlay_queue",
                 "overlay_settings",
             )
-                // The key which turns the subtitles on & off is there only with some to turn on
+                // Only the keys of what this video has
                 .filter { exists(it) }
         composeTestRule.onNodeWithTag(order.first()).assertIsFocused()
         repeat(order.indexOf(tag)) { press(Key.DirectionRight) }

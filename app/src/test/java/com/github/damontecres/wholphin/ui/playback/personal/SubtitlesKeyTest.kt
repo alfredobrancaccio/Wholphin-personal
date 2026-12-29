@@ -60,4 +60,14 @@ class SubtitlesKeyTest {
         assertEquals(1, turnOn(last, AudioChangeSubtitles.FOLLOW_AUDIO, "ita", tracks = listOf(english)))
         assertNull(turnOn(last, AudioChangeSubtitles.FOLLOW_AUDIO, "ita", tracks = listOf(french)))
     }
+
+    @Test
+    fun theIconIsFilledOnlyWithFullOnes() {
+        assertEquals(true, isFullSubtitle(all, 2))
+        assertEquals(false, isFullSubtitle(all, 3))
+        // Off, "Only forced" & no video yet
+        assertEquals(false, isFullSubtitle(all, -1))
+        assertEquals(false, isFullSubtitle(all, -2))
+        assertEquals(false, isFullSubtitle(null, null))
+    }
 }
