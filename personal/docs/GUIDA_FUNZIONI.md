@@ -180,7 +180,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## D. Pulsante che accende e spegne i sottotitoli
 
-> **Realizzata il 29 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 18); il proprietario ha deciso: per le serie vale per tutta la serie, per i film solo per il film. Non provata sulla TV.
+> **Realizzata il 29 dicembre 2026, poi cambiata** (`PERSONAL_CHANGES.md`, voce 20): il tasto «Sì/No» non c'è più, la funzione è la pressione lunga di OK su «Sottotitoli», e la lingua segue l'impostazione sul cambio di audio. La scheda qui sotto descrive la prima versione. Non provata sulla TV.
 
 **Esiste già.** Il tasto Sottotitoli, sempre presente, apre il pannello con «Nessuno». Anche il tasto del telecomando apre il pannello. Nessun interruttore, e **l'ultima traccia si perde**: `changeSubtitleStream` salva ogni scelta, e con «Nessuno» `SavedTracks.save` cancella la traccia ricordata.
 

@@ -4,10 +4,15 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 ## Funzioni nuove (provale per prime)
 
+- [ ] **PIN**: quello di prima funziona ancora; cinque errori di fila: compare l'attesa, che resta anche chiudendo l'app; «accesso al server» entra comunque
+- [ ] **Schermata iniziale di Android TV**: le righe hanno ancora le immagini
+- [ ] **Forzati**: un video con una traccia «Forzati» o «Signs» non segnata nel file è trattato come forzato (nome, scelta automatica, icona)
+- [ ] **Lingua alla riaccensione**: cambia l'audio, spegni e riaccendi: completi nella lingua scelta dall'impostazione
+- [ ] **Home**: guarda un episodio da «Continua a guardare» e torna: la selezione è sulla stessa serie
 - [ ] **Niente spoiler** (Impostazioni → Interfaccia): serie a metà. Scheda serie, Home, Up Next, coda, ricerca, «Dettagli»: gli episodi non visti hanno immagine sfocata e nessuna trama; segnane uno visto e torna: è nitido. Ripeti con «Nascondi anche i titoli», con l'interfaccia originale e nella schermata iniziale di Android TV (cambia al passaggio successivo, non subito). Guarda se la riga degli episodi resta fluida
 - [ ] **Sottotitoli tornando indietro** (Impostazioni → Avanzate → Sottotitoli; video in riproduzione diretta, sottotitoli interni spenti, non con MPV): 10 s indietro, compaiono e spariscono al punto lasciato senza attese in più; scorrimento veloce; ripresa dalla pausa (niente); anche con ASS e libass
 - [ ] **Sottotitoli che seguono l'audio** (film con due lingue, completi e forzati): cambia audio e torna, partendo da spenti e da completi; scegline uno a mano nel mezzo: resta; episodio successivo; con un sottotitolo esterno e con MPV
-- [ ] **Sottotitoli Sì/No**: scegli la seconda lingua, spegni, riaccendi: torna la seconda, anche dopo essere uscito e all'episodio successivo
+- [ ] **Sottotitoli, pressione lunga**: tenendo OK su «Sottotitoli» si accendono e spengono senza aprire l'elenco al rilascio, e il focus resta lì; lo stesso con ☰; icona piena solo con i completi; partendo dai forzati ci si torna; anche nell'episodio successivo
 - [ ] **Audio in lingua originale** (controlla in Jellyfin che il titolo abbia la lingua originale): film e serie stranieri; un titolo con audio scelto a mano non cambia
 - [ ] **Sigle di lingua**: annota audio e sottotitoli di tre titoli scelti a mano prima di installare: dopo sono uguali; la lingua preferita è in cima (`it`/`ita`)
 - [ ] **Stai ancora guardando?** (1 ora senza telecomando): domanda a fine video; Continua riparte; Esci e Indietro tornano alla pagina di partenza

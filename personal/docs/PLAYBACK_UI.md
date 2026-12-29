@@ -125,7 +125,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 |---|---|---|
 | Traccia audio | Audio | se ci sono tracce |
 | Sottotitoli: Nessuno, Solo forzati, tracce | Sottotitoli | sempre |
-| Sottotitoli sì/no, senza pannello | tasto «Sì/No» dopo Sottotitoli, icona piena quando sono accesi | se il video ha almeno un sottotitolo; se non trova una traccia da accendere apre il pannello Sottotitoli |
+| Sottotitoli completi accesi e spenti, senza pannello | OK tenuto (o ☰) sul tasto «Sottotitoli»: con i completi li spegne, o torna ai forzati se c'erano; altrimenti accende i completi. Icona piena solo con i completi; avviso «Sottotitoli: …» | il tasto c'è sempre; senza sottotitoli lo dice; se non trova una traccia apre l'elenco |
 | Cerca e scarica sottotitoli (lingua, risultati, download) | Sottotitoli | attivo con il permesso di gestione sottotitoli |
 | Capitoli (miniatura, orario, capitolo in corso) | Capitoli | se ci sono capitoli |
 | Coda completa, compresi gli elementi già visti, con avanzamento | Coda | con più di un elemento, intro escluse; gli elementi hanno solo i dati da mostrare (`QueueItemFields`), il resto si legge quando stanno per partire |
@@ -140,7 +140,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 
 Cambiando l'audio verso un'altra lingua, i sottotitoli si adeguano secondo l'impostazione «Quando cambio la lingua dell'audio, i sottotitoli» (Avanzate, Sottotitoli), con un avviso breve («Audio: … · Sottotitoli: …»). Un secondo cambio durante il primo è ignorato.
 
-Con «Sottotitoli tornando indietro» acceso (Avanzate, Sottotitoli), un salto indietro a sottotitoli spenti li mostra fino al punto lasciato; per l'app restano spenti (il tasto Sì/No li accende davvero).
+Con «Sottotitoli tornando indietro» acceso (Avanzate, Sottotitoli), un salto indietro a sottotitoli spenti li mostra fino al punto lasciato; per l'app restano spenti (la pressione lunga su «Sottotitoli» li accende davvero).
 
 Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'uscita se era attiva.
 
