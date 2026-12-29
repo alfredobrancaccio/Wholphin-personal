@@ -81,6 +81,7 @@ import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.toServerString
 import com.github.damontecres.wholphin.ui.util.LocalClock
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.ApiRequestPager
 import com.github.damontecres.wholphin.util.successValue
 import dagger.assisted.Assisted
@@ -527,6 +528,9 @@ fun CollectionFolderViewScope.PlaylistItem(
     isPlaying: Boolean = false,
     isQueued: Boolean = false,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     val dense = viewOptions.type == ViewOptionsType.DENSE_LIST
     val focused by interactionSource.collectIsFocusedAsState()
     Row(

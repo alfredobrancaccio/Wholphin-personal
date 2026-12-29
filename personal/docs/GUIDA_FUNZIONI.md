@@ -605,7 +605,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## O. Niente spoiler
 
-> **Passo 1 realizzato il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). **Passo 2 (player) realizzato**: Up Next, coda, titolo nei controlli e sessione multimediale; la schermata di pausa mostra solo serie o logo, niente da nascondere. Passo 3 da fare.
+> **Passo 1 realizzato il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). **Passo 2 (player) realizzato**: Up Next, coda, titolo nei controlli e sessione multimediale; la schermata di pausa mostra solo serie o logo, niente da nascondere. **Passo 3 realizzato**: l'elenco delle schermate fatte ed escluse è in `PERSONAL_CHANGES.md`, voce 19. Non provato sulla TV né con un server vero.
 >
 > **Deciso dal proprietario**: un episodio iniziato ma non visto resta nascosto.
 

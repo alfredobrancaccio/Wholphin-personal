@@ -33,6 +33,8 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.enableMarquee
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.ImageType
 
@@ -52,6 +54,10 @@ fun SeasonCard(
     aspectRatio: Float = item?.aspectRatio ?: AspectRatios.TALL,
 ) {
     val imageUrl = rememberImageUrl(item, imageHeight, imageWidth)
+
+    // Wholphin-Personal: "No spoilers", only what is written
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     SeasonCard(
         type = ItemCardImageType.from(item?.type),
         title = item?.title,
@@ -82,7 +88,9 @@ fun rememberImageUrl(
 ): String? {
     val density = LocalDensity.current
     val imageUrlService = LocalImageUrlService.current
-    return remember(item, imageHeight, imageWidth, density) {
+    // Wholphin-Personal
+    val blur = LocalSpoilers.current.hides(item)
+    return remember(item, imageHeight, imageWidth, density, blur) {
         if (item != null) {
             val fillHeight =
                 if (imageHeight.isSpecified) {
@@ -105,6 +113,7 @@ fun rememberImageUrl(
                 ImageType.PRIMARY,
                 fillWidth = fillWidth,
                 fillHeight = fillHeight,
+                blur = blur,
             )
         } else {
             null

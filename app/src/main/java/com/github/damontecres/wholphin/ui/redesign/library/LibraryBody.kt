@@ -47,6 +47,7 @@ import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.delay
@@ -307,7 +308,8 @@ private fun FocusedStory(
     items: List<BaseItem?>,
     position: () -> Int,
 ) {
-    val item = items.getOrNull(position()) ?: return
+    // Wholphin-Personal
+    val item = spoilerFree(items.getOrNull(position()) ?: return)
     val showLogos = preferences.appPreferences.interfacePreferences.showLogos
     Story(
         title = item.title ?: item.name.orEmpty(),

@@ -34,6 +34,7 @@ import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.setup.rememberIdColor
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import java.util.UUID
 
 /**
@@ -53,6 +54,9 @@ internal fun LibraryCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     val data = item?.data
     MediaCard(
         width = width,

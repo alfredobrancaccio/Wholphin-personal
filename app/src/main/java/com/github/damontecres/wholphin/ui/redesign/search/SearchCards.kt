@@ -44,6 +44,7 @@ import com.github.damontecres.wholphin.ui.redesign.IconMark
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.redesign.initials
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import java.time.OffsetDateTime
@@ -130,6 +131,9 @@ fun EntryCard(
     subtitle: String? = null,
     showOverlay: Boolean = true,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     val isPerson = item?.type == BaseItemKind.PERSON
     val time = if (item != null && item.type in programTypes) programTime(item) else null
     MediaCard(

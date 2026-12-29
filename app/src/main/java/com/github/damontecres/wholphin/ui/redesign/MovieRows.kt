@@ -43,6 +43,7 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
 import com.github.damontecres.wholphin.ui.redesign.discover.discoverTitlesRow
 import com.github.damontecres.wholphin.ui.roundSeconds
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import org.jellyfin.sdk.model.api.ImageType
 import java.util.UUID
 import kotlin.time.Duration
@@ -234,6 +235,14 @@ private fun ItemCard(
     title: String? = item?.title,
     subtitle: String? = item?.subtitle,
 ) {
+    // Wholphin-Personal: "No spoilers", the line under an episode has its name
+    val shown = item?.let { spoilerFree(it) }
+
+    @Suppress("NAME_SHADOWING")
+    val subtitle = if (subtitle == item?.subtitle) shown?.subtitle else subtitle
+
+    @Suppress("NAME_SHADOWING")
+    val item = shown
     MediaCard(
         width = imageHeight * (item?.aspectRatio ?: AspectRatios.TALL).coerceAtLeast(AspectRatios.MIN),
         height = imageHeight,

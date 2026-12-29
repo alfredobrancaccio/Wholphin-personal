@@ -77,6 +77,7 @@ import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
 import com.github.damontecres.wholphin.ui.redesign.rememberRowsListState
 import com.github.damontecres.wholphin.ui.titleStringRes
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 
@@ -288,7 +289,7 @@ fun SearchContent(
                             shape = CardShape(cell.width, cell.height),
                             onClick = details.onClick,
                             onLongClick = details.onLongClick,
-                            subtitle = entry?.episode?.let(::episodeLine),
+                            subtitle = entry?.episode?.let { episodeLine(spoilerFree(it)) },
                             modifier = details.mod.testTag("card_grid_${details.index}"),
                         )
                     }
@@ -536,7 +537,7 @@ private fun ResultRow(
             shape = shape,
             onClick = { actions.onClickItem(type, index, entry) },
             onLongClick = { actions.onLongClickItem(type, index, entry) },
-            subtitle = entry.episode?.let(::episodeLine),
+            subtitle = entry.episode?.let { episodeLine(spoilerFree(it)) },
             modifier =
                 modifier
                     .then(memory.element("r:${type.name}:${entry.item.id}"))

@@ -19,6 +19,7 @@ import com.github.damontecres.wholphin.ui.cards.PersonCard
 import com.github.damontecres.wholphin.ui.cards.SeasonCard
 import com.github.damontecres.wholphin.ui.cards.personRowCardWidth
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import java.time.OffsetDateTime
@@ -31,6 +32,9 @@ fun SearchPageCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     val context = LocalContext.current
     when (type) {
         BaseItemKind.EPISODE -> {

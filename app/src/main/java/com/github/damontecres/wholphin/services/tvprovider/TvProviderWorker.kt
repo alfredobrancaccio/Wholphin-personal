@@ -29,6 +29,7 @@ import com.github.damontecres.wholphin.services.IntentService
 import com.github.damontecres.wholphin.services.LatestNextUpService
 import com.github.damontecres.wholphin.services.personal.onePerSeries
 import com.github.damontecres.wholphin.ui.SlimItemFields
+import com.github.damontecres.wholphin.ui.util.Spoilers
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.firstOrNull
@@ -65,6 +66,9 @@ class TvProviderWorker
         private val latestNextUpService: LatestNextUpService,
         private val imageUrlService: ImageUrlService,
     ) : CoroutineWorker(context, workerParams) {
+        // Wholphin-Personal: "No spoilers" on the Android TV home screen too
+        private var spoilers = Spoilers()
+
         fun BaseItem.getLocalImage(imageType: ImageType? = null): Uri? {
             val imageType =
                 imageType
@@ -81,7 +85,7 @@ class TvProviderWorker
                             }
                         }
                     }
-            val serverUri = imageUrlService.getItemImageUrl(this, imageType) ?: return null
+            val serverUri = imageUrlService.getItemImageUrl(this, imageType, blur = spoilers.hides(this)) ?: return null
             return ImageProvider.getImageUri(serverUri)
         }
 
@@ -102,6 +106,10 @@ class TvProviderWorker
             }
             try {
                 val prefs = preferences.data.firstOrNull() ?: AppPreferences.getDefaultInstance()
+                // Wholphin-Personal: what is already published is written again when the choice changes
+                spoilers = Spoilers.of(prefs)
+                val published = context.getSharedPreferences("channels", Context.MODE_PRIVATE)
+                val rewrite = published.getString("spoilers", Spoilers().toString()) != spoilers.toString()
                 val potentialItemsToAdd =
                     getPotentialItems(
                         userId,
@@ -114,7 +122,7 @@ class TvProviderWorker
 
                 Timber.v("potentialItemsToAddIds=%s", potentialItemsToAddIds)
                 val currentItems = getCurrentTvChannelNextUp()
-                val currentItemIds = currentItems.map { it.internalProviderId }
+                val currentItemIds = currentItems.map { it.internalProviderId }.takeUnless { rewrite }.orEmpty()
 
                 // TODO Remove after v0.6.5 release
                 // This cleans up movies that are using the poster image, see https://github.com/damontecres/Wholphin/issues/1425
@@ -132,7 +140,7 @@ class TvProviderWorker
                 // End temporary clean up
 
                 val toRemove =
-                    currentItems.filterNot { it.internalProviderId in potentialItemsToAddIds }
+                    currentItems.filterNot { !rewrite && it.internalProviderId in potentialItemsToAddIds }
 
                 val userRemoved = currentItems.filterNot { it.isBrowsable }
                 val userRemovedIds = userRemoved.map { it.internalProviderId }
@@ -157,6 +165,7 @@ class TvProviderWorker
                             .toTypedArray(),
                     )
                 Timber.v("Added %s", addedCount)
+                published.edit(true) { putString("spoilers", spoilers.toString()) }
 
                 addOtherChannels()
 
@@ -231,10 +240,11 @@ class TvProviderWorker
                             ?: Date().time, // TODO
                     )
 
+                    val shown = spoilers.display(item, context.resources)
                     setTitle(item.title)
-                    setDescription(dto.overview)
+                    setDescription(shown.data.overview)
                     if (item.type == BaseItemKind.EPISODE) {
-                        setEpisodeTitle(item.name)
+                        setEpisodeTitle(shown.name)
                         dto.indexNumber?.let(::setEpisodeNumber)
                         dto.parentIndexNumber?.let(::setSeasonNumber)
                     }
@@ -369,10 +379,11 @@ class TvProviderWorker
                         ?.toInt()
                         ?.let(::setDurationMillis)
 
+                    val shown = spoilers.display(item, context.resources)
                     setTitle(item.title)
-                    setDescription(dto.overview)
+                    setDescription(shown.data.overview)
                     if (item.type == BaseItemKind.EPISODE) {
-                        setEpisodeTitle(item.name)
+                        setEpisodeTitle(shown.name)
                         dto.indexNumber?.let(::setEpisodeNumber)
                         dto.parentIndexNumber?.let(::setSeasonNumber)
                     }

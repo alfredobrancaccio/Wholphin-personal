@@ -105,6 +105,8 @@ import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -318,7 +320,8 @@ private fun TitleDetails(
     position: () -> Int,
     modifier: Modifier,
 ) {
-    val item = items.getOrNull(position())
+    // Wholphin-Personal
+    val item = items.getOrNull(position())?.let { spoilerFree(it) }
     Column(modifier.padding(top = 14.dp).testTag("row_details")) {
         if (item == null) return@Column
         DetailsTitle(item.title ?: item.name.orEmpty())
@@ -508,6 +511,9 @@ private fun RowText(
     focus: RowFocus,
     modifier: Modifier,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     val resources = LocalResources.current
     val left =
         item
@@ -612,13 +618,14 @@ internal fun wideImage(
     service: ImageUrlService,
     item: BaseItem,
     heightPx: Int,
+    blur: Boolean = false,
 ): WideUrl {
-    item.imageUrlOverride?.let { return WideUrl(it, false) }
+    item.imageUrlOverride?.takeUnless { blur }?.let { return WideUrl(it, false) }
     val data = item.data
     val hasPrimary = ImageType.PRIMARY in data.imageTags.orEmpty()
     val wide = (item.aspectRatio ?: 0f) >= 1.3f || item.type == BaseItemKind.EPISODE
 
-    fun url(type: ImageType) = service.getItemImageUrl(item, type, fillHeight = heightPx, useSeriesForPrimary = false)
+    fun url(type: ImageType) = service.getItemImageUrl(item, type, fillHeight = heightPx, useSeriesForPrimary = false, blur = blur)
     val type =
         when {
             hasPrimary && wide -> ImageType.PRIMARY
@@ -643,7 +650,9 @@ private fun WideImage(
 ) {
     val service = LocalImageUrlService.current
     val pixels = with(LocalDensity.current) { height.roundToPx() }
-    val image = remember(item, pixels) { item?.let { wideImage(service, it, pixels) } }
+    // Wholphin-Personal
+    val blur = LocalSpoilers.current.hides(item)
+    val image = remember(item, pixels, blur) { item?.let { wideImage(service, it, pixels, blur) } }
     Box(
         Modifier
             .size(width, height)

@@ -68,6 +68,8 @@ import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.rememberInt
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -218,10 +220,16 @@ fun CollectionFolderListDetails(
     modifier: Modifier,
 ) {
     val imageUrlService = LocalImageUrlService.current
+    // Wholphin-Personal: "No spoilers"
+    val blur = LocalSpoilers.current.hides(item)
     val imageUrl =
-        remember(item) {
-            item?.imageUrlOverride ?: imageUrlService.getItemImageUrl(item, ImageType.PRIMARY, useSeriesForPrimary = true)
+        remember(item, blur) {
+            item?.imageUrlOverride?.takeUnless { blur }
+                ?: imageUrlService.getItemImageUrl(item, ImageType.PRIMARY, useSeriesForPrimary = true, blur = blur)
         }
+
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -334,6 +342,9 @@ fun ListItemGeneric(
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     ListItemWrapper(
         dense = dense,
         selected = false,

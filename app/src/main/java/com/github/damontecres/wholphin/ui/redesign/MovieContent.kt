@@ -25,6 +25,7 @@ import com.github.damontecres.wholphin.ui.redesign.discover.DiscoverData
 import com.github.damontecres.wholphin.ui.redesign.discover.typeText
 import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSourceInfo
@@ -291,6 +292,9 @@ internal fun ItemStory(
     rested: Boolean,
     level: StoryLevel,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = spoilerFree(item)
     Story(
         title = item.title.orEmpty(),
         compact = true,

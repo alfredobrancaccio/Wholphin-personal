@@ -85,6 +85,7 @@ import com.github.damontecres.wholphin.ui.playback.scale
 import com.github.damontecres.wholphin.ui.rememberPosition
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.ScrollToTopBringIntoViewSpec
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.delay
@@ -520,9 +521,12 @@ fun HomePageHeader(
     showLogo: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // Wholphin-Personal: "No spoilers"
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     val isEpisode = item?.type == BaseItemKind.EPISODE
     val title =
-        remember(item?.id) {
+        remember(item) {
             when (item?.type) {
                 BaseItemKind.EPISODE,
                 BaseItemKind.SEASON,
@@ -532,7 +536,7 @@ fun HomePageHeader(
             }
         }
     val subtitle =
-        remember(item?.id) {
+        remember(item) {
             when (item?.type) {
                 BaseItemKind.SEASON,
                 BaseItemKind.EPISODE,
@@ -618,6 +622,9 @@ fun HomePageCardContent(
     viewOptions: HomeRowViewOptions,
     modifier: Modifier,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val item = item?.let { spoilerFree(it) }
     when (item?.type) {
         BaseItemKind.GENRE -> {
             GenreCard(

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -40,6 +41,7 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.enableMarquee
 import com.github.damontecres.wholphin.ui.joinNotBlank
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 
@@ -79,16 +81,25 @@ fun BannerCard(
                 null
             }
         }
+    // Wholphin-Personal: "No spoilers"
+    val spoilers = LocalSpoilers.current
+    val blur = spoilers.hides(item)
+    val resources = LocalResources.current
+
+    @Suppress("NAME_SHADOWING")
+    val name = if (spoilers.hidesTitle(item)) spoilers.episodeName(resources, item?.data?.indexNumber) else name
     val imageUrl =
-        remember(item, fillHeight, imageType, useSeriesForPrimary) {
+        remember(item, fillHeight, imageType, useSeriesForPrimary, blur) {
             if (item != null) {
                 item.imageUrlOverride
+                    ?.takeUnless { blur }
                     ?: imageUrlService.getItemImageUrl(
                         item,
                         imageType,
                         fillWidth = null,
                         fillHeight = fillHeight,
                         useSeriesForPrimary = useSeriesForPrimary,
+                        blur = blur,
                     )
             } else {
                 null

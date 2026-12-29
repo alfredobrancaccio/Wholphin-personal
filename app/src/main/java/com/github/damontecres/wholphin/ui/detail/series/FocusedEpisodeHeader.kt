@@ -17,6 +17,7 @@ import com.github.damontecres.wholphin.ui.components.HeaderUtils
 import com.github.damontecres.wholphin.ui.components.OverviewText
 import com.github.damontecres.wholphin.ui.components.QuickDetails
 import com.github.damontecres.wholphin.ui.components.VideoStreamDetails
+import com.github.damontecres.wholphin.ui.util.spoilerFree
 
 @Composable
 fun FocusedEpisodeHeader(
@@ -27,6 +28,9 @@ fun FocusedEpisodeHeader(
     overviewOnFocus: (FocusState) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Wholphin-Personal: "No spoilers", only what is shown
+    @Suppress("NAME_SHADOWING")
+    val ep = ep?.let { spoilerFree(it) }
     val context = LocalContext.current
     val dto = ep?.data
     Column(

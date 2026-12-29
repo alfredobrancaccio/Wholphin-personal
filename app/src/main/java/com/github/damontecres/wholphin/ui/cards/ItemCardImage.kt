@@ -42,6 +42,7 @@ import com.github.damontecres.wholphin.ui.logCoilError
 import com.github.damontecres.wholphin.ui.redesign.CardMarks
 import com.github.damontecres.wholphin.ui.redesign.isNewLook
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
+import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 
@@ -68,14 +69,17 @@ fun ItemCardImage(
     fillHeight: Int? = null,
 ) {
     val imageUrlService = LocalImageUrlService.current
+    // Wholphin-Personal
+    val blur = LocalSpoilers.current.hides(item)
     val imageUrl =
-        remember(item, imageType, fillWidth, fillHeight) {
+        remember(item, imageType, fillWidth, fillHeight, blur) {
             if (item != null && (fillWidth.gt(0) || fillHeight.gt(0))) {
                 imageUrlService.getItemImageUrl(
                     item,
                     imageType,
                     fillWidth = fillWidth,
                     fillHeight = fillHeight,
+                    blur = blur,
                 )
             } else {
                 null
