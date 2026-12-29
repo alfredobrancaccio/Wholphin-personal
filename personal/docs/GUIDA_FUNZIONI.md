@@ -432,7 +432,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## K. Volume notturno
 
-> **Da realizzare, non da Sonnet.** Serve prima una prova di ascolto sulla TV del proprietario. Se la prova non convince, fermarsi.
+> **Rimandata** (proprietario, 29 dicembre 2026) a una prova di ascolto sulla TV: non realizzarla prima.
 
 **Esiste già.** Niente. Media3 1.11.1 permette di elaborare l'audio (`AudioProcessor`, da passare in `buildAudioSink` di `WholphinRenderersFactory`) ma non ha un compressore pronto. `DynamicsProcessing` di Android richiede la versione 9; la Fire TV Stick 4K di riferimento ha la 7.1. `LoudnessEnhancer` alza soltanto: non riduce i suoni forti. Di MPV l'app usa solo il ritardo dei sottotitoli: il suo codice è in una libreria a parte, e nel nostro repository non c'è modo di mettervi un filtro audio.
 
@@ -606,6 +606,8 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 ## O. Niente spoiler
 
 > **Da realizzare in tre passi**, un commit ciascuno. Adatta a Sonnet, con revisione dell'elenco delle schermate a ogni passo.
+>
+> **Deciso dal proprietario**: un episodio iniziato ma non visto resta nascosto.
 
 **Esiste già.** Il server sa sfocare: le immagini accettano `blur`, e nel codice di Jellyfin 12.4 è ancora applicato (`SkiaEncoder`, `CreateBlur`). `ImageUrlService.getItemImageUrl(itemId, …)` ha già il parametro; la versione che riceve un `BaseItem` no. `Modifier.blur` di Compose non fa nulla sotto Android 12: **non usarlo**.
 
