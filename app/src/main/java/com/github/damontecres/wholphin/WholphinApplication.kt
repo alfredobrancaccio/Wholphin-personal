@@ -29,17 +29,8 @@ class WholphinApplication :
         instance = this
 
         if (BuildConfig.DEBUG) {
-            // Wholphin-Personal: without tokens & passwords, see [redact]
-            Timber.plant(
-                object : Timber.DebugTree() {
-                    override fun log(
-                        priority: Int,
-                        tag: String?,
-                        message: String,
-                        t: Throwable?,
-                    ) = super.log(priority, tag, redact(message), t)
-                },
-            )
+            // Wholphin-Personal: not filtered with [redact], a debug build is only for development
+            Timber.plant(Timber.DebugTree())
         } else {
             Timber.plant(
                 object : Timber.Tree() {

@@ -24,10 +24,12 @@ private val rules =
 private val inAddress = Regex("""(://)[^/\s"'?#]*@""")
 
 /** Without any of these there is nothing for the [rules] to do, & most lines have none */
-private val hints = Regex("(?i)key|token|passw|pwd|pw|secret|sid|bearer|basic")
+private val hints = listOf("key", "token", "passw", "pwd", "pw", "secret", "connect.sid", "bearer", "basic")
 
 fun redact(text: String): String {
-    val addresses = inAddress.replace(text) { "${it.groupValues[1]}$HIDDEN@" }
-    if (!hints.containsMatchIn(addresses)) return addresses
+    val addresses = if ("://" in text) inAddress.replace(text) { "${it.groupValues[1]}$HIDDEN@" } else text
+    // Far quicker than the rules
+    val lower = addresses.lowercase()
+    if (hints.none { it in lower }) return addresses
     return rules.fold(addresses) { result, rule -> rule.replace(result) { "${it.groupValues[1]}$HIDDEN" } }
 }
