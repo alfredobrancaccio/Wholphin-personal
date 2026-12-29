@@ -309,7 +309,7 @@ fun ProfileSettingsPage(
     var choosing by remember { mutableStateOf<Boolean?>(null) }
 
     SettingsLayout(
-        title = stringResource(R.string.profile_specific_settings),
+        title = stringResource(R.string.personal_preferred_languages),
         groups = UserProfileSettings.Preferences,
         value = { preferences.value },
         modifier = modifier,

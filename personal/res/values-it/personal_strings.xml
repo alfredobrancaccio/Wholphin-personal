@@ -220,4 +220,7 @@
     <string name="personal_subtitles_now">Sottotitoli: %1$s</string>
     <string name="personal_subtitles_none">Questo video non ha sottotitoli</string>
     <string name="personal_pin_wait">Troppi tentativi. Secondi da attendere: %1$d</string>
+    <string name="personal_audio_subtitles">Audio e sottotitoli</string>
+    <string name="personal_preferred_languages">Lingue preferite</string>
+    <string name="personal_preferred_languages_summary">Lingua dell\'audio, lingua e modalità dei sottotitoli, solo per questo profilo</string>
 </resources>

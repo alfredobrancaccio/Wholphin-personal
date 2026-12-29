@@ -113,7 +113,7 @@ fun UserProfilePreferencesContent(
             modifier = Modifier.background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)),
         ) {
             Text(
-                text = stringResource(R.string.profile_specific_settings),
+                text = stringResource(R.string.personal_preferred_languages),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,

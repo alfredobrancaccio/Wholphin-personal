@@ -62,7 +62,7 @@ private fun settingsPageTitle(destination: Destination): Int? =
         is Destination.SubtitleSettings -> if (destination.hdr) R.string.hdr_subtitle_style else R.string.subtitle_style
         Destination.CardSettings -> R.string.card_customization
         Destination.FeaturedSettings -> R.string.personal_home_featured
-        Destination.UserAppPreferences -> R.string.profile_specific_settings
+        Destination.UserAppPreferences -> R.string.personal_preferred_languages
         else -> null
     }
 

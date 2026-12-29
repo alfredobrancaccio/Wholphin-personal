@@ -769,9 +769,10 @@ sealed interface AppPreference<Pref, T> {
 
         val UserProfileSettings =
             AppDestinationPreference<AppPreferences>(
-                title = R.string.override_user_profile_settings,
+                // Wholphin-Personal: what it has, said by its name
+                title = R.string.personal_preferred_languages,
                 destination = Destination.UserAppPreferences,
-                summary = R.string.override_user_profile_settings_summary,
+                summary = R.string.personal_preferred_languages_summary,
             )
 
         val SkipIntros =
@@ -1345,7 +1346,6 @@ val basicPreferences =
                     AppPreference.SignInAuto,
                     AppPreference.RememberSelectedTab,
                     AppPreference.PlayThemeMusic,
-                    AppPreference.SubtitleStyle,
                     AppPreference.CardInterface,
                     AppPreference.ThemeColors,
                     AppPreference.ScreensaverSettings,
@@ -1367,6 +1367,29 @@ val basicPreferences =
                     AppPreference.SkipForward,
                     AppPreference.SkipBack,
                     AppPreference.SkipBackOnResume,
+                    AppPreference.SkipSegments,
+                ),
+        ),
+        // Wholphin-Personal: all about the two together
+        PreferenceGroup(
+            title = R.string.personal_audio_subtitles,
+            preferences =
+                listOf(
+                    AppPreference.UserProfileSettings,
+                    AppPreference.OriginalLanguageAudio,
+                    AppPreference.SubtitlesAfterAudioChange,
+                ),
+            conditionalPreferences =
+                listOf(
+                    ConditionalPreferences(
+                        { it.playbackPreferences.subtitlesAfterAudioChange != AudioChangeSubtitles.UNCHANGED },
+                        listOf(AppPreference.FullSubtitlesAfterAudioChange),
+                    ),
+                    // After the line above, also when it is not there
+                    ConditionalPreferences(
+                        { true },
+                        listOf(AppPreference.SubtitlesOnRewind, AppPreference.SubtitleStyle),
+                    ),
                 ),
         ),
         PreferenceGroup(
@@ -1386,9 +1409,9 @@ val basicPreferences =
                 listOf(
                     AppPreference.ProtectProfilePreference,
                     AppPreference.CustomizeHome,
+                    HomeFeaturedPagePreference,
                     AppPreference.UserPinnedNavDrawerItems,
                     AppPreference.UserInterfaceLanguage,
-                    AppPreference.UserProfileSettings,
                 ),
         ),
         PreferenceGroup(
@@ -1490,7 +1513,6 @@ val advancedPreferences =
                 preferences =
                     listOf(
                         NewInterfacePreference,
-                        HomeFeaturedPagePreference,
                         AppPreference.ShowClock,
                         AppPreference.BackdropStylePref,
                         AppPreference.ShowLogos,
@@ -1511,9 +1533,7 @@ val advancedPreferences =
                         AppPreference.OneClickPause,
                         AppPreference.ControllerTimeout,
                         AppPreference.CinemaMode,
-                        AppPreference.OriginalLanguageAudio,
                         AppPreference.GlobalContentScale,
-                        AppPreference.SkipSegments,
                         AppPreference.DpadSeekModePref,
                         AppPreference.MaxResolutionPref,
                         AppPreference.MaxBitrate,
@@ -1521,20 +1541,6 @@ val advancedPreferences =
                         AppPreference.ResolutionSwitching,
                         AppPreference.TrailerApp,
                         AppPreference.PlaybackDebugInfo,
-                    ),
-            ),
-        )
-        // Wholphin-Personal
-        add(
-            PreferenceGroup(
-                title = R.string.subtitles,
-                preferences = listOf(AppPreference.SubtitlesOnRewind, AppPreference.SubtitlesAfterAudioChange),
-                conditionalPreferences =
-                    listOf(
-                        ConditionalPreferences(
-                            { it.playbackPreferences.subtitlesAfterAudioChange != AudioChangeSubtitles.UNCHANGED },
-                            listOf(AppPreference.FullSubtitlesAfterAudioChange),
-                        ),
                     ),
             ),
         )

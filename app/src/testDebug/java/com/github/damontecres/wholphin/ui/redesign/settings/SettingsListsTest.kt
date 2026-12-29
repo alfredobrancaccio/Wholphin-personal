@@ -19,12 +19,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.updateExperimentalPreferences
 import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.preferences.PreferencesContent
+import com.github.damontecres.wholphin.ui.redesign.HomeFeaturedPagePreference
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -90,6 +92,37 @@ class SettingsListsTest(
         } else {
             own + inner
         }
+    }
+
+    @Test
+    fun everySettingIsInItsPlace() {
+        fun lines(
+            option: PreferenceScreenOption,
+            group: Int,
+        ) = settingsGroups(option).firstOrNull { it.title == group }?.visiblePreferences(defaultPreferences)
+        val basic = PreferenceScreenOption.BASIC
+        assertEquals(
+            listOf(R.string.ui_interface, R.string.playback, R.string.personal_audio_subtitles, R.string.next_up),
+            settingsGroups(basic).take(4).map { it.title },
+        )
+        assertEquals(
+            listOf(
+                AppPreference.UserProfileSettings,
+                AppPreference.OriginalLanguageAudio,
+                AppPreference.SubtitlesAfterAudioChange,
+                AppPreference.FullSubtitlesAfterAudioChange,
+                AppPreference.SubtitlesOnRewind,
+                AppPreference.SubtitleStyle,
+            ),
+            lines(basic, R.string.personal_audio_subtitles),
+        )
+        assertEquals(AppPreference.SkipSegments, lines(basic, R.string.playback)!!.last())
+        val profile = lines(basic, R.string.profile_specific_settings)!!
+        assertEquals(HomeFeaturedPagePreference, profile[profile.indexOf(AppPreference.CustomizeHome) + 1])
+        val advanced = settingsGroups(PreferenceScreenOption.ADVANCED).flatMap { it.visiblePreferences(defaultPreferences) }
+        val moved = lines(basic, R.string.personal_audio_subtitles)!! + AppPreference.SkipSegments + HomeFeaturedPagePreference
+        assertEquals(emptyList<Any>(), advanced.filter { it in moved })
+        assertEquals(true, AppPreference.ReduceVideoMemory in advanced)
     }
 
     @Test
