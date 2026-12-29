@@ -1398,6 +1398,7 @@ class PlaybackViewModel
                 if (itemsBeingRead.get() > 0) return
                 rememberFinished()
                 viewModelScope.launchDefault {
+                    if (askedWhetherStillWatching()) return@launchDefault
                     when (val nextItem = state.value.nextItem()) {
                         is PlaylistItem.Intro -> {
                             Timber.v("Next item is intro, so playing immediately")
@@ -1540,7 +1541,8 @@ class PlaybackViewModel
                                     outroShownSegments.add(currentSegment.id)
                                 ) {
                                     val nextItem = state.nextItem()
-                                    if (nextItem is PlaylistItem.Media) {
+                                    // Wholphin-Personal: the question waits for the end of the video
+                                    if (nextItem is PlaylistItem.Media && nextUpStart(nextItem) != NextUpStart.ASK) {
                                         Timber.v("Setting next up during outro to ${nextItem?.id}")
                                         if (isTerminalOutro) automaticNextUpOutros.add(currentSegment.id)
                                         rememberFinished()
@@ -1688,15 +1690,36 @@ class PlaybackViewModel
             lastInteractionDate = Date()
         }
 
-        fun shouldAutoPlayNextUp(): Boolean =
-            preferences.appPreferences.playbackPreferences.let {
-                it.autoPlaysNext(state.value.nextItem()) &&
-                    if (it.passOutProtectionMs > 0) {
-                        (Date().time - lastInteractionDate.time) < it.passOutProtectionMs
-                    } else {
-                        true
-                    }
+        fun shouldAutoPlayNextUp(): Boolean = nextUpStart(state.value.nextItem()) == NextUpStart.AUTO
+
+        private fun nextUpStart(next: PlaylistItem?): NextUpStart {
+            val prefs = preferences.appPreferences.playbackPreferences
+            return when {
+                !prefs.autoPlaysNext(next) -> NextUpStart.MANUAL
+
+                prefs.passOutProtectionMs > 0 &&
+                    Date().time - lastInteractionDate.time >= prefs.passOutProtectionMs -> NextUpStart.ASK
+
+                else -> NextUpStart.AUTO
             }
+        }
+
+        /**
+         * Wholphin-Personal: asks before whatever follows the video which ended, if it is time to.
+         * What is shown is the first video which is not an introduction
+         */
+        private fun askedWhetherStillWatching(): Boolean {
+            val state = state.value
+            val prefs = preferences.appPreferences.playbackPreferences
+            // Already offered & waiting, or nothing starts by itself at the end
+            if (currentItem is PlaylistItem.Intro || state.nextUp != null) return false
+            if (prefs.showNextUpWhen == ShowNextUpWhen.NEXT_UP_NEVER) return false
+            val next =
+                state.upcomingItems.filterIsInstance<PlaylistItem.Media>().firstOrNull() ?: return false
+            if (nextUpStart(next) != NextUpStart.ASK) return false
+            _state.update { it.copy(nextUp = next.item, askStillWatching = true) }
+            return true
+        }
 
         /**
          * Wholphin-Personal: refresh the watched state & progress of an item the player just left
@@ -1828,7 +1851,7 @@ class PlaybackViewModel
         }
 
         suspend fun cancelUpNextEpisode() {
-            _state.update { it.copy(nextUp = null) }
+            _state.update { it.copy(nextUp = null, askStillWatching = false) }
         }
 
         fun playItemInPlaylist(item: BaseItem) {

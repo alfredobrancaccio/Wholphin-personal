@@ -147,6 +147,7 @@ Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'us
 - Passaggio al successivo: **serie**, l'immagine si espande a schermo intero (Cinematic Expand, 650 ms); **film**, solo dissolvenza incrociata di 400 ms, senza zoom né deformazioni (decisione del proprietario).
 
 Nella ricerca il campo della lingua ha l'aspetto di una voce del pannello (bianco pieno con il focus); tastiera e tasto Cerca sono quelli di un normale campo di testo. Dopo «Cerca» la tastiera viene chiusa con `LocalSoftwareKeyboardController.hide()` (voce 3 di `PERSONAL_CHANGES.md`) e il focus va al primo risultato; senza risultati resta sul campo, a tastiera chiusa.
+- **«Stai ancora guardando?»** (30 dicembre 2026): se il prossimo video partirebbe da sé ma il telecomando non è toccato da più delle ore scelte in «Chiedi se stai ancora guardando», Up Next non si apre nei titoli di coda; a video finito la scheda ha il titolo «Stai ancora guardando?» e due tasti, **Continua** (già scelto) ed **Esci**. Nessun conto, nessun velo, video non selezionabile; Indietro esce. Con un'introduzione in mezzo si chiede prima di essa. Con «Mostra prossimo» su Mai non si chiede.
 
 ## Caricamento, errore, informazioni di debug
 

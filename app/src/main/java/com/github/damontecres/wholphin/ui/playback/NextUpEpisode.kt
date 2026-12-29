@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +47,10 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import coil3.size.Size as ImageSize
 
@@ -199,6 +203,102 @@ fun NextUpEpisode(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * In the place of [NextUpEpisode] when nothing starts before someone answers: the same preview, without
+ * countdown, & the two answers
+ */
+@Composable
+fun StillWatchingCard(
+    title: String,
+    metadata: String,
+    image: NextUpImage,
+    onContinue: () -> Unit,
+    onExit: () -> Unit,
+    onImageBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+) {
+    LaunchedEffect(Unit) { focusRequester.tryRequestFocus() }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        modifier = modifier.testTag("still_watching"),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxHeight()
+                    .aspectRatio(image.aspectRatio, matchHeightConstraintsFirst = true)
+                    .onGloballyPositioned { onImageBounds(it.boundsInRoot()) }
+                    .clip(PlayerTheme.StageShape)
+                    .background(PlayerTheme.Hairline),
+        ) {
+            NextUpArtwork(image, Modifier.fillMaxSize())
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            modifier =
+                Modifier
+                    .fillMaxHeight()
+                    .weight(1f),
+        ) {
+            Text(
+                text = stringResource(R.string.personal_still_watching),
+                color = PlayerTheme.Content,
+                fontSize = AppText.Heading,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = title,
+                color = PlayerTheme.Content,
+                fontSize = AppText.Note,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = metadata,
+                color = PlayerTheme.ContentMuted,
+                fontSize = AppText.Note,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            NamedKeys(
+                height = PlayerKeyHeight,
+                modifier = Modifier.padding(top = 6.dp),
+                keys =
+                    listOf(
+                        ActionKey(
+                            icon = R.drawable.baseline_play_arrow_24,
+                            label = stringResource(R.string.personal_still_watching_continue),
+                            testTag = "still_watching_continue",
+                            modifier =
+                                Modifier.focusRequester(focusRequester).focusProperties {
+                                    // The video above has ended: there is nothing else to reach
+                                    up = FocusRequester.Cancel
+                                    down = FocusRequester.Cancel
+                                    left = FocusRequester.Cancel
+                                },
+                            onClick = onContinue,
+                        ),
+                        ActionKey(
+                            icon = R.drawable.personal_ic_exit,
+                            label = stringResource(R.string.personal_still_watching_exit),
+                            testTag = "still_watching_exit",
+                            modifier =
+                                Modifier.focusProperties {
+                                    up = FocusRequester.Cancel
+                                    down = FocusRequester.Cancel
+                                    right = FocusRequester.Cancel
+                                },
+                            onClick = onExit,
+                        ),
+                    ),
+            )
         }
     }
 }

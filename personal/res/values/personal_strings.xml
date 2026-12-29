@@ -189,4 +189,9 @@
     <string name="personal_subtitles_turn_off" tools:ignore="MissingTranslation">Turn subtitles off</string>
     <string name="personal_filter_audio_language" tools:ignore="MissingTranslation">Audio language</string>
     <string name="personal_filter_subtitle_language" tools:ignore="MissingTranslation">Subtitle language</string>
+    <string name="personal_pass_out_title" tools:ignore="MissingTranslation">Ask whether you are still watching</string>
+    <string name="personal_pass_out_summary" tools:ignore="MissingTranslation">After these hours without touching the remote, the next episode does not start by itself</string>
+    <string name="personal_still_watching" tools:ignore="MissingTranslation">Are you still watching?</string>
+    <string name="personal_still_watching_continue" tools:ignore="MissingTranslation">Continue</string>
+    <string name="personal_still_watching_exit" tools:ignore="MissingTranslation">Exit</string>
 </resources>

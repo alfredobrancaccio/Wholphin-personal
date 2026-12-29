@@ -2294,4 +2294,132 @@ class PlaybackViewModelTests {
             testScheduler.advanceUntilIdle()
             Assert.assertEquals(listOf("stopped 1", "watched 1"), told)
         }
+
+    /** Long enough without the remote for the question to be due, see [askSoon] */
+    private fun leaveTheRemote() = Thread.sleep(250)
+
+    private fun PlaybackPreferences.Builder.askSoon() {
+        autoPlayNext = true
+        passOutProtectionMs = 200
+        showNextUpWhen = ShowNextUpWhen.END_OF_PLAYBACK
+    }
+
+    private suspend fun TestScope.ended(
+        items: Playlist = playlistItems,
+        prefs: PlaybackPreferences.Builder.() -> Unit = {},
+        beforeTheEnd: (PlaybackViewModel) -> Unit = {},
+    ): PlaybackViewModel {
+        setupForPlaylist(items)
+        setupPreferences {
+            askSoon()
+            prefs()
+        }
+        coEvery { mockMediaSegmentsApi.getItemSegments(any()) } returns successResponse(segmentsResult(emptyList()))
+        val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+        leaveTheRemote()
+        beforeTheEnd(viewModel)
+        viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+        testScheduler.advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun PlaybackViewModel.asked() = state.value.askStillWatching
+
+    private fun PlaybackViewModel.offered() = state.value.nextUp?.data
+
+    @Test
+    fun `Long without the remote asks before the next one`() =
+        runTest(testDispatcher) {
+            val viewModel = ended()
+            Assert.assertTrue(viewModel.asked())
+            Assert.assertEquals(movie2, viewModel.offered())
+            Assert.assertEquals(0, viewModel.state.value.playlistIndex)
+            Assert.assertFalse(viewModel.shouldAutoPlayNextUp())
+            viewModel.cancelUpNextEpisode()
+            Assert.assertFalse(viewModel.asked())
+        }
+
+    @Test
+    fun `A key pressed meanwhile keeps the normal rule`() =
+        runTest(testDispatcher) {
+            val viewModel = ended(beforeTheEnd = { it.reportInteraction() })
+            Assert.assertFalse(viewModel.asked())
+            Assert.assertEquals(movie2, viewModel.offered())
+            Assert.assertTrue(viewModel.shouldAutoPlayNextUp())
+        }
+
+    @Test
+    fun `Without automatic play nothing is asked`() =
+        runTest(testDispatcher) {
+            val viewModel = ended(prefs = { autoPlayNext = false })
+            Assert.assertFalse(viewModel.asked())
+            Assert.assertFalse(viewModel.shouldAutoPlayNextUp())
+        }
+
+    @Test
+    fun `Never showing the next one asks nothing`() =
+        runTest(testDispatcher) {
+            val viewModel = ended(prefs = { showNextUpWhen = ShowNextUpWhen.NEXT_UP_NEVER })
+            Assert.assertFalse(viewModel.asked())
+            Assert.assertNull(viewModel.offered())
+        }
+
+    @Test
+    fun `The question comes before an introduction & shows what follows it`() =
+        runTest(testDispatcher) {
+            val items =
+                Playlist(
+                    listOf(
+                        PlaylistItem.Media(BaseItem(movie)),
+                        PlaylistItem.Intro(BaseItem(intro)),
+                        PlaylistItem.Media(BaseItem(movie2)),
+                    ),
+                )
+            val viewModel = ended(items)
+            Assert.assertTrue(viewModel.asked())
+            Assert.assertEquals(movie2, viewModel.offered())
+            Assert.assertEquals(0, viewModel.state.value.playlistIndex)
+        }
+
+    @Test
+    fun `The last one is not asked about`() =
+        runTest(testDispatcher) {
+            val viewModel = ended(Playlist(listOf(PlaylistItem.Media(BaseItem(movie)))))
+            Assert.assertFalse(viewModel.asked())
+            verify { mockNavigationManager.goBack() }
+        }
+
+    private suspend fun TestScope.creditsReached(showNextUp: ShowNextUpWhen) {
+        val credits = outro(100.0, 120.0)
+        setupForPlaylist()
+        setupPreferences {
+            askSoon()
+            showNextUpWhen = showNextUp
+            skipOutros = SkipSegmentBehavior.IGNORE
+        }
+        coEvery { mockMediaSegmentsApi.getItemSegments(movie.id) } returns successResponse(segmentsResult(emptyList()))
+        coEvery { mockMediaSegmentsApi.getItemSegments(movie2.id) } returns
+            successResponse(segmentsResult(listOf(credits)))
+        every { mockPlayer.duration } returns 120_000L
+        setPosition(101.0)
+        val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+        leaveTheRemote()
+        try {
+            viewModel.playNextUp()
+            // Next is a key on the screen: the time starts again from it
+            leaveTheRemote()
+            advanceSegmentTicks()
+            Assert.assertNull(viewModel.state.value.nextUp)
+        } finally {
+            viewModel.segmentJob?.cancel()
+        }
+    }
+
+    @Test
+    fun `Nothing is offered during the credits when it would ask, automatic`() =
+        runTest(testDispatcher, timeout = 8.seconds) { creditsReached(ShowNextUpWhen.AUTOMATIC) }
+
+    @Test
+    fun `Nothing is offered during the credits when it would ask`() =
+        runTest(testDispatcher, timeout = 8.seconds) { creditsReached(ShowNextUpWhen.DURING_CREDITS) }
 }

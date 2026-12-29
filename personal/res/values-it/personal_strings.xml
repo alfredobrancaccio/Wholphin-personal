@@ -170,4 +170,9 @@
     <string name="personal_subtitles_turn_off">Disattiva sottotitoli</string>
     <string name="personal_filter_audio_language">Lingua audio</string>
     <string name="personal_filter_subtitle_language">Lingua sottotitoli</string>
+    <string name="personal_pass_out_title">Chiedi se stai ancora guardando</string>
+    <string name="personal_pass_out_summary">Dopo queste ore senza toccare il telecomando il prossimo episodio non parte da solo</string>
+    <string name="personal_still_watching">Stai ancora guardando?</string>
+    <string name="personal_still_watching_continue">Continua</string>
+    <string name="personal_still_watching_exit">Esci</string>
 </resources>

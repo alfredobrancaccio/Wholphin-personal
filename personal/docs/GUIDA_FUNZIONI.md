@@ -353,7 +353,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## I. «Stai ancora guardando?»
 
-> **Da realizzare.**
+> **Realizzata il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). Non provata sulla TV.
 
 **Esiste già.** `AppPreference.PassOutProtection`, da 0 (spenta) a 3 ore, predefinito 2, nel gruppo del prossimo episodio delle impostazioni principali. `shouldAutoPlayNextUp()` la confronta con `lastInteractionDate`: passato quel tempo, Up Next compare senza conto alla rovescia. Il titolo italiano di upstream («Protezione dallo spegnimento») non fa capire che cosa sia.
 

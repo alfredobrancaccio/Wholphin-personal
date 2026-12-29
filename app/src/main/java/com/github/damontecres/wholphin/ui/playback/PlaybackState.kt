@@ -22,6 +22,8 @@ data class PlaybackState(
     val analyticsState: AnalyticsState = AnalyticsState(),
     val subtitleCues: List<Cue> = emptyList(),
     val nextUp: BaseItem? = null,
+    /** Wholphin-Personal: [nextUp] asks whether someone is still watching, nothing starts by itself */
+    val askStillWatching: Boolean = false,
     val playlistIndex: Int = 0,
     val playlist: Playlist = Playlist(emptyList()),
     val maxBitrate: Long = -1L,
@@ -36,6 +38,18 @@ data class PlaybackState(
             )
 
     fun nextItem(): PlaylistItem? = playlist.items.getOrNull(playlistIndex + 1)
+}
+
+/** Wholphin-Personal: what happens to the next video */
+enum class NextUpStart {
+    /** It starts by itself */
+    AUTO,
+
+    /** It would, but the remote has not been touched for long: asked first */
+    ASK,
+
+    /** Only when chosen */
+    MANUAL,
 }
 
 data class PlayerInstance(

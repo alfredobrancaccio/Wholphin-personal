@@ -348,7 +348,9 @@ sealed interface AppPreference<Pref, T> {
 
         val PassOutProtection =
             AppSliderPreference<AppPreferences>(
-                title = R.string.pass_out_protection,
+                // Wholphin-Personal: says what it does
+                title = R.string.personal_pass_out_title,
+                summary = R.string.personal_pass_out_summary,
                 defaultValue = 2,
                 min = 0,
                 max = 3,

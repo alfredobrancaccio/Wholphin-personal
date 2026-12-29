@@ -1612,4 +1612,45 @@ class PlaybackPageInteractionTest {
         press(Key.DirectionRight)
         assertPosition(START_MS + 30_000L)
     }
+
+    private fun setAsking() {
+        state.value = state.value.copy(nextUp = next, askStillWatching = true)
+        settle()
+    }
+
+    @Test
+    fun stillWatchingWaitsForAnAnswer() {
+        var view: View? = null
+        setPage(onView = { view = it })
+        setAsking()
+        composeTestRule.onNodeWithTag("still_watching_continue").assertIsFocused()
+        composeTestRule.mainClock.advanceTimeBy(600_000L)
+        composeTestRule.waitForIdle()
+        verify(exactly = 0) { viewModel.playNextUp() }
+        assertFalse(exists("countdown_seconds"))
+        assertFalse(exists("next_up_preview"))
+        // The release of the key which closed the screen saver does nothing
+        composeTestRule.runOnIdle {
+            view!!.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DPAD_CENTER))
+        }
+        press(Key.DirectionUp)
+        composeTestRule.onNodeWithTag("still_watching_continue").assertIsFocused()
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter)
+        verify(exactly = 1) { viewModel.playNextUp() }
+    }
+
+    @Test
+    fun stillWatchingExits() {
+        setPage()
+        setAsking()
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("still_watching_exit").assertIsFocused()
+        press(Key.DirectionCenter)
+        verify(exactly = 1) { viewModel.navigationManager.goBack() }
+        composeTestRule.runOnIdle { backDispatcher?.onBackPressed() }
+        composeTestRule.waitForIdle()
+        verify(exactly = 2) { viewModel.navigationManager.goBack() }
+        verify(exactly = 0) { viewModel.playNextUp() }
+    }
 }

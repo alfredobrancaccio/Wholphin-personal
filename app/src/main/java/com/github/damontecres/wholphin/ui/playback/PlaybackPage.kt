@@ -662,6 +662,8 @@ fun PlaybackPageContent(
     // Kept while the screen animates out, after the state no longer has a next item
     var shownNextUp by remember { mutableStateOf(state.nextUp) }
     state.nextUp?.let { shownNextUp = it }
+    var shownAsking by remember { mutableStateOf(state.askStillWatching) }
+    if (state.nextUp != null) shownAsking = state.askStillWatching
     var startedNextUp by remember { mutableStateOf<UUID?>(null) }
     // Movies cross fade from a still of the Up Next screen
     var crossfade by remember { mutableStateOf<CrossfadeRequest?>(null) }
@@ -789,7 +791,10 @@ fun PlaybackPageContent(
                     .offset { IntOffset(0, playerTop.roundToPx()) }
                     .fillMaxSize(playerSize)
                     .then(
-                        if (upNext) {
+                        if (upNext && state.askStillWatching) {
+                            // Wholphin-Personal: the video has ended, there is nothing to go back to
+                            Modifier
+                        } else if (upNext) {
                             // Selectable preview: the only action is going back to full screen
                             Modifier
                                 .onKeyEvent {
@@ -1117,7 +1122,7 @@ fun PlaybackPageContent(
 
         // Next up episode
         BackHandler(state.nextUp != null) {
-            if (player.isPlaying) {
+            if (player.isPlaying && !state.askStillWatching) {
                 dismissUpNext()
             } else {
                 viewModel.navigationManager.goBack()
@@ -1137,6 +1142,27 @@ fun PlaybackPageContent(
                     .fillMaxWidth(stageFraction),
         ) {
             shownNextUp?.let { item ->
+                if (shownAsking) {
+                    val image = nextUpImage(item)
+                    StillWatchingCard(
+                        title = listOfNotNull(item.data.seriesName, item.name ?: item.title).joinToString(" · "),
+                        metadata = nextUpMetadata(item),
+                        image = image,
+                        onContinue = { startNext(item, image, null, 0f) },
+                        onExit = { viewModel.navigationManager.goBack() },
+                        onImageBounds = { bounds -> nextUpImageBounds = bounds },
+                        focusRequester = nextUpFocusRequester,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .onGloballyPositioned { bounds -> cardBounds = bounds.boundsInRoot() }
+                                .drawWithContent {
+                                    cardLayer.record { this@drawWithContent.drawContent() }
+                                    drawLayer(cardLayer)
+                                },
+                    )
+                    return@let
+                }
                 var autoPlayEnabled by remember { mutableStateOf(viewModel.shouldAutoPlayNextUp()) }
                 val totalSeconds = preferences.appPreferences.playbackPreferences.autoPlayNextDelaySeconds
                 val progress = remember { mutableFloatStateOf(0f) }
