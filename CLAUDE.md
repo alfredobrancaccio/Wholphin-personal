@@ -8,6 +8,7 @@ Obiettivo: restare il più vicino possibile all'upstream ufficiale, preservando 
 1. `PERSONAL_CHANGES.md` — tutte le differenze rispetto all'upstream, file coinvolti, test, condizioni di rimozione.
 2. `UPSTREAM_SYNC.md` — stato dell'ultima sincronizzazione, risultati dei controlli, limitazioni aperte.
 3. `personal/docs/PLAYBACK_UI.md` e `personal/docs/DESIGN_SYSTEM.md` — prima di toccare la riproduzione: overlay, pannelli, impostazioni del player, coda, seeking, scrubbing, Back, Up Next, grafica.
+4. `personal/docs/GUIDA_FUNZIONI.md` — prima di aggiungere una funzione o un'impostazione: componenti da riutilizzare, preferenze, errori da evitare, schede delle funzioni pianificate.
 
 Dopo ogni intervento aggiornare **entrambi** i file (e questo, se cambiano le regole). Devono descrivere lo stato effettivo del codice, non la cronologia delle conversazioni.
 
