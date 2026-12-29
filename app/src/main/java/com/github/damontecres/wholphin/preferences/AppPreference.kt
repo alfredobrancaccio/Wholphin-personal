@@ -1349,12 +1349,9 @@ val basicPreferences =
                     AppPreference.CardInterface,
                     AppPreference.ThemeColors,
                     AppPreference.ScreensaverSettings,
+                    // Wholphin-Personal
+                    AppPreference.HideSpoilers,
                 ),
-        ),
-        // Wholphin-Personal
-        PreferenceGroup(
-            title = R.string.personal_spoilers,
-            preferences = listOf(AppPreference.HideSpoilers),
             conditionalPreferences =
                 listOf(
                     ConditionalPreferences(

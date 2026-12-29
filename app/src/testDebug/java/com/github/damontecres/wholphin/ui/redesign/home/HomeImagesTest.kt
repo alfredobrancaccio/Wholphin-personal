@@ -268,6 +268,6 @@ class HomeImagesTest {
         }
         settle()
         // One address for the two cards
-        assertEquals(listOf("a0 [Primary, null, 344, ${options.useSeries}]"), asked)
+        assertEquals(listOf("a0 [Primary, null, 344, ${options.useSeries}, false]"), asked)
     }
 }

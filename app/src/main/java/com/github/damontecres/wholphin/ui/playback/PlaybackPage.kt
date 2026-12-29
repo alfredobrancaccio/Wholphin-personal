@@ -603,7 +603,7 @@ fun PlaybackPageContent(
             !scrubState.isActive && !cleanFrame
     // Wholphin-Personal: the last minute of the sleep timer
     val sleepWarning by remember { viewModel.sleep.map { it.warning }.distinctUntilChanged() }
-        .collectAsState(viewModel.sleep.value.warning)
+        .collectAsState(remember { viewModel.sleep.value.warning })
     val sleepNotice = sleepWarning && state.nextUp == null && !scrubState.isActive
     val sleepNoticeAlone = sleepNotice && !controllerViewState.controlsVisible && !showSegment
     BackHandler(sleepNoticeAlone) { viewModel.closeSleepWarning() }

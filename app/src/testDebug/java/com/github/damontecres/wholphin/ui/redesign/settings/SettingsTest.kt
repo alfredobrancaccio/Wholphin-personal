@@ -395,7 +395,7 @@ class SettingsTest {
     fun fewValuesAreAListOnTheCurrentOne() {
         show()
         press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
-        downTo("Protezione dallo spegnimento")
+        downTo("Chiedi se stai ancora guardando")
         press(Key.DirectionRight)
         assertEquals(1, dialogs())
         val before = models.prefs.playbackPreferences.passOutProtectionMs
@@ -445,7 +445,7 @@ class SettingsTest {
     @Test
     fun linesAppearingUnderTheFocusedOneKeepIt() {
         show(PreferenceScreenOption.ADVANCED)
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
         focused("Backend di riproduzione")
         val before = models.prefs.playbackPreferences.playerBackend
         // MPV: there is no libmpv here, so the check goes back to ExoPlayer
@@ -491,7 +491,8 @@ class SettingsTest {
     @Test
     fun theExperimentalQuestionStartsOnCancel() {
         show(PreferenceScreenOption.ADVANCED)
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
+        press(Key.DirectionRight)
         downTo("Impostazioni sperimentali")
         press(Key.DirectionCenter)
         focused("Annulla")
