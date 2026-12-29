@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.data.model
 
+import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -13,7 +14,7 @@ data class RelativeMediaStream(
 ) {
     val type: MediaStreamType get() = stream.type
     val language: String? get() = stream.language
-    val isForced: Boolean get() = stream.isForced
+    val isForced: Boolean get() = stream.isForcedSubtitle
     val isExternal: Boolean get() = stream.isExternal
     val isDefault: Boolean get() = stream.isDefault
     val isHearingImpaired: Boolean get() = stream.isHearingImpaired

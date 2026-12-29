@@ -4,6 +4,7 @@ package com.github.damontecres.wholphin.data.model
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.services.isSigns
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -147,7 +148,7 @@ enum class TrackFlag(
     val hasFlag: (MediaStream) -> Boolean,
 ) {
     DEFAULT(flag = 1, hasFlag = { it.isDefault }),
-    FORCED(flag = 2, hasFlag = { it.isForced }),
+    FORCED(flag = 2, hasFlag = { it.isForcedSubtitle }),
     SDH(flag = 4, hasFlag = { it.isHearingImpaired }),
     EXTERNAL(flag = 8, hasFlag = { it.isExternal }),
     SIGNS(flag = 16, hasFlag = { isSigns(it) }),

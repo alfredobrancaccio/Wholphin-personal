@@ -69,6 +69,7 @@ import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.services.getPreferredLanguage
 import com.github.damontecres.wholphin.services.indexIn
+import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.services.isNumberedAs
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.gt
@@ -1012,7 +1013,7 @@ class PlaybackViewModel
                             it.deliveryUrl?.let { deliveryUrl ->
                                 val subtitleUrl = api.createUrl(deliveryUrl)
                                 var flags = 0
-                                if (it.isForced) flags = flags.or(C.SELECTION_FLAG_FORCED)
+                                if (it.isForcedSubtitle) flags = flags.or(C.SELECTION_FLAG_FORCED)
                                 if (it.isDefault) flags = flags.or(C.SELECTION_FLAG_DEFAULT)
                                 MediaItem.SubtitleConfiguration
                                     .Builder(

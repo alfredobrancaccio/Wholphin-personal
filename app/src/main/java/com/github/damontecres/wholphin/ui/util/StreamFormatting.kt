@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.util
 
 import android.content.res.Resources
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.util.languageName
 import com.github.damontecres.wholphin.util.profile.Codec
@@ -165,7 +166,7 @@ object StreamFormatting {
             val flags =
                 buildList {
                     if (stream.isDefault) add(stream.localizedDefault)
-                    if (stream.isForced) add(stream.localizedForced)
+                    if (stream.isForcedSubtitle) add(stream.localizedForced ?: resources.getString(R.string.forced_track))
                     if (stream.isExternal) add(stream.localizedExternal)
                 }.joinToString(", ")
             if (flags.isNotEmpty()) {

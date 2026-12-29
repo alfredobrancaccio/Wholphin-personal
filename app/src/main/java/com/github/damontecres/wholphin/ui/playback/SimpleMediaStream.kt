@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.playback
 
 import android.content.res.Resources
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.util.StreamFormatting
 import com.github.damontecres.wholphin.ui.util.StreamFormatting.mediaStreamDisplayTitle
@@ -51,7 +52,7 @@ data class SimpleMediaStream(
                 } else {
                     add(StreamFormatting.formatSubtitleCodec(stream.codec))
                     if (stream.isHearingImpaired) add("SDH")
-                    if (stream.isForced) add(stream.localizedForced ?: resources.getString(R.string.forced_track))
+                    if (stream.isForcedSubtitle) add(stream.localizedForced ?: resources.getString(R.string.forced_track))
                 }
                 if (stream.isDefault) add(stream.localizedDefault)
                 if (stream.isExternal) add(stream.localizedExternal)

@@ -23,6 +23,7 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.studioNames
+import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.ui.components.ScrollableDialog
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.formatBytes
@@ -526,7 +527,7 @@ private fun buildSubtitleStreamInfo(
             add(codecLabel to formattedCodec)
         }
         stream.isDefault?.let { add(defaultLabel to if (it) yesStr else noStr) }
-        stream.isForced?.let { add(forcedLabel to if (it) yesStr else noStr) }
+        add(forcedLabel to if (stream.isForcedSubtitle) yesStr else noStr)
         stream.isExternal?.let { add(externalLabel to if (it) yesStr else noStr) }
         stream.isHearingImpaired?.let {
             add((stream.localizedHearingImpaired ?: "SDH") to if (it) yesStr else noStr)
