@@ -136,7 +136,7 @@ class FeaturedSettingsTest {
         settle { saved.minRating == 7 }
         focused("7 o più")
 
-        press(Key.DirectionDown, 7)
+        press(Key.DirectionDown, 8)
         composeTestRule.onNodeWithTag("featured_reset").assertIsFocused()
         press(Key.DirectionCenter)
         settle { saved == FeaturedFilters() }
@@ -149,7 +149,7 @@ class FeaturedSettingsTest {
         // The titles of always are not checked
         coVerify(exactly = 0) { titles.find(any()) }
         assertTrue(composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isEmpty())
-        press(Key.DirectionDown, 8)
+        press(Key.DirectionDown, 9)
         press(Key.DirectionCenter)
         settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithTag("featured_unwatched").assertIsFocused()
@@ -162,7 +162,7 @@ class FeaturedSettingsTest {
         settle { composeTestRule.onAllNodes(hasText("Tutte")).fetchSemanticsNodes().isEmpty() }
         press(Key.DirectionDown)
         focused("Film")
-        press(Key.DirectionDown, 7)
+        press(Key.DirectionDown, 8)
         press(Key.DirectionCenter)
         settle { !saved.onlyUnwatched }
         assertEquals(setOf(uuid("Film")), saved.libraries)
@@ -193,7 +193,7 @@ class FeaturedSettingsTest {
         shot("impostazioni_evidenza_generi")
         press(Key.Back)
         found = 0
-        press(Key.DirectionDown, 2)
+        press(Key.DirectionDown, 3)
         press(Key.DirectionCenter)
         settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         shot("impostazioni_evidenza_nessuno")

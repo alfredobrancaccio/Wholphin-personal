@@ -101,6 +101,8 @@
     <string name="personal_featured_quality_about">Applies to films only</string>
     <string name="personal_featured_quality_hd">HD</string>
     <string name="personal_featured_quality_4k">4K</string>
+    <string name="personal_featured_excluded_genres">Genres to leave out</string>
+    <string name="personal_featured_no_genre">None</string>
     <string name="personal_featured_from_year">Earliest year</string>
     <string name="personal_featured_unwatched">Unwatched only</string>
     <string name="personal_featured_order">Order</string>

@@ -81,6 +81,7 @@ data class FeaturedFilters(
     val order: FeaturedOrder = FeaturedOrder.RECENT,
     val count: Int = FEATURED_MAX,
     val distribution: FeaturedDistribution = FeaturedDistribution.BALANCED,
+    val excludedGenres: Set<UUID> = emptySet(),
 ) {
     /** The rows of the Home have what the defaults ask, also for another number of titles */
     val asksServer: Boolean get() = copy(count = FEATURED_MAX) != FeaturedFilters()
@@ -140,6 +141,8 @@ internal fun featuredRequests(
         kinds: List<BaseItemKind>,
     ): GetItemsRequest {
         val checkedHere = filters.quality != FeaturedQuality.ANY && kinds.size > 1
+        // The server cannot leave genres out: some more are asked for, see [withoutGenres]
+        val more = filters.excludedGenres.isNotEmpty()
         return filters
             .itemsFilter(withQuality = kinds == listOf(BaseItemKind.MOVIE), thisYear = thisYear)
             .applyTo(
@@ -163,7 +166,12 @@ internal fun featuredRequests(
                     fields =
                         HomeItemFields + ItemFields.DATE_CREATED +
                             if (checkedHere) listOf(ItemFields.WIDTH) else emptyList(),
-                    limit = if (checkedHere) CHECKED_HERE else filters.count,
+                    limit =
+                        when {
+                            more -> maxOf(CHECKED_HERE, filters.count * 3)
+                            checkedHere -> CHECKED_HERE
+                            else -> filters.count
+                        },
                 ),
                 overwriteIncludeTypes = false,
             )
@@ -228,6 +236,18 @@ internal fun List<BaseItem>.withQuality(
     val minWidth = if (filters.quality == FeaturedQuality.UHD) UHD_WIDTH else HD_WIDTH
     return filter { it.type != BaseItemKind.MOVIE || (it.data.width ?: 0) >= minWidth }
 }
+
+/** The exclusion wins over the inclusion */
+internal fun List<BaseItem>.withoutGenres(excluded: Set<UUID>): List<BaseItem> =
+    if (excluded.isEmpty()) {
+        this
+    } else {
+        filter { item ->
+            item.data.genreItems
+                .orEmpty()
+                .none { it.id in excluded }
+        }
+    }
 
 /** What the server answered to [request] */
 internal data class FeaturedAnswer(
@@ -388,6 +408,15 @@ class FeaturedTitles
             return ask(filters.copy(genres = left), libraries, homeLibraries)
         }
 
+        /** How many titles of [request] have one of [genres] */
+        private suspend fun countOf(
+            request: GetItemsRequest,
+            genres: Set<UUID>,
+        ): Int =
+            GetItemsRequestHandler
+                .execute(api, request.copy(genreIds = genres.toList(), limit = 0, enableTotalRecordCount = true))
+                .content.totalRecordCount
+
         /** Those kept from the last time, null before the first one */
         suspend fun drawn(): DrawnTitles? {
             val current = serverRepository.current.value ?: return null
@@ -430,8 +459,29 @@ class FeaturedTitles
                 GetItemsRequestHandler
                     .execute(api, if (count) request.copy(enableTotalRecordCount = true) else request)
                     .content
-            val items = result.items.map { BaseItem(it, false) }.withQuality(filters, request)
-            return FeaturedAnswer(request, items, if (count) result.totalRecordCount else items.size)
+            val fetched = result.items.map { BaseItem(it, false) }.withQuality(filters, request)
+            val items = fetched.withoutGenres(filters.excludedGenres)
+            val total =
+                when {
+                    !count -> {
+                        items.size
+                    }
+
+                    filters.excludedGenres.isEmpty() -> {
+                        result.totalRecordCount
+                    }
+
+                    // Those of the genres left out can be counted only without chosen ones
+                    filters.genres.isEmpty() -> {
+                        maxOf(items.size, result.totalRecordCount - countOf(request, filters.excludedGenres))
+                    }
+
+                    // Else as many as in the part which was fetched
+                    else -> {
+                        if (fetched.isEmpty()) 0 else (result.totalRecordCount.toLong() * items.size / fetched.size).toInt()
+                    }
+                }
+            return FeaturedAnswer(request, items, total)
         }
 
         /** The same titles in the same order, as they are now, without those just watched */

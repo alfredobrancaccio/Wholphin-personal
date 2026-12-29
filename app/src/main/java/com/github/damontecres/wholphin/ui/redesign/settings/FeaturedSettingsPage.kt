@@ -132,6 +132,8 @@ internal fun FeaturedFilters.existing(
     return copy(
         libraries = if (ids.isEmpty()) libraries else libraries.filterTo(mutableSetOf()) { it in ids },
         genres = if (knownGenres.isEmpty()) genres else genres.filterTo(mutableSetOf()) { it in knownGenres },
+        excludedGenres =
+            if (knownGenres.isEmpty()) excludedGenres else excludedGenres.filterTo(mutableSetOf()) { it in knownGenres },
     )
 }
 
@@ -150,6 +152,7 @@ private val Type = line(R.string.personal_featured_type)
 private val Rating = line(R.string.personal_featured_rating)
 private val Quality = line(R.string.personal_featured_quality)
 private val Genres = line(R.string.genres)
+private val Excluded = line(R.string.personal_featured_excluded_genres)
 private val FromYear = line(R.string.personal_featured_from_year)
 private val Unwatched = line(R.string.personal_featured_unwatched)
 private val Order = line(R.string.personal_featured_order)
@@ -165,7 +168,7 @@ private val groups =
                 listOf(
                     ConditionalPreferences(
                         { it.shown },
-                        listOf(Libraries, Distribution, Type, Rating, Quality, Genres, FromYear, Unwatched, Order, Count, Reset),
+                        listOf(Libraries, Distribution, Type, Rating, Quality, Genres, Excluded, FromYear, Unwatched, Order, Count, Reset),
                     ),
                 ),
         ),
@@ -256,15 +259,49 @@ fun FeaturedSettingsPage(
                     trailing = {
                         RowValue(
                             when (preference) {
-                                Libraries -> chosenNames(libraries.associate { it.itemId to it.name }, filters.libraries, true)
-                                Distribution -> stringResource(filters.distribution.label)
-                                Type -> stringResource(filters.type.label)
-                                Rating -> ratingLabel(filters.minRating)
-                                Quality -> stringResource(filters.quality.label)
-                                Genres -> chosenNames(genres, filters.genres, false)
-                                FromYear -> filters.fromYear?.toString() ?: stringResource(R.string.personal_featured_any)
-                                Order -> stringResource(filters.order.label)
-                                else -> filters.count.toString()
+                                Libraries -> {
+                                    chosenNames(libraries.associate { it.itemId to it.name }, filters.libraries, true)
+                                }
+
+                                Distribution -> {
+                                    stringResource(filters.distribution.label)
+                                }
+
+                                Type -> {
+                                    stringResource(filters.type.label)
+                                }
+
+                                Rating -> {
+                                    ratingLabel(filters.minRating)
+                                }
+
+                                Quality -> {
+                                    stringResource(filters.quality.label)
+                                }
+
+                                Genres -> {
+                                    chosenNames(genres, filters.genres, false)
+                                }
+
+                                Excluded -> {
+                                    if (filters.excludedGenres.isEmpty()) {
+                                        stringResource(R.string.personal_featured_no_genre)
+                                    } else {
+                                        chosenNames(genres, filters.excludedGenres, false)
+                                    }
+                                }
+
+                                FromYear -> {
+                                    filters.fromYear?.toString() ?: stringResource(R.string.personal_featured_any)
+                                }
+
+                                Order -> {
+                                    stringResource(filters.order.label)
+                                }
+
+                                else -> {
+                                    filters.count.toString()
+                                }
                             },
                         )
                     },
@@ -347,6 +384,15 @@ fun FeaturedSettingsPage(
                 selected = filters.distribution.ordinal,
                 onSelect = { index -> viewModel.change { it.copy(distribution = FeaturedDistribution.entries[index]) } },
                 onDismiss = close,
+            )
+        }
+
+        Excluded -> {
+            Several(
+                options = genres,
+                chosen = filters.excludedGenres,
+                all = R.string.personal_featured_no_genre,
+                set = { it, ids -> it.copy(excludedGenres = ids) },
             )
         }
 

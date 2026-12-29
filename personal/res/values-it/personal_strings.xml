@@ -110,6 +110,8 @@
     <string name="personal_featured_quality_about">Vale solo per i film</string>
     <string name="personal_featured_quality_hd">HD</string>
     <string name="personal_featured_quality_4k">4K</string>
+    <string name="personal_featured_excluded_genres">Generi da escludere</string>
+    <string name="personal_featured_no_genre">Nessuno</string>
     <string name="personal_featured_from_year">Anno minimo</string>
     <string name="personal_featured_unwatched">Solo non visti</string>
     <string name="personal_featured_order">Ordine</string>

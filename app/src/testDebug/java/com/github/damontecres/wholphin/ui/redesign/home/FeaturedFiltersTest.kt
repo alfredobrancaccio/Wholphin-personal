@@ -36,6 +36,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.NameGuidPair
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -343,6 +344,20 @@ class FeaturedFiltersTest {
         again.loadFiltered(filters, load(), visit = 1)
         assertEquals(listOf(ItemSortBy.RANDOM), asked.last().sortBy?.toList())
     }
+
+    @Test
+    fun theGenresLeftOutWin() =
+        runBlocking {
+            val horror = uuid("Horror")
+
+            fun of(name: String) = title(name).copy(genreItems = listOf(NameGuidPair(name, horror)))
+            answer = { listOf(of("Paura"), title("Calma")) }
+            val filters = FeaturedFilters(genres = setOf(horror), excludedGenres = setOf(horror), count = 3)
+            assertTrue(filters.asksServer)
+            assertEquals(listOf("Calma"), titles().find(filters).map { it.name })
+            // More are asked for, as some are left out here
+            assertEquals(30, asked.first().limit)
+        }
 
     @Test
     fun anotherVisitAfterFourHoursOrOnAnotherDay() {
