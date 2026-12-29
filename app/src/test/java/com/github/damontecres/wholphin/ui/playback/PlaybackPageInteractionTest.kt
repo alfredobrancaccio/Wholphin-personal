@@ -55,6 +55,8 @@ import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.test.movie
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
+import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.Clock
 import com.github.damontecres.wholphin.ui.util.LocalClock
@@ -196,6 +198,7 @@ class PlaybackPageInteractionTest {
             ),
         )
     private val controls = ControllerViewState(60_000L, true)
+    private val sleep = MutableStateFlow(SleepTimerState())
     private val viewModel =
         mockk<PlaybackViewModel>(relaxed = true).also { vm ->
             every { vm.state } returns state
@@ -203,6 +206,7 @@ class PlaybackPageInteractionTest {
             every { vm.currentUserDto } returns MutableStateFlow(null)
             every { vm.controllerViewState } returns controls
             every { vm.shouldAutoPlayNextUp() } returns false
+            every { vm.sleep } returns sleep
             every { vm.getTrickplayUrl(any(), any(), any()) } returns null
             coEvery { vm.cancelUpNextEpisode() } coAnswers { state.value = state.value.copy(nextUp = null) }
         }
@@ -1652,5 +1656,40 @@ class PlaybackPageInteractionTest {
         composeTestRule.waitForIdle()
         verify(exactly = 2) { viewModel.navigationManager.goBack() }
         verify(exactly = 0) { viewModel.playNextUp() }
+    }
+
+    private fun warn() {
+        sleep.value = SleepTimerState(SleepChoice.MINUTES_15, secondsShown = 60, warning = true)
+        settle()
+    }
+
+    @Test
+    fun sleepWarningTakesTheFocusWithTheControlsHidden() {
+        setPage()
+        warn()
+        composeTestRule.onNodeWithTag("sleep_notice").assertIsFocused()
+        press(Key.DirectionCenter)
+        verify(exactly = 1) { viewModel.addSleepTime() }
+        composeTestRule.runOnIdle { backDispatcher?.onBackPressed() }
+        composeTestRule.waitForIdle()
+        verify(exactly = 1) { viewModel.closeSleepWarning() }
+    }
+
+    @Test
+    fun sleepWarningLeavesTheFocusToTheControls() {
+        setPage()
+        showControls()
+        warn()
+        composeTestRule.onNodeWithTag("sleep_notice").assertExists()
+        composeTestRule.onNodeWithTag("overlay_play_pause").assertIsFocused()
+    }
+
+    @Test
+    fun sleepWarningLeavesTheFocusToSkip() {
+        setPage()
+        offerSegment()
+        warn()
+        composeTestRule.onNodeWithTag("overlay_skip_segment").assertIsFocused()
+        composeTestRule.onNodeWithTag("sleep_notice").assertExists()
     }
 }

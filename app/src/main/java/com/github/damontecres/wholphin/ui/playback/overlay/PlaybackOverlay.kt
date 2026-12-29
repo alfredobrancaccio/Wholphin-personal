@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -84,9 +85,12 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerDebugInfo
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.personal.SeekGate
 import com.github.damontecres.wholphin.ui.playback.personal.SkipButton
+import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerNotice
+import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
 import com.github.damontecres.wholphin.ui.playback.personal.TechnicalInfoRow
 import com.github.damontecres.wholphin.ui.playback.personal.TimelineRow
 import com.github.damontecres.wholphin.ui.playback.personal.TopActionButton
+import com.github.damontecres.wholphin.ui.playback.personal.sleepTimeLeft
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
@@ -99,6 +103,8 @@ import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaSegmentDto
@@ -163,6 +169,10 @@ internal fun PlaybackOverlay(
     /** Play/Pause on its own with the controls hidden, & whether it may be on screen */
     loneKey: LonePlayKey = remember { LonePlayKey() },
     loneKeyAllowed: Boolean = false,
+    /** Wholphin-Personal: what is left of the sleep timer, & whether its warning shows */
+    sleepTimer: StateFlow<SleepTimerState> = remember { MutableStateFlow(SleepTimerState()) },
+    sleepNotice: Boolean = false,
+    onMoreSleepTime: () -> Unit = {},
     panel: @Composable (PlaybackDialogType, Modifier) -> Unit = { _, _ -> },
 ) {
     val focus = remember { OverlayFocus() }
@@ -244,6 +254,7 @@ internal fun PlaybackOverlay(
                 focus = focus,
                 showPlay = showPlay,
                 showClock = showClock,
+                sleepTimer = sleepTimer,
                 hasNext = hasNext,
                 hasPrevious = hasPrevious,
                 hasQueue = hasQueue,
@@ -288,6 +299,38 @@ internal fun PlaybackOverlay(
                                 PlayerTheme.PlayButtonSize - PlayKeyOverhang,
                     ),
         )
+
+        // Wholphin-Personal: where the skip button is, & above it when both are there
+        val skipShown = !scrubbing && currentSegment != null && openPanel == null && (controllerViewState.controlsVisible || skipPrompt)
+        if (sleepNotice) {
+            val noticeFocus = remember { FocusRequester() }
+            val takesFocus = !controllerViewState.controlsVisible && !skipPrompt
+            LaunchedEffect(takesFocus) { if (takesFocus) noticeFocus.tryRequestFocus() }
+            SleepTimerNotice(
+                onMore = {
+                    onMoreSleepTime()
+                    if (controllerViewState.controlsVisible) {
+                        controllerViewState.pulseControls()
+                        focus.play.tryRequestFocus()
+                    }
+                },
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(
+                            end = PlayerTheme.ScreenPadding,
+                            bottom =
+                                with(LocalDensity.current) { bottomHeight.toDp() } + PlayerTheme.BottomPadding + 8.dp +
+                                    if (skipShown) PlayerTheme.CapsuleHeight + 8.dp else 0.dp,
+                        ).testTag("sleep_notice")
+                        .focusRequester(noticeFocus)
+                        .focusProperties {
+                            down = if (skipShown) focus.segment else focus.play
+                            left = FocusRequester.Cancel
+                            right = FocusRequester.Cancel
+                        },
+            )
+        }
 
         // A single button above the timeline, with or without the controls, so it never moves
         val inControls = controllerViewState.controlsVisible && currentSegment != null && openPanel == null
@@ -445,6 +488,7 @@ private fun ControllerContent(
     focus: OverlayFocus,
     showPlay: Boolean,
     showClock: Boolean,
+    sleepTimer: StateFlow<SleepTimerState>,
     hasNext: Boolean,
     hasPrevious: Boolean,
     hasQueue: Boolean,
@@ -526,6 +570,7 @@ private fun ControllerContent(
                 item = item,
                 player = player,
                 showClock = showClock,
+                sleepTimer = sleepTimer,
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
@@ -721,6 +766,7 @@ private fun TitleInfo(
     item: BaseItem?,
     player: Player,
     showClock: Boolean,
+    sleepTimer: StateFlow<SleepTimerState>,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -790,7 +836,25 @@ private fun TitleInfo(
                 val now by LocalClock.current.timeString
                 Text(text = now, color = secondary, fontSize = AppText.Note)
             }
+            SleepTimeLeft(sleepTimer, secondary)
         }
+    }
+}
+
+/** Wholphin-Personal: on its own, so only this is drawn again as the time passes */
+@Composable
+private fun SleepTimeLeft(
+    sleepTimer: StateFlow<SleepTimerState>,
+    color: Color,
+) {
+    val state by sleepTimer.collectAsState()
+    state.secondsShown?.let {
+        Text(
+            text = stringResource(R.string.personal_sleep_timer) + " " + sleepTimeLeft(it),
+            color = color,
+            fontSize = AppText.Note,
+            modifier = Modifier.testTag("overlay_sleep_left"),
+        )
     }
 }
 

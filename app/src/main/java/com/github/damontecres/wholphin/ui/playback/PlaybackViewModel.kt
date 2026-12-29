@@ -3,6 +3,7 @@ package com.github.damontecres.wholphin.ui.playback
 import android.content.Context
 import android.media.MediaCodecList
 import android.os.Build
+import android.os.SystemClock
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.annotation.OptIn
@@ -72,6 +73,9 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
+import com.github.damontecres.wholphin.ui.playback.personal.SleepTimer
+import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
 import com.github.damontecres.wholphin.ui.playback.personal.countsAsWatched
 import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
@@ -210,6 +214,82 @@ class PlaybackViewModel
         internal lateinit var currentItem: PlaylistItem
         internal var forceTranscoding: Boolean = false
         private var activityListener: TrackActivityPlaybackListener? = null
+
+        /** Wholphin-Personal: the clock of the sleep timer, which also runs while paused */
+        @VisibleForTesting
+        internal var clock: () -> Long = { SystemClock.elapsedRealtime() }
+        private val sleepTimer = SleepTimer { clock() }
+        val sleep: StateFlow<SleepTimerState> = sleepTimer.state
+        private var sleepJob: Job? = null
+
+        /** The time was reached while loading: the video to come starts paused */
+        private var pauseWhenStarted = false
+        private var released = false
+
+        fun setSleepTimer(choice: SleepChoice) {
+            sleepTimer.choose(choice)
+            sleepJob?.cancel()
+            if (choice.minutes != null) {
+                sleepJob =
+                    viewModelScope.launchDefault {
+                        while (isActive) {
+                            delay(1000L)
+                            if (sleepTimer.tick()) {
+                                onMain { sleepTimeReached() }
+                                break
+                            }
+                        }
+                    }
+            }
+        }
+
+        fun addSleepTime() = sleepTimer.addMinutes(15)
+
+        fun closeSleepWarning() = sleepTimer.closeWarning()
+
+        private fun sleepTimeReached() {
+            // The player was left: there is nothing to pause
+            if (released) return
+            if (state.value.nextUp != null) _state.update { it.copy(nextUpHeld = true) }
+            if (playlistJob?.isActive == true || state.value.currentPlayback == null) pauseWhenStarted = true
+            if (this::player.isInitialized) player.pause()
+            if (state.value.nextUp == null) controllerViewState.showControls()
+        }
+
+        /** A video chosen by hand is not what the timer was waiting on */
+        private fun chosenByHand() {
+            pauseWhenStarted = false
+            if (sleep.value.choice == SleepChoice.END_OF_ITEM) sleepTimer.off()
+        }
+
+        /**
+         * Wholphin-Personal: with "End of episode" nothing starts after the video which ended
+         *
+         * @return false if the timer is not about that, so the normal rules apply
+         */
+        private fun stopAtEndOfItem(): Boolean {
+            if (sleep.value.choice != SleepChoice.END_OF_ITEM || currentItem is PlaylistItem.Intro) return false
+            sleepTimer.off()
+            val next =
+                state.value.upcomingItems
+                    .filterIsInstance<PlaylistItem.Media>()
+                    .firstOrNull()
+            when {
+                next == null -> {
+                    navigationManager.goBack()
+                }
+
+                preferences.appPreferences.playbackPreferences.showNextUpWhen == ShowNextUpWhen.NEXT_UP_NEVER -> {
+                    controllerViewState.showControls()
+                }
+
+                else -> {
+                    _state.update { it.copy(nextUp = next.item, askStillWatching = false, nextUpHeld = true) }
+                }
+            }
+            return true
+        }
+
         private var trackChangeListener: TracksChangedListener? = null
         private val jobs = mutableListOf<Job>()
         private var subscribeJob: Job? = null
@@ -743,7 +823,12 @@ class PlaybackViewModel
                         enableDirectStream = !forceTranscoding,
                     )
                     player.prepare()
-                    player.play()
+                    if (pauseWhenStarted) {
+                        pauseWhenStarted = false
+                        player.pause()
+                    } else {
+                        player.play()
+                    }
                 }
                 listenForSegments(item.id)
                 updateMovieDetailsDestination(playlistItem)
@@ -1398,7 +1483,7 @@ class PlaybackViewModel
                 if (itemsBeingRead.get() > 0) return
                 rememberFinished()
                 viewModelScope.launchDefault {
-                    if (askedWhetherStillWatching()) return@launchDefault
+                    if (stopAtEndOfItem() || askedWhetherStillWatching()) return@launchDefault
                     when (val nextItem = state.value.nextItem()) {
                         is PlaylistItem.Intro -> {
                             Timber.v("Next item is intro, so playing immediately")
@@ -1410,7 +1495,7 @@ class PlaybackViewModel
                             when {
                                 currentItem is PlaylistItem.Intro -> {
                                     Timber.v("Current item is intro, so playing next up immediately")
-                                    playNextUp()
+                                    advance(leaving = false)
                                 }
 
                                 prefs.showNextUpWhen == ShowNextUpWhen.NEXT_UP_NEVER && !prefs.autoPlaysNext(nextItem) -> {
@@ -1694,8 +1779,10 @@ class PlaybackViewModel
 
         private fun nextUpStart(next: PlaylistItem?): NextUpStart {
             val prefs = preferences.appPreferences.playbackPreferences
+            // The sleep timer is one more reason for nothing to start by itself
+            val stopped = state.value.nextUpHeld || sleep.value.choice == SleepChoice.END_OF_ITEM
             return when {
-                !prefs.autoPlaysNext(next) -> NextUpStart.MANUAL
+                stopped || !prefs.autoPlaysNext(next) -> NextUpStart.MANUAL
 
                 prefs.passOutProtectionMs > 0 &&
                     Date().time - lastInteractionDate.time >= prefs.passOutProtectionMs -> NextUpStart.ASK
@@ -1789,7 +1876,10 @@ class PlaybackViewModel
             refreshQueueItem(itemId)
         }
 
-        fun playNextUp() = advance(leaving = true)
+        fun playNextUp() {
+            chosenByHand()
+            advance(leaving = true)
+        }
 
         /** @param leaving false to go past an item which cannot play, which leaves nothing */
         private fun advance(leaving: Boolean) {
@@ -1822,6 +1912,7 @@ class PlaybackViewModel
         }
 
         fun playPrevious() {
+            chosenByHand()
             // Wholphin-Personal: going elsewhere is not continuing the series
             finishedEpisode = null
             viewModelScope.launchDefault {
@@ -1851,10 +1942,11 @@ class PlaybackViewModel
         }
 
         suspend fun cancelUpNextEpisode() {
-            _state.update { it.copy(nextUp = null, askStillWatching = false) }
+            _state.update { it.copy(nextUp = null, askStillWatching = false, nextUpHeld = false) }
         }
 
         fun playItemInPlaylist(item: BaseItem) {
+            chosenByHand()
             // Wholphin-Personal: going elsewhere is not continuing the series
             finishedEpisode = null
             viewModelScope.launchDefault {
@@ -1959,6 +2051,7 @@ class PlaybackViewModel
 
         fun release() {
             Timber.v("release")
+            released = true
             disconnectPlayer()
             activityListener = null
         }

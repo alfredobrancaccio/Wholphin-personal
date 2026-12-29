@@ -78,6 +78,7 @@ import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
 import com.github.damontecres.wholphin.ui.playback.PlaybackDialogType
+import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.skipStringRes
@@ -112,6 +113,11 @@ sealed interface PlaybackAction {
 
     /** Wholphin-Personal: the subtitles off, or back on */
     data object ToggleSubtitles : PlaybackAction
+
+    /** Wholphin-Personal */
+    data class SetSleepTimer(
+        val choice: SleepChoice,
+    ) : PlaybackAction
 
     data class ToggleAudio(
         val index: Int,

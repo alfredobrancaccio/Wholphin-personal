@@ -17,6 +17,9 @@ enum class PlaybackDialogType {
     BITRATE,
     CHAPTERS,
     QUEUE,
+
+    /** Wholphin-Personal */
+    SLEEP_TIMER,
 }
 
 data class PlaybackSettings(

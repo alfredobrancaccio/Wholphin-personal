@@ -194,4 +194,12 @@
     <string name="personal_still_watching" tools:ignore="MissingTranslation">Are you still watching?</string>
     <string name="personal_still_watching_continue" tools:ignore="MissingTranslation">Continue</string>
     <string name="personal_still_watching_exit" tools:ignore="MissingTranslation">Exit</string>
+    <string name="personal_sleep_timer" tools:ignore="MissingTranslation">Sleep timer</string>
+    <string name="personal_sleep_off" tools:ignore="MissingTranslation">Off</string>
+    <string name="personal_sleep_end_episode" tools:ignore="MissingTranslation">End of episode</string>
+    <string name="personal_sleep_end_movie" tools:ignore="MissingTranslation">End of film</string>
+    <string name="personal_sleep_minutes" tools:ignore="MissingTranslation">%d min</string>
+    <string name="personal_sleep_seconds" tools:ignore="MissingTranslation">%d s</string>
+    <string name="personal_sleep_warning" tools:ignore="MissingTranslation">Pausing in 1 minute</string>
+    <string name="personal_sleep_more" tools:ignore="MissingTranslation">15 more minutes</string>
 </resources>

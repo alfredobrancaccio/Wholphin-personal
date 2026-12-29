@@ -134,6 +134,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 | Ritardo sottotitoli | Impostazioni | solo con MPV; durante la regolazione si vede solo il suo pannello |
 | Bitrate massimo | Impostazioni | sempre |
 | Informazioni di debug | Impostazioni | sempre |
+| Timer di spegnimento: Spento, 15, 30, 45, 60, 90 minuti, Fine episodio o film | Impostazioni (tempo rimasto anche accanto all'orologio) | sempre; non salvato, vale fino all'uscita dal player. A un minuto dalla fine un avviso con «Altri 15 minuti», al posto del pulsante Salta (sopra, se c'è); scaduto, pausa |
 
 «Modalità barra di avanzamento con D-Pad» non sta nei pannelli: è nelle impostazioni dell'app (Avanzate, Riproduzione), come in upstream. Era stata nascosta nel commit `cb6346cd` (motivazione non nota) e rimessa il 23 dicembre 2026. I valori salvati non sono mai cambiati.
 

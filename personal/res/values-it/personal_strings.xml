@@ -175,4 +175,12 @@
     <string name="personal_still_watching">Stai ancora guardando?</string>
     <string name="personal_still_watching_continue">Continua</string>
     <string name="personal_still_watching_exit">Esci</string>
+    <string name="personal_sleep_timer">Timer di spegnimento</string>
+    <string name="personal_sleep_off">Spento</string>
+    <string name="personal_sleep_end_episode">Fine episodio</string>
+    <string name="personal_sleep_end_movie">Fine film</string>
+    <string name="personal_sleep_minutes">%d min</string>
+    <string name="personal_sleep_seconds">%d s</string>
+    <string name="personal_sleep_warning">Pausa tra 1 minuto</string>
+    <string name="personal_sleep_more">Altri 15 minuti</string>
 </resources>

@@ -156,7 +156,9 @@ import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.Media3SubtitleOverride
 import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -586,6 +588,10 @@ fun PlaybackPageContent(
             is PlaybackAction.ChangeBitrate -> {
                 viewModel.changeMaxBitrate(it.maxBitrate)
             }
+
+            is PlaybackAction.SetSleepTimer -> {
+                viewModel.setSleepTimer(it.choice)
+            }
         }
     }
 
@@ -593,6 +599,12 @@ fun PlaybackPageContent(
         videoShown && state.currentSegment?.interacted == false &&
             state.nextUp == null && !controllerViewState.controlsVisible && skipIndicatorDuration == 0L &&
             !scrubState.isActive && !cleanFrame
+    // Wholphin-Personal: the last minute of the sleep timer
+    val sleepWarning by remember { viewModel.sleep.map { it.warning }.distinctUntilChanged() }
+        .collectAsState(viewModel.sleep.value.warning)
+    val sleepNotice = sleepWarning && state.nextUp == null && !scrubState.isActive
+    val sleepNoticeAlone = sleepNotice && !controllerViewState.controlsVisible && !showSegment
+    BackHandler(sleepNoticeAlone) { viewModel.closeSleepWarning() }
     BackHandler(showSegment) {
         viewModel.updateSegment(state.currentSegment?.segment?.id, true)
     }
@@ -644,8 +656,8 @@ fun PlaybackPageContent(
     }
     // Whenever the focused element goes away, the video gets the focus back
     val searchingSubtitles = subtitleSearchState.status != SubtitleSearchStatus.Inactive
-    LaunchedEffect(upNext, controllerViewState.controlsVisible, showSegment, searchingSubtitles) {
-        if (!upNext && !controllerViewState.controlsVisible && !showSegment && !searchingSubtitles) {
+    LaunchedEffect(upNext, controllerViewState.controlsVisible, showSegment, searchingSubtitles, sleepNoticeAlone) {
+        if (!upNext && !controllerViewState.controlsVisible && !showSegment && !searchingSubtitles && !sleepNoticeAlone) {
             focusRequester.tryRequestFocus()
         }
     }
@@ -951,6 +963,9 @@ fun PlaybackPageContent(
                     scrubbing = scrubState.isActive,
                     showClock = preferences.appPreferences.interfacePreferences.showClock,
                     analyticsState = state.analyticsState,
+                    sleepTimer = viewModel.sleep,
+                    sleepNotice = sleepNotice,
+                    onMoreSleepTime = viewModel::addSleepTime,
                     panel = { type, panelModifier ->
                         PlayerPanelContent(
                             type = type,
@@ -983,6 +998,8 @@ fun PlaybackPageContent(
                                     queue = state.playlist.items,
                                     currentIndex = state.playlistIndex,
                                     player = player,
+                                    sleepTimer = viewModel.sleep,
+                                    isEpisode = state.currentPlayback?.item?.type == BaseItemKind.EPISODE,
                                 ),
                             onOpen = { playbackDialog = it },
                             onPlaybackActionClick = onPlaybackActionClick,
@@ -1164,6 +1181,8 @@ fun PlaybackPageContent(
                     return@let
                 }
                 var autoPlayEnabled by remember { mutableStateOf(viewModel.shouldAutoPlayNextUp()) }
+                // Wholphin-Personal: the sleep timer was reached
+                LaunchedEffect(state.nextUpHeld) { if (state.nextUpHeld) autoPlayEnabled = false }
                 val totalSeconds = preferences.appPreferences.playbackPreferences.autoPlayNextDelaySeconds
                 val progress = remember { mutableFloatStateOf(0f) }
                 val secondsLeft by remember {

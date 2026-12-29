@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -45,6 +46,8 @@ import com.github.damontecres.wholphin.ui.playback.playbackScaleOptions
 import com.github.damontecres.wholphin.ui.playback.playbackSpeedOptions
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.extensions.ticks
@@ -74,6 +77,9 @@ data class PanelData(
     val queue: List<PlaylistItem>,
     val currentIndex: Int,
     val player: Player,
+    val sleepTimer: StateFlow<SleepTimerState> = MutableStateFlow(SleepTimerState()),
+    /** Whether the sleep timer waits for the end of an episode, or of a film */
+    val isEpisode: Boolean = false,
 )
 
 /**
@@ -220,6 +226,24 @@ fun PlayerPanelContent(
             }
         }
 
+        PlaybackDialogType.SLEEP_TIMER -> {
+            val sleep by data.sleepTimer.collectAsState()
+            PlayerPanel(stringResource(R.string.personal_sleep_timer), CompactWidth, backToSettings, modifier) {
+                val rows =
+                    SleepChoice.entries.map { choice ->
+                        PanelRow(
+                            title = sleepChoiceName(choice, data.isEpisode),
+                            selected = choice == sleep.choice,
+                            testTag = "sleep_${choice.name}",
+                        ) {
+                            backToSettings()
+                            onPlaybackActionClick(PlaybackAction.SetSleepTimer(choice))
+                        }
+                    }
+                PanelList(rows, initialIndex = sleep.choice.ordinal)
+            }
+        }
+
         PlaybackDialogType.DEBUG -> {
             Unit
         }
@@ -243,6 +267,25 @@ private fun SimpleMediaStream.toRow(
 )
 
 @Composable
+private fun sleepChoiceName(
+    choice: SleepChoice,
+    isEpisode: Boolean,
+): String =
+    when (choice) {
+        SleepChoice.OFF -> {
+            stringResource(R.string.personal_sleep_off)
+        }
+
+        SleepChoice.END_OF_ITEM -> {
+            stringResource(if (isEpisode) R.string.personal_sleep_end_episode else R.string.personal_sleep_end_movie)
+        }
+
+        else -> {
+            stringResource(R.string.personal_sleep_minutes, choice.minutes ?: 0)
+        }
+    }
+
+@Composable
 private fun SettingsRoot(
     data: PanelData,
     onOpen: (PlaybackDialogType?) -> Unit,
@@ -250,6 +293,7 @@ private fun SettingsRoot(
 ) {
     val settings = data.settings
     val locale = LocalConfiguration.current.locales[0]
+    val sleep by data.sleepTimer.collectAsState()
     val rows =
         buildList {
             add(
@@ -288,6 +332,14 @@ private fun SettingsRoot(
                     submenu = true,
                     testTag = "setting_bitrate",
                 ) { onOpen(PlaybackDialogType.BITRATE) },
+            )
+            add(
+                PanelRow(
+                    title = stringResource(R.string.personal_sleep_timer),
+                    value = sleep.secondsShown?.let { sleepTimeLeft(it) } ?: sleepChoiceName(sleep.choice, data.isEpisode),
+                    submenu = true,
+                    testTag = "setting_sleep",
+                ) { onOpen(PlaybackDialogType.SLEEP_TIMER) },
             )
             add(
                 PanelRow(

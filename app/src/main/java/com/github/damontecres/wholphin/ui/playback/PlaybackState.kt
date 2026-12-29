@@ -24,6 +24,8 @@ data class PlaybackState(
     val nextUp: BaseItem? = null,
     /** Wholphin-Personal: [nextUp] asks whether someone is still watching, nothing starts by itself */
     val askStillWatching: Boolean = false,
+    /** Wholphin-Personal: [nextUp] waits to be chosen, the sleep timer was reached */
+    val nextUpHeld: Boolean = false,
     val playlistIndex: Int = 0,
     val playlist: Playlist = Playlist(emptyList()),
     val maxBitrate: Long = -1L,

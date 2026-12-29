@@ -48,6 +48,7 @@ import com.github.damontecres.wholphin.test.movie
 import com.github.damontecres.wholphin.test.playlist
 import com.github.damontecres.wholphin.test.user
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
 import com.github.damontecres.wholphin.ui.successQueryResult
 import com.github.damontecres.wholphin.ui.successResponse
 import com.github.damontecres.wholphin.util.LoadingState
@@ -63,6 +64,7 @@ import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -2422,4 +2424,110 @@ class PlaybackViewModelTests {
     @Test
     fun `Nothing is offered during the credits when it would ask`() =
         runTest(testDispatcher, timeout = 8.seconds) { creditsReached(ShowNextUpWhen.DURING_CREDITS) }
+
+    private var sleepNow = 0L
+
+    private suspend fun TestScope.withTimer(
+        choice: SleepChoice,
+        items: Playlist = playlistItems,
+    ): PlaybackViewModel {
+        setupForPlaylist(items)
+        setupPreferences {
+            autoPlayNext = true
+            showNextUpWhen = ShowNextUpWhen.END_OF_PLAYBACK
+        }
+        coEvery { mockMediaSegmentsApi.getItemSegments(any()) } returns successResponse(segmentsResult(emptyList()))
+        val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+        viewModel.clock = { sleepNow }
+        viewModel.setSleepTimer(choice)
+        return viewModel
+    }
+
+    /** The time passes, then the timer looks at the clock */
+    private fun TestScope.after(minutes: Int) {
+        sleepNow += minutes * 60_000L
+        testScheduler.advanceTimeBy(1100.milliseconds)
+        testScheduler.runCurrent()
+    }
+
+    @Test
+    fun `The sleep timer pauses and goes off`() =
+        runTest(testDispatcher) {
+            val viewModel = withTimer(SleepChoice.MINUTES_15)
+            after(14)
+            verify(exactly = 0) { mockPlayer.pause() }
+            after(1)
+            verify(exactly = 1) { mockPlayer.pause() }
+            Assert.assertEquals(SleepChoice.OFF, viewModel.sleep.value.choice)
+        }
+
+    @Test
+    fun `The sleep timer goes on with the next video`() =
+        runTest(testDispatcher) {
+            val viewModel = withTimer(SleepChoice.MINUTES_15)
+            viewModel.playNextUp()
+            testScheduler.advanceTimeBy(100.milliseconds)
+            Assert.assertEquals(SleepChoice.MINUTES_15, viewModel.sleep.value.choice)
+            after(15)
+            verify(exactly = 1) { mockPlayer.pause() }
+        }
+
+    @Test
+    fun `The time reached while loading starts the video paused`() =
+        runTest(testDispatcher) {
+            val viewModel = withTimer(SleepChoice.MINUTES_15)
+            val ready = CompletableDeferred<Unit>()
+            coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } coAnswers {
+                ready.await()
+                successResponse(PlaybackInfoResponse(mediaSources = listOf(mediaSource), playSessionId = playSessionId))
+            }
+            viewModel.playNextUp()
+            testScheduler.advanceTimeBy(100.milliseconds)
+            after(15)
+            ready.complete(Unit)
+            testScheduler.advanceUntilIdle()
+            // Only the first video was ever told to play
+            verify(exactly = 1) { mockPlayer.play() }
+        }
+
+    @Test
+    fun `End of episode starts nothing by itself`() =
+        runTest(testDispatcher) {
+            val viewModel = withTimer(SleepChoice.END_OF_ITEM)
+            Assert.assertFalse(viewModel.shouldAutoPlayNextUp())
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(movie2, viewModel.offered())
+            Assert.assertTrue(viewModel.state.value.nextUpHeld)
+            Assert.assertFalse(viewModel.shouldAutoPlayNextUp())
+            Assert.assertEquals(SleepChoice.OFF, viewModel.sleep.value.choice)
+            Assert.assertEquals(0, viewModel.state.value.playlistIndex)
+        }
+
+    @Test
+    fun `End of episode does not play an introduction by itself`() =
+        runTest(testDispatcher) {
+            val items =
+                Playlist(
+                    listOf(
+                        PlaylistItem.Media(BaseItem(movie)),
+                        PlaylistItem.Intro(BaseItem(intro)),
+                        PlaylistItem.Media(BaseItem(movie2)),
+                    ),
+                )
+            val viewModel = withTimer(SleepChoice.END_OF_ITEM, items)
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(movie2, viewModel.offered())
+            Assert.assertEquals(0, viewModel.state.value.playlistIndex)
+        }
+
+    @Test
+    fun `A video chosen by hand ends End of episode`() =
+        runTest(testDispatcher) {
+            val viewModel = withTimer(SleepChoice.END_OF_ITEM)
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(SleepChoice.OFF, viewModel.sleep.value.choice)
+        }
 }

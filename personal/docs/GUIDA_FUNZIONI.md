@@ -316,7 +316,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## H. Timer di spegnimento
 
-> **Da realizzare.** Dopo I: usano lo stesso controllo su ciò che parte da solo.
+> **Realizzata il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). Non provata sulla TV.
 
 **Esiste già.** Niente. Mettere in pausa salva già il punto: `TrackActivityPlaybackListener.onIsPlayingChanged` manda la posizione al server, e `screensaverService.keepScreenOn(false)` libera lo schermo.
 
