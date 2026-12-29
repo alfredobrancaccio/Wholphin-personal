@@ -597,6 +597,32 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.personal_original_language_audio_summary,
             )
 
+        // Wholphin-Personal: these two are not in any list until the player follows them
+        val SubtitlesAfterAudioChange =
+            AppChoicePreference<AppPreferences, AudioChangeSubtitles>(
+                title = R.string.personal_subtitles_after_audio,
+                defaultValue = AudioChangeSubtitles.FOLLOW_AUDIO,
+                getter = { it.playbackPreferences.subtitlesAfterAudioChange },
+                setter = { prefs, value ->
+                    prefs.updatePlaybackPreferences { subtitlesAfterAudioChange = value }
+                },
+                displayValues = R.array.personal_subtitles_after_audio_options,
+                indexToValue = { AudioChangeSubtitles.forNumber(it) },
+                valueToIndex = { it.number },
+            )
+
+        val FullSubtitlesAfterAudioChange =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.personal_full_subtitles_after_audio,
+                defaultValue = false,
+                getter = { it.playbackPreferences.fullSubtitlesAfterAudioChange },
+                setter = { prefs, value ->
+                    prefs.updatePlaybackPreferences { fullSubtitlesAfterAudioChange = value }
+                },
+                summaryOn = R.string.enabled,
+                summaryOff = R.string.disabled,
+            )
+
         val RememberSelectedTab =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.remember_selected_tab,

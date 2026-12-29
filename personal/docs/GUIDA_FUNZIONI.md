@@ -507,7 +507,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## M. Sottotitoli che seguono l'audio
 
-> **Da realizzare, non da Sonnet.** Molte regole che dipendono l'una dall'altra e scelte salvate: gli errori non danno messaggi. A Sonnet si può dare il passo 1; il passo 2 a un modello più capace, con revisione prima di pubblicare.
+> **Realizzato solo il passo 1 il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19): campi 102 e 103, impostazioni definite ma in nessun elenco, testi, `services/SubtitlesAfterAudio.kt` con i test. Nel player non cambia nulla. **Il passo 2 è da fare**, da un modello più capace e con revisione.
 
 **Esiste già.** `PlaybackViewModel.changeAudioStream` salva l'audio e chiama `changeStreams` con i sottotitoli in uso; solo «Solo forzati» viene ricalcolato sulla nuova lingua. `changeSubtitleStream` ricorda (`rememberSubtitles`) e salva (`saveTrackSelection`). `isForcedOrSigns` riconosce i forzati, `sameLanguage` le sigle equivalenti.
 

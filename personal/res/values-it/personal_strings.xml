@@ -185,4 +185,10 @@
     <string name="personal_sleep_more">Altri 15 minuti</string>
     <string name="personal_original_language_audio">Audio in lingua originale</string>
     <string name="personal_original_language_audio_summary">Sceglie l\'audio nella lingua originale del titolo, quando il server la conosce. Con i sottotitoli in modalità Intelligente potranno comparire</string>
+    <string name="personal_subtitles_after_audio">Quando cambio la lingua dell\'audio, i sottotitoli</string>
+    <string name="personal_subtitles_follow_audio">Seguono l\'audio</string>
+    <string name="personal_subtitles_preferred_language">Usano la lingua preferita</string>
+    <string name="personal_subtitles_unchanged">Non cambiano</string>
+    <string name="personal_full_subtitles_after_audio">Attiva i sottotitoli completi anche se erano spenti</string>
+    <string name="personal_no_preferred_subtitle_language">Nel profilo Jellyfin non è impostata una lingua per i sottotitoli: non cambia nulla</string>
 </resources>

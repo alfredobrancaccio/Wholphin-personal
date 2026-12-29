@@ -204,4 +204,15 @@
     <string name="personal_sleep_more" tools:ignore="MissingTranslation">15 more minutes</string>
     <string name="personal_original_language_audio" tools:ignore="MissingTranslation">Audio in the original language</string>
     <string name="personal_original_language_audio_summary" tools:ignore="MissingTranslation">Chooses the audio in the language the title was made in, when the server knows it. With Smart subtitles they may then appear</string>
+    <string name="personal_subtitles_after_audio" tools:ignore="MissingTranslation">When I change the audio language, the subtitles</string>
+    <string name="personal_subtitles_follow_audio" tools:ignore="MissingTranslation">Follow the audio</string>
+    <string name="personal_subtitles_preferred_language" tools:ignore="MissingTranslation">Use the preferred language</string>
+    <string name="personal_subtitles_unchanged" tools:ignore="MissingTranslation">Do not change</string>
+    <string name="personal_full_subtitles_after_audio" tools:ignore="MissingTranslation">Turn on full subtitles even if they were off</string>
+    <string name="personal_no_preferred_subtitle_language" tools:ignore="MissingTranslation">Your Jellyfin profile has no subtitle language: nothing changes</string>
+    <string-array name="personal_subtitles_after_audio_options">
+        <item>@string/personal_subtitles_follow_audio</item>
+        <item>@string/personal_subtitles_preferred_language</item>
+        <item>@string/personal_subtitles_unchanged</item>
+    </string-array>
 </resources>

@@ -106,6 +106,16 @@ message PlaybackPreferences {
   bool skip_recap_when_continuing = 100;
   // Wholphin-Personal: the audio in the language the title was made in, when the server knows it
   bool original_language_audio = 101;
+  // Wholphin-Personal: what the subtitles become when the audio language is changed by hand
+  AudioChangeSubtitles subtitles_after_audio_change = 102;
+  bool full_subtitles_after_audio_change = 103;
+}
+
+// Wholphin-Personal
+enum AudioChangeSubtitles {
+  FOLLOW_AUDIO = 0;
+  PREFERRED_LANGUAGE = 1;
+  UNCHANGED = 2;
 }
 
 enum DpadSeekMode {
