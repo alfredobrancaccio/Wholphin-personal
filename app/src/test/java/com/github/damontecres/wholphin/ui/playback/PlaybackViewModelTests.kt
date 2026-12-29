@@ -26,6 +26,7 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
 import com.github.damontecres.wholphin.services.DatePlayedService
 import com.github.damontecres.wholphin.services.DeviceProfileService
+import com.github.damontecres.wholphin.services.FavoriteWatchManager
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.services.LastSubtitle
 import com.github.damontecres.wholphin.services.MusicService
@@ -64,6 +65,7 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -72,10 +74,12 @@ import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.mediaSegmentApi
+import org.jellyfin.sdk.api.client.extensions.sessionApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.api.operations.LibraryApi
 import org.jellyfin.sdk.api.operations.MediaInfoApi
 import org.jellyfin.sdk.api.operations.MediaSegmentApi
+import org.jellyfin.sdk.api.operations.SessionApi
 import org.jellyfin.sdk.api.operations.VideoApi
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.UUID
@@ -88,6 +92,7 @@ import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
+import org.jellyfin.sdk.model.api.PlaybackStopInfo
 import org.jellyfin.sdk.model.extensions.inWholeTicks
 import org.jellyfin.sdk.model.extensions.ticks
 import org.junit.After
@@ -123,6 +128,7 @@ class PlaybackViewModelTests {
     private val mockScreensaverService = mockk<ScreensaverService>(relaxed = true)
     private val mockMusicService = mockk<MusicService>(relaxed = true)
     private val mockSavedTracks = mockk<SavedTracks>(relaxed = true)
+    private val mockFavoriteWatchManager = mockk<FavoriteWatchManager>(relaxed = true)
 
     private val mockLibraryApi = mockk<LibraryApi>()
     private val mockMediaInfoApi = mockk<MediaInfoApi>()
@@ -150,6 +156,7 @@ class PlaybackViewModelTests {
             screensaverService = mockScreensaverService,
             musicService = mockMusicService,
             savedTracks = mockSavedTracks,
+            favoriteWatchManager = mockFavoriteWatchManager,
             destination = destination,
         )
 
@@ -2196,5 +2203,95 @@ class PlaybackViewModelTests {
                 viewModel.state.value.nextUp
                     ?.data,
             )
+        }
+
+    /** What the server is told about the videos left, in its order */
+    private val told = mutableListOf<String>()
+
+    /** Plays the playlist at 80% of [movie] */
+    private suspend fun TestScope.leftAt(
+        seconds: Int = 80,
+        items: Playlist = playlistItems,
+        start: Int = 0,
+    ): PlaybackViewModel {
+        setupForPlaylist(items)
+        setupPreferences {}
+        coEvery { mockMediaSegmentsApi.getItemSegments(any()) } returns successResponse(segmentsResult(emptyList()))
+        every { mockPlayer.currentPosition } returns seconds * 1000L
+        every { mockPlayer.duration } returns 100_000L
+        val sessionApi = mockk<SessionApi>(relaxed = true)
+        every { mockApi.sessionApi } returns sessionApi
+        coEvery { sessionApi.reportPlaybackStopped(any<PlaybackStopInfo>()) } answers {
+            told += "stopped ${names[firstArg<PlaybackStopInfo>().itemId]}"
+            mockk(relaxed = true)
+        }
+        coEvery { mockFavoriteWatchManager.setWatched(any(), any()) } answers {
+            told += "watched ${names[firstArg<UUID>()]}"
+            mockk(relaxed = true)
+        }
+        return createViewModel(Destination.PlaybackList(playlist.id, startIndex = start))
+    }
+
+    private val names get() = mapOf(movie.id to "1", movie2.id to "2", movie3.id to "3")
+
+    private fun watched() = told.filter { it.startsWith("watched") }
+
+    @Test
+    fun `Next marks the video left as seen after its end is reported`() =
+        runTest(testDispatcher) {
+            val viewModel = leftAt()
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf("stopped 1", "watched 1"), told)
+        }
+
+    @Test
+    fun `Next in the middle marks nothing`() =
+        runTest(testDispatcher) {
+            val viewModel = leftAt(seconds = 50)
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf("stopped 1"), told)
+        }
+
+    @Test
+    fun `Previous, the queue and leaving mark nothing`() =
+        runTest(testDispatcher) {
+            val viewModel = leftAt()
+            viewModel.playItemInPlaylist(BaseItem(movie2))
+            testScheduler.advanceUntilIdle()
+            viewModel.playPrevious()
+            testScheduler.advanceUntilIdle()
+            viewModel.release()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf("stopped 1", "stopped 2", "stopped 1"), told)
+        }
+
+    @Test
+    fun `An item which cannot play marks nothing`() =
+        runTest(testDispatcher) {
+            // Telling that it is skipped
+            mockkStatic(Toast::class)
+            every { Toast.makeText(any(), any<CharSequence>(), any()) } returns mockk(relaxed = true)
+            val viewModel = leftAt()
+            every { mockStreamChoiceService.chooseSource(match<BaseItemDto> { it.id == movie2.id }, any()) } returns null
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(2, viewModel.state.value.playlistIndex)
+            Assert.assertEquals(listOf("watched 1"), watched())
+            unmockkStatic(Toast::class)
+        }
+
+    @Test
+    fun `Leaving before the next one starts still marks`() =
+        runTest(testDispatcher) {
+            val viewModel = leftAt()
+            coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } coAnswers { awaitCancellation() }
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(emptyList<String>(), told)
+            viewModel.release()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf("stopped 1", "watched 1"), told)
         }
 }

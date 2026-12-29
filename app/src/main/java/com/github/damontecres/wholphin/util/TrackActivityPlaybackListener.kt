@@ -76,26 +76,37 @@ class TrackActivityPlaybackListener(
         }
     }
 
-    fun release() {
+    /** Wholphin-Personal: whose activity is reported */
+    val itemId: UUID? get() = getState()?.itemId
+
+    /**
+     * @param afterStop Wholphin-Personal: run once the server has answered to the end of the
+     * playback, even if that failed, & even if whoever asked is gone
+     */
+    fun release(afterStop: (suspend () -> Unit)? = null) {
 //        player.removeListener(this)
         task.cancel()
         TIMER.purge()
         val position = player.currentPosition.milliseconds
         launch("reportPlaybackStopped") {
-            getState.invoke()?.let { state ->
-                Timber.v("reportPlaybackStopped for ${state.itemId} at $position")
-                if (position < Duration.ZERO) {
-                    Timber.w("Negative position when reporting playback stopped: %s", position)
+            try {
+                getState.invoke()?.let { state ->
+                    Timber.v("reportPlaybackStopped for ${state.itemId} at $position")
+                    if (position < Duration.ZERO) {
+                        Timber.w("Negative position when reporting playback stopped: %s", position)
+                    }
+                    api.sessionApi.reportPlaybackStopped(
+                        PlaybackStopInfo(
+                            itemId = state.itemId,
+                            positionTicks = position.inWholeTicks.takeIf { it >= 0 },
+                            failed = false,
+                            playSessionId = state.playSessionId,
+                            liveStreamId = state.liveStreamId,
+                        ),
+                    )
                 }
-                api.sessionApi.reportPlaybackStopped(
-                    PlaybackStopInfo(
-                        itemId = state.itemId,
-                        positionTicks = position.inWholeTicks.takeIf { it >= 0 },
-                        failed = false,
-                        playSessionId = state.playSessionId,
-                        liveStreamId = state.liveStreamId,
-                    ),
-                )
+            } finally {
+                afterStop?.invoke()
             }
         }
     }

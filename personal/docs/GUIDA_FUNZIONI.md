@@ -282,7 +282,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## G. Visto automatico passando al prossimo
 
-> **Da realizzare.**
+> **Realizzata il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). Non provata sulla TV.
 
 **Esiste già.** Il server segna da sé come visto un video lasciato oltre il 90% (soglia sua, modificabile); sotto salva il punto. Oggi chi passa al prossimo durante i titoli di coda, all'80%, lascia l'episodio in «Continua a guardare». `FavoriteWatchManager.setWatched` segna come visto ma il ViewModel del player non lo usa. Nessuna impostazione: vale sempre.
 

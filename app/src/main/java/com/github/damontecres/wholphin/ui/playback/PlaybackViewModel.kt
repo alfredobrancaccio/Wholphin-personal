@@ -49,6 +49,7 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.enabled
 import com.github.damontecres.wholphin.services.DatePlayedService
 import com.github.damontecres.wholphin.services.DeviceProfileService
+import com.github.damontecres.wholphin.services.FavoriteWatchManager
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.services.LastSubtitle
 import com.github.damontecres.wholphin.services.MusicService
@@ -71,6 +72,7 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.playback.personal.countsAsWatched
 import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
 import com.github.damontecres.wholphin.ui.playback.personal.trickplayPrefetchOrder
@@ -123,6 +125,7 @@ import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
+import org.jellyfin.sdk.model.api.MediaSegmentDto
 import org.jellyfin.sdk.model.api.MediaSegmentType
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -173,6 +176,7 @@ class PlaybackViewModel
         private val screensaverService: ScreensaverService,
         private val musicService: MusicService,
         private val savedTracks: SavedTracks,
+        private val favoriteWatchManager: FavoriteWatchManager,
         @Assisted private val destination: Destination,
     ) : ViewModel(),
         Player.Listener,
@@ -237,7 +241,7 @@ class PlaybackViewModel
                 (player as? ExoPlayer)?.removeAnalyticsListener(this@PlaybackViewModel)
 
                 this@PlaybackViewModel.activityListener?.let {
-                    it.release()
+                    releaseActivityListener(it)
                     player.removeListener(it)
                 }
                 this@PlaybackViewModel.trackChangeListener?.let {
@@ -980,7 +984,7 @@ class PlaybackViewModel
                     withContext(WholphinDispatchers.Main) {
                         // TODO, don't need to release & recreate when switching streams
                         this@PlaybackViewModel.activityListener?.let {
-                            it.release()
+                            releaseActivityListener(it)
                             player.removeListener(it)
                         }
 
@@ -1482,6 +1486,7 @@ class PlaybackViewModel
                             prefs.skipRecaps
                         }
                     val segments by api.mediaSegmentApi.getItemSegments(itemId)
+                    knownSegments = itemId to segments.items
                     if (segments.items.isNotEmpty()) {
                         while (isActive) {
                             delay(500L)
@@ -1715,13 +1720,65 @@ class PlaybackViewModel
                 ?.let { refreshQueueItem(it.id) }
         }
 
-        fun playNextUp() {
+        /** Wholphin-Personal: the segments of an item, once the server has told them */
+        private var knownSegments: Pair<UUID, List<MediaSegmentDto>>? = null
+
+        /** Wholphin-Personal: the video left for the next one, to mark as seen once its end is reported */
+        private var watchedOnStop: UUID? = null
+
+        /** Wholphin-Personal: the video playing, if leaving it for the next one makes it seen */
+        private suspend fun watchedByNext(): UUID? {
+            val playing = state.value.currentPlayback?.item ?: return null
+            val current = currentItem
+            if (current !is PlaylistItem.Media || current.id != playing.id) return null
+            if (playing.type == BaseItemKind.TV_CHANNEL || playing.data.userData?.played == true) return null
+            val (positionMs, durationMs) = onMain { player.currentPosition to player.duration }
+            val watched =
+                countsAsWatched(
+                    positionMs,
+                    playerDurationOrNull(durationMs)?.inWholeMilliseconds
+                        ?: playing.data.runTimeTicks
+                            ?.ticks
+                            ?.inWholeMilliseconds,
+                    knownSegments?.takeIf { it.first == playing.id }?.second.orEmpty(),
+                )
+            return playing.id.takeIf { watched }
+        }
+
+        private fun releaseActivityListener(listener: TrackActivityPlaybackListener) {
+            val watched = watchedOnStop?.takeIf { it == listener.itemId }
+            if (watched == null) {
+                listener.release()
+            } else {
+                watchedOnStop = null
+                listener.release { markWatched(watched) }
+            }
+        }
+
+        private suspend fun markWatched(itemId: UUID) {
+            try {
+                favoriteWatchManager.setWatched(itemId, true)
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Error marking %s as watched", itemId)
+            }
+            refreshQueueItem(itemId)
+        }
+
+        fun playNextUp() = advance(leaving = true)
+
+        /** @param leaving false to go past an item which cannot play, which leaves nothing */
+        private fun advance(leaving: Boolean) {
             viewModelScope.launchDefault {
                 playlistMutex.withLock {
                     val state = state.value
                     if (state.hasNext) {
+                        if (leaving) watchedByNext()?.let { watchedOnStop = it }
                         cancelUpNextEpisode()
-                        refreshLeftItem(state)
+                        // The one to mark is refreshed after the mark
+                        val left = state.playlist.items.getOrNull(state.playlistIndex)
+                        if (left?.id != watchedOnStop) refreshLeftItem(state)
                         val nextIndex = state.playlistIndex + 1
                         val item = state.playlist.items[nextIndex]
                         _state.update { it.copy(playlistIndex = nextIndex) }
@@ -1730,7 +1787,7 @@ class PlaybackViewModel
                             viewModelScope.launchDefault {
                                 val played = play(item, 0)
                                 if (!played) {
-                                    playNextUp()
+                                    advance(leaving = false)
                                 }
                             }
                     } else {
@@ -1752,6 +1809,7 @@ class PlaybackViewModel
                         refreshLeftItem(state)
                         val previousIndex = state.playlistIndex - 1
                         val item = state.playlist.items[previousIndex]
+                        if (item.id == watchedOnStop) watchedOnStop = null
                         _state.update { it.copy(playlistIndex = previousIndex) }
                         playlistJob?.cancel()
                         playlistJob =
@@ -1783,13 +1841,14 @@ class PlaybackViewModel
                     if (index in state.playlist.items.indices) {
                         val toPlay = state.playlist.items[index]
                         refreshLeftItem(state)
+                        if (toPlay.id == watchedOnStop) watchedOnStop = null
                         _state.update { it.copy(playlistIndex = index) }
                         playlistJob?.cancel()
                         playlistJob =
                             viewModelScope.launchDefault {
                                 val played = play(toPlay, 0)
                                 if (!played) {
-                                    playNextUp()
+                                    advance(leaving = false)
                                 }
                             }
                     } else {
