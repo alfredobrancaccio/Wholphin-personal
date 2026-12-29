@@ -1841,7 +1841,7 @@ class PlaybackViewModel
             val playing = state.value.currentPlayback?.item ?: return null
             val current = currentItem
             if (current !is PlaylistItem.Media || current.id != playing.id) return null
-            if (playing.type == BaseItemKind.TV_CHANNEL || playing.data.userData?.played == true) return null
+            if (playing.type == BaseItemKind.TV_CHANNEL) return null
             val (positionMs, durationMs) = onMain { player.currentPosition to player.duration }
             val watched =
                 countsAsWatched(

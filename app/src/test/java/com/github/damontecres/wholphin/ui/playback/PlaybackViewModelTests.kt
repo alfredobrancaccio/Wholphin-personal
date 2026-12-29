@@ -95,6 +95,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
 import org.jellyfin.sdk.model.api.PlaybackStopInfo
+import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.jellyfin.sdk.model.extensions.inWholeTicks
 import org.jellyfin.sdk.model.extensions.ticks
 import org.junit.After
@@ -2242,6 +2243,28 @@ class PlaybackViewModelTests {
     fun `Next marks the video left as seen after its end is reported`() =
         runTest(testDispatcher) {
             val viewModel = leftAt()
+            viewModel.playNextUp()
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf("stopped 1", "watched 1"), told)
+        }
+
+    @Test
+    fun `A video seen before and watched again is marked again`() =
+        runTest(testDispatcher) {
+            val seen =
+                movie.copy(
+                    userData =
+                        UserItemDataDto(
+                            playbackPositionTicks = 0L,
+                            playCount = 1,
+                            isFavorite = false,
+                            lastPlayedDate = null,
+                            played = true,
+                            key = "",
+                            itemId = movie.id,
+                        ),
+                )
+            val viewModel = leftAt(items = Playlist.fromMedia(listOf(BaseItem(seen), BaseItem(movie2))))
             viewModel.playNextUp()
             testScheduler.advanceUntilIdle()
             Assert.assertEquals(listOf("stopped 1", "watched 1"), told)

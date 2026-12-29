@@ -305,7 +305,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 - **Uscire dal player**, STOP da remoto, «Precedente» e scelta dalla coda: come oggi, niente segno.
 - Introduzioni del server (`PlaylistItem.Intro`) e Live TV: mai. Con un'introduzione tra due episodi, l'episodio si segna quando si passa all'introduzione.
 - Segmenti non ancora arrivati o lettura fallita: valgono come «non li conosce», cioè 75%. Tenere l'elenco in una variabile legata all'`itemId`: oggi vive solo dentro `segmentJob`, e `resetSegmentState` la deve azzerare solo **dopo** il punto 2.
-- Già visto: nessuna richiesta.
+- Già visto: stessa regola (corretto il 30 dicembre 2026). Senza il segno, chi lo riguarda e passa al prossimo tra il 5% e il 90% lo ritrova in «Continua a guardare»: Jellyfin 12.4 conserva la visione ma salva il punto.
 - Errore del server: una riga nel log, nessun messaggio, il prossimo parte comunque.
 
 **PR.** Nessuna.
