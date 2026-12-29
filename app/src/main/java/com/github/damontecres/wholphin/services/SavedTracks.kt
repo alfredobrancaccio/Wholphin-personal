@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import com.github.damontecres.wholphin.data.model.ItemPlayback
 import com.github.damontecres.wholphin.data.model.RelativeMediaStream
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
+import com.github.damontecres.wholphin.util.sameLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -43,15 +44,23 @@ data class TrackIdentity(
     fun findIn(streams: List<MediaStream>): MediaStream? {
         val pool = streams.filter { it.isExternal == external }.sortedBy { it.index }
         if (file != null) pool.firstOrNull { it.fileName == file }?.let { return it }
-        val same = pool.filter { it.isLikeThis() }
-        return pool.getOrNull(position)?.takeIf { it in same }
+        val here = pool.getOrNull(position)
+        val same = pool.filter { it.language == language && it.isLikeThis() }
+        // The language may now be written with another code: `ita` & `it`
+        val equivalent = pool.filter { it.language.sameLanguage(language) && it.isForced == forced }
+        val sameButCode = equivalent.filter { it.isLikeThis() }
+        return here?.takeIf { it in same }
             ?: same.firstOrNull()
             ?: pool.firstOrNull { language.isNotNullOrBlank() && it.language == language && it.isForced == forced }
+            ?: here?.takeIf { it in sameButCode }
+            ?: sameButCode.firstOrNull()
+            ?: here?.takeIf { it in equivalent }
+            ?: equivalent.firstOrNull()
     }
 
+    /** In everything but the language */
     private fun MediaStream.isLikeThis() =
-        language == this@TrackIdentity.language &&
-            title == this@TrackIdentity.title &&
+        title == this@TrackIdentity.title &&
             codec == this@TrackIdentity.codec &&
             channels == this@TrackIdentity.channels &&
             isForced == forced &&

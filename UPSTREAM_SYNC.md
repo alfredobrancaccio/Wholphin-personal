@@ -19,7 +19,8 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ### 2026-12-29 — Funzioni dalle schede della guida (nessuna nuova sync upstream)
 
 - Voce 18 di `PERSONAL_CHANGES.md`. F esclusa dal proprietario.
-- **Eseguito per funzione**: compilazione debug e i soli test indicati nella scheda. **Non eseguiti**: suite completa, lint, build release (dopo le funzioni dell'altro agente).
+- **Eseguito per funzione**: compilazione debug e i soli test indicati nella scheda; per C passo 2 anche ktlint sui file modificati. **Non eseguiti**: suite completa, lint, build release (prima del prossimo APK).
+- **Alla prossima sync**: `StreamChoiceService.kt` è cambiato in più punti (C passo 2). Se la PR 2384 è unita, confrontare il comportamento con `EquivalentLanguageChoiceTest` prima di togliere la nostra versione.
 
 ### 2026-12-28 — Sei correzioni: coda, tracce, voce, sottotitolo mancante, testi, «Adattivo» (nessuna nuova sync upstream)
 

@@ -43,6 +43,9 @@ class LanguageCodesTest {
         assertTrue("chi".sameLanguage("zho"))
         assertTrue("chi".sameLanguage("zh-Hans"))
         assertFalse("pt-BR".sameLanguage("spa"))
+        // Java writes these in the old or in the new way depending on its version
+        assertTrue("he".sameLanguage("heb"))
+        assertTrue("id".sameLanguage("ind"))
     }
 
     @Test

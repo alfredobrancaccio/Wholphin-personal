@@ -35,7 +35,9 @@ private val iso3ToIso2: Map<String, String> by lazy {
     Locale
         .getISOLanguages()
         .mapNotNull { iso2 ->
-            iso3Language(Locale.Builder().setLanguage(iso2).build())?.let { iso3 -> iso3 to iso2 }
+            val locale = Locale.Builder().setLanguage(iso2).build()
+            // As the locale writes it: Java has both the old & the new code of a few languages, `iw` & `he`
+            iso3Language(locale)?.let { iso3 -> iso3 to locale.language }
         }.toMap()
 }
 
