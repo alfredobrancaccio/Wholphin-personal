@@ -492,7 +492,7 @@ class FeaturedTitles
                     if (title.kind == DynamicKind.FOLLOWED) {
                         title.episodes.any { now[it]?.played == false }
                     } else {
-                        !item.played && (item.data.userData?.playbackPositionTicks ?: 0) == 0L
+                        !item.started
                     }
                 item.takeIf { good && isFeaturable(it, onlyUnwatched = false) }
             }

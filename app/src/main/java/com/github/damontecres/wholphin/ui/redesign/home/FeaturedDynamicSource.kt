@@ -52,7 +52,7 @@ internal class DynamicFound(
 
 private val BaseItemDto.added: Long get() = dateCreated?.toEpochSecond(ZoneOffset.UTC) ?: 0
 
-private val BaseItem.started: Boolean
+internal val BaseItem.started: Boolean
     get() =
         data.userData?.let {
             it.played || it.playbackPositionTicks > 0 || (type == BaseItemKind.SERIES && (it.playedPercentage ?: 0.0) > 0)

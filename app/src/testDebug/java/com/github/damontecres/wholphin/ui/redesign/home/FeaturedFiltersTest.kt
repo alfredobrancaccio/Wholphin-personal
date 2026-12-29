@@ -41,6 +41,7 @@ import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.NameGuidPair
+import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -435,6 +436,30 @@ class FeaturedFiltersTest {
                 .isEmpty(),
         )
     }
+
+    @Test
+    fun aSeriesStartedSinceThenLeavesTheDynamicTitles() =
+        runBlocking {
+            val series = title("Serie", BaseItemKind.SERIES)
+            val started =
+                series.copy(
+                    userData =
+                        UserItemDataDto(
+                            playbackPositionTicks = 0,
+                            playCount = 0,
+                            isFavorite = false,
+                            played = false,
+                            playedPercentage = 10.0,
+                            key = "Serie",
+                            itemId = series.id,
+                        ),
+                )
+            val drawn = listOf(DrawnTitle(series.id, kind = DynamicKind.NEW))
+            answer = { listOf(series) }
+            assertEquals(1, titles().stillGood(drawn).size)
+            answer = { listOf(started) }
+            assertTrue(titles().stillGood(drawn).isEmpty())
+        }
 
     @Test
     fun onlyTheDynamicOrderSaysWhy() {

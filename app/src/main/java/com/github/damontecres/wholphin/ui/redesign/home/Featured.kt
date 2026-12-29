@@ -206,6 +206,7 @@ class FeaturedViewModel
 
         /** A title which was opened does not rest, see [ShownTitles] */
         fun opened(item: BaseItem) {
+            if (_filtered.value?.filters?.order != FeaturedOrder.DYNAMIC) return
             viewModelScope.launchIO { titles.noteOpened(item.id) }
         }
 
