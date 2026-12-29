@@ -429,6 +429,35 @@ class HomeRowsTest {
     }
 
     @Test
+    fun theSelectionStaysOnTheSeriesWhenItsEpisodeChanges() {
+        fun episode(name: String) = item(name, BaseItemKind.EPISODE, series = name.substringBefore(' '))
+
+        fun continuing(vararg names: String) = listOf(row("Continua a guardare", names.map(::episode), landscape))
+        rows = continuing("Alfa 1", "Beta 1", "Gamma 1")
+        show()
+        press(Key.DirectionRight)
+        focused("card_0_1")
+        // The next episode of Beta goes first, as after watching one
+        rows = continuing("Beta 2", "Alfa 1", "Gamma 1")
+        settle()
+        focused("card_0_0")
+        // In the same place
+        rows = continuing("Beta 3", "Alfa 1", "Gamma 1")
+        settle()
+        focused("card_0_0")
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        focused("card_0_2")
+        // Back from another page, such as the player
+        visible = false
+        settle()
+        rows = continuing("Gamma 2", "Beta 3", "Alfa 1")
+        visible = true
+        settle()
+        focused("card_0_0")
+    }
+
+    @Test
     fun backFromAnotherPage() {
         rows = standard()
         show()

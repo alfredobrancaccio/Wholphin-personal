@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.services.personal.seriesKey
 import com.github.damontecres.wholphin.ui.components.CircularProgress
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
@@ -100,6 +101,7 @@ private class Columns {
 private class RowsFocus(
     val columns: Columns,
     private val focused: MutableState<String?>,
+    private val series: MutableState<String?>,
 ) {
     val entries = mutableMapOf<Int, FocusRequester>()
     val lists = mutableMapOf<Int, LazyListState>()
@@ -109,6 +111,32 @@ private class RowsFocus(
         set(value) {
             focused.value = value
         }
+
+    /** Wholphin-Personal: the series of the focused card: its episode may change with an update */
+    var focusedSeries: String?
+        get() = Snapshot.withoutReadObservation { series.value }
+        set(value) {
+            series.value = value
+        }
+
+    /**
+     * Where the focused card is in [items], or else the card of its series closest to [column], or null
+     * if neither is there
+     */
+    fun findIn(
+        items: List<BaseItem?>?,
+        column: Int,
+    ): Int? =
+        focusedId
+            ?.let { id -> items?.indexOfFirst { it?.id?.toString() == id } }
+            ?.takeIf { it >= 0 }
+            ?: focusedSeries?.let { key ->
+                items
+                    ?.indices
+                    ?.filter { items[it]?.data?.seriesKey?.toString() == key }
+                    ?.minByOrNull { kotlin.math.abs(it - column) }
+            }
+
     var started = false
 
     /** Whether the page has the focus on the place of titles still to come */
@@ -158,7 +186,8 @@ internal fun StoryRows(
 ) {
     val columns = rememberSaveable(saver = Columns.Saver) { Columns() }
     val focused = rememberSaveable { mutableStateOf<String?>(null) }
-    val focus = remember { RowsFocus(columns, focused) }
+    val focusedSeries = rememberSaveable { mutableStateOf<String?>(null) }
+    val focus = remember { RowsFocus(columns, focused, focusedSeries) }
     val scope = rememberCoroutineScope()
     val headerRequester = remember { FocusRequester() }
     // The featured titles, the first row of the page: where it starts
@@ -288,24 +317,23 @@ internal fun StoryRows(
                     if (position.row < 0) {
                         0
                     } else {
-                        focus.focusedId
-                            ?.let { id -> items?.indexOfFirst { it?.id?.toString() == id } }
-                            ?.takeIf { it >= 0 }
+                        focus.findIn(items, column)
                             ?: column.coerceIn(0, (count(row) - 1).coerceAtLeast(0))
                     }
                 focus.columns[row] = column
+                // The entry of the row has to be on that card before the focus is asked for
+                withFrameNanos {}
                 moveTo(row)
             }
         } else if (hadFocus && active in shown) {
             // Refreshed: the same card if it is still there, else the closest one
             val items = (homeRows[active] as? HomeRowLoadingState.Success)?.items
-            val kept =
-                focus.focusedId
-                    ?.let { id -> items?.indexOfFirst { it?.id?.toString() == id } }
-                    ?.takeIf { it >= 0 }
+            val kept = focus.findIn(items, column)
+            // The same place may now have another card, such as the next episode of the series
+            val changed = kept != null && items?.getOrNull(kept)?.id?.toString() != focus.focusedId
             val target = kept ?: column.coerceIn(0, (count(active) - 1).coerceAtLeast(0))
             withFrameNanos {}
-            if (target != column || !focus.inRows) {
+            if (target != column || changed || !focus.inRows) {
                 column = target
                 focus.columns[active] = target
                 focus.lists[active]?.scrollToItem((target - 1).coerceAtLeast(0))
@@ -408,6 +436,13 @@ internal fun StoryRows(
                             column = at
                             focus.columns[row] = at
                             focus.focusedId = id?.toString()
+                            focus.focusedSeries =
+                                (currentRows.getOrNull(row) as? HomeRowLoadingState.Success)
+                                    ?.items
+                                    ?.getOrNull(at)
+                                    ?.data
+                                    ?.seriesKey
+                                    ?.toString()
                             onFocusPosition(RowColumn(row, at))
                         },
                         onClickItem = onClickItem,
