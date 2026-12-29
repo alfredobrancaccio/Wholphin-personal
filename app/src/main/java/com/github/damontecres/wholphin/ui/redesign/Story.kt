@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,9 +70,10 @@ fun StoryTitle(
     compact: Boolean,
     modifier: Modifier = Modifier,
     logoUrl: String? = null,
+    above: (@Composable () -> Unit)? = null,
 ) {
     if (logoUrl == null) {
-        TitleOnly(title, compact, modifier)
+        TitleOnly(title, compact, modifier, above)
         return
     }
     key(title, logoUrl) {
@@ -104,20 +107,50 @@ fun StoryTitle(
             modifier = modifier.heightIn(min = height),
         ) {
             if (gaveUp || logo == Logo.Failed) {
-                TitleOnly(title, compact)
+                TitleOnly(title, compact, above = above)
             } else if (logo is Logo.Ready) {
-                Image(
-                    painter = remember(logo) { logo.image.asPainter(context) },
-                    contentDescription = title,
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.BottomStart,
-                    modifier =
-                        Modifier
-                            .height(height)
-                            .widthIn(max = LogoMaxWidth)
-                            .testTag("story_logo"),
-                )
+                // A wide logo leaves the top of its room empty
+                Above(above, emptyTop = { it.height - it.width * logo.image.height / logo.image.width.coerceAtLeast(1) }) {
+                    Image(
+                        painter = remember(logo) { logo.image.asPainter(context) },
+                        contentDescription = title,
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.BottomStart,
+                        modifier =
+                            Modifier
+                                .height(height)
+                                .widthIn(max = LogoMaxWidth)
+                                .testTag("story_logo"),
+                    )
+                }
             }
+        }
+    }
+}
+
+private val AboveGap = 10.dp
+
+/**
+ * [above] over [content] without taking room: nothing moves for it.
+ */
+@Composable
+private fun Above(
+    above: (@Composable () -> Unit)?,
+    emptyTop: (IntSize) -> Int = { 0 },
+    content: @Composable () -> Unit,
+) {
+    if (above == null) {
+        content()
+        return
+    }
+    Layout(contents = listOf(content, above)) { (contents, aboves), constraints ->
+        val main = contents.first().measure(constraints)
+        val over = aboves.first().measure(Constraints(maxWidth = Constraints.Infinity))
+        layout(main.width, main.height) {
+            main.place(0, 0)
+            val empty = emptyTop(IntSize(main.width, main.height)).coerceAtLeast(0)
+            val y = empty - over.height - AboveGap.roundToPx()
+            over.placeRelative(0, y)
         }
     }
 }
@@ -135,6 +168,7 @@ private fun TitleOnly(
     title: String,
     compact: Boolean,
     modifier: Modifier = Modifier,
+    above: (@Composable () -> Unit)? = null,
 ) {
     if (compact) {
         TitleText(title, RedesignTokens.TitleCompactSize, 1, modifier.widthIn(max = TitleMaxWidth))
@@ -161,7 +195,7 @@ private fun TitleOnly(
                         } ?: RedesignTokens.TitleSteps.last()
                     ).also { titleSizes.put(key, it) }
                 }
-            TitleText(title, size, 2)
+            Above(above) { TitleText(title, size, 2) }
         }
     }
 }
@@ -291,6 +325,7 @@ fun Story(
     plotLines: Int? = null,
     rested: Boolean = true,
     details: (@Composable () -> Unit)? = null,
+    aboveTitle: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier.keptClear()) {
         if (!kicker.isNullOrBlank() && level != StoryLevel.TITLE_ONLY) {
@@ -303,6 +338,7 @@ fun Story(
             compact = compact,
             logoUrl = logoUrl,
             modifier = if (compact) Modifier else Modifier.weight(1f, fill = false),
+            above = aboveTitle,
         )
         if (level == StoryLevel.TITLE_ONLY) return@Column
         if (subtitle != null) {
@@ -311,7 +347,10 @@ fun Story(
         }
         if (details != null || (compact && badges.isNotEmpty())) {
             Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 if (rested) details?.invoke() else Spacer(Modifier.height(textHeight(1)))
                 // Compact there is room for one line only
                 if (compact) badges.forEach { TechBadge(it) }

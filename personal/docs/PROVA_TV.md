@@ -34,6 +34,11 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Film iniziato: focus su «Visto», OK: «Dall'inizio» sparisce e il focus resta su «Visto»; di nuovo OK: ricompare e il focus resta
 - [ ] Player: sali su «Salta» e aspetta la fine del segmento: il focus va su Play/Pausa
 
+## Motivo nei contenuti in evidenza
+
+- [ ] Impostazioni → Contenuti in evidenza: «Mostra il motivo» compare sotto Ordine solo con «Dinamico», spento
+- [ ] Acceso: scritta sopra il titolo, leggibile anche su immagini chiare; i titoli in evidenza non cambiano
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

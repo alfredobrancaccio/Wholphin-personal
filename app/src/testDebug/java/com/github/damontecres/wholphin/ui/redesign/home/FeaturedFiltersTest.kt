@@ -96,6 +96,14 @@ class FeaturedFiltersTest {
     ) = featuredRequests(filters, libraries, null, thisYear = 2026)
 
     @Test
+    fun showingTheReasonAsksForNothing() {
+        assertFalse(FeaturedFilters().showReason)
+        assertFalse(FeaturedFilters(showReason = true).asksServer)
+        val dynamic = FeaturedFilters(order = FeaturedOrder.DYNAMIC)
+        assertEquals(dynamic, dynamic.copy(showReason = true).chosen)
+    }
+
+    @Test
     fun theDefaultsAreTheTitlesOfAlways() {
         assertFalse(FeaturedFilters().asksServer)
         // The rows have enough for another number

@@ -42,8 +42,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -95,7 +97,7 @@ class FeaturedSettingsViewModel
                         .toMap()
             }
             viewModelScope.launchIO {
-                _filters.filterNotNull().collectLatest { filters ->
+                _filters.filterNotNull().map { it.chosen }.distinctUntilChanged().collectLatest { filters ->
                     _nothingFound.value = false
                     // The titles of always need no check
                     if (!filters.asksServer) return@collectLatest
@@ -156,6 +158,7 @@ private val Excluded = line(R.string.personal_featured_excluded_genres)
 private val FromYear = line(R.string.personal_featured_from_year)
 private val Unwatched = line(R.string.personal_featured_unwatched)
 private val Order = line(R.string.personal_featured_order)
+private val Reason = line(R.string.personal_featured_show_reason)
 private val Count = line(R.string.personal_featured_count)
 private val Reset = line(R.string.personal_featured_reset)
 
@@ -168,8 +171,10 @@ private val groups =
                 listOf(
                     ConditionalPreferences(
                         { it.shown },
-                        listOf(Libraries, Distribution, Type, Rating, Quality, Genres, Excluded, FromYear, Unwatched, Order, Count, Reset),
+                        listOf(Libraries, Distribution, Type, Rating, Quality, Genres, Excluded, FromYear, Unwatched, Order),
                     ),
+                    ConditionalPreferences({ it.shown && it.filters.order == FeaturedOrder.DYNAMIC }, listOf(Reason)),
+                    ConditionalPreferences({ it.shown }, listOf(Count, Reset)),
                 ),
         ),
     )
@@ -238,6 +243,16 @@ fun FeaturedSettingsPage(
                     onClick = { viewModel.change { it.copy(onlyUnwatched = !it.onlyUnwatched) } },
                     modifier = rowModifier.testTag("featured_unwatched"),
                     trailing = { RowSwitch(filters.onlyUnwatched) },
+                )
+            }
+
+            Reason -> {
+                SettingRow(
+                    title = title,
+                    description = stringResource(R.string.personal_featured_show_reason_about),
+                    onClick = { viewModel.change { it.copy(showReason = !it.showReason) } },
+                    modifier = rowModifier.testTag("featured_reason"),
+                    trailing = { RowSwitch(filters.showReason) },
                 )
             }
 

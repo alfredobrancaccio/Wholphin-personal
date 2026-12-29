@@ -71,7 +71,10 @@ fun HomeScreen(
     val featuredOn = !preferences.appPreferences.interfacePreferences.homeFeaturedHidden
     // Without "Recently added" rows they are asked for, & the page waits: nothing jumps after
     val featuredModel: FeaturedViewModel? = if (featuredOn) hiltViewModel() else null
-    val filters = featuredModel?.filters?.collectAsStateWithLifecycle()?.value
+    val saved = featuredModel?.filters?.collectAsStateWithLifecycle()?.value
+    // How it looks does not ask for other titles
+    val filters = saved?.chosen
+    val showReason = saved?.showReason == true
     // The user's filters ask for them after the rows, which leave them their place
     val filtered = filters?.asksServer == true
     val loaded = state.loadingState == LoadingState.Success
@@ -226,7 +229,7 @@ fun HomeScreen(
                         // With its place in its row, so that what the menu does changes that row
                         menu = { onLongClickItem(placeOf(currentRows, it), it) },
                     ),
-                featuredLabel = { item -> reasons[item.id]?.let { featuredLabel(it) } },
+                featuredLabel = { item -> reasons[item.id]?.takeIf { showReason }?.let { featuredLabel(it) } },
                 modifier = modifier.pageVeil(PageVeil.Home),
             )
             overviewDialog?.let { info ->
@@ -274,31 +277,34 @@ private fun placeOf(
 
 /** The few words which say why a title is featured. A surprise says nothing */
 @Composable
-private fun featuredLabel(title: DrawnTitle): String? =
-    when (title.kind) {
-        DynamicKind.NEW -> {
-            stringResource(R.string.personal_featured_label_new)
-        }
+private fun featuredLabel(title: DrawnTitle): FeaturedReason? {
+    val text =
+        when (title.kind) {
+            DynamicKind.NEW -> {
+                stringResource(R.string.personal_featured_label_new)
+            }
 
-        DynamicKind.FOLLOWED -> {
-            stringResource(
-                if (title.newSeason) {
-                    R.string.personal_featured_label_season
-                } else {
-                    R.string.personal_featured_label_episodes
-                },
-            )
-        }
+            DynamicKind.FOLLOWED -> {
+                stringResource(
+                    if (title.newSeason) {
+                        R.string.personal_featured_label_season
+                    } else {
+                        R.string.personal_featured_label_episodes
+                    },
+                )
+            }
 
-        DynamicKind.FOR_YOU -> {
-            title.about?.let { stringResource(R.string.personal_featured_label_for_you, it) }
-        }
+            DynamicKind.FOR_YOU -> {
+                title.about?.let { stringResource(R.string.personal_featured_label_for_you, it) }
+            }
 
-        DynamicKind.REDISCOVER -> {
-            stringResource(R.string.personal_featured_label_rediscover)
-        }
+            DynamicKind.REDISCOVER -> {
+                stringResource(R.string.personal_featured_label_rediscover)
+            }
 
-        DynamicKind.SURPRISE, null -> {
-            null
+            DynamicKind.SURPRISE, null -> {
+                null
+            }
         }
-    }
+    return text?.let { FeaturedReason(it) }
+}

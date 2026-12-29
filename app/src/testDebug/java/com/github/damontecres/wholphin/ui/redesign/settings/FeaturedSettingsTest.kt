@@ -24,6 +24,7 @@ import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedFilters
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedOrder
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedQuality
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedTitles
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -140,6 +141,21 @@ class FeaturedSettingsTest {
         composeTestRule.onNodeWithTag("featured_reset").assertIsFocused()
         press(Key.DirectionCenter)
         settle { saved == FeaturedFilters() }
+    }
+
+    @Test
+    fun theReasonIsOfferedOnlyWithTheDynamicOrder() {
+        saved = FeaturedFilters(order = FeaturedOrder.DYNAMIC, minRating = 7)
+        show()
+        press(Key.DirectionDown, 11)
+        composeTestRule.onNodeWithTag("featured_reason").assertIsFocused()
+        // The check of the filters waits a little, on a real clock
+        coVerify(timeout = 5000) { titles.find(any()) }
+        press(Key.DirectionCenter)
+        settle { saved.showReason }
+        Thread.sleep(1500)
+        // Only how it looks: the server is asked nothing more
+        coVerify(exactly = 1) { titles.find(any()) }
     }
 
     @Test

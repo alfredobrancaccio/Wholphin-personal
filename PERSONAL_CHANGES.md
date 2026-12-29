@@ -24,6 +24,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 e 2363 di upstream, in parte |
 | 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 20 | Sottotitoli (forzati, pressione lunga, icona), sicurezza (PIN, backup, workflow, log, immagini, permessi), selezione in Home | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 23 | Motivo nei contenuti in evidenza (a scelta) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 22 | Il focus resta sul tasto scelto | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 21 | Contenuti in evidenza (distribuzione, Casuale, generi esclusi, Dinamico) e ordine delle impostazioni | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 
@@ -332,6 +333,17 @@ Non provato su TV.
 - Test: `MovieContentTest`, `PlaybackPageInteractionTest`.
 
 *Rimozione*: con la nuova interfaccia; le correzioni del player quando upstream offre lo stesso.
+
+## 23. «Mostra il motivo» nei contenuti in evidenza (30 dicembre 2026)
+
+Non provato su TV.
+
+- Interruttore sotto «Ordine», solo con «Dinamico», **spento di base** anche per i filtri già salvati (`FeaturedFilters.showReason`). È solo grafica: `FeaturedFilters.chosen` lo esclude da confronti e richieste.
+- Acceso: solo testo (14 sp Medium, bianco al 72%, senza fondo) circa 10 dp sopra titolo o logo, senza spostarli (`Story.aboveTitle`, `FeaturedBand.kt`).
+- Spiegazione di «Dinamico» corretta: non promette più un motivo per ogni titolo.
+- Test: `FeaturedFiltersTest`, `FeaturedSettingsTest`.
+
+*Rimozione*: con la nuova interfaccia.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

@@ -119,7 +119,9 @@
     <string name="personal_featured_order_rating">Valutazione più alta</string>
     <string name="personal_featured_order_random">Casuale</string>
     <string name="personal_featured_order_dynamic">Dinamico</string>
-    <string name="personal_featured_order_dynamic_about">Novità, serie che segui e altro, ognuno con il suo motivo</string>
+    <string name="personal_featured_order_dynamic_about">Un misto di novità, serie che segui e altro</string>
+    <string name="personal_featured_show_reason">Mostra il motivo</string>
+    <string name="personal_featured_show_reason_about">Una scritta sopra il titolo, come &quot;Nuovi episodi&quot; o &quot;Perché hai visto…&quot;</string>
     <string name="personal_featured_label_new">Appena aggiunto</string>
     <string name="personal_featured_label_season">Nuova stagione</string>
     <string name="personal_featured_label_episodes">Nuovi episodi</string>

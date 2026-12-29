@@ -84,9 +84,14 @@ data class FeaturedFilters(
     val count: Int = FEATURED_MAX,
     val distribution: FeaturedDistribution = FeaturedDistribution.BALANCED,
     val excludedGenres: Set<UUID> = emptySet(),
+    /** Says why each title is there, with the "Dynamic" order. Only how it looks, see [chosen] */
+    val showReason: Boolean = false,
 ) {
+    /** What decides which titles: to compare, & to ask for them */
+    val chosen: FeaturedFilters get() = copy(showReason = false)
+
     /** The rows of the Home have what the defaults ask, also for another number of titles */
-    val asksServer: Boolean get() = copy(count = FEATURED_MAX) != FeaturedFilters()
+    val asksServer: Boolean get() = chosen.copy(count = FEATURED_MAX) != FeaturedFilters()
 }
 
 /** From a small answer: only what a library of both films & series cannot ask */
