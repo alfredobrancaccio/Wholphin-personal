@@ -151,4 +151,21 @@ class SavedTracksTest {
         assertEquals(1, audioOf(null, before).stream?.index)
         assertEquals(3, audioOf(null, after).stream?.index)
     }
+
+    @Test
+    fun whatToGoBackToDoesNotChangeTheOtherKeys() {
+        val chosen = choice(audio = 2, subtitle = 5)
+        saved.save(chosen, MediaStreamType.SUBTITLE, 5, before)
+        val last = LastSubtitle(onlyForced = true)
+        saved.saveLastSubtitle(1, UUID(1, 1), last)
+        val way = SubtitlesBefore("eng", SubtitlesShown.FULL, track = TrackIdentity.of(before[3], before))
+        saved.saveSubtitlesBefore(1, UUID(1, 1), way)
+
+        assertEquals(way, saved.subtitlesBefore(1, UUID(1, 1)))
+        assertNull(saved.subtitlesBefore(2, UUID(1, 1)))
+        saved.forgetSubtitlesBefore(1, UUID(1, 1))
+        assertNull(saved.subtitlesBefore(1, UUID(1, 1)))
+        assertEquals(last, saved.lastSubtitle(1, UUID(1, 1)))
+        assertEquals(7, saved.find(chosen, MediaStreamType.SUBTITLE, after.filter { it.type == MediaStreamType.SUBTITLE })?.index)
+    }
 }

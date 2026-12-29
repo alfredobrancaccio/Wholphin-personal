@@ -65,6 +65,7 @@ import com.github.damontecres.wholphin.ui.preferences.PreferenceValidation
 import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
 import com.github.damontecres.wholphin.ui.preferences.ProfileProtection
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings
+import com.github.damontecres.wholphin.ui.preferences.subtitlesAfterAudioChoice
 import com.github.damontecres.wholphin.ui.redesign.PageColors
 import com.github.damontecres.wholphin.ui.redesign.PageThemePreference
 import com.github.damontecres.wholphin.ui.redesign.SecondaryColorPreference
@@ -527,6 +528,18 @@ fun AppSettingsPage(
                             }
                         }
                     },
+                    modifier = rowModifier,
+                )
+            }
+
+            // Wholphin-Personal
+            AppPreference.SubtitlesAfterAudioChange -> {
+                val userDto by viewModel.currentUserDto.collectAsState()
+                SettingItem(
+                    preference = subtitlesAfterAudioChoice(preferences.value, currentUser, userDto),
+                    settings = { preferences.value },
+                    onChange = ::save,
+                    onNavigate = viewModel.navigationManager::navigateTo,
                     modifier = rowModifier,
                 )
             }

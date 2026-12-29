@@ -2,7 +2,7 @@ package com.github.damontecres.wholphin.services
 
 /*
  * Wholphin-Personal: what the subtitles become when the audio is changed to another language.
- * Only the rules: nothing calls them yet (card M of GUIDA_FUNZIONI.md, step 1)
+ * Only the rules: ui/playback/personal/SubtitlesOnAudioChange.kt applies them (card M of GUIDA_FUNZIONI.md)
  */
 
 import com.github.damontecres.wholphin.preferences.AudioChangeSubtitles

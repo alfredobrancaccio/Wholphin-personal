@@ -215,4 +215,8 @@
         <item>@string/personal_subtitles_preferred_language</item>
         <item>@string/personal_subtitles_unchanged</item>
     </string-array>
+    <string name="personal_subtitles_full" tools:ignore="MissingTranslation">full</string>
+    <string name="personal_subtitles_forced" tools:ignore="MissingTranslation">forced</string>
+    <string name="personal_subtitles_off" tools:ignore="MissingTranslation">off</string>
+    <string name="personal_audio_subtitles_changed" tools:ignore="MissingTranslation">Audio: %1$s · Subtitles: %2$s</string>
 </resources>

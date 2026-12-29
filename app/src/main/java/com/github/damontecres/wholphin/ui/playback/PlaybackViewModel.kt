@@ -42,6 +42,7 @@ import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.data.model.areSubtitlesOn
 import com.github.damontecres.wholphin.mpv.MpvPlayer
 import com.github.damontecres.wholphin.preferences.AppPreference
+import com.github.damontecres.wholphin.preferences.AudioChangeSubtitles
 import com.github.damontecres.wholphin.preferences.PlaybackPreferences
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.ShowNextUpWhen
@@ -62,8 +63,10 @@ import com.github.damontecres.wholphin.services.RefreshRateService
 import com.github.damontecres.wholphin.services.SavedTracks
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.StreamChoiceService
+import com.github.damontecres.wholphin.services.SubtitlesBefore
 import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.services.UserPreferencesService
+import com.github.damontecres.wholphin.services.getPreferredLanguage
 import com.github.damontecres.wholphin.services.indexIn
 import com.github.damontecres.wholphin.services.isNumberedAs
 import com.github.damontecres.wholphin.ui.formatBitrate
@@ -76,8 +79,11 @@ import com.github.damontecres.wholphin.ui.onMain
 import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
 import com.github.damontecres.wholphin.ui.playback.personal.SleepTimer
 import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
+import com.github.damontecres.wholphin.ui.playback.personal.SubtitlePlan
+import com.github.damontecres.wholphin.ui.playback.personal.audioChangedMessage
 import com.github.damontecres.wholphin.ui.playback.personal.countsAsWatched
 import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
+import com.github.damontecres.wholphin.ui.playback.personal.planSubtitles
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
 import com.github.damontecres.wholphin.ui.playback.personal.trickplayPrefetchOrder
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyToMpv
@@ -1231,40 +1237,147 @@ class PlaybackViewModel
                 return@withContext false
             }
 
+        /** Wholphin-Personal: the change of audio which also chooses the subtitles */
+        private var audioChangeJob: Job? = null
+
         fun changeAudioStream(index: Int) {
-            viewModelScope.launchIO {
-                val currentPlayback = state.value.currentPlayback
-                if (currentPlayback != null) {
-                    Timber.d("Changing audio track to %s", index)
-                    saveTrackSelection(index, MediaStreamType.AUDIO)
-                    _state.update {
-                        it.copy(
-                            currentPlayback = it.currentPlayback?.copy(audioIndex = index),
-                        )
-                    }
+            // Wholphin-Personal: "Do not change" is as it always was
+            if (preferences.appPreferences.playbackPreferences.subtitlesAfterAudioChange == AudioChangeSubtitles.UNCHANGED) {
+                viewModelScope.launchIO { switchAudio(index) }
+                return
+            }
+            // One at a time, as the on & off button: the subtitles are chosen from what there is now
+            if (subtitleJob?.isActive == true) return
+            subtitleJob = viewModelScope.launchIO { switchAudio(index) }.also { audioChangeJob = it }
+        }
 
-                    // Resolve ONLY_FORCED to actual track based on new audio language
-                    val resolvedSubtitleIndex =
-                        streamChoiceService.resolveSubtitleIndex(
-                            source = currentPlayback.mediaSourceInfo,
-                            audioStreamIndex = index,
-                            item = currentItem.item.data,
-                            subtitleIndex = currentPlayback.subtitleIndex,
-                            prefs = preferences,
-                        )
-
-                    changeStreams(
-                        item = currentItem.item,
-                        sourceId = currentPlayback.mediaSourceInfo.id,
-                        audioIndex = index,
-                        subtitleIndex = resolvedSubtitleIndex,
-                        positionMs = onMain { player.currentPosition },
-                        enableDirectPlay = true,
+        private suspend fun switchAudio(index: Int) {
+            val currentPlayback = state.value.currentPlayback
+            if (currentPlayback == null) {
+                Timber.w("Trying to change audio, but currentPlayback is null")
+                return
+            }
+            Timber.d("Changing audio track to %s", index)
+            // Wholphin-Personal: null when the subtitles are not to be chosen along with it
+            val plan = planSubtitlesFor(currentPlayback, index)
+            val subtitleIndex: Int
+            if (plan == null) {
+                saveTrackSelection(index, MediaStreamType.AUDIO)
+                subtitleIndex = currentPlayback.subtitleIndex
+                _state.update {
+                    it.copy(
+                        currentPlayback = it.currentPlayback?.copy(audioIndex = index),
                     )
-                } else {
-                    Timber.w("Trying to change audio, but currentPlayback is null")
+                }
+            } else {
+                subtitleIndex = plan.subtitleIndex
+                val itemPlayback =
+                    itemPlaybackRepository.saveAudioAndSubtitleSelection(
+                        item = currentItem.item,
+                        itemPlayback = state.value.currentItemPlayback,
+                        audioIndex = index,
+                        subtitleIndex = subtitleIndex,
+                    )
+                rememberSubtitlesBefore(plan.before)
+                _state.update {
+                    it.copy(
+                        currentItemPlayback = itemPlayback,
+                        currentPlayback = it.currentPlayback?.copy(audioIndex = index, subtitleIndex = subtitleIndex),
+                    )
                 }
             }
+
+            // Resolve ONLY_FORCED to actual track based on new audio language
+            val resolvedSubtitleIndex =
+                streamChoiceService.resolveSubtitleIndex(
+                    source = currentPlayback.mediaSourceInfo,
+                    audioStreamIndex = index,
+                    item = currentItem.item.data,
+                    subtitleIndex = subtitleIndex,
+                    prefs = preferences,
+                )
+
+            changeStreams(
+                item = currentItem.item,
+                sourceId = currentPlayback.mediaSourceInfo.id,
+                audioIndex = index,
+                subtitleIndex = resolvedSubtitleIndex,
+                positionMs = onMain { player.currentPosition },
+                enableDirectPlay = true,
+            )
+
+            if (plan != null) {
+                val streams = currentPlayback.mediaSourceInfo.mediaStreams.orEmpty()
+                val message =
+                    audioChangedMessage(
+                        context,
+                        audio = streams.firstOrNull { it.index == index }?.language,
+                        shown = plan.shown,
+                        subtitle =
+                            streams
+                                .firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == resolvedSubtitleIndex }
+                                ?.language,
+                    )
+                showToast(context, message, Toast.LENGTH_SHORT)
+            }
+        }
+
+        /** Wholphin-Personal: see [planSubtitles] */
+        private suspend fun planSubtitlesFor(
+            playback: CurrentPlayback,
+            audioIndex: Int,
+        ): SubtitlePlan? {
+            val playbackPrefs = preferences.appPreferences.playbackPreferences
+            if (playbackPrefs.subtitlesAfterAudioChange == AudioChangeSubtitles.UNCHANGED) return null
+            val streams = playback.mediaSourceInfo.mediaStreams.orEmpty()
+
+            fun audio(index: Int) = streams.firstOrNull { it.type == MediaStreamType.AUDIO && it.index == index }?.language
+            val item = currentItem.item.data
+            return planSubtitles(
+                mode = playbackPrefs.subtitlesAfterAudioChange,
+                fullWhenOff = playbackPrefs.fullSubtitlesAfterAudioChange,
+                oldAudio = audio(playback.audioIndex),
+                newAudio = audio(audioIndex),
+                preferredLanguage =
+                    getPreferredLanguage(
+                        MediaStreamType.SUBTITLE,
+                        preferences,
+                        serverRepository.currentUserDto?.configuration,
+                    ),
+                streams = streams,
+                active =
+                    streams.firstOrNull {
+                        it.type == MediaStreamType.SUBTITLE && it.index == playback.subtitleIndex
+                    },
+                onlyForced = isOnlyForcedChosen(),
+                remembered =
+                    serverRepository.currentUser?.let {
+                        savedTracks.subtitlesBefore(it.rowId, item.seriesId ?: item.id)
+                    },
+            )
+        }
+
+        private fun rememberSubtitlesBefore(before: SubtitlesBefore?) {
+            val user = serverRepository.currentUser ?: return
+            val item = currentItem.item.data
+            if (before == null) {
+                savedTracks.forgetSubtitlesBefore(user.rowId, item.seriesId ?: item.id)
+            } else {
+                savedTracks.saveSubtitlesBefore(user.rowId, item.seriesId ?: item.id, before)
+            }
+        }
+
+        /** Wholphin-Personal: once resolved, "only forced" is in use as the number of its track */
+        private suspend fun isOnlyForcedChosen(): Boolean {
+            val chosen = state.value.currentItemPlayback?.subtitleIndex ?: TrackIndex.UNSPECIFIED
+            return chosen == TrackIndex.ONLY_FORCED ||
+                (
+                    chosen == TrackIndex.UNSPECIFIED &&
+                        streamChoiceService
+                            .getSeriesTrackChoices(currentItem.item.data, SeriesTrackChoiceType.SUBTITLE)
+                            .firstOrNull()
+                            ?.activation == ActivationFlag.ONLY_FORCED
+                )
         }
 
         /** Wholphin-Personal: the change of subtitles in progress */
@@ -1339,19 +1452,7 @@ class PlaybackViewModel
                 if (index != TrackIndex.DISABLED) {
                     index == TrackIndex.ONLY_FORCED
                 } else {
-                    // Once resolved, "only forced" is in use as the number of its track
-                    val chosen = state.value.currentItemPlayback?.subtitleIndex ?: TrackIndex.UNSPECIFIED
-                    inUse.areSubtitlesOn &&
-                        (
-                            chosen == TrackIndex.ONLY_FORCED ||
-                                (
-                                    chosen == TrackIndex.UNSPECIFIED &&
-                                        streamChoiceService
-                                            .getSeriesTrackChoices(item, SeriesTrackChoiceType.SUBTITLE)
-                                            .firstOrNull()
-                                            ?.activation == ActivationFlag.ONLY_FORCED
-                                )
-                        )
+                    inUse.areSubtitlesOn && isOnlyForcedChosen()
                 }
             val last =
                 if (onlyForced) {
@@ -1365,9 +1466,12 @@ class PlaybackViewModel
             savedTracks.saveLastSubtitle(user.rowId, item.seriesId ?: item.id, last)
         }
 
-        fun changeSubtitleStream(index: Int): Job =
-            viewModelScope
+        fun changeSubtitleStream(index: Int): Job {
+            val audioChange = audioChangeJob
+            return viewModelScope
                 .launchIO {
+                    // Wholphin-Personal: a choice made during a change of audio comes after it, & wins
+                    audioChange?.join()
                     val currentPlayback = state.value.currentPlayback
                     if (currentPlayback != null) {
                         Timber.d("Changing subtitle track to %s", index)
@@ -1401,6 +1505,7 @@ class PlaybackViewModel
                         Timber.w("Trying to change subtitle, but currentPlayback is null")
                     }
                 }.also { subtitleJob = it }
+        }
 
         fun changeMaxBitrate(newMaxBitrate: Long) {
             viewModelScope.launchIO {
@@ -1433,6 +1538,8 @@ class PlaybackViewModel
                     trackIndex = trackIndex,
                     type = type,
                 )
+            // Wholphin-Personal: subtitles chosen by hand are the ones to keep
+            if (type == MediaStreamType.SUBTITLE) rememberSubtitlesBefore(null)
             _state.update {
                 it.copy(
                     currentItemPlayback = itemPlayback,

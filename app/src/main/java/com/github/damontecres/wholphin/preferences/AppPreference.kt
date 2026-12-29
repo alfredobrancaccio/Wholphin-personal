@@ -597,7 +597,7 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.personal_original_language_audio_summary,
             )
 
-        // Wholphin-Personal: these two are not in any list until the player follows them
+        // Wholphin-Personal
         val SubtitlesAfterAudioChange =
             AppChoicePreference<AppPreferences, AudioChangeSubtitles>(
                 title = R.string.personal_subtitles_after_audio,
@@ -1473,6 +1473,20 @@ val advancedPreferences =
                         AppPreference.ResolutionSwitching,
                         AppPreference.TrailerApp,
                         AppPreference.PlaybackDebugInfo,
+                    ),
+            ),
+        )
+        // Wholphin-Personal
+        add(
+            PreferenceGroup(
+                title = R.string.subtitles,
+                preferences = listOf(AppPreference.SubtitlesAfterAudioChange),
+                conditionalPreferences =
+                    listOf(
+                        ConditionalPreferences(
+                            { it.playbackPreferences.subtitlesAfterAudioChange != AudioChangeSubtitles.UNCHANGED },
+                            listOf(AppPreference.FullSubtitlesAfterAudioChange),
+                        ),
                     ),
             ),
         )

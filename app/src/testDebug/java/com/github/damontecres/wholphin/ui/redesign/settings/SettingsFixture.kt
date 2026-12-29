@@ -59,6 +59,7 @@ internal class SettingsModels(
         mockk<PreferencesViewModel>(relaxed = true) {
             every { preferenceDataStore } returns store
             every { currentUser } returns MutableStateFlow(null)
+            every { currentUserDto } returns MutableStateFlow(null)
             every { externalPlayers } returns
                 MutableStateFlow(listOf(ExternalPlayerApp("System default", null, "")))
             every { trailerApps } returns

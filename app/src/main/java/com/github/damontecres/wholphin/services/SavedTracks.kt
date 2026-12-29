@@ -92,6 +92,15 @@ data class LastSubtitle(
     val track: TrackIdentity? = null,
 )
 
+/** What there was before the audio was first changed by hand, to go back to with its language */
+@Serializable
+data class SubtitlesBefore(
+    val audio: String,
+    val shown: SubtitlesShown,
+    val onlyForced: Boolean = false,
+    val track: TrackIdentity? = null,
+)
+
 private val MediaStream.fileName: String?
     get() =
         path
@@ -200,6 +209,34 @@ class SavedTracks
             titleId: UUID,
             last: LastSubtitle,
         ) = saved.edit { putString(lastKey(userId, titleId), Json.encodeToString(last)) }
+
+        private fun beforeKey(
+            userId: Int,
+            titleId: UUID,
+        ) = "before/$userId/$titleId"
+
+        /** See [SubtitlesBefore], [titleId] being a movie or a series */
+        fun subtitlesBefore(
+            userId: Int,
+            titleId: UUID,
+        ): SubtitlesBefore? =
+            try {
+                saved.getString(beforeKey(userId, titleId), null)?.let { Json.decodeFromString<SubtitlesBefore>(it) }
+            } catch (ex: IllegalArgumentException) {
+                Timber.w(ex, "Unreadable subtitles to go back to")
+                null
+            }
+
+        fun saveSubtitlesBefore(
+            userId: Int,
+            titleId: UUID,
+            before: SubtitlesBefore,
+        ) = saved.edit { putString(beforeKey(userId, titleId), Json.encodeToString(before)) }
+
+        fun forgetSubtitlesBefore(
+            userId: Int,
+            titleId: UUID,
+        ) = saved.edit { remove(beforeKey(userId, titleId)) }
 
         fun forget(choice: ItemPlayback) =
             saved.edit {

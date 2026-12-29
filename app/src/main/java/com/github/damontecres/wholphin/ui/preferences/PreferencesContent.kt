@@ -715,8 +715,19 @@ fun PreferencesContent(
 
                                 else -> {
                                     val value = pref.getter.invoke(preferences)
+                                    val userDto by viewModel.currentUserDto.collectAsState()
                                     ComposablePreference(
-                                        preference = pref,
+                                        // Wholphin-Personal: the note of the subtitles
+                                        preference =
+                                            if (pref == AppPreference.SubtitlesAfterAudioChange) {
+                                                subtitlesAfterAudioChoice(
+                                                    preferences,
+                                                    currentUser,
+                                                    userDto,
+                                                ) as AppPreference<AppPreferences, Any>
+                                            } else {
+                                                pref
+                                            },
                                         value = value,
                                         onNavigate = viewModel.navigationManager::navigateTo,
                                         onValueChange = { newValue ->

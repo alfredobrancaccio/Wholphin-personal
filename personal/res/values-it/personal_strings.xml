@@ -191,4 +191,8 @@
     <string name="personal_subtitles_unchanged">Non cambiano</string>
     <string name="personal_full_subtitles_after_audio">Attiva i sottotitoli completi anche se erano spenti</string>
     <string name="personal_no_preferred_subtitle_language">Nel profilo Jellyfin non è impostata una lingua per i sottotitoli: non cambia nulla</string>
+    <string name="personal_subtitles_full">completi</string>
+    <string name="personal_subtitles_forced">forzati</string>
+    <string name="personal_subtitles_off">spenti</string>
+    <string name="personal_audio_subtitles_changed">Audio: %1$s · Sottotitoli: %2$s</string>
 </resources>

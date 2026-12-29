@@ -8,6 +8,7 @@ import com.github.damontecres.wholphin.data.model.SeriesTrackChoice
 import com.github.damontecres.wholphin.data.model.SeriesTrackChoiceType
 import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.preferences.UserPreferences
+import com.github.damontecres.wholphin.services.SavedTracks
 import com.github.damontecres.wholphin.services.StreamChoiceResult
 import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.util.WholphinDispatchers
@@ -33,6 +34,7 @@ class ItemPlaybackRepository
         val itemPlaybackDao: ItemPlaybackDao,
         private val seriesTrackChoiceDao: SeriesTrackChoiceDao,
         private val streamChoiceService: StreamChoiceService,
+        private val savedTracks: SavedTracks,
     ) {
         /**
          * Get the chosen source & stream for the given item
@@ -191,6 +193,10 @@ class ItemPlaybackRepository
                         MediaStreamType.SUBTITLE -> toSave.copy(subtitleIndex = trackIndex)
                         else -> toSave
                     }
+                // Wholphin-Personal: subtitles chosen by hand, also from a detail page, are what counts now
+                if (type == MediaStreamType.SUBTITLE) {
+                    savedTracks.forgetSubtitlesBefore(toSave.userId, item.data.seriesId ?: item.id)
+                }
                 Timber.v("Saving track selection %s", toSave)
                 toSave = saveItemPlayback(toSave)
                 streamChoiceService.saveTrack(toSave, type, trackIndex, source.mediaStreams.orEmpty())
@@ -232,6 +238,17 @@ class ItemPlaybackRepository
                 }
                 toSave
             }
+
+        /** Wholphin-Personal: an audio & the subtitles going with it, chosen together */
+        suspend fun saveAudioAndSubtitleSelection(
+            item: BaseItem,
+            itemPlayback: ItemPlayback?,
+            audioIndex: Int,
+            subtitleIndex: Int,
+        ): ItemPlayback {
+            val withAudio = saveTrackSelection(item, itemPlayback, audioIndex, MediaStreamType.AUDIO)
+            return saveTrackSelection(item, withAudio, subtitleIndex, MediaStreamType.SUBTITLE)
+        }
 
         /**
          * Saves the [ItemPlayback] into the database, returning the same object with the rowId updated if needed

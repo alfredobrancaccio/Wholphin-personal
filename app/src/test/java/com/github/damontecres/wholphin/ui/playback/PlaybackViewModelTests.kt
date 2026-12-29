@@ -19,6 +19,7 @@ import com.github.damontecres.wholphin.data.model.SeriesTrackChoiceType
 import com.github.damontecres.wholphin.data.model.ServerUserConfig
 import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.preferences.AppPreferences
+import com.github.damontecres.wholphin.preferences.AudioChangeSubtitles
 import com.github.damontecres.wholphin.preferences.PlaybackPreferences
 import com.github.damontecres.wholphin.preferences.ShowNextUpWhen
 import com.github.damontecres.wholphin.preferences.SkipSegmentBehavior
@@ -41,6 +42,7 @@ import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.StreamChoiceReason
 import com.github.damontecres.wholphin.services.StreamChoiceResult
 import com.github.damontecres.wholphin.services.StreamChoiceService
+import com.github.damontecres.wholphin.services.SubtitlesBefore
 import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.test.TestTracks
@@ -2552,5 +2554,271 @@ class PlaybackViewModelTests {
             viewModel.playNextUp()
             testScheduler.advanceUntilIdle()
             Assert.assertEquals(SleepChoice.OFF, viewModel.sleep.value.choice)
+        }
+
+    /** What the server is asked for the video: the audio & the subtitles, one pair for each change */
+    private val asked = mutableListOf<Pair<Int?, Int?>>()
+
+    private val remembered = mutableMapOf<UUID, SubtitlesBefore>()
+
+    /**
+     * Audio: 1 English, 2 Italian, 3 French. Subtitles, full & forced: 10 & 11 English, 12 & 13
+     * Italian, 14 & 15 French. The second item has them all 20 numbers further
+     */
+    private fun languagesSource(
+        shift: Int = 0,
+        without: Int? = null,
+    ): MediaSourceInfo {
+        val audio = mediaSource.mediaStreams!!.first { it.type == MediaStreamType.AUDIO }
+        val subtitle = mediaSource.mediaStreams!!.first { it.type == MediaStreamType.SUBTITLE }
+        val languages = listOf("eng", "ita", "fre")
+        return mediaSource.copy(
+            mediaStreams =
+                mediaSource.mediaStreams!!.filter { it.type == MediaStreamType.VIDEO } +
+                    languages.mapIndexed { i, language -> audio.copy(index = 1 + i + shift, language = language) } +
+                    languages
+                        .flatMapIndexed { i, language ->
+                            listOf(false, true).map { forced ->
+                                subtitle.copy(
+                                    index = 10 + i * 2 + (if (forced) 1 else 0) + shift,
+                                    language = language,
+                                    title = if (forced) "$language forced" else language,
+                                    isForced = forced,
+                                    isExternal = false,
+                                )
+                            }
+                        }.filter { it.index != without },
+        )
+    }
+
+    /** Plays with the English audio and [subtitles], as the app would have chosen them */
+    private suspend fun TestScope.languages(
+        subtitles: Int? = 10,
+        without: Int? = null,
+        prefs: PlaybackPreferences.Builder.() -> Unit = {},
+    ): PlaybackViewModel {
+        setupSubtitles()
+        setupPreferences(prefs)
+        mockkStatic(Toast::class)
+        every { Toast.makeText(any(), any<CharSequence>(), any()) } returns mockk(relaxed = true)
+        val first = languagesSource(without = without)
+        val second = languagesSource(20)
+        val sources = mapOf(movie.id to first, movie2.id to second, movie3.id to second)
+        coEvery { mockStreamChoiceService.chooseSource(any(), any()) } answers {
+            sources.getValue(firstArg<BaseItemDto>().id)
+        }
+        coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } answers {
+            val request = secondArg<PlaybackInfoDto>()
+            asked.add(request.audioStreamIndex to request.subtitleStreamIndex)
+            successResponse(
+                PlaybackInfoResponse(mediaSources = listOf(sources.getValue(firstArg())), playSessionId = playSessionId),
+            )
+        }
+        coEvery { mockStreamChoiceService.chooseAudioStream(source = any(), any(), any(), any(), any()) } answers {
+            val source = firstArg<MediaSourceInfo>()
+            StreamChoiceResult(source.mediaStreams!!.first { it.language == "eng" }, StreamChoiceReason.Unknown)
+        }
+        coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } answers {
+            val source = secondArg<MediaSourceInfo>()
+            StreamChoiceResult(source.mediaStreams!!.firstOrNull { it.index == subtitles }, StreamChoiceReason.Unknown)
+        }
+        coEvery { mockStreamChoiceService.resolveSubtitleIndex(any(), any(), any(), any(), any()) } answers {
+            val index = arg<Int>(3)
+            if (index == TrackIndex.ONLY_FORCED) {
+                val streams = firstArg<MediaSourceInfo>().mediaStreams!!
+                val language = streams.first { it.index == secondArg<Int?>() }.language
+                streams.first { it.isForced && it.language == language }.index
+            } else {
+                index
+            }
+        }
+        coEvery { mockItemPlaybackRepository.saveAudioAndSubtitleSelection(any(), any(), any(), any()) } answers {
+            val audio = thirdArg<Int>()
+            val subtitle = arg<Int>(3)
+            chosenSubtitles.add(subtitle)
+            ItemPlayback(userId = 1, itemId = firstArg<BaseItem>().id, audioIndex = audio, subtitleIndex = subtitle)
+        }
+        every { mockSavedTracks.saveSubtitlesBefore(any(), any(), any()) } answers {
+            remembered[secondArg<UUID>()] = thirdArg<SubtitlesBefore>()
+        }
+        // All the items as one series
+        every { mockSavedTracks.forgetSubtitlesBefore(any(), any()) } answers {
+            remembered.remove(secondArg<UUID>())
+        }
+        every { mockSavedTracks.subtitlesBefore(any(), any()) } answers { remembered[secondArg<UUID>()] }
+        val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+        testScheduler.advanceUntilIdle()
+        asked.clear()
+        return viewModel
+    }
+
+    private fun TestScope.audio(
+        viewModel: PlaybackViewModel,
+        index: Int,
+    ): Int? {
+        viewModel.changeAudioStream(index)
+        testScheduler.advanceUntilIdle()
+        return viewModel.subtitleIndex()
+    }
+
+    @Test
+    fun `A change of audio asks once, with both choices saved together`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            Assert.assertEquals(12, audio(viewModel, 2))
+            Assert.assertEquals(listOf<Pair<Int?, Int?>>(2 to 12), asked)
+            coVerify(exactly = 1) { mockItemPlaybackRepository.saveAudioAndSubtitleSelection(any(), any(), 2, 12) }
+            coVerify(exactly = 0) { mockItemPlaybackRepository.saveTrackSelection(any(), any(), any(), any()) }
+            // What the on & off button remembers is of choices made by hand
+            verify(exactly = 0) { mockSavedTracks.saveLastSubtitle(any(), any(), any()) }
+            verify(exactly = 1) { Toast.makeText(any(), any<CharSequence>(), any()) }
+        }
+
+    @Test
+    fun `Full subtitles come back with the language of then`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            audio(viewModel, 2)
+            Assert.assertEquals(10, audio(viewModel, 1))
+            Assert.assertTrue(remembered.isEmpty())
+        }
+
+    @Test
+    fun `Forced subtitles are saved as a track and come back`() =
+        runTest(testDispatcher) {
+            val viewModel = languages(subtitles = 11)
+            Assert.assertEquals(13, audio(viewModel, 2))
+            Assert.assertEquals(listOf(13), chosenSubtitles)
+            Assert.assertEquals(11, audio(viewModel, 1))
+        }
+
+    @Test
+    fun `Subtitles off stay off or show the forced ones, and come back off`() =
+        runTest(testDispatcher) {
+            val viewModel = languages(subtitles = null)
+            Assert.assertEquals(13, audio(viewModel, 2))
+            Assert.assertEquals(TrackIndex.DISABLED, audio(viewModel, 1))
+        }
+
+    @Test
+    fun `With the switch on, full subtitles also if they were off`() =
+        runTest(testDispatcher) {
+            val viewModel = languages(subtitles = null) { fullSubtitlesAfterAudioChange = true }
+            Assert.assertEquals(12, audio(viewModel, 2))
+            Assert.assertEquals(TrackIndex.DISABLED, audio(viewModel, 1))
+        }
+
+    @Test
+    fun `Only forced comes back as such`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            viewModel.changeSubtitleStream(TrackIndex.ONLY_FORCED)
+            testScheduler.advanceUntilIdle()
+            audio(viewModel, 2)
+            Assert.assertEquals(13, chosenSubtitles.last())
+            Assert.assertEquals(11, audio(viewModel, 1))
+            Assert.assertEquals(TrackIndex.ONLY_FORCED, chosenSubtitles.last())
+        }
+
+    @Test
+    fun `From A to B to C the state of A counts`() =
+        runTest(testDispatcher) {
+            // Italian has only the forced ones
+            val viewModel = languages(without = 12)
+            Assert.assertEquals(13, audio(viewModel, 2))
+            Assert.assertEquals(14, audio(viewModel, 3))
+            Assert.assertEquals("eng", remembered.getValue(movie.id).audio)
+            Assert.assertEquals(10, audio(viewModel, 1))
+        }
+
+    @Test
+    fun `A choice by hand from the panel wins`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            audio(viewModel, 2)
+            viewModel.changeSubtitleStream(15)
+            testScheduler.advanceUntilIdle()
+            Assert.assertTrue(remembered.isEmpty())
+            // Back to English: from the full French ones, not to what there was at the start
+            Assert.assertEquals(11, audio(viewModel, 1))
+        }
+
+    @Test
+    fun `A choice by hand with the button wins`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            audio(viewModel, 2)
+            toggle(viewModel)
+            Assert.assertTrue(remembered.isEmpty())
+            Assert.assertEquals(11, audio(viewModel, 1))
+        }
+
+    @Test
+    fun `Do not change is as before`() =
+        runTest(testDispatcher) {
+            val viewModel = languages { subtitlesAfterAudioChange = AudioChangeSubtitles.UNCHANGED }
+            Assert.assertEquals(10, audio(viewModel, 2))
+            Assert.assertEquals(listOf<Pair<Int?, Int?>>(2 to 10), asked)
+            coVerify(exactly = 1) {
+                mockItemPlaybackRepository.saveTrackSelection(any(), any(), 2, MediaStreamType.AUDIO)
+            }
+            coVerify(exactly = 0) { mockItemPlaybackRepository.saveAudioAndSubtitleSelection(any(), any(), any(), any()) }
+            verify(exactly = 0) { Toast.makeText(any(), any<CharSequence>(), any()) }
+        }
+
+    @Test
+    fun `Nothing happens at the start`() =
+        runTest(testDispatcher) {
+            languages()
+            coVerify(exactly = 0) { mockItemPlaybackRepository.saveAudioAndSubtitleSelection(any(), any(), any(), any()) }
+            Assert.assertTrue(remembered.isEmpty())
+        }
+
+    @Test
+    fun `A second change of audio during the first is ignored`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            viewModel.changeAudioStream(2)
+            viewModel.changeAudioStream(3)
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(listOf<Pair<Int?, Int?>>(2 to 12), asked)
+        }
+
+    /** The next item, with the Italian audio as the series now asks, & the forced subtitles */
+    private fun TestScope.nextInItalian(viewModel: PlaybackViewModel) {
+        coEvery { mockStreamChoiceService.chooseAudioStream(source = any(), any(), any(), any(), any()) } answers {
+            val source = firstArg<MediaSourceInfo>()
+            StreamChoiceResult(source.mediaStreams!!.first { it.language == "ita" }, StreamChoiceReason.Unknown)
+        }
+        coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } answers {
+            val source = secondArg<MediaSourceInfo>()
+            StreamChoiceResult(source.mediaStreams!!.first { it.index == 33 }, StreamChoiceReason.Unknown)
+        }
+        // The key of a series is one for its episodes, here the items are movies
+        remembered[movie2.id] = remembered.getValue(movie.id)
+        viewModel.playNextUp()
+        testScheduler.advanceUntilIdle()
+        Assert.assertEquals(33, viewModel.subtitleIndex())
+    }
+
+    @Test
+    fun `The next episode goes on from where the series started`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            audio(viewModel, 2)
+            nextInItalian(viewModel)
+            // French: the full ones of the start count, not the forced ones now shown
+            Assert.assertEquals(34, audio(viewModel, 23))
+            Assert.assertEquals("eng", remembered.getValue(movie2.id).audio)
+        }
+
+    @Test
+    fun `The next episode goes back with its own numbers`() =
+        runTest(testDispatcher) {
+            val viewModel = languages()
+            audio(viewModel, 2)
+            nextInItalian(viewModel)
+            Assert.assertEquals(30, audio(viewModel, 21))
+            Assert.assertNull(remembered[movie2.id])
         }
 }

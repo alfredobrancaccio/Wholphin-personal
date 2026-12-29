@@ -138,6 +138,8 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 
 «Modalità barra di avanzamento con D-Pad» non sta nei pannelli: è nelle impostazioni dell'app (Avanzate, Riproduzione), come in upstream. Era stata nascosta nel commit `cb6346cd` (motivazione non nota) e rimessa il 23 dicembre 2026. I valori salvati non sono mai cambiati.
 
+Cambiando l'audio verso un'altra lingua, i sottotitoli si adeguano secondo l'impostazione «Quando cambio la lingua dell'audio, i sottotitoli» (Avanzate, Sottotitoli), con un avviso breve («Audio: … · Sottotitoli: …»). Un secondo cambio durante il primo è ignorato.
+
 Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'uscita se era attiva.
 
 ## Up Next

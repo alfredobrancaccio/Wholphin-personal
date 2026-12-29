@@ -507,7 +507,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## M. Sottotitoli che seguono l'audio
 
-> **Realizzato solo il passo 1 il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19): campi 102 e 103, impostazioni definite ma in nessun elenco, testi, `services/SubtitlesAfterAudio.kt` con i test. Nel player non cambia nulla. **Il passo 2 è da fare**, da un modello più capace e con revisione.
+> **Realizzata il 30 dicembre 2026**, passo 1 e passo 2 (`PERSONAL_CHANGES.md`, voce 19), il passo 2 sul ramo `feature/sottotitoli-seguono-audio`, **da controllare prima di unirlo**. Non provata sulla TV. Precisazioni: (a) se il video non ha più la traccia di partenza (episodio successivo), tornando a quella lingua decide la tabella, con lo stato di partenza; (b) se l'audio in uso è già quello di partenza, la partenza ricordata è superata e si riparte da ciò che si vede; (c) anche una scelta di sottotitoli dalla scheda del titolo o dalla ricerca cancella la partenza. **Limite**: se la regola spegne i sottotitoli, negli episodi successivi restano spenti anche dove i forzati esistono, come dal pannello.
 
 **Esiste già.** `PlaybackViewModel.changeAudioStream` salva l'audio e chiama `changeStreams` con i sottotitoli in uso; solo «Solo forzati» viene ricalcolato sulla nuova lingua. `changeSubtitleStream` ricorda (`rememberSubtitles`) e salva (`saveTrackSelection`). `isForcedOrSigns` riconosce i forzati, `sameLanguage` le sigle equivalenti.
 

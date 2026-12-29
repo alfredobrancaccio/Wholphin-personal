@@ -20,6 +20,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 - Voce 19 di `PERSONAL_CHANGES.md`.
 - **Eseguito per funzione**: compilazione debug e i test indicati nella scheda. **Non eseguiti**: suite completa, lint, build release.
+- Scheda M passo 2: sul ramo `feature/sottotitoli-seguono-audio`, non unito.
 
 ### 2026-12-29 — Funzioni dalle schede della guida (nessuna nuova sync upstream)
 
