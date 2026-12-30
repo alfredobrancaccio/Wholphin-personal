@@ -464,6 +464,14 @@ Tasti e righe passano dal rettangolo con angoli di 6 dp a una curva continua, ch
 
 *Rimozione*: con la nuova interfaccia.
 
+## 39. Foto e video personali nella nuova interfaccia (30 dicembre 2026)
+
+`ui/redesign/photos/`: album, foto a tutto schermo con tasti con il nome, pannello «Regola» con la rotella, apertura di una foto da Home, Cerca e Preferiti. In più: «Casuale» negli album mescola davvero, il play su un album parte dalla prima foto, le foto vicine si precaricano a misura schermo (l'originale serve solo ingrandendo). Toccati `Destination.Slideshow` (`startId`, `shuffle`), `SlideshowViewModel`, `DestinationContent`, `PanelWindows`, `MainMenuScaffold`, `LibraryBody`. Testi in `personal_strings_photos.xml`. Test `redesign.photos.*`. **Non provata su TV.**
+
+Restano come prima: «Riproduci tutto» e «Casuale» nella radice della libreria usano il player video; cambiando i colori RGB si perde la saturazione; «Azzera» più «Salva per questa foto» non vince sul filtro dell'album; l'avviso «Saved» è in inglese; con ordine casuale della griglia le foto vicine a quella scelta non la seguono; in altre pagine (es. Preferiti in elenco) il play su una foto va al player video.
+
+*Rimozione*: se upstream ridisegna la presentazione.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

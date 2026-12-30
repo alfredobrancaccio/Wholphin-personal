@@ -149,6 +149,10 @@ sealed class Destination(
         val sortAndDirection: SortAndDirection,
         val recursive: Boolean,
         val startSlideshow: Boolean,
+        /** Wholphin-Personal: the photo to show first, wherever it is in the slideshow's list */
+        val startId: UUID? = null,
+        /** Wholphin-Personal: every photo once, mixed */
+        val shuffle: Boolean = false,
     ) : Destination(true)
 
     @Serializable

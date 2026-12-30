@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_key_slideshow">Slideshow</string>
+    <string name="personal_key_slideshow_stop">Stop</string>
+    <string name="personal_key_video_pause">Pause video</string>
+    <string name="personal_key_video_resume">Resume video</string>
+    <string name="personal_key_rotate_left">Rotate left</string>
+    <string name="personal_key_rotate_right">Rotate right</string>
+    <string name="personal_key_zoom_in">Zoom in</string>
+    <string name="personal_key_zoom_out">Zoom out</string>
+    <string name="personal_key_adjust">Adjust</string>
+    <string name="personal_photo_save">Save for this photo</string>
+    <string name="personal_photo_clear">Clear adjustments</string>
+    <string name="personal_photo_position">%1$d of %2$d</string>
+    <string name="personal_photo_error">Could not load the photo</string>
+</resources>

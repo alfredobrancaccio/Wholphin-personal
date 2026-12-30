@@ -32,18 +32,15 @@ private val ownWindowTypes =
         BaseItemKind.MUSIC_ALBUM,
         BaseItemKind.MUSIC_ARTIST,
         BaseItemKind.AUDIO,
-        BaseItemKind.PHOTO,
-        BaseItemKind.PHOTO_ALBUM,
     )
 
-private val ownWindowCollections = setOf(CollectionType.MUSIC, CollectionType.LIVETV, CollectionType.PHOTOS)
+private val ownWindowCollections = setOf(CollectionType.MUSIC, CollectionType.LIVETV)
 
-/** Music, live TV, photos & the player are not redesigned: their windows stay as they are */
+/** Music, live TV & the player are not redesigned: their windows stay as they are */
 fun Destination.keepsOwnWindows(): Boolean =
     when (this) {
         is Destination.Playback,
         is Destination.PlaybackList,
-        is Destination.Slideshow,
         is Destination.Recordings,
         Destination.NowPlaying,
         -> true

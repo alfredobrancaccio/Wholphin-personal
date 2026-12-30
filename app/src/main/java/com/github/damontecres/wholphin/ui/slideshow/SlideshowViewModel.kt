@@ -27,6 +27,8 @@ import com.github.damontecres.wholphin.ui.PhotoItemFields
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.redesign.photos.locatePhoto
+import com.github.damontecres.wholphin.ui.redesign.photos.shuffledOrder
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.util.ApiRequestPager
 import com.github.damontecres.wholphin.util.ExceptionHandler
@@ -83,6 +85,11 @@ class SlideshowViewModel
             private set
 
         private var saveFilters = true
+
+        // Wholphin-Personal: the places of the list when shuffled, & a chosen photo not found in it
+        private var order: IntArray? = null
+        private var chosen: Pair<Int, BaseItem>? = null
+        private var screenSizedPrefetch = false
 
         /**
          * Whether slideshow mode is on or off
@@ -160,20 +167,38 @@ class SlideshowViewModel
                     }
                     val pager =
                         ApiRequestPager(api, request, GetItemsRequestHandler, viewModelScope)
-                            .init(slideshowSettings.index)
+                            .init(slideshowSettings.index.coerceAtLeast(0))
+                    // Wholphin-Personal
+                    screenSizedPrefetch = appPreferences.interfacePreferences.newInterface
+                    val start = startPosition(pager)
                     _state.update {
                         it.copy(
                             loading = LoadingState.Success,
                             items = pager,
                         )
                     }
-                    updatePosition(slideshowSettings.index)?.join()
+                    updatePosition(start)?.join()
                     if (slideshowSettings.startSlideshow) onMain { startSlideshow() }
                 } catch (ex: Exception) {
                     Timber.e(ex, "Error")
                     _state.update { it.copy(loading = LoadingState.Error(ex)) }
                 }
             }
+        }
+
+        // Wholphin-Personal
+        private suspend fun startPosition(pager: ApiRequestPager<*>): Int {
+            val index = slideshowSettings.index
+            if (slideshowSettings.shuffle) {
+                order = shuffledOrder(pager.size)
+                return 0
+            }
+            val id = slideshowSettings.startId ?: return index
+            locatePhoto(pager.size, index, id) { (pager.getBlocking(it) as? BaseItem)?.id }?.let { return it }
+            // A random order is not the grid's one: the chosen photo is shown anyway
+            val position = index.coerceIn(0, (pager.size - 1).coerceAtLeast(0))
+            chosen = position to BaseItem(api.libraryApi.getItem(id).content, false)
+            return position
         }
 
         fun nextImage(): Boolean {
@@ -210,8 +235,15 @@ class SlideshowViewModel
             (state.value.items as? ApiRequestPager<*>)?.let { pager ->
                 viewModelScope.launchIO {
                     try {
+                        // Wholphin-Personal
+                        val first = chosen?.takeIf { it.first == position }?.second
+                        chosen = null
                         val image =
-                            if (position in pager.indices) pager.getBlocking(position) else null
+                            first ?: if (position in pager.indices) {
+                                pager.getBlocking(order?.get(position) ?: position) as? BaseItem
+                            } else {
+                                null
+                            }
                         Timber.v("Got image for $position: ${image != null}")
                         if (image != null) {
                             _state.update { it.copy(position = position) }
@@ -316,14 +348,16 @@ class SlideshowViewModel
                         // If there is a next/previous image, fetch it into the image cache
                         val nextIndex = position + if (isNext) 1 else -1
                         if (nextIndex in pager.indices) {
-                            pager.getBlocking(nextIndex)?.let { nextImage ->
+                            (pager.getBlocking(order?.get(nextIndex) ?: nextIndex) as? BaseItem)?.let { nextImage ->
                                 if (nextImage.data.mediaType == MediaType.PHOTO) {
                                     val url = api.libraryApi.getDownloadUrl(nextImage.id)
                                     val request =
                                         ImageRequest
                                             .Builder(context)
                                             .data(url)
-                                            .size(Size.ORIGINAL)
+                                            // Wholphin-Personal: the new page reads the file
+                                            // at its own size only when zoomed
+                                            .size(prefetchSize())
                                             .build()
                                     context.imageLoader.enqueue(request)
                                     Timber.v(
@@ -338,6 +372,14 @@ class SlideshowViewModel
                         Timber.e(ex, "Error preloading image")
                     }
                 }
+            }
+
+        // Wholphin-Personal
+        private fun prefetchSize(): Size =
+            if (screenSizedPrefetch) {
+                context.resources.displayMetrics.let { Size(it.widthPixels, it.heightPixels) }
+            } else {
+                Size.ORIGINAL
             }
 
         private var slideshowJob: Job? = null

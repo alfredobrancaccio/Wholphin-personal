@@ -181,6 +181,15 @@ adb logcat -d | grep -i "backdrop"
 - [ ] Aggiungi un titolo a una playlist, nuova ed esistente
 - [ ] Temi: testi leggibili da lontano
 
+## Foto e video personali (mai provati su TV)
+
+- Aprire una foto in un album con sottoalbum: è quella scelta.
+- Aprire una foto da Home e da Cerca.
+- «Casuale» in un album.
+- Zoom tenendo ↑, spostamento, Indietro.
+- «Regola»: valori, salvataggio per la foto e per l'album.
+- Presentazione con un video.
+
 ## Dopo un uso lungo
 
 - [ ] Un'ora di uso normale: nessun rallentamento, nessuna chiusura, nessun lampeggio di loghi o sfondi

@@ -14,7 +14,6 @@ import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.rememberSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderLiveTv
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMusic
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderPhotoAlbum
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.detail.DebugPage
 import com.github.damontecres.wholphin.ui.detail.episode.EpisodeDetails
@@ -50,7 +49,9 @@ import com.github.damontecres.wholphin.ui.redesign.search.SearchRoute
 import com.github.damontecres.wholphin.ui.redesign.settings.LicenseRoute
 import com.github.damontecres.wholphin.ui.redesign.settings.SettingsRoute
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
-import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
+import com.github.damontecres.wholphin.ui.redesign.photos.PhotoAlbum
+import com.github.damontecres.wholphin.ui.redesign.photos.PhotoFromElsewhere
+import com.github.damontecres.wholphin.ui.redesign.photos.PhotoSlideshow
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import timber.log.Timber
@@ -251,7 +252,7 @@ private fun DestinationPage(
 
                 BaseItemKind.PHOTO_ALBUM -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    CollectionFolderPhotoAlbum(
+                    PhotoAlbum(
                         preferences = preferences,
                         itemId = destination.itemId,
                         recursive = false,
@@ -290,6 +291,16 @@ private fun DestinationPage(
                 // Wholphin-Personal: in the page of its series
                 BaseItemKind.SEASON -> {
                     InSeriesPage(preferences, destination, modifier) { UnsupportedItem(destination, modifier) }
+                }
+
+                // Wholphin-Personal: from the home, the search or "Go to"
+                BaseItemKind.PHOTO -> {
+                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                        LaunchedEffect(Unit) { onClearBackdrop.invoke() }
+                        PhotoFromElsewhere(destination.itemId, modifier)
+                    } else {
+                        UnsupportedItem(destination, modifier)
+                    }
                 }
 
                 else -> {
@@ -347,9 +358,8 @@ private fun DestinationPage(
         }
 
         is Destination.Slideshow -> {
-            SlideshowPage(
-                slideshow = destination,
-            )
+            // Wholphin-Personal
+            PhotoSlideshow(preferences, destination, modifier)
         }
 
         Destination.Favorites -> {
@@ -506,7 +516,7 @@ fun CollectionFolder(
         CollectionType.HOMEVIDEOS,
         CollectionType.PHOTOS,
         -> {
-            CollectionFolderPhotoAlbum(
+            PhotoAlbum(
                 preferences = preferences,
                 itemId = destination.itemId,
                 recursive = recursiveOverride ?: false,

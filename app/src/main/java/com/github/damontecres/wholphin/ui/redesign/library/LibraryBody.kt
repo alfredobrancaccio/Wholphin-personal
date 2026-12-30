@@ -110,7 +110,8 @@ private fun playItem(
         if (item.type == BaseItemKind.PHOTO_ALBUM) {
             Destination.Slideshow(
                 parentId = item.id,
-                index = index,
+                // The place of the album in this grid says nothing about its photos
+                index = 0,
                 filter = CollectionFolderFilter(filter = model.state.filter),
                 sortAndDirection = model.state.sortAndDirection,
                 recursive = true,

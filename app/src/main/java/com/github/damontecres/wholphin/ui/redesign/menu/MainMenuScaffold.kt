@@ -258,7 +258,7 @@ internal fun isSettingsPage(destination: Destination): Boolean =
         destination == Destination.UserAppPreferences
 
 private val oldFolderTypes =
-    setOf(CollectionType.LIVETV, CollectionType.MUSIC, CollectionType.HOMEVIDEOS, CollectionType.PHOTOS)
+    setOf(CollectionType.LIVETV, CollectionType.MUSIC)
 
 private fun isLibraryPage(destination: Destination): Boolean =
     when (destination) {

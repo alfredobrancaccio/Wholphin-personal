@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_key_slideshow">Presentazione</string>
+    <string name="personal_key_slideshow_stop">Ferma</string>
+    <string name="personal_key_video_pause">Pausa video</string>
+    <string name="personal_key_video_resume">Riprendi video</string>
+    <string name="personal_key_rotate_left">Ruota sx</string>
+    <string name="personal_key_rotate_right">Ruota dx</string>
+    <string name="personal_key_zoom_in">Ingrandisci</string>
+    <string name="personal_key_zoom_out">Riduci</string>
+    <string name="personal_key_adjust">Regola</string>
+    <string name="personal_photo_save">Salva per questa foto</string>
+    <string name="personal_photo_clear">Azzera regolazioni</string>
+    <string name="personal_photo_position">%1$d di %2$d</string>
+    <string name="personal_photo_error">Impossibile caricare la foto</string>
+</resources>
