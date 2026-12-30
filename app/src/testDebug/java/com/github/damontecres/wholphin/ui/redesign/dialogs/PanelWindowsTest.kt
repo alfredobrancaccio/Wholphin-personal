@@ -322,13 +322,13 @@ class PanelWindowsTest {
     }
 
     @Test
-    fun musicLiveTvPhotosAndThePlayerKeepTheirWindows() {
+    fun liveTvPhotosAndThePlayerKeepTheirWindows() {
         val id = UUID(1, 1)
-        assertTrue(Destination.NowPlaying.keepsOwnWindows())
+        assertFalse(Destination.NowPlaying.keepsOwnWindows())
         assertTrue(Destination.Playback(id, 0).keepsOwnWindows())
-        assertTrue(Destination.MediaItem(id, BaseItemKind.MUSIC_ALBUM).keepsOwnWindows())
+        assertFalse(Destination.MediaItem(id, BaseItemKind.MUSIC_ALBUM).keepsOwnWindows())
         assertTrue(Destination.MediaItem(id, BaseItemKind.COLLECTION_FOLDER, CollectionType.LIVETV).keepsOwnWindows())
-        assertTrue(Destination.MediaItem(id, BaseItemKind.COLLECTION_FOLDER, CollectionType.MUSIC).keepsOwnWindows())
+        assertFalse(Destination.MediaItem(id, BaseItemKind.COLLECTION_FOLDER, CollectionType.MUSIC).keepsOwnWindows())
         assertFalse(Destination.MediaItem(id, BaseItemKind.MOVIE).keepsOwnWindows())
         assertFalse(Destination.MediaItem(id, BaseItemKind.COLLECTION_FOLDER, CollectionType.MOVIES).keepsOwnWindows())
         assertFalse(Destination.Search().keepsOwnWindows())

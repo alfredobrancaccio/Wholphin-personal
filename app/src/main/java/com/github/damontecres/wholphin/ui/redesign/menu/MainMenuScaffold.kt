@@ -211,6 +211,7 @@ private fun isWholeScreen(destination: Destination): Boolean =
         destination == Destination.License ||
         destination == Destination.UpdateApp ||
         destination == Destination.Debug ||
+        destination == Destination.NowPlaying ||
         (
             destination is Destination.MediaItem &&
                 destination.type in setOf(BaseItemKind.PERSON, BaseItemKind.BOX_SET)
@@ -245,6 +246,9 @@ internal fun isDetailsPage(destination: Destination): Boolean =
                     // Shown in the page of its series, or as a video
                     BaseItemKind.EPISODE,
                     BaseItemKind.SEASON,
+                    BaseItemKind.MUSIC_ALBUM,
+                    BaseItemKind.MUSIC_ARTIST,
+                    BaseItemKind.AUDIO,
                 )
         )
 
@@ -261,7 +265,7 @@ internal fun isSettingsPage(destination: Destination): Boolean =
         destination == Destination.UserAppPreferences
 
 private val oldFolderTypes =
-    setOf(CollectionType.LIVETV, CollectionType.MUSIC)
+    setOf(CollectionType.LIVETV)
 
 private fun isLibraryPage(destination: Destination): Boolean =
     when (destination) {

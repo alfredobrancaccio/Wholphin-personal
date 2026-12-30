@@ -25,6 +25,11 @@ import com.github.damontecres.wholphin.ui.redesign.homesettings.HomeSettingsRout
 import com.github.damontecres.wholphin.ui.playback.PlayExternalPage
 import com.github.damontecres.wholphin.ui.playback.PlaybackPage
 import com.github.damontecres.wholphin.ui.redesign.InSeriesPage
+import com.github.damontecres.wholphin.ui.redesign.music.AlbumPage
+import com.github.damontecres.wholphin.ui.redesign.music.ArtistPage
+import com.github.damontecres.wholphin.ui.redesign.music.MusicLibraryPage
+import com.github.damontecres.wholphin.ui.redesign.music.NowPlayingScreen
+import com.github.damontecres.wholphin.ui.redesign.music.SongPage
 import com.github.damontecres.wholphin.ui.redesign.MoviePage
 import com.github.damontecres.wholphin.ui.redesign.SeriesEpisodesPage
 import com.github.damontecres.wholphin.ui.redesign.SeriesPage
@@ -262,30 +267,42 @@ private fun DestinationPage(
 
                 BaseItemKind.MUSIC_ALBUM -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    AlbumDetailsPage(
-                        preferences = preferences,
-                        itemId = destination.itemId,
-                        initialSongId = destination.initialSongId,
-                        modifier = modifier,
-                    )
+                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                        AlbumPage(preferences, destination.itemId, modifier, destination.initialSongId)
+                    } else {
+                        AlbumDetailsPage(
+                            preferences = preferences,
+                            itemId = destination.itemId,
+                            initialSongId = destination.initialSongId,
+                            modifier = modifier,
+                        )
+                    }
                 }
 
                 BaseItemKind.MUSIC_ARTIST -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    ArtistDetailsPage(
-                        preferences = preferences,
-                        itemId = destination.itemId,
-                        modifier = modifier,
-                    )
+                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                        ArtistPage(preferences, destination.itemId, modifier)
+                    } else {
+                        ArtistDetailsPage(
+                            preferences = preferences,
+                            itemId = destination.itemId,
+                            modifier = modifier,
+                        )
+                    }
                 }
 
                 BaseItemKind.AUDIO -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    SongDetailsPage(
-                        preferences = preferences,
-                        itemId = destination.itemId,
-                        modifier = modifier,
-                    )
+                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                        SongPage(preferences, destination.itemId, modifier)
+                    } else {
+                        SongDetailsPage(
+                            preferences = preferences,
+                            itemId = destination.itemId,
+                            modifier = modifier,
+                        )
+                    }
                 }
 
                 // Wholphin-Personal: in the page of its series
@@ -371,7 +388,11 @@ private fun DestinationPage(
         }
 
         Destination.NowPlaying -> {
-            NowPlayingPage(modifier)
+            if (preferences.appPreferences.interfacePreferences.newInterface) {
+                NowPlayingScreen(modifier)
+            } else {
+                NowPlayingPage(modifier)
+            }
         }
 
         Destination.UpdateApp -> {
@@ -506,11 +527,15 @@ fun CollectionFolder(
         }
 
         CollectionType.MUSIC -> {
-            CollectionFolderMusic(
-                preferences,
-                destination,
-                modifier,
-            )
+            if (preferences.appPreferences.interfacePreferences.newInterface) {
+                MusicLibraryPage(preferences, destination, modifier)
+            } else {
+                CollectionFolderMusic(
+                    preferences,
+                    destination,
+                    modifier,
+                )
+            }
         }
 
         CollectionType.HOMEVIDEOS,

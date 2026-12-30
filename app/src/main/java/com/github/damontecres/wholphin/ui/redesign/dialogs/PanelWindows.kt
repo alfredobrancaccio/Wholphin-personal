@@ -21,31 +21,22 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalMenuKey
 import com.github.damontecres.wholphin.ui.redesign.OriginalLook
 import com.github.damontecres.wholphin.ui.redesign.keepsMenuKey
-import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 
 /** Whether windows, errors included, are drawn as the panels of the new interface */
 val LocalPanelWindows = compositionLocalOf { false }
 
-private val ownWindowTypes =
-    setOf(
-        BaseItemKind.MUSIC_ALBUM,
-        BaseItemKind.MUSIC_ARTIST,
-        BaseItemKind.AUDIO,
-    )
+private val ownWindowCollections = setOf(CollectionType.LIVETV)
 
-private val ownWindowCollections = setOf(CollectionType.MUSIC, CollectionType.LIVETV)
-
-/** Music, live TV & the player are not redesigned: their windows stay as they are */
+/** Live TV & the player are not redesigned: their windows stay as they are */
 fun Destination.keepsOwnWindows(): Boolean =
     when (this) {
         is Destination.Playback,
         is Destination.PlaybackList,
         is Destination.Recordings,
-        Destination.NowPlaying,
         -> true
 
-        is Destination.MediaItem -> type in ownWindowTypes || collectionType in ownWindowCollections
+        is Destination.MediaItem -> collectionType in ownWindowCollections
 
         is Destination.FilteredCollection -> collectionType in ownWindowCollections
 

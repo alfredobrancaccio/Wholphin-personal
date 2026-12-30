@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="personal_music_plot">Overview</string>
+    <string name="personal_music_shuffle_on">Shuffle on</string>
+    <string name="personal_music_repeat">Repeat</string>
+    <string name="personal_music_repeat_all">Repeat all</string>
+    <string name="personal_music_repeat_one">Repeat one</string>
+    <string name="personal_music_previous">Previous</string>
+    <string name="personal_music_back" tools:ignore="TypographyDashes">-10 s</string>
+    <string name="personal_music_forward">+30 s</string>
+    <string name="personal_music_next">Next</string>
+    <string name="personal_music_queue">Queue</string>
+    <string name="personal_music_options">Options</string>
+    <string name="personal_music_stop">Stop</string>
+    <string name="personal_music_play">Play</string>
+    <string name="personal_music_pause">Pause</string>
+    <string name="personal_music_no_songs">No songs in the queue</string>
+    <plurals name="personal_music_albums">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+    <plurals name="personal_music_artists">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
+    </plurals>
+    <plurals name="personal_music_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+</resources>

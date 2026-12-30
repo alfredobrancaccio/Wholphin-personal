@@ -40,7 +40,6 @@ import com.github.damontecres.wholphin.ui.data.PlaylistSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.data.rememberAddToPlaylistDialog
 import com.github.damontecres.wholphin.ui.detail.ConfirmMediaTypeDialog
-import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
 import com.github.damontecres.wholphin.ui.detail.PlaylistViewModel
 import com.github.damontecres.wholphin.ui.main.settings.MoveDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
@@ -69,7 +68,7 @@ private const val MUSIC_CHECK_LIMIT = 50
 /** How long a move may take before another one is accepted anyway */
 private const val MOVE_WAIT_MS = 5000L
 
-/** The playlist page: the app's one for music, the new one for everything else */
+/** The playlist page, for music & video */
 @Composable
 fun PlaylistPage(
     preferences: UserPreferences,
@@ -108,11 +107,7 @@ fun PlaylistPage(
             }
     }
     val failed = state.item is DataLoadingState.Error || state.items is DataLoadingState.Error
-    // The menu leaves no room around a playlist: a music one takes the old pages'
-    if (music == true) {
-        val oldModifier = modifier.padding(start = PlayerTheme.ScreenPadding, end = 16.dp)
-        PlaylistDetails(preferences, destination, oldModifier, collectionViewModel, viewModel)
-    } else if (music == false || failed) {
+    if (music != null || failed) {
         VideoPlaylistPage(preferences, destination, collectionViewModel, viewModel, modifier)
     } else {
         LoadingPage(modifier, focusEnabled = false)

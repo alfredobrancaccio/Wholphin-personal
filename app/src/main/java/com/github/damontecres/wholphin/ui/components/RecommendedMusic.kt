@@ -18,7 +18,7 @@ import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import java.time.LocalDateTime
 import java.util.UUID
 
-private fun getRecommendedRows(parentId: UUID) =
+internal fun getMusicRecommendedRows(parentId: UUID) =
     listOf(
         RecommendedRow(
             title = R.string.recently_released,
@@ -88,7 +88,7 @@ fun RecommendedMusic(
                 it.create(
                     parentId = parentId,
                     suggestionsType = BaseItemKind.MUSIC_ALBUM,
-                    recommendedRows = getRecommendedRows(parentId),
+                    recommendedRows = getMusicRecommendedRows(parentId),
                     viewOptions =
                         HomeRowViewOptions(
                             aspectRatio = AspectRatio.SQUARE,

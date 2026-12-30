@@ -197,6 +197,12 @@ adb logcat -d | grep -i "backdrop"
 - Cambiare qualcosa, scegliere un'altra pagina da ☰: chiede se salvare.
 - Salvare sul server e ricaricare.
 
+## Musica (mai provata su TV)
+
+- Libreria e le sue schede; artista e album; Indietro dopo alcuni brani.
+- In riproduzione: Giù apre la coda, spostare e togliere un brano, Su va ai testi, visualizzatore.
+- Playlist musicale: riprodurre, spostare, togliere.
+
 ## Dopo un uso lungo
 
 - [ ] Un'ora di uso normale: nessun rallentamento, nessuna chiusura, nessun lampeggio di loghi o sfondi

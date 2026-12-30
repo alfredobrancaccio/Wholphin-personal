@@ -567,9 +567,10 @@ class MainMenuTest {
         settle()
         // The libraries, licenses & the like leave their own margin
         assertEquals(0.dp, composeTestRule.onNodeWithTag("card_0").getUnclippedBoundsInRoot().left)
+        // Now playing places its own things from the edge of the screen
         destination = Destination.NowPlaying
         settle()
-        assertEquals(48.dp, composeTestRule.onNodeWithTag("card_0").getUnclippedBoundsInRoot().left)
+        assertEquals(0.dp, composeTestRule.onNodeWithTag("card_0").getUnclippedBoundsInRoot().left)
     }
 }
 

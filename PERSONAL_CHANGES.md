@@ -480,6 +480,14 @@ Restano come prima: «Ripristina» di una riga usa valori generici per Live TV, 
 
 *Rimozione*: se upstream offre una pagina equivalente.
 
+## 41. Musica nella nuova interfaccia (30 dicembre 2026)
+
+`ui/redesign/music/`: libreria, artista, album, brano e «In riproduzione», con coda e opzioni a pannello; le playlist musicali usano la pagina playlist nuova. Stessi ViewModel e servizi. Corretto: «Riproduci» dal menu di un album simile suona quell'album. Toccati `PanelWindows`, `ContextMenu`, `RecommendedMusic` (`getMusicRecommendedRows`), `DestinationContent`, `MainMenuScaffold`, `LibraryPlaylist`. Test `redesign.music.*`. **Non provata su TV.** Non provate nemmeno dai test: libreria Musica (schede, griglie, Generi, Riproduci tutto, Casuale), playlist musicale con brani, menu di artista e album, «Trama», eliminazione, pagina del brano senza album, testi e permesso del visualizzatore.
+
+Da controllare a ogni sincronizzazione: `ArtistDetailsPage`, `AlbumDetailsPage`, `SongDetailsPage`, `NowPlayingPage`, `CollectionFolderMusic`, `RecommendedMusic`.
+
+*Rimozione*: con la nuova interfaccia.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.
