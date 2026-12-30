@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -97,5 +98,26 @@ class BackdropServiceTest {
             advanceUntilIdle()
             assertEquals(BackdropResult.NONE, service.backdropFlow.value)
             assertEquals(emptyList<String>(), requests)
+        }
+
+    /** Between two pages with the whole screen for the image: who asked must not wait for it */
+    @Test
+    fun whoAsksDoesNotWaitWhileTheWholeScreenIsInUse() =
+        runTest {
+            WholphinDispatchers.IO = StandardTestDispatcher(testScheduler)
+            val service = service(BackdropStyle.BACKDROP_DYNAMIC_COLOR)
+            service.fullScreen.value = true
+            val asking = launch { service.submit("one", "backdrop/1") }
+            advanceUntilIdle()
+            val returned = asking.isCompleted
+            asking.cancel()
+            assertTrue("submit() is still waiting", returned)
+            assertEquals("one", service.wanted.value?.itemId)
+            assertEquals(emptyList<String>(), requests)
+
+            // Once that page is gone the colors are still prepared
+            service.fullScreen.value = false
+            advanceUntilIdle()
+            assertEquals("backdrop/1", service.backdropFlow.value.imageUrl)
         }
 }

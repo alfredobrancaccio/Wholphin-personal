@@ -59,6 +59,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
@@ -70,6 +71,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
+import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.NamedKeys
 import com.github.damontecres.wholphin.ui.redesign.PageVeil
@@ -237,6 +239,18 @@ internal fun LibraryScaffold(
     // The name can be reached from the line of the tabs & keys only, so up from a grid stops there
     var belowFocused by remember { mutableStateOf(false) }
     val line = remember { FocusRequester() }
+
+    // What the page before showed must not stay: on entering, on coming back, and once more when it
+    // has gone, as it can ask again on its way out. The rows of the Home look have their own images
+    val noCardImage = model?.let { !it.state.viewOptions.showBackdrop } ?: (veil != PageVeil.Home)
+    if (noCardImage) {
+        val clearBackdrop = LocalClearBackdrop.current
+        LifecycleResumeEffect(model?.key) {
+            clearBackdrop()
+            onPauseOrDispose {}
+        }
+        LaunchedEffect(model?.key) { clearBackdrop() }
+    }
 
     Column(
         modifier

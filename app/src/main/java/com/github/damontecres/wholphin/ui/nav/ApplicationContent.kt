@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -24,6 +25,7 @@ import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.redesign.AppBackground
 import com.github.damontecres.wholphin.ui.redesign.EntryLook
+import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
 import com.github.damontecres.wholphin.ui.redesign.PageBackdropState
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -81,6 +83,8 @@ fun ApplicationContent(
             )
         }
         val navDrawerListState = rememberLazyListState()
+        // Wholphin-Personal: for the pages of the new interface which show no image of their cards
+        val clearBackdrop: () -> Unit = remember(viewModel) { { viewModel.clearBackdrop() } }
         NavDisplay(
             backStack = navigationManager.backStack,
             onBack = { navigationManager.goBack() },
@@ -94,36 +98,38 @@ fun ApplicationContent(
                 val contentKey = "${key}_${server?.id}_${user?.id}"
                 NavEntry(key, contentKey = contentKey) {
                     EntryLook(key, preferences.appPreferences.interfacePreferences.newInterface, pageBackdrop) {
-                        if (key.fullScreen) {
-                            DestinationContent(
-                                destination = key,
-                                preferences = preferences,
-                                onClearBackdrop = viewModel::clearBackdrop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else if (user != null && server != null && preferences.appPreferences.interfacePreferences.newInterface) {
-                            // Wholphin-Personal: the new interface has its own menu, over the page
-                            MainMenuPage(
-                                destination = key,
-                                preferences = preferences,
-                                user = user,
-                                server = server,
-                                onClearBackdrop = viewModel::clearBackdrop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else if (user != null && server != null) {
-                            NavDrawer(
-                                destination = key,
-                                preferences = preferences,
-                                user = user,
-                                server = server,
-                                drawerState = drawerState,
-                                navDrawerListState = navDrawerListState,
-                                onClearBackdrop = viewModel::clearBackdrop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            ErrorMessage("Trying to go to $key without a user logged in", null)
+                        CompositionLocalProvider(LocalClearBackdrop provides clearBackdrop) {
+                            if (key.fullScreen) {
+                                DestinationContent(
+                                    destination = key,
+                                    preferences = preferences,
+                                    onClearBackdrop = viewModel::clearBackdrop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else if (user != null && server != null && preferences.appPreferences.interfacePreferences.newInterface) {
+                                // Wholphin-Personal: the new interface has its own menu, over the page
+                                MainMenuPage(
+                                    destination = key,
+                                    preferences = preferences,
+                                    user = user,
+                                    server = server,
+                                    onClearBackdrop = viewModel::clearBackdrop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else if (user != null && server != null) {
+                                NavDrawer(
+                                    destination = key,
+                                    preferences = preferences,
+                                    user = user,
+                                    server = server,
+                                    drawerState = drawerState,
+                                    navDrawerListState = navDrawerListState,
+                                    onClearBackdrop = viewModel::clearBackdrop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else {
+                                ErrorMessage("Trying to go to $key without a user logged in", null)
+                            }
                         }
                     }
                 }

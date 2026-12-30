@@ -19,13 +19,15 @@ import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.BackdropStyle
 import com.github.damontecres.wholphin.ui.redesign.lightBackdropUrl
+import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -67,6 +69,9 @@ class BackdropService
 
         /** The request being prepared: a newer one cancels it */
         private val pending = AtomicReference<Job?>(null)
+
+        /** Wholphin-Personal: where it is prepared, so that nobody who asks for an image waits for it */
+        private val scope = CoroutineScope(SupervisorJob() + ExceptionHandler())
 
         /**
          * Update the backdrop to use the specified item
@@ -112,11 +117,12 @@ class BackdropService
                     )
                 }
                 // Wholphin-Personal: nothing is downloaded for a title only passed by
-                coroutineScope {
-                    val request = launch(start = CoroutineStart.LAZY) { extractColors(itemId, imageUrl) }
-                    pending.getAndSet(request)?.cancel()
-                    request.start()
-                }
+                val request =
+                    scope.launch(WholphinDispatchers.IO, start = CoroutineStart.LAZY) {
+                        extractColors(itemId, imageUrl)
+                    }
+                pending.getAndSet(request)?.cancel()
+                request.start()
             }
         }
 

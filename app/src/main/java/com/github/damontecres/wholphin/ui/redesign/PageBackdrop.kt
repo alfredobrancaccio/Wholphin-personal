@@ -203,6 +203,9 @@ class PageBackdropState internal constructor() {
     }
 }
 
+/** Takes away the image behind the page, for a page which shows none of its cards' ones */
+val LocalClearBackdrop = staticCompositionLocalOf<() -> Unit> { {} }
+
 /** Null where there is no backdrop, as in the tests of a single page */
 val LocalPageBackdrop = staticCompositionLocalOf<PageBackdropState?> { null }
 

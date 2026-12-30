@@ -59,6 +59,7 @@ import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
 import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
+import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
@@ -194,12 +195,14 @@ class LibraryTest {
         savedPosition: Int = 0,
         baseFilter: GetItemsFilter = GetItemsFilter(),
         section: () -> Boolean = { false },
+        clearBackdrop: () -> Unit = {},
     ) {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true),
                 LocalMainMenu provides mainMenu,
+                LocalClearBackdrop provides clearBackdrop,
             ) {
                 WholphinTheme {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
@@ -1161,6 +1164,23 @@ class LibraryTest {
             ?.config
             ?.get(SemanticsProperties.Text)
             ?.joinToString()
+
+    @Test
+    fun withoutTheImagesOfTheCardsTheOneBehindIsTakenAway() {
+        var cleared = 0
+        show(clearBackdrop = { cleared++ })
+        assertTrue(cleared > 0)
+        assertTrue("backdrop" !in calls)
+    }
+
+    @Test
+    fun withTheImagesOfTheCardsTheFocusedOneIsAskedFor() {
+        var cleared = 0
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(showBackdrop = true))
+        show(clearBackdrop = { cleared++ })
+        assertTrue("backdrop" in calls)
+        assertEquals(0, cleared)
+    }
 
     @Test
     fun theCounterShowsWhileMovingAndGoes() {

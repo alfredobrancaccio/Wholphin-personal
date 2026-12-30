@@ -61,12 +61,16 @@ import com.google.common.cache.CacheBuilder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.jellyfin.sdk.model.UUID
 import org.jellyfin.sdk.model.api.ImageType
 import timber.log.Timber
 import javax.inject.Inject
+
+/** Wholphin-Personal: how long a title keeps the focus before its rating is asked for */
+private const val RATING_REST_MS = 500L
 
 @HiltViewModel
 class SeerrDiscoverViewModel
@@ -244,6 +248,8 @@ class SeerrDiscoverViewModel
                     if (item != null) {
                         backdropService.submit("discover_${item.id}", item.backDropUrl)
                         if (item is DiscoverFocusedItem.Item) {
+                            // Cancelled when the focus moves on
+                            delay(RATING_REST_MS)
                             fetchRating(item.id, item.item.type)
                         }
                     } else {
