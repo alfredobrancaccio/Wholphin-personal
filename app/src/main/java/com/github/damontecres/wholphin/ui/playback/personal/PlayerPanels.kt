@@ -81,6 +81,8 @@ data class PanelData(
     val sleepTimer: StateFlow<SleepTimerState> = MutableStateFlow(SleepTimerState()),
     /** Whether the sleep timer waits for the end of an episode, or of a film */
     val isEpisode: Boolean = false,
+    /** A live channel: it has no end & no subtitles to search */
+    val isLive: Boolean = false,
 )
 
 /**
@@ -139,17 +141,19 @@ fun PlayerPanelContent(
                         settings.subtitleStreams.forEach { stream ->
                             add(stream.toRow(settings.subtitleIndex) { choose(stream.index) })
                         }
-                        add(
-                            PanelRow(
-                                title = stringResource(R.string.search_and_download),
-                                enabled = settings.hasSubtitleDownloadPermission,
-                                submenu = true,
-                                testTag = "subtitle_search",
-                            ) {
-                                close()
-                                onPlaybackActionClick(PlaybackAction.SearchCaptions)
-                            },
-                        )
+                        if (!data.isLive) {
+                            add(
+                                PanelRow(
+                                    title = stringResource(R.string.search_and_download),
+                                    enabled = settings.hasSubtitleDownloadPermission,
+                                    submenu = true,
+                                    testTag = "subtitle_search",
+                                ) {
+                                    close()
+                                    onPlaybackActionClick(PlaybackAction.SearchCaptions)
+                                },
+                            )
+                        }
                     }
                 PanelList(rows, wrap = true)
             }
@@ -230,8 +234,9 @@ fun PlayerPanelContent(
         PlaybackDialogType.SLEEP_TIMER -> {
             val sleep by data.sleepTimer.collectAsState()
             PlayerPanel(stringResource(R.string.personal_sleep_timer), CompactWidth, backToSettings, modifier) {
+                val choices = SleepChoice.entries.filterNot { data.isLive && it == SleepChoice.END_OF_ITEM }
                 val rows =
-                    SleepChoice.entries.map { choice ->
+                    choices.map { choice ->
                         PanelRow(
                             title = sleepChoiceName(choice, data.isEpisode),
                             selected = choice == sleep.choice,
@@ -241,7 +246,7 @@ fun PlayerPanelContent(
                             onPlaybackActionClick(PlaybackAction.SetSleepTimer(choice))
                         }
                     }
-                PanelList(rows, initialIndex = sleep.choice.ordinal)
+                PanelList(rows, initialIndex = choices.indexOf(sleep.choice).coerceAtLeast(0))
             }
         }
 

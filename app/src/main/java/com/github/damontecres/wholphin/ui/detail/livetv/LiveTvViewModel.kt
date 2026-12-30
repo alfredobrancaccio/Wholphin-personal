@@ -225,6 +225,8 @@ class LiveTvViewModel
             guideStart: LocalDateTime,
             channels: List<TvChannel>,
             channelIndices: IntRange,
+            /** Wholphin-Personal: the hours of the guide, when they change together with the programs */
+            newTimes: List<LocalDateTime>? = null,
         ) = mutex.withLock {
             val maxStartDate = guideStart.plusHours(MAX_HOURS).minusMinutes(1)
             val minEndDate = guideStart.plusMinutes(1L)
@@ -422,6 +424,7 @@ class LiveTvViewModel
             Timber.d("Got ${fetchedPrograms.size} programs & ${finalProgramList.size} total programs")
             _state.update {
                 it.copy(
+                    guideTimes = newTimes ?: it.guideTimes,
                     channelProgramCount = channelProgramCount,
                     programs =
                         FetchedPrograms(
@@ -430,6 +433,25 @@ class LiveTvViewModel
                             programsByChannel,
                         ),
                 )
+            }
+        }
+
+        /** Wholphin-Personal: the guide read again, from the half hour it is now, such as on coming back to it */
+        fun refreshGuide() {
+            val current = state.value
+            if (current.loading != LoadingState.Success || current.channels.isEmpty()) return
+            viewModelScope.launchIO {
+                _state.update { it.copy(refreshing = true) }
+                try {
+                    val times = buildGuideTimes()
+                    fetchPrograms(times.first(), current.channels, current.programs.range, times)
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (ex: Exception) {
+                    // What was there stays
+                    Timber.w(ex, "Error reading the guide again")
+                }
+                _state.update { it.copy(refreshing = false) }
             }
         }
 

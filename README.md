@@ -26,6 +26,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 - Customize Home shows your rows next to a live preview of your real Home: press OK on a row to move, edit or remove it, and you are asked before unsaved changes are lost. †
 - Music library, artist, album, song and playlist pages match the rest of the new interface. †
 - Now playing shows the cover and song in the middle, named keys, and the queue and view options in panels, with lyrics and visualizer at the sides. †
+- Live TV has a guide readable from the couch with what is on air highlighted, a clear program window to watch or record, scheduled recordings, and a player that shows the current program on live channels. †
 - Keys and list rows have a smooth continuous curve in place of rounded corners, in the player and in the new pages. †
 - A new look for Home, movies, series, libraries, collections, playlists, Discover, search, people, settings, sign-in and dialogs, with full-screen artwork and buttons that always show their name.
 - A main menu that opens as a panel over the page, in place of the icon column; Back on Home opens it and never closes the app.

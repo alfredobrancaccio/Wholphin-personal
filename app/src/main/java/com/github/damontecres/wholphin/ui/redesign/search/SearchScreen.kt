@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.components.rememberContextMenu
 import com.github.damontecres.wholphin.ui.data.RowColumn
-import com.github.damontecres.wholphin.ui.detail.livetv.ProgramDialog
+import com.github.damontecres.wholphin.ui.redesign.livetv.ProgramPanel
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.search.SearchPage
@@ -211,9 +211,8 @@ fun SearchScreen(
 
     if (showProgram) {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
-        ProgramDialog(
+        ProgramPanel(
             state = programState.loading,
-            canRecord = true,
             onDismissRequest = { showProgram = false },
             onWatch = {
                 showProgram = false

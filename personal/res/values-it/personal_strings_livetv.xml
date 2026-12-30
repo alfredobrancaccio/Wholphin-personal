@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="personal_livetv_channels">
+        <item quantity="one">%d canale</item>
+        <item quantity="other">%d canali</item>
+    </plurals>
+    <string name="personal_livetv_scheduled">Programmate</string>
+    <string name="personal_livetv_options">Opzioni</string>
+    <string name="personal_livetv_today">Oggi</string>
+    <string name="personal_livetv_tomorrow">Domani</string>
+    <string name="personal_livetv_no_guide">Nessun dato nella guida per questo orario</string>
+    <string name="personal_livetv_no_channels">Live TV è attiva, ma non ci sono canali</string>
+    <string name="personal_livetv_no_channel">Questo programma non ha un canale</string>
+    <string name="personal_livetv_record_episode">Registra puntata</string>
+    <string name="personal_livetv_cancel_series">Annulla serie</string>
+    <string name="personal_livetv_cancel">Annulla registrazione</string>
+    <string name="personal_livetv_live">In diretta</string>
+</resources>

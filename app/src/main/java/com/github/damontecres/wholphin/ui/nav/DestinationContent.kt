@@ -12,9 +12,7 @@ import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.rememberSortOptions
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderLiveTv
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMusic
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.detail.DebugPage
 import com.github.damontecres.wholphin.ui.detail.episode.EpisodeDetails
 import com.github.damontecres.wholphin.ui.detail.music.AlbumDetailsPage
@@ -24,6 +22,8 @@ import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
 import com.github.damontecres.wholphin.ui.redesign.homesettings.HomeSettingsRoute
 import com.github.damontecres.wholphin.ui.playback.PlayExternalPage
 import com.github.damontecres.wholphin.ui.playback.PlaybackPage
+import com.github.damontecres.wholphin.ui.redesign.livetv.LiveTvRoute
+import com.github.damontecres.wholphin.ui.redesign.livetv.RecordingsRoute
 import com.github.damontecres.wholphin.ui.redesign.InSeriesPage
 import com.github.damontecres.wholphin.ui.redesign.music.AlbumPage
 import com.github.damontecres.wholphin.ui.redesign.music.ArtistPage
@@ -357,12 +357,7 @@ private fun DestinationPage(
 
         is Destination.Recordings -> {
             LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-            CollectionFolderRecordings(
-                preferences,
-                destination.itemId,
-                false,
-                modifier,
-            )
+            RecordingsRoute(preferences, destination.itemId, modifier)
         }
 
         is Destination.ItemGrid<*> -> {
@@ -519,11 +514,7 @@ fun CollectionFolder(
         }
 
         CollectionType.LIVETV -> {
-            CollectionFolderLiveTv(
-                preferences = preferences,
-                destination = destination,
-                modifier = modifier,
-            )
+            LiveTvRoute(preferences, destination, modifier)
         }
 
         CollectionType.MUSIC -> {

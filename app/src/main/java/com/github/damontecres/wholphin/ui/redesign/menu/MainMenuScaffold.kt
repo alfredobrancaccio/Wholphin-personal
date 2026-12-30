@@ -264,18 +264,19 @@ internal fun isSettingsPage(destination: Destination): Boolean =
         destination == Destination.FeaturedSettings ||
         destination == Destination.UserAppPreferences
 
-private val oldFolderTypes =
-    setOf(CollectionType.LIVETV)
-
 private fun isLibraryPage(destination: Destination): Boolean =
     when (destination) {
-        is Destination.FilteredCollection, is Destination.MoreHomeRow, is Destination.ItemGrid<*>, Destination.Favorites -> {
+        is Destination.FilteredCollection,
+        is Destination.MoreHomeRow,
+        is Destination.ItemGrid<*>,
+        is Destination.Recordings,
+        Destination.Favorites,
+        -> {
             true
         }
 
         is Destination.MediaItem -> {
-            destination.type in setOf(BaseItemKind.COLLECTION_FOLDER, BaseItemKind.FOLDER, BaseItemKind.USER_VIEW) &&
-                destination.collectionType !in oldFolderTypes
+            destination.type in setOf(BaseItemKind.COLLECTION_FOLDER, BaseItemKind.FOLDER, BaseItemKind.USER_VIEW)
         }
 
         else -> {

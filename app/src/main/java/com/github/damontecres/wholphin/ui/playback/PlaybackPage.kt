@@ -1,5 +1,8 @@
 package com.github.damontecres.wholphin.ui.playback
 
+import com.github.damontecres.wholphin.ui.redesign.livetv.rememberLiveNow
+import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
+import androidx.compose.runtime.CompositionLocalProvider
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -216,14 +219,18 @@ fun PlaybackPage(
 
         LoadingState.Success -> {
             val playerState by viewModel.currentPlayer.collectAsState()
-            PlaybackPageContent(
-                playerInstance = playerState!!,
-                preferences = preferences,
-                destination = destination,
-                viewModel = viewModel,
-                modifier = modifier,
-                loadingWait = loadingWait,
-            )
+            // Wholphin-Personal: on a live channel the player says what is on air
+            val liveNow = rememberLiveNow(state.currentPlayback?.item)
+            CompositionLocalProvider(LocalLiveNow provides liveNow) {
+                PlaybackPageContent(
+                    playerInstance = playerState!!,
+                    preferences = preferences,
+                    destination = destination,
+                    viewModel = viewModel,
+                    modifier = modifier,
+                    loadingWait = loadingWait,
+                )
+            }
         }
     }
 }
@@ -1003,6 +1010,7 @@ fun PlaybackPageContent(
                                     player = player,
                                     sleepTimer = viewModel.sleep,
                                     isEpisode = state.currentPlayback?.item?.type == BaseItemKind.EPISODE,
+                                    isLive = state.currentPlayback?.item?.type == BaseItemKind.TV_CHANNEL,
                                 ),
                             onOpen = { playbackDialog = it },
                             onPlaybackActionClick = onPlaybackActionClick,

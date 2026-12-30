@@ -4,6 +4,7 @@ package com.github.damontecres.wholphin.ui.playback.overlay
  * Wholphin-Personal: redesigned playback overlay, see personal/docs/PLAYBACK_UI.md
  */
 
+import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -805,6 +806,8 @@ private fun TitleInfo(
     val context = LocalContext.current
     val resources = LocalResources.current
     var endTime by remember { mutableStateOf<String?>(null) }
+    // Wholphin-Personal: a live channel never ends
+    val live = LocalLiveNow.current
     LaunchedEffect(player, context) {
         while (isActive) {
             val duration = player.duration
@@ -848,7 +851,15 @@ private fun TitleInfo(
                         ?.let { resources.inWords(it) },
                 ).joinToString(DATA_SEPARATOR).ifBlank { null }
             }
-        details?.let {
+        // Wholphin-Personal: what is on air
+        val onAir =
+            live?.let { now ->
+                listOfNotNull(
+                    now.program,
+                    now.start?.let { start -> now.end?.let { end -> "${formatTime(context, start)} - ${formatTime(context, end)}" } },
+                ).joinToString(DATA_SEPARATOR).ifBlank { null }
+            }
+        (onAir ?: details)?.let {
             Text(
                 text = it,
                 color = Color.White,
@@ -862,7 +873,7 @@ private fun TitleInfo(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val secondary = Color.White.copy(alpha = .7f)
-            endTime?.let {
+            endTime?.takeIf { live == null }?.let {
                 Text(text = stringResource(R.string.ends_at, it), color = secondary, fontSize = AppText.Note)
             }
             if (showClock) {

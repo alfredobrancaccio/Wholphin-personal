@@ -488,6 +488,14 @@ Da controllare a ogni sincronizzazione: `ArtistDetailsPage`, `AlbumDetailsPage`,
 
 *Rimozione*: con la nuova interfaccia.
 
+## 42. Live TV nella nuova interfaccia (30 dicembre 2026)
+
+`ui/redesign/livetv/`: guida, Programmate, finestra del programma, Registrazioni. In diretta il player mostra il programma in onda, senza «Finisce alle», «Cerca sottotitoli» né «fine episodio». «Registra» non compare senza permesso. Ganci in `LiveTvViewModel.refreshGuide`, `DestinationContent`, `PlaybackPage`, `PlaybackOverlay`, `PlayerWidgets`, `PlayerPanels`, `LibraryScaffold`, `SearchScreen`, `MainMenuScaffold`. Con questa parte solo il player resta con finestre proprie (`PanelWindows`). Test: `LiveTvShotsTest`. **Non provata su TV.** Non provate nemmeno dai test: dati veri dei ViewModel, schede delle cartelle e pagina Registrazioni, registrare/annullare/preferiti, salvataggio delle opzioni, errori e «nessun canale», player in diretta, finestra del programma dalla ricerca.
+
+Lavoro a parte, non fatto: audio e tracce in diretta, recupero quando si resta indietro. Nessun cambio di canale nel player.
+
+*Rimozione*: se upstream rifà la Live TV in modo equivalente.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

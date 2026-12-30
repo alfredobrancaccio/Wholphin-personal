@@ -203,6 +203,13 @@ adb logcat -d | grep -i "backdrop"
 - In riproduzione: Giù apre la coda, spostare e togliere un brano, Su va ai testi, visualizzatore.
 - Playlist musicale: riprodurre, spostare, togliere.
 
+## Live TV (mai provata su TV)
+
+- Scorrere la guida in su, in giù e di lato; la linea dell'ora avanza da sola.
+- Dalla prima riga Su va alle schede; dai canali Sinistra apre il menu.
+- Registrare e annullare un programma e una serie.
+- In diretta il player dice il programma, senza «Finisce alle».
+
 ## Dopo un uso lungo
 
 - [ ] Un'ora di uso normale: nessun rallentamento, nessuna chiusura, nessun lampeggio di loghi o sfondi

@@ -673,7 +673,8 @@ class CollectionPlaylistTest {
         assertEquals(none, page(BaseItemKind.PLAYLIST))
         assertEquals(none, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.PLAYLISTS))
         assertEquals(none, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.MUSIC))
-        assertEquals(old, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.LIVETV))
+        assertEquals(none, page(BaseItemKind.COLLECTION_FOLDER, CollectionType.LIVETV))
+        assertEquals(old, page(BaseItemKind.GENRE))
     }
 
     // With the new interface off the app's pages are shown

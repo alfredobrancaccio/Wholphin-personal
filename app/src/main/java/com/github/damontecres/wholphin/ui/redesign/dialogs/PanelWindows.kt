@@ -19,29 +19,13 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalMenuKey
-import com.github.damontecres.wholphin.ui.redesign.OriginalLook
 import com.github.damontecres.wholphin.ui.redesign.keepsMenuKey
-import org.jellyfin.sdk.model.api.CollectionType
 
 /** Whether windows, errors included, are drawn as the panels of the new interface */
 val LocalPanelWindows = compositionLocalOf { false }
 
-private val ownWindowCollections = setOf(CollectionType.LIVETV)
-
-/** Live TV & the player are not redesigned: their windows stay as they are */
-fun Destination.keepsOwnWindows(): Boolean =
-    when (this) {
-        is Destination.Playback,
-        is Destination.PlaybackList,
-        is Destination.Recordings,
-        -> true
-
-        is Destination.MediaItem -> collectionType in ownWindowCollections
-
-        is Destination.FilteredCollection -> collectionType in ownWindowCollections
-
-        else -> false
-    }
+/** Only the player is apart: it has its own panels */
+fun Destination.keepsOwnWindows(): Boolean = this is Destination.Playback || this is Destination.PlaybackList
 
 /** The windows of the page at [destination] */
 @Composable
@@ -53,12 +37,7 @@ fun PanelWindowsFor(
         LocalPanelWindows provides (LocalPanelWindows.current && !destination.keepsOwnWindows()),
         LocalMenuKey provides (LocalMenuKey.current && !destination.keepsMenuKey()),
     ) {
-        // The player is the only one of them with the new letters
-        if (destination.keepsOwnWindows() && destination !is Destination.Playback && destination !is Destination.PlaybackList) {
-            OriginalLook(content)
-        } else {
-            content()
-        }
+        content()
     }
 }
 

@@ -196,6 +196,10 @@ internal fun LibraryScaffold(
     /** Over the image behind the page: a tab made of rows has the Home's one */
     veil: PageVeil = PageVeil.Page,
     menu: @Composable (ContextMenuUtils) -> Unit = ShowContextMenu,
+    /** For a tab without a grid: what stands beside the name */
+    ownState: (@Composable () -> Unit)? = null,
+    /** For a tab without a grid: the keys of the page */
+    ownKeys: (@Composable (LibraryFocus) -> List<ActionKey>)? = null,
     content: @Composable () -> Unit = {},
 ) {
     val focus = remember { LibraryFocus() }
@@ -292,7 +296,7 @@ internal fun LibraryScaffold(
                                 it.actions.onClickRandom()
                             },
                         )
-                    }.orEmpty()
+                    } ?: ownKeys?.invoke(focus).orEmpty()
             LibraryHeader(
                 title = title.orEmpty(),
                 named = named,
@@ -302,7 +306,7 @@ internal fun LibraryScaffold(
                 line = line,
                 tabs = tabs,
                 tabFocus = emptyFocus,
-                state = model?.let { { room -> LibraryState(it, count, room) } },
+                state = model?.let { { room -> LibraryState(it, count, room) } } ?: ownState?.let { own -> { _ -> own() } },
                 onBottom = { panelTop = it },
             )
         }

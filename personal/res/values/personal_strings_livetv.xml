@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="personal_livetv_channels">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+    <string name="personal_livetv_scheduled">Scheduled</string>
+    <string name="personal_livetv_options">Options</string>
+    <string name="personal_livetv_today">Today</string>
+    <string name="personal_livetv_tomorrow">Tomorrow</string>
+    <string name="personal_livetv_no_guide">No guide data for this time</string>
+    <string name="personal_livetv_no_channels">Live TV is on, but there are no channels</string>
+    <string name="personal_livetv_no_channel">This program has no channel</string>
+    <string name="personal_livetv_record_episode">Record episode</string>
+    <string name="personal_livetv_cancel_series">Cancel series</string>
+    <string name="personal_livetv_cancel">Cancel recording</string>
+    <string name="personal_livetv_live">Live</string>
+</resources>

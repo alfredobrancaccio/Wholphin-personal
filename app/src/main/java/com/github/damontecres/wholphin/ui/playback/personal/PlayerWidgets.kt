@@ -4,6 +4,13 @@ package com.github.damontecres.wholphin.ui.playback.personal
  * Wholphin-Personal: the building blocks of the playback overlay & Thumbnail Scrubbing. See personal/docs/PLAYBACK_UI.md
  */
 
+import java.time.LocalDateTime
+import java.time.Duration
+import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
+import com.github.damontecres.wholphin.ui.redesign.livetv.LiveNow
+import com.github.damontecres.wholphin.ui.formatTime
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.RowScope
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
@@ -298,6 +305,12 @@ fun TimelineRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             leading()
+            // A live channel: where the stream is says nothing, what is on air does
+            val live = LocalLiveNow.current
+            if (live != null) {
+                LiveTimeline(live, focused, barModifier.weight(1f))
+                return@Row
+            }
             val duration = durationMs.coerceAtLeast(0L)
             Text(text = formatTimecode(positionMs), style = LocalTextStyle.current.merge(TimeStyle))
             TimelineBar(
@@ -311,5 +324,32 @@ fun TimelineRow(
                 style = LocalTextStyle.current.merge(TimeStyle),
             )
         }
+    }
+}
+
+/** Wholphin-Personal: "Live", how far the program on air is & when it ends */
+@Composable
+private fun RowScope.LiveTimeline(
+    live: LiveNow,
+    focused: Boolean,
+    modifier: Modifier,
+) {
+    val now = LocalDateTime.now()
+    val start = live.start
+    val end = live.end
+    val progress =
+        if (start != null && end != null && end.isAfter(start)) {
+            (Duration.between(start, now).seconds.toFloat() / Duration.between(start, end).seconds).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+    Text(
+        text = stringResource(R.string.personal_livetv_live),
+        style = LocalTextStyle.current.merge(TimeStyle),
+        modifier = Modifier.testTag("live_label"),
+    )
+    TimelineBar(progress = progress, bufferedProgress = 0f, focused = focused, modifier = modifier)
+    if (end != null) {
+        Text(text = formatTime(LocalContext.current, end), style = LocalTextStyle.current.merge(TimeStyle))
     }
 }
