@@ -28,6 +28,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 32 | Correzioni a rotella e popup | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 33 | In evidenza: lingue e «Ripristina tutto» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 34 | Testata delle librerie su due righe | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 37 | Il focus entrando in una pagina | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 36 | Sottotitoli tornando indietro solo per i salti brevi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 35 | Lo sfondo non fa più aspettare le pagine | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 30 | Anno minimo su tabella | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
@@ -434,6 +435,14 @@ Lingua audio e Lingua sottotitoli nel gruppo Filtri, con i filtri del server usa
 Numero, ordine e filtri accanto al nome sulla stessa linea di scrittura; schede e tasti sulla riga sotto (`LibraryScaffold.kt`, `SearchContent.kt`, `FocusTabs.kt`; misure in `DESIGN_SYSTEM.md`).
 
 *Rimozione (32–34)*: quando upstream offre lo stesso.
+
+## 37. Il focus entrando in una pagina (31 dicembre 2026)
+
+Difetto visto sulla TV: una libreria aperta dal menu restava senza focus finché non si premeva →. `tryRequestFocus` risponde `true` anche quando il bersaglio non è ancora disegnato e il focus non è stato preso, quindi i tentativi si fermavano al primo (o ce n'era uno solo). Riprodotto nei test disegnando il bersaglio qualche fotogramma dopo; nei test normali gli effetti girano dopo il disegno e il difetto non si vede, e che sulla TV l'ordine sia quello è la spiegazione ricavata dal codice, non osservata.
+
+`ui/redesign/FocusOnEntry.kt`: `requestFocusUntilTaken` usa la risposta di `requestFocus(FocusDirection.Enter)` e riprova a ogni fotogramma (al massimo 600); non lo fa a menu aperto né, nelle librerie, se l'utente si è spostato durante l'attesa. Usata da librerie (griglie, elenchi, Generi, Studi), raccolte, Scopri, righe di Home e Consigliati, Preferiti vuoti. `tryRequestFocus` non cambia. Errori e griglie vuote che lasciavano la pagina senza focus ora lo prendono (`TakesFocus`; in `LibraryBody` anche quando è la libreria a non leggersi).
+
+*Rimozione*: con la nuova interfaccia.
 
 ## 36. Sottotitoli tornando indietro solo per i salti brevi (31 dicembre 2026)
 

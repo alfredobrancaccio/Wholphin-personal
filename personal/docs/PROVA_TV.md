@@ -158,6 +158,14 @@ adb logcat -d | grep -i "backdrop"
 - [ ] Lo stesso con la barra, i capitoli, il telecomando di un'altra app, MPV e un video convertito
 - [ ] La rotella offre solo multipli del salto indietro; la spiegazione cambia mentre si scorre
 
+## Il focus aprendo una pagina dal menu
+
+- [ ] Film e serie, su ogni scheda (Consigliati, Libreria, Collezioni, Generi, Studi), anche alla prima apertura dopo l'avvio: il focus è già sul contenuto e tutte le frecce rispondono
+- [ ] Preferiti, playlist, raccolte, Scopri, Cerca: lo stesso
+- [ ] Libreria lenta: premere una freccia durante il caricamento; il focus resta dove si è andati
+- [ ] Libreria vuota o con il server spento: c'è un comando con il focus
+- [ ] Da una scheda Indietro: il focus torna sul titolo di partenza
+
 ## Librerie, Scopri, ricerca
 
 - [ ] Libreria grande: filtri (HD, 4K, generi, anni), ordine, lettere
