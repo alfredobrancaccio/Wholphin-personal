@@ -82,18 +82,24 @@ import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
 import com.github.damontecres.wholphin.ui.playback.personal.ResumeStep
+import com.github.damontecres.wholphin.ui.playback.personal.SeekCommands
 import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
 import com.github.damontecres.wholphin.ui.playback.personal.SleepTimer
 import com.github.damontecres.wholphin.ui.playback.personal.SleepTimerState
+import com.github.damontecres.wholphin.ui.playback.personal.SmoothPosition
 import com.github.damontecres.wholphin.ui.playback.personal.SubtitlePlan
+import com.github.damontecres.wholphin.ui.playback.personal.SubtitleTextStore
 import com.github.damontecres.wholphin.ui.playback.personal.audioChangedMessage
 import com.github.damontecres.wholphin.ui.playback.personal.countsAsWatched
+import com.github.damontecres.wholphin.ui.playback.personal.cuesAt
 import com.github.damontecres.wholphin.ui.playback.personal.followsEpisode
 import com.github.damontecres.wholphin.ui.playback.personal.fullSubtitlesToTurnOn
+import com.github.damontecres.wholphin.ui.playback.personal.jumpTo
 import com.github.damontecres.wholphin.ui.playback.personal.planSubtitles
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
 import com.github.damontecres.wholphin.ui.playback.personal.rewindReturn
 import com.github.damontecres.wholphin.ui.playback.personal.subtitlesMessage
+import com.github.damontecres.wholphin.ui.playback.personal.textSubtitlesFor
 import com.github.damontecres.wholphin.ui.playback.personal.trickplayPrefetchOrder
 import com.github.damontecres.wholphin.ui.playback.personal.withFull
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyToMpv
@@ -141,6 +147,7 @@ import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.mediaSegmentApi
 import org.jellyfin.sdk.api.client.extensions.sessionApi
+import org.jellyfin.sdk.api.client.extensions.subtitleApi
 import org.jellyfin.sdk.api.client.extensions.trickPlayApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.api.sockets.subscribe
@@ -159,6 +166,7 @@ import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaystateCommand
 import org.jellyfin.sdk.model.api.PlaystateMessage
 import org.jellyfin.sdk.model.api.PlaystateRequest
+import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.TrickplayInfoDto
 import org.jellyfin.sdk.model.api.VideoRange
 import org.jellyfin.sdk.model.api.VideoRangeType
@@ -400,6 +408,7 @@ class PlaybackViewModel
 
         private fun configurePlayer() {
             player.addListener(this)
+            SeekCommands.listener = appSeeks
             (player as? ExoPlayer)?.addAnalyticsListener(this)
             subscribeToWebSocket()
             jobs.add(listenForTranscodeReason())
@@ -429,6 +438,7 @@ class PlaybackViewModel
             }
             if (preferences.appPreferences.playbackPreferences.refreshRateSwitching) {
                 addCloseable { refreshRateService.resetRefreshRate() }
+                addCloseable { if (SeekCommands.listener === appSeeks) SeekCommands.listener = null }
             }
             controllerViewState.hideMilliseconds =
                 preferences.appPreferences.playbackPreferences.controllerTimeoutMs
@@ -671,6 +681,8 @@ class PlaybackViewModel
             complete: Boolean = false,
         ): Boolean =
             withContext(WholphinDispatchers.IO) {
+                // Wholphin-Personal: the subtitle texts read for another title are dropped
+                subtitleText.forTitle(queueItem.id)
                 // New item, so we can clear the media segment tracker & subtitle cues
                 resetSegmentState()
                 _state.update { it.copy(subtitleCues = emptyList()) }
@@ -2202,8 +2214,22 @@ class PlaybackViewModel
         private var rewindUntil: Long? = null
         private var rewindJob: Job? = null
 
-        /** How the player chose its tracks before they were turned on */
-        private var beforeRewind: TrackSelectionParameters? = null
+        /** Puts the player's subtitles back as they were before the rewind, null if not touched */
+        private var afterRewind: (() -> Unit)? = null
+
+        /** While the text read from the server is on screen the player's own cues are not */
+        private var textShown = false
+
+        private val subtitleText =
+            SubtitleTextStore(viewModelScope) { itemId, sourceId, index ->
+                api.subtitleApi.getSubtitle(itemId, sourceId, index, "vtt").content
+            }
+
+        private val appSeeks: (Player, Long, Long) -> Unit = { seeked, from, to ->
+            if (seeked === player && state.value.currentPlayback?.backend == PlayerBackend.MPV && !ResumeStep.inProgress) {
+                onRewindSeek(from, to)
+            }
+        }
 
         override fun onPositionDiscontinuity(
             oldPosition: Player.PositionInfo,
@@ -2211,58 +2237,149 @@ class PlaybackViewModel
             reason: Int,
         ) {
             if (reason != Player.DISCONTINUITY_REASON_SEEK || ResumeStep.inProgress) return
+            onRewindSeek(oldPosition.positionMs, newPosition.positionMs)
+        }
+
+        private fun onRewindSeek(
+            fromMs: Long,
+            toMs: Long,
+        ) {
             val wasOn = rewindUntil != null
-            val until = rewindReturn(rewindUntil, oldPosition.positionMs, newPosition.positionMs)
+            val until = rewindReturn(rewindUntil, fromMs, toMs)
             if (until == null) {
                 if (wasOn) viewModelScope.launchDefault { stopRewindSubtitles() }
             } else if (wasOn) {
                 rewindUntil = until
-            } else if (canShowRewindSubtitles()) {
+            } else if (preferences.appPreferences.playbackPreferences.subtitlesOnRewind && state.value.nextUp == null) {
                 rewindUntil = until
                 rewindJob = viewModelScope.launchDefault { showRewindSubtitles() }
             }
         }
 
-        private fun canShowRewindSubtitles(): Boolean {
-            val playback = state.value.currentPlayback ?: return false
-            return preferences.appPreferences.playbackPreferences.subtitlesOnRewind &&
-                // Only ExoPlayer is known to change tracks without loading again
-                playback.backend == PlayerBackend.EXO_PLAYER &&
-                playback.playMethod == PlayMethod.DIRECT_PLAY &&
-                !playback.subtitleIndex.areSubtitlesOn &&
-                state.value.nextUp == null
-        }
-
-        /** Nothing is saved & nothing is asked of the server: only what the player shows changes */
+        /** Nothing is saved & the video is never loaded again: only what is shown over it changes */
         private suspend fun showRewindSubtitles() {
-            val playback = state.value.currentPlayback ?: return
-            val source = playback.mediaSourceInfo
-            val index = subtitlesToTurnOn(playback)
-            val shown =
-                index != null &&
-                    index >= 0 &&
-                    source.findExternalSubtitle(index) == null &&
-                    onMain {
-                        val before = player.trackSelectionParameters
-                        val result =
-                            TrackSelectionUtils.createTrackSelections(before, player.currentTracks, null, index, source)
-                        if (result.bothSelected) {
-                            beforeRewind = before
-                            player.trackSelectionParameters = result.trackSelectionParameters
-                        }
-                        result.bothSelected
-                    }
-            if (!shown) {
+            val playback = state.value.currentPlayback
+            if (playback == null || subtitlesShownNow(playback) == SubtitlesShown.FULL) {
                 rewindUntil = null
                 return
             }
+            val source = playback.mediaSourceInfo
+            val streams = playback.subtitleStreams()
+            val direct = playback.playMethod == PlayMethod.DIRECT_PLAY
+            val wanted = subtitlesToTurnOn(playback)?.let { index -> streams.firstOrNull { it.index == index } }
+            // Forced subtitles burned into a converted picture cannot be taken off
+            val burned =
+                !direct &&
+                    streams.any {
+                        it.index == playback.subtitleIndex && it.deliveryMethod == SubtitleDeliveryMethod.ENCODE
+                    }
+            if (wanted == null || burned) {
+                rewindUntil = null
+            } else if (direct && source.findExternalSubtitle(wanted.index) == null) {
+                showFromPlayer(playback, wanted.index)
+            } else {
+                val text = textSubtitlesFor(wanted, streams)
+                if (text == null) rewindUntil = null else showFromServer(playback, text.index)
+            }
+        }
+
+        /** A track the player already has */
+        private suspend fun showFromPlayer(
+            playback: CurrentPlayback,
+            index: Int,
+        ) {
+            val delayMs = savedSubtitleDelay(playback, index)
+            if (!selectForRewind(playback, index)) {
+                rewindUntil = null
+                return
+            }
+            (player as? MpvPlayer)?.let { mpv -> onMain { mpv.subtitleDelay = delayMs.milliseconds } }
             _state.update { it.copy(rewindSubtitles = true) }
-            while (true) {
-                delay(250)
-                val until = rewindUntil ?: break
-                if (state.value.nextUp != null || onMain { player.currentPosition } >= until) break
+            while (!rewindIsOver()) delay(250)
+            turnOffRewindSubtitles()
+        }
+
+        /**
+         * A text read from the server & drawn over the video. If it comes too late it is kept for the
+         * next rewind
+         */
+        private suspend fun showFromServer(
+            playback: CurrentPlayback,
+            index: Int,
+        ) {
+            val download = subtitleText.get(playback.item.id, playback.mediaSourceInfo.id.orEmpty(), index)
+            while (download.isActive) {
+                if (rewindIsOver()) break
+                delay(100)
+            }
+            val text = if (download.isActive) null else download.await()
+            if (text == null || rewindIsOver()) {
+                rewindUntil = null
+                return
+            }
+            val delayMs = savedSubtitleDelay(playback, index)
+            // The forced ones give way, so the two do not overlap
+            if (playback.subtitleIndex >= 0 && !selectForRewind(playback, TrackIndex.DISABLED)) {
+                rewindUntil = null
+                return
+            }
+            textShown = true
+            _state.update { it.copy(rewindSubtitles = true, subtitleCues = emptyList()) }
+            // MPV only tells the second the position is in
+            val clock = SmoothPosition(coarse = playback.backend == PlayerBackend.MPV)
+            while (!rewindIsOver()) {
+                val position =
+                    onMain {
+                        clock.at(player.currentPosition, SystemClock.elapsedRealtime(), player.isPlaying, player.playbackParameters.speed)
+                    }
+                val cues = text.cuesAt(position - delayMs)
+                if (cues != state.value.subtitleCues) _state.update { it.copy(subtitleCues = cues) }
+                delay(100)
             }
             turnOffRewindSubtitles()
+        }
+
+        private suspend fun savedSubtitleDelay(
+            playback: CurrentPlayback,
+            index: Int,
+        ): Long = itemPlaybackRepository.getTrackModifications(playback.item.id, index)?.delayMs ?: 0L
+
+        /** Changes the player's subtitle track & remembers how to put it back */
+        private suspend fun selectForRewind(
+            playback: CurrentPlayback,
+            index: Int,
+        ): Boolean =
+            onMain {
+                val source = playback.mediaSourceInfo
+                val before = player.trackSelectionParameters
+                val result = TrackSelectionUtils.createTrackSelections(before, player.currentTracks, null, index, source)
+                if (result.bothSelected) {
+                    player.trackSelectionParameters = result.trackSelectionParameters
+                    afterRewind =
+                        if (playback.backend == PlayerBackend.MPV) {
+                            // MPV does not say what it has selected, so it is chosen again
+                            {
+                                player.trackSelectionParameters =
+                                    TrackSelectionUtils
+                                        .createTrackSelections(
+                                            player.trackSelectionParameters,
+                                            player.currentTracks,
+                                            null,
+                                            playback.subtitleIndex,
+                                            source,
+                                        ).trackSelectionParameters
+                                (player as? MpvPlayer)?.subtitleDelay = playback.subtitleDelay
+                            }
+                        } else {
+                            { player.trackSelectionParameters = before }
+                        }
+                }
+                result.bothSelected
+            }
+
+        private suspend fun rewindIsOver(): Boolean {
+            val until = rewindUntil ?: return true
+            return state.value.nextUp != null || onMain { player.currentPosition } >= until
         }
 
         private suspend fun stopRewindSubtitles() {
@@ -2274,14 +2391,19 @@ class PlaybackViewModel
         /** As the player was before, also when nothing was turned on yet */
         private suspend fun turnOffRewindSubtitles() {
             rewindUntil = null
-            val before = beforeRewind ?: return
-            beforeRewind = null
-            onMain { player.trackSelectionParameters = before }
+            val restore = afterRewind
+            if (restore == null && !textShown) {
+                _state.update { if (it.rewindSubtitles) it.copy(rewindSubtitles = false, subtitleCues = emptyList()) else it }
+                return
+            }
+            afterRewind = null
+            textShown = false
             _state.update { it.copy(rewindSubtitles = false, subtitleCues = emptyList()) }
+            restore?.let { onMain { it() } }
         }
 
         override fun onCues(cueGroup: CueGroup) {
-            _state.update { it.copy(subtitleCues = cueGroup.cues) }
+            if (!textShown) _state.update { it.copy(subtitleCues = cueGroup.cues) }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -2410,7 +2532,7 @@ class PlaybackViewModel
 
                     PlaystateCommand.SEEK -> {
                         request.seekPositionTicks?.ticks?.let {
-                            player.seekTo(it.inWholeMilliseconds)
+                            player.jumpTo(it.inWholeMilliseconds)
                         }
                     }
 

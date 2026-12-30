@@ -21,6 +21,7 @@ import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.AudioChangeSubtitles
 import com.github.damontecres.wholphin.preferences.PlaybackPreferences
+import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.ShowNextUpWhen
 import com.github.damontecres.wholphin.preferences.SkipSegmentBehavior
 import com.github.damontecres.wholphin.preferences.UserPreferences
@@ -51,6 +52,7 @@ import com.github.damontecres.wholphin.test.playlist
 import com.github.damontecres.wholphin.test.user
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.ResumeStep
+import com.github.damontecres.wholphin.ui.playback.personal.SeekCommands
 import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
 import com.github.damontecres.wholphin.ui.successQueryResult
 import com.github.damontecres.wholphin.ui.successResponse
@@ -82,11 +84,13 @@ import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.mediaSegmentApi
 import org.jellyfin.sdk.api.client.extensions.sessionApi
+import org.jellyfin.sdk.api.client.extensions.subtitleApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.api.operations.LibraryApi
 import org.jellyfin.sdk.api.operations.MediaInfoApi
 import org.jellyfin.sdk.api.operations.MediaSegmentApi
 import org.jellyfin.sdk.api.operations.SessionApi
+import org.jellyfin.sdk.api.operations.SubtitleApi
 import org.jellyfin.sdk.api.operations.VideoApi
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.UUID
@@ -142,6 +146,7 @@ class PlaybackViewModelTests {
     private val mockFavoriteWatchManager = mockk<FavoriteWatchManager>(relaxed = true)
 
     private val mockLibraryApi = mockk<LibraryApi>()
+    private val mockSubtitleApi = mockk<SubtitleApi>()
     private val mockMediaInfoApi = mockk<MediaInfoApi>()
     private val mockVideosApi = mockk<VideoApi>()
     private val mockMediaSegmentsApi = mockk<MediaSegmentApi>()
@@ -206,6 +211,7 @@ class PlaybackViewModelTests {
         WholphinDispatchers.configure(testDispatcher)
 
         every { mockApi.libraryApi } returns mockLibraryApi
+        every { mockApi.subtitleApi } returns mockSubtitleApi
         every { mockApi.mediaInfoApi } returns mockMediaInfoApi
         every { mockApi.videoApi } returns mockVideosApi
         every { mockApi.mediaSegmentApi } returns mockMediaSegmentsApi
@@ -2931,6 +2937,11 @@ class PlaybackViewModelTests {
 
     private var parameters: TrackSelectionParameters = TrackSelectionParameters.Builder().build()
     private val rewoundTo = mockk<TrackSelectionParameters>()
+    private val textAsked = mutableListOf<Int>()
+    private var textWait = 0L
+    private var textFails = false
+
+    private fun PlaybackViewModel.shownText() = state.value.subtitleCues.map { it.text.toString() }
 
     /** Subtitles off, the setting on, at one minute of a directly played file */
     private suspend fun TestScope.rewindable(
@@ -2938,21 +2949,35 @@ class PlaybackViewModelTests {
         direct: Boolean = true,
         external: Boolean = false,
         on: Boolean = true,
+        text: Boolean = true,
+        other: Boolean = false,
+        forced: Boolean = false,
+        mpv: Boolean = false,
     ): PlaybackViewModel {
         setupSubtitles()
-        setupPreferences { subtitlesOnRewind = on }
+        setupPreferences {
+            subtitlesOnRewind = on
+            if (mpv) playerBackend = PlayerBackend.MPV
+        }
         val track =
             mediaSource.mediaStreams!!.first { it.type == MediaStreamType.SUBTITLE }.copy(
                 index = 3,
                 language = "ita",
                 isExternal = external,
                 deliveryMethod = if (external) SubtitleDeliveryMethod.EXTERNAL else SubtitleDeliveryMethod.EMBED,
+                isTextSubtitleStream = text,
+                isForced = false,
+                title = "ita",
             )
+        // A second track in the same language: text, when the first one is made of pictures
+        val second = track.copy(index = 4, isTextSubtitleStream = true, isExternal = false)
+        val signs = track.copy(index = 5, isForced = true, isExternal = false, deliveryMethod = SubtitleDeliveryMethod.EMBED)
+        val tracks = listOfNotNull(track, second.takeIf { other }, signs.takeIf { forced })
         val source =
             mediaSource.copy(
                 supportsDirectPlay = direct,
                 transcodingUrl = "/transcoded",
-                mediaStreams = mediaSource.mediaStreams!!.filter { it.type != MediaStreamType.SUBTITLE } + track,
+                mediaStreams = mediaSource.mediaStreams!!.filter { it.type != MediaStreamType.SUBTITLE } + tracks,
             )
         coEvery { mockStreamChoiceService.chooseSource(any(), any()) } returns source
         coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } answers {
@@ -2962,8 +2987,16 @@ class PlaybackViewModelTests {
         coEvery { mockStreamChoiceService.chooseAudioStream(source = any(), any(), any(), any(), any()) } returns
             StreamChoiceResult(source.mediaStreams!!.first { it.type == MediaStreamType.AUDIO }, StreamChoiceReason.Unknown)
         coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } answers {
-            StreamChoiceResult(track.takeIf { subtitles != null }, StreamChoiceReason.Unknown)
+            StreamChoiceResult(
+                when {
+                    forced -> signs
+                    subtitles != null -> track
+                    else -> null
+                },
+                StreamChoiceReason.Unknown,
+            )
         }
+        every { mockApi.createUrl(any(), any(), any(), any()) } answers { "http://localhost" + firstArg<String>() }
         every { mockPlayer.trackSelectionParameters } answers { parameters }
         every { mockPlayer.trackSelectionParameters = any() } answers { parameters = firstArg() }
         mockkObject(TrackSelectionUtils)
@@ -2971,6 +3004,12 @@ class PlaybackViewModelTests {
             TrackSelectionResult(rewoundTo, TrackSelected.SELECTED, TrackSelected.SELECTED)
         val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
         testScheduler.advanceUntilIdle()
+        coEvery { mockSubtitleApi.getSubtitle(any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+            textAsked.add(arg(2))
+            delay(textWait)
+            if (textFails) error("no text")
+            successResponse("WEBVTT\n\n00:00:49.000 --> 00:00:55.000\nCiao\n")
+        }
         if (subtitles == null) {
             // The first choice of the app was none, the one to turn on is this one
             coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } returns
@@ -3024,8 +3063,8 @@ class PlaybackViewModelTests {
             listOf<suspend () -> PlaybackViewModel>(
                 { rewindable(on = false) },
                 { rewindable(subtitles = 3) },
-                { rewindable(direct = false) },
-                { rewindable(external = true) },
+                { rewindable(direct = false, text = false) },
+                { rewindable(external = true, text = false) },
             ).forEach { playing ->
                 val viewModel = playing()
                 val before = parameters
@@ -3067,5 +3106,138 @@ class PlaybackViewModelTests {
             testScheduler.runCurrent()
             Assert.assertFalse(viewModel.state.value.rewindSubtitles)
             Assert.assertEquals(3, viewModel.subtitleIndex())
+        }
+
+    @Test
+    fun `With MPV the app's own seeks turn a track on and off again`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable(mpv = true)
+            SeekCommands.made(mockPlayer, 60_000, 50_000)
+            testScheduler.advanceTimeBy(10.milliseconds)
+            testScheduler.runCurrent()
+            Assert.assertTrue(viewModel.state.value.rewindSubtitles)
+            Assert.assertEquals(rewoundTo, parameters)
+            reach(60_000)
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            // Chosen again: MPV does not say what it had
+            verify { TrackSelectionUtils.createTrackSelections(any(), any(), null, TrackIndex.DISABLED, any()) }
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `With ExoPlayer a seek of the app is not counted a second time`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            SeekCommands.made(mockPlayer, 60_000, 50_000)
+            testScheduler.advanceTimeBy(10.milliseconds)
+            testScheduler.runCurrent()
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `A file beside the video or a converted one has its text read and drawn`() =
+        runTest(testDispatcher) {
+            listOf<suspend () -> PlaybackViewModel>(
+                { rewindable(external = true) },
+                { rewindable(direct = false) },
+                { rewindable(direct = false, mpv = false, external = true) },
+            ).forEach { playing ->
+                textAsked.clear()
+                val viewModel = playing()
+                val before = parameters
+                seek(viewModel, 60_000, 50_000)
+                reach(50_000)
+                Assert.assertEquals(listOf("Ciao"), viewModel.shownText())
+                Assert.assertTrue(viewModel.state.value.rewindSubtitles)
+                reach(56_000)
+                Assert.assertEquals(emptyList<String>(), viewModel.shownText())
+                reach(60_000)
+                Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+                Assert.assertEquals(before, parameters)
+                Assert.assertEquals(listOf(3), textAsked)
+                Assert.assertEquals(emptyList<Pair<Int?, Int?>>(), asked)
+                unmockkObject(TrackSelectionUtils)
+            }
+        }
+
+    @Test
+    fun `Pictures in a converted video give way to text of the same language`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable(direct = false, text = false, other = true)
+            seek(viewModel, 60_000, 50_000)
+            reach(50_000)
+            Assert.assertEquals(listOf("Ciao"), viewModel.shownText())
+            Assert.assertEquals(listOf(4), textAsked)
+            reach(60_000)
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `A text which comes late is kept for the next rewind`() =
+        runTest(testDispatcher) {
+            textWait = 5_000
+            val viewModel = rewindable(external = true)
+            seek(viewModel, 60_000, 50_000)
+            // Another step back while waiting asks nothing more
+            seek(viewModel, 52_000, 42_000)
+            reach(60_000)
+            testScheduler.advanceTimeBy(6_000.milliseconds)
+            testScheduler.runCurrent()
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            Assert.assertEquals(emptyList<String>(), viewModel.shownText())
+            every { mockPlayer.currentPosition } returns 50_000L
+            seek(viewModel, 60_000, 50_000)
+            reach(50_000)
+            Assert.assertEquals(listOf("Ciao"), viewModel.shownText())
+            Assert.assertEquals(listOf(3), textAsked)
+            reach(60_000)
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `A text which cannot be read is not asked again`() =
+        runTest(testDispatcher) {
+            textFails = true
+            val viewModel = rewindable(external = true)
+            repeat(3) {
+                seek(viewModel, 60_000, 50_000)
+                reach(50_000)
+                Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            }
+            Assert.assertEquals(listOf(3), textAsked)
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `Another title stops the text being read`() =
+        runTest(testDispatcher) {
+            textWait = 5_000
+            val viewModel = rewindable(external = true)
+            seek(viewModel, 60_000, 50_000)
+            viewModel.playNextUp()
+            testScheduler.advanceTimeBy(10_000.milliseconds)
+            testScheduler.runCurrent()
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            Assert.assertEquals(emptyList<String>(), viewModel.shownText())
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
+    fun `Forced subtitles leave their place and come back`() =
+        runTest(testDispatcher) {
+            listOf(false, true).forEach { external ->
+                val viewModel = rewindable(forced = true, external = external)
+                val before = parameters
+                seek(viewModel, 60_000, 50_000)
+                reach(50_000)
+                Assert.assertTrue(viewModel.state.value.rewindSubtitles)
+                // Either the full track in their place, or turned off under the text of the server
+                Assert.assertEquals(rewoundTo, parameters)
+                reach(60_000)
+                Assert.assertEquals(before, parameters)
+                Assert.assertEquals(5, viewModel.subtitleIndex())
+                unmockkObject(TrackSelectionUtils)
+            }
         }
 }

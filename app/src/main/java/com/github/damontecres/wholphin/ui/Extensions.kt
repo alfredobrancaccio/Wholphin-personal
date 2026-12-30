@@ -32,6 +32,7 @@ import coil3.request.ErrorResult
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.data.RowColumnSaver
+import com.github.damontecres.wholphin.ui.playback.personal.jumpTo
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import kotlinx.coroutines.CoroutineScope
@@ -253,7 +254,7 @@ val BaseItemDto.timeRemaining: Duration?
 /**
  * Seek back the current media item by a [Duration]
  */
-fun Player.seekBack(amount: Duration) = seekTo((currentPosition - amount.inWholeMilliseconds).coerceAtLeast(0L))
+fun Player.seekBack(amount: Duration) = jumpTo((currentPosition - amount.inWholeMilliseconds).coerceAtLeast(0L))
 
 /**
  * Seek forward the current media item by a [Duration]

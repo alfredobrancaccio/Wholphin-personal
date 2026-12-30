@@ -56,6 +56,12 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Tenendo premuto giù le righe restano chiuse; l'apertura non fa saltare il focus
 - [ ] Leggibile a distanza il grigio sul bianco
 
+## Sottotitoli tornando indietro
+
+- [ ] MPV, sottotitoli interni: si accendono e si spengono senza fermare il video, con telecomando e tasti multimediali
+- [ ] File esterno e video convertito: il testo compare a tempo, con lo stile scelto, anche con MPV
+- [ ] Con i forzati attivi: non si sovrappongono e tornano dopo
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

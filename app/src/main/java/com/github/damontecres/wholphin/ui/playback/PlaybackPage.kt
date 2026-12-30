@@ -140,6 +140,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.SubtitleSearchPanel
 import com.github.damontecres.wholphin.ui.playback.personal.copyVideoFrame
 import com.github.damontecres.wholphin.ui.playback.personal.isMediaSeek
 import com.github.damontecres.wholphin.ui.playback.personal.isSeek
+import com.github.damontecres.wholphin.ui.playback.personal.jumpTo
 import com.github.damontecres.wholphin.ui.playback.personal.rememberTrickplaySheets
 import com.github.damontecres.wholphin.ui.playback.personal.scrubStepMs
 import com.github.damontecres.wholphin.ui.playback.personal.seekPreviewLift
@@ -433,7 +434,7 @@ fun PlaybackPageContent(
         scrubState.release()
         val target = scrubState.previewPositionMs
         scrubState.finish()
-        player.seekTo(target)
+        player.jumpTo(target)
         player.play()
         focusRequester.tryRequestFocus()
         Unit
@@ -1008,7 +1009,7 @@ fun PlaybackPageContent(
                             onChangeSubtitleDelay = { viewModel.updateSubtitleDelay(it) },
                             onSeekToChapter = {
                                 playbackDialog = null
-                                player.seekTo(it.position.inWholeMilliseconds)
+                                player.jumpTo(it.position.inWholeMilliseconds)
                                 controllerViewState.hideControls()
                             },
                             onPlayItem = {

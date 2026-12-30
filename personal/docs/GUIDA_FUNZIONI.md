@@ -569,7 +569,7 @@ Provare anche salti avanti e indietro: nessuna attesa insolita.
 
 ## N. Sottotitoli tornando indietro
 
-> **Realizzata il 30 dicembre 2026** (`PERSONAL_CHANGES.md`, voce 19). **MPV escluso**: il suo codice non è in questo repository e il cambio di traccia senza ricarica non è confermato; la spiegazione dell'opzione lo dice. Non provata sulla TV.
+> **Realizzata il 30 dicembre 2026, estesa il 31** (`PERSONAL_CHANGES.md`, voce 26, che fa fede): ora anche MPV, file esterni e video convertito. La scheda qui sotto descrive la prima versione. Ogni nuovo tasto o comando che può tornare indietro deve usare `jumpTo` o `seekBack`, altrimenti con MPV il salto non si vede. Non provata sulla TV.
 
 **Esiste già.** Il tasto Sì/No (`toggleSubtitles`) trova la traccia da accendere con `subtitlesToTurnOn`. `changeStreamsDirectPlay` cambia traccia senza ricaricare, ma sta dentro `changeStreams`, che se non riesce **chiede al server**: qui non va usata.
 

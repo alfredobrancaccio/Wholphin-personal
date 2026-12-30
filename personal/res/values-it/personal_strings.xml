@@ -212,7 +212,7 @@
     <string name="personal_subtitles_off">spenti</string>
     <string name="personal_audio_subtitles_changed">Audio: %1$s · Sottotitoli: %2$s</string>
     <string name="personal_subtitles_on_rewind">Sottotitoli tornando indietro</string>
-    <string name="personal_subtitles_on_rewind_summary">Se sono spenti, compaiono mentre rivedi il pezzo saltato indietro. Solo per i sottotitoli interni al file, in riproduzione diretta con ExoPlayer: non con MPV, sottotitoli esterni o video convertito</string>
+    <string name="personal_subtitles_on_rewind_summary">Se i sottotitoli completi sono spenti, compaiono mentre rivedi il pezzo saltato indietro. Non compaiono quando il video è convertito e ci sono solo sottotitoli a immagini, o i forzati sono impressi nell\'immagine</string>
     <string name="personal_hide_spoilers">Niente spoiler</string>
     <string name="personal_hide_spoilers_summary">Gli episodi non ancora visti, anche se iniziati, hanno l\'immagine sfocata e nessuna trama</string>
     <string name="personal_hide_spoiler_titles">Nascondi anche i titoli</string>

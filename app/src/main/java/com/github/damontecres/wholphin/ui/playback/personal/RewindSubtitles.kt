@@ -42,3 +42,26 @@ object ResumeStep {
 }
 
 fun Player.seekBackOnResume(duration: Duration) = ResumeStep.run { seekBack(duration) }
+
+/**
+ * The seeks asked by the app's own controls. MPV says nothing when the position jumps, unlike
+ * ExoPlayer, so for it this is how a rewind is known
+ */
+object SeekCommands {
+    var listener: ((player: Player, fromMs: Long, toMs: Long) -> Unit)? = null
+
+    fun made(
+        player: Player,
+        fromMs: Long,
+        toMs: Long,
+    ) {
+        if (toMs >= 0) listener?.invoke(player, fromMs, toMs)
+    }
+}
+
+/** A [Player.seekTo] which may go back */
+fun Player.jumpTo(positionMs: Long) {
+    val from = currentPosition
+    seekTo(positionMs)
+    SeekCommands.made(this, from, positionMs)
+}
