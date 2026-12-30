@@ -304,13 +304,13 @@ class SettingsTest {
     }
 
     @Test
-    fun aChoiceIsMadeInAPanelWhichCloses() {
+    fun aChoiceWithAnOrderIsScrolled() {
         show()
         downTo("Riproduci musica tema")
         press(Key.DirectionCenter)
-        assertEquals(1, dialogs())
+        assertEquals(0, dialogs())
         val before = models.prefs.interfacePreferences.playThemeSongs
-        press(Key.DirectionDown, Key.DirectionCenter)
+        press(Key.DirectionUp, Key.DirectionCenter)
         assertEquals(0, dialogs())
         assertEquals(before.number + 1, models.prefs.interfacePreferences.playThemeSongs.number)
         focused("Riproduci musica tema")
@@ -346,72 +346,21 @@ class SettingsTest {
     }
 
     @Test
-    fun manyValuesAreALargeNumberMovedUpAndDown() {
+    fun aNumberIsScrolledOnItsLine() {
         show()
         press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionRight)
         val before = models.prefs.playbackPreferences.skipForwardMs
-        // Left goes to the section, the value stays
+        press(Key.DirectionRight)
+        assertEquals(0, dialogs())
+        press(Key.DirectionUp, Key.DirectionUp, Key.DirectionCenter)
+        assertEquals(before + 10_000, models.prefs.playbackPreferences.skipForwardMs)
+        focused("Salta avanti")
+        // Left cancels & stays on the line, pressed again it goes to the section
+        press(Key.DirectionRight, Key.DirectionDown, Key.DirectionLeft)
+        assertEquals(before + 10_000, models.prefs.playbackPreferences.skipForwardMs)
+        focused("Salta avanti")
         press(Key.DirectionLeft)
         composeTestRule.onNodeWithTag("section_1").assertIsFocused()
-        assertEquals(before, models.prefs.playbackPreferences.skipForwardMs)
-        press(Key.DirectionRight, Key.DirectionRight)
-        composeTestRule.onNodeWithTag("number_panel").assertIsFocused()
-        composeTestRule.onNodeWithText("Massimo 300 secondi", useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithText("Minimo 5 secondi", useUnmergedTree = true).assertExists()
-        press(Key.DirectionUp, Key.DirectionUp)
-        assertEquals(before + 10_000, models.prefs.playbackPreferences.skipForwardMs)
-        press(Key.DirectionDown)
-        assertEquals(before + 5_000, models.prefs.playbackPreferences.skipForwardMs)
-        // Each of the three ways closes it & keeps the value
-        for (key in listOf(Key.DirectionLeft, Key.Back, Key.DirectionCenter)) {
-            press(key)
-            assertEquals(0, dialogs())
-            focused("Salta avanti")
-            assertEquals(before + 5_000, models.prefs.playbackPreferences.skipForwardMs)
-            press(Key.DirectionCenter)
-            assertEquals(1, dialogs())
-        }
-        repeat(20) { press(Key.DirectionDown) }
-        assertEquals(5_000, models.prefs.playbackPreferences.skipForwardMs)
-        press(Key.Back, Key.DirectionDown)
-        focused("Torna indietro")
-    }
-
-    @Test
-    fun heldTheNumberRunsFasterAndStopsAtTheLimit() {
-        assertEquals(listOf(1, 1, 2, 4, 8), listOf(0, 9, 10, 30, 60).map(::stepsAt))
-        show()
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight)
-        composeTestRule.onNodeWithTag("number_panel").performKeyInput {
-            keyDown(Key.DirectionUp)
-            advanceEventTime(4000)
-            keyUp(Key.DirectionUp)
-        }
-        composeTestRule.waitForIdle()
-        assertEquals(300_000, models.prefs.playbackPreferences.skipForwardMs)
-    }
-
-    @Test
-    fun fewValuesAreAListOnTheCurrentOne() {
-        show()
-        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
-        downTo("Chiedi se stai ancora guardando")
-        press(Key.DirectionRight)
-        assertEquals(1, dialogs())
-        val before = models.prefs.playbackPreferences.passOutProtectionMs
-        composeTestRule.onAllNodesWithTag("number_panel").fetchSemanticsNodes().let { assertEquals(0, it.size) }
-        composeTestRule.onNode(isFocused() and hasText("2 ore") and hasAnyAncestor(isDialog())).assertExists()
-        press(Key.DirectionUp, Key.DirectionCenter)
-        assertEquals(0, dialogs())
-        assertEquals(before / 2, models.prefs.playbackPreferences.passOutProtectionMs)
-    }
-
-    @Test
-    fun theListHasTheLimitsAndWhatIsSaved() {
-        assertEquals(listOf(0L, 5L, 10L, 12L), valueList(5, 0, 12, 5))
-        assertEquals(listOf(0L, 5L, 7L, 10L), valueList(7, 0, 10, 5))
-        assertEquals(listOf(0L, 1L), valueList(-1, 0, 1, 1))
-        assertEquals(null, valueList(5, 5, 300, 5))
     }
 
     /** Whatever the line, left is the way to the sections & changes nothing. On a switch right does nothing */

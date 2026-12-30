@@ -131,7 +131,7 @@ class FeaturedSettingsTest {
         focused("Serie TV")
         press(Key.DirectionDown, 3)
         press(Key.DirectionCenter)
-        press(Key.DirectionDown, 3)
+        press(Key.DirectionUp, 3)
         press(Key.DirectionCenter)
         assertEquals(0, dialogs())
         settle { saved.minRating == 7 }

@@ -55,6 +55,8 @@ import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.preferences.PreferenceTitle
 import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.preferences.StringInputDialog
+import com.github.damontecres.wholphin.ui.redesign.settings.SliderSelector
+import com.github.damontecres.wholphin.ui.redesign.settings.dimmedWhilePicking
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
@@ -72,6 +74,8 @@ fun HomeRowSettings(
     libraries: List<Library>,
     modifier: Modifier = Modifier,
     defaultViewOptions: HomeRowViewOptions = HomeRowViewOptions(),
+    /** Wholphin-Personal: numbers are scrolled on their line */
+    newInterface: Boolean = false,
 ) {
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstFocus.tryRequestFocus() }
@@ -88,47 +92,52 @@ fun HomeRowSettings(
                     pref as AppPreference<HomeRowViewOptions, Any>
                     val interactionSource = remember { MutableInteractionSource() }
                     val value = pref.getter.invoke(viewOptions)
-                    ComposablePreference(
-                        preference = pref,
-                        value = value,
-                        onNavigate = {},
-                        onValueChange = { newValue ->
-                            onViewOptionsChange.invoke(pref.setter(viewOptions, newValue))
-                        },
-                        interactionSource = interactionSource,
-                        onClickPreference = { pref ->
-                            when (pref) {
-                                Options.ViewOptionsReset -> {
-                                    onViewOptionsChange.invoke(defaultViewOptions)
-                                }
+                    val first = Modifier.ifElse(groupIndex == 0 && index == 0, Modifier.focusRequester(firstFocus))
+                    if (newInterface && pref is AppSliderPreference<*>) {
+                        SliderSelector(
+                            preference = pref,
+                            value = value as Long,
+                            onChange = { onViewOptionsChange.invoke(pref.setter(viewOptions, it)) },
+                            modifier = first,
+                        )
+                    } else {
+                        ComposablePreference(
+                            preference = pref,
+                            value = value,
+                            onNavigate = {},
+                            onValueChange = { newValue ->
+                                onViewOptionsChange.invoke(pref.setter(viewOptions, newValue))
+                            },
+                            interactionSource = interactionSource,
+                            onClickPreference = { pref ->
+                                when (pref) {
+                                    Options.ViewOptionsReset -> {
+                                        onViewOptionsChange.invoke(defaultViewOptions)
+                                    }
 
-                                Options.ViewOptionsApplyAll -> {
-                                    onApplyApplyAll.invoke()
-                                }
+                                    Options.ViewOptionsApplyAll -> {
+                                        onApplyApplyAll.invoke()
+                                    }
 
-                                Options.ViewOptionsUseThumb -> {
-                                    onViewOptionsChange.invoke(
-                                        viewOptions.copy(
-                                            heightDp = Cards.HEIGHT_EPISODE,
-                                            spacing = 20,
-                                            imageType = ViewOptionImageType.THUMB,
-                                            aspectRatio = AspectRatio.WIDE,
-                                            contentScale = PrefContentScale.FIT,
-                                            episodeImageType = ViewOptionImageType.THUMB,
-                                            episodeAspectRatio = AspectRatio.WIDE,
-                                            episodeContentScale = PrefContentScale.FIT,
-                                        ),
-                                    )
+                                    Options.ViewOptionsUseThumb -> {
+                                        onViewOptionsChange.invoke(
+                                            viewOptions.copy(
+                                                heightDp = Cards.HEIGHT_EPISODE,
+                                                spacing = 20,
+                                                imageType = ViewOptionImageType.THUMB,
+                                                aspectRatio = AspectRatio.WIDE,
+                                                contentScale = PrefContentScale.FIT,
+                                                episodeImageType = ViewOptionImageType.THUMB,
+                                                episodeAspectRatio = AspectRatio.WIDE,
+                                                episodeContentScale = PrefContentScale.FIT,
+                                            ),
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        modifier =
-                            Modifier
-                                .ifElse(
-                                    groupIndex == 0 && index == 0,
-                                    Modifier.focusRequester(firstFocus),
-                                ),
-                    )
+                            },
+                            modifier = first.dimmedWhilePicking(),
+                        )
+                    }
                 }
             }
             addAdditionalConfig(

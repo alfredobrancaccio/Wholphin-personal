@@ -226,4 +226,6 @@
     <string name="personal_audio_subtitles">Audio e sottotitoli</string>
     <string name="personal_preferred_languages">Lingue preferite</string>
     <string name="personal_preferred_languages_summary">Lingua dell\'audio, lingua e modalità dei sottotitoli, solo per questo profilo</string>
+    <string name="personal_selector_range">Da %1$s a %2$s</string>
+    <string name="personal_selector_spoken">%1$s, minimo %2$s, massimo %3$s</string>
 </resources>

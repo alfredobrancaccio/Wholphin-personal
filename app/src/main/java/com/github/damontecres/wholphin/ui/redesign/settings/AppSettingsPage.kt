@@ -668,14 +668,12 @@ private fun <E> LevelRow(
 ) where E : Enum<E>, E : ProfileLevel {
     val current = entries.firstOrNull { it.level == level } ?: detected
     val defaultWord = stringResource(R.string.default_track)
-    ChoiceRow(
+    SelectorRow(
         title = title,
-        value =
-            if (current == detected) "$defaultWord - ${values[current.ordinal]}" else values[current.ordinal],
-        options = values,
-        selected = current.ordinal,
-        subtitles = values.indices.map { if (it == detected.ordinal) defaultWord else null },
-        onSelect = { onSelect(entries[it]) },
+        options = entries.sortedBy { it.level },
+        value = current,
+        label = { if (it == detected) "$defaultWord - ${values[it.ordinal]}" else values[it.ordinal] },
+        onSelect = onSelect,
         modifier = modifier,
     )
 }

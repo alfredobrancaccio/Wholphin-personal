@@ -24,6 +24,8 @@ import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.preferences.ComposablePreference
+import com.github.damontecres.wholphin.ui.redesign.settings.SliderSelector
+import com.github.damontecres.wholphin.ui.redesign.settings.dimmedWhilePicking
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
 @Composable
@@ -33,6 +35,8 @@ fun HomeSettingsGlobal(
     onClickResize: (Int) -> Unit,
     onClickViewNextUp: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Wholphin-Personal: numbers are scrolled on their line */
+    newInterface: Boolean = false,
 ) {
     val firstFocus: FocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstFocus.tryRequestFocus() }
@@ -51,16 +55,25 @@ fun HomeSettingsGlobal(
                     .focusRestorer(firstFocus),
         ) {
             item {
-                ComposablePreference(
-                    preference = AppPreference.HomePageItems,
-                    value = AppPreference.HomePageItems.getter.invoke(preferences),
-                    onValueChange = {
-                        val newPrefs = AppPreference.HomePageItems.setter.invoke(preferences, it)
-                        onPreferenceChange.invoke(newPrefs)
-                    },
-                    onNavigate = {},
-                    modifier = Modifier.focusRequester(firstFocus),
-                )
+                if (newInterface) {
+                    SliderSelector(
+                        preference = AppPreference.HomePageItems,
+                        value = AppPreference.HomePageItems.getter.invoke(preferences),
+                        onChange = { onPreferenceChange.invoke(AppPreference.HomePageItems.setter.invoke(preferences, it)) },
+                        modifier = Modifier.focusRequester(firstFocus),
+                    )
+                } else {
+                    ComposablePreference(
+                        preference = AppPreference.HomePageItems,
+                        value = AppPreference.HomePageItems.getter.invoke(preferences),
+                        onValueChange = {
+                            val newPrefs = AppPreference.HomePageItems.setter.invoke(preferences, it)
+                            onPreferenceChange.invoke(newPrefs)
+                        },
+                        onNavigate = {},
+                        modifier = Modifier.focusRequester(firstFocus),
+                    )
+                }
             }
             item {
                 ComposablePreference(
@@ -71,20 +84,29 @@ fun HomeSettingsGlobal(
                         onPreferenceChange.invoke(newPrefs)
                     },
                     onNavigate = {},
-                    modifier = Modifier,
+                    modifier = Modifier.dimmedWhilePicking(),
                 )
             }
             item {
-                ComposablePreference(
-                    preference = AppPreference.MaxDaysNextUp,
-                    value = AppPreference.MaxDaysNextUp.getter.invoke(preferences),
-                    onValueChange = {
-                        val newPrefs = AppPreference.MaxDaysNextUp.setter.invoke(preferences, it)
-                        onPreferenceChange.invoke(newPrefs)
-                    },
-                    onNavigate = {},
-                    modifier = Modifier,
-                )
+                if (newInterface) {
+                    SliderSelector(
+                        preference = AppPreference.MaxDaysNextUp,
+                        value = AppPreference.MaxDaysNextUp.getter.invoke(preferences),
+                        onChange = { onPreferenceChange.invoke(AppPreference.MaxDaysNextUp.setter.invoke(preferences, it)) },
+                        modifier = Modifier,
+                    )
+                } else {
+                    ComposablePreference(
+                        preference = AppPreference.MaxDaysNextUp,
+                        value = AppPreference.MaxDaysNextUp.getter.invoke(preferences),
+                        onValueChange = {
+                            val newPrefs = AppPreference.MaxDaysNextUp.setter.invoke(preferences, it)
+                            onPreferenceChange.invoke(newPrefs)
+                        },
+                        onNavigate = {},
+                        modifier = Modifier,
+                    )
+                }
             }
             item {
                 ComposablePreference(
@@ -95,7 +117,7 @@ fun HomeSettingsGlobal(
                         onPreferenceChange.invoke(newPrefs)
                     },
                     onNavigate = {},
-                    modifier = Modifier,
+                    modifier = Modifier.dimmedWhilePicking(),
                 )
             }
             item { HorizontalDivider() }

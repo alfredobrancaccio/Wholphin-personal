@@ -250,4 +250,6 @@
     <string name="personal_audio_subtitles" tools:ignore="MissingTranslation">Audio and subtitles</string>
     <string name="personal_preferred_languages" tools:ignore="MissingTranslation">Preferred languages</string>
     <string name="personal_preferred_languages_summary" tools:ignore="MissingTranslation">Audio language, subtitle language and mode, for this profile only</string>
+    <string name="personal_selector_range" tools:ignore="MissingTranslation">From %1$s to %2$s</string>
+    <string name="personal_selector_spoken" tools:ignore="MissingTranslation">%1$s, minimum %2$s, maximum %3$s</string>
 </resources>

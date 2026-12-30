@@ -264,10 +264,44 @@ fun FeaturedSettingsPage(
                 )
             }
 
+            // Values with an order are scrolled on their line
+            Rating -> {
+                SelectorRow(
+                    title = title,
+                    options = ratings,
+                    value = filters.minRating,
+                    label = { ratingLabel(it) },
+                    onSelect = { rating -> viewModel.change { it.copy(minRating = rating) } },
+                    modifier = rowModifier,
+                )
+            }
+
+            Quality -> {
+                SelectorRow(
+                    title = title,
+                    description = stringResource(R.string.personal_featured_quality_about),
+                    options = FeaturedQuality.entries,
+                    value = filters.quality,
+                    label = { stringResource(it.label) },
+                    onSelect = { quality -> viewModel.change { it.copy(quality = quality) } },
+                    modifier = rowModifier,
+                )
+            }
+
+            Count -> {
+                SelectorRow(
+                    title = title,
+                    options = counts,
+                    value = filters.count,
+                    label = { it.toString() },
+                    onSelect = { count -> viewModel.change { it.copy(count = count) } },
+                    modifier = rowModifier,
+                )
+            }
+
             else -> {
                 SettingRow(
                     title = title,
-                    description = if (preference == Quality) stringResource(R.string.personal_featured_quality_about) else null,
                     onClick = { open = preference as AppClickablePreference<FeaturedSettings> },
                     opensPanel = true,
                     modifier = rowModifier,
@@ -284,14 +318,6 @@ fun FeaturedSettingsPage(
 
                                 Type -> {
                                     stringResource(filters.type.label)
-                                }
-
-                                Rating -> {
-                                    ratingLabel(filters.minRating)
-                                }
-
-                                Quality -> {
-                                    stringResource(filters.quality.label)
                                 }
 
                                 Genres -> {
@@ -315,7 +341,7 @@ fun FeaturedSettingsPage(
                                 }
 
                                 else -> {
-                                    filters.count.toString()
+                                    ""
                                 }
                             },
                         )
@@ -415,16 +441,6 @@ fun FeaturedSettingsPage(
             Choice(FeaturedType.entries, filters.type, { stringResource(it.label) }) { it, type -> it.copy(type = type) }
         }
 
-        Rating -> {
-            Choice(ratings, filters.minRating, { ratingLabel(it) }) { it, rating -> it.copy(minRating = rating) }
-        }
-
-        Quality -> {
-            Choice(FeaturedQuality.entries, filters.quality, { stringResource(it.label) }) { it, quality ->
-                it.copy(quality = quality)
-            }
-        }
-
         FromYear -> {
             Choice(
                 remember(filters.fromYear) { yearChoices(LocalDate.now().year, filters.fromYear) },
@@ -445,10 +461,6 @@ fun FeaturedSettingsPage(
                 onSelect = { index -> viewModel.change { it.copy(order = FeaturedOrder.entries[index]) } },
                 onDismiss = close,
             )
-        }
-
-        Count -> {
-            Choice(counts, filters.count, { it.toString() }) { it, count -> it.copy(count = count) }
         }
 
         else -> {}

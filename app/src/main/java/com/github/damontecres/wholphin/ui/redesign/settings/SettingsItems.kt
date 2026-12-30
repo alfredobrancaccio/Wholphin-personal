@@ -152,6 +152,18 @@ internal fun <S : Any> SettingItem(
             val values = stringArrayResource(choice.displayValues).toList()
             val selected = choice.valueToIndex.invoke(value)
             val words = choice.summary?.let { stringResource(it) } ?: choice.summary(context, value)
+            val order = naturalOrder(choice, values.size)
+            if (order != null) {
+                SelectorRow(
+                    title = title,
+                    options = order,
+                    value = selected,
+                    label = { values.getOrElse(it) { "" } },
+                    onSelect = { change(choice.indexToValue(it)) },
+                    modifier = modifier,
+                )
+                return
+            }
             ChoiceRow(
                 title = title,
                 description = words,
@@ -213,6 +225,20 @@ internal fun <S : Any> SettingItem(
         }
     }
 }
+
+/** The places of the values lowest first, null for a choice without an order */
+private fun naturalOrder(
+    preference: Any,
+    size: Int,
+): List<Int>? =
+    when (preference) {
+        // "No limit" is the first of the list & the most of all, the others go from the highest
+        AppPreference.MaxResolutionPref -> (size - 1 downTo 1).toList() + 0
+
+        AppPreference.PlayThemeMusic -> (0 until size).toList()
+
+        else -> null
+    }
 
 /** A switch says on or off by itself: only words which say more are kept */
 @Composable

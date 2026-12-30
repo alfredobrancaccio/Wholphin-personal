@@ -70,6 +70,7 @@ import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.menuKey
+import com.github.damontecres.wholphin.ui.redesign.settings.LocalSelector
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import kotlinx.coroutines.launch
 
@@ -100,6 +101,8 @@ data class PanelRow(
     /** For rows which are an action: the text lines up with the other rows */
     @param:DrawableRes val endIcon: Int? = null,
     val onLongClick: (() -> Unit)? = null,
+    /** A line which draws itself, such as one choosing its value in place */
+    val content: (@Composable (Modifier) -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
@@ -124,6 +127,8 @@ fun PlayerPanel(
     parent: String? = null,
     content: @Composable () -> Unit,
 ) {
+    // A line choosing its value has Back for itself
+    val selector = LocalSelector.current
     Column(
         modifier =
             modifier
@@ -140,7 +145,7 @@ fun PlayerPanel(
                     }
                 }.focusGroup()
                 .onPreviewKeyEvent {
-                    if (!isBackKey(it)) return@onPreviewKeyEvent false
+                    if (!isBackKey(it) || selector?.owner != null) return@onPreviewKeyEvent false
                     if (it.type == KeyEventType.KeyUp) onBack()
                     true
                 }.padding(8.dp)
@@ -253,6 +258,10 @@ private fun PanelRowItem(
     row: PanelRow,
     modifier: Modifier = Modifier,
 ) {
+    row.content?.let {
+        it(modifier)
+        return
+    }
     Surface(
         onClick = row.onClick,
         onLongClick = row.onLongClick,

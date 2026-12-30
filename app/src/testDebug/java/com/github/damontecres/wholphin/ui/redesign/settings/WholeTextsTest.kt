@@ -183,11 +183,14 @@ abstract class WholeTextsTest {
             down(60) {
                 check()
                 press(Key.DirectionRight)
-                if (dialogs() > 0) {
+                if (composeTestRule.onAllNodes(hasTestTag("selector_value"), true).fetchSemanticsNodes().isNotEmpty()) {
                     panels++
-                    val number = composeTestRule.onAllNodes(hasTestTag("number_panel")).fetchSemanticsNodes().isNotEmpty()
-                    // Down would change the number
-                    if (number) check() else down(30, ::check)
+                    // Down would change the value
+                    check()
+                    press(Key.Back)
+                } else if (dialogs() > 0) {
+                    panels++
+                    down(30, ::check)
                     press(Key.Back)
                     assertEquals(0, dialogs())
                 }

@@ -653,13 +653,18 @@ class LibraryTest {
         // Layout, image type, aspect ratio, details, backdrop, titles, columns, spacing, scale, reset
         repeat(6) { press("down") }
         // OK opens the values, on the one in use: the grid changes at once & the panel stays
-        press("ok", "down", "ok")
+        press("ok", "up")
         assertEquals(7, state.viewOptions.columns)
         assertTrue(panelOpen())
-        // Left goes back to the entry
-        press("left")
+        // OK keeps it, on the same line
+        press("ok")
         focused("view_6")
-        press("down", "ok", "down", "ok", "back")
+        // Back puts back what there was
+        press("down", "ok", "up")
+        assertEquals(18, state.viewOptions.spacing)
+        press("back")
+        assertEquals(16, state.viewOptions.spacing)
+        press("ok", "up", "ok")
         assertEquals(18, state.viewOptions.spacing)
         focused("view_7")
         press("up", "up", "ok")

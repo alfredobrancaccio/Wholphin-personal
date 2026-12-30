@@ -6,6 +6,7 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  */
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,23 +35,32 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -59,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
@@ -101,16 +112,34 @@ internal fun SettingRow(
     /** The value is chosen in a panel: the key towards the end opens it too, as if it were beside */
     opensPanel: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    /** Beside the title, if there is room: what the choice goes from & to */
+    hint: String? = null,
+    /** The line is choosing its value: its keys are its own */
+    choosing: Choosing? = null,
+    onFocusLost: () -> Unit = {},
+    intoView: BringIntoViewRequester? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val explanation = description?.takeIf { it.isNotBlank() }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val opening = rememberOpening(focused && explanation != null)
-    val intoView = remember { BringIntoViewRequester() }
+    val requester = intoView ?: remember { BringIntoViewRequester() }
+    // Another line is choosing: the titles step back, everything else goes
+    val away = LocalSelector.current?.owner != null && choosing == null
+    val titleAlpha by animateFloatAsState(if (away) .4f else 1f)
+    val restAlpha by animateFloatAsState(if (away) 0f else 1f)
+    var had by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        if (focused) {
+            had = true
+        } else if (had) {
+            onFocusLost()
+        }
+    }
     // As it grows the whole of it stays in sight, also at the end of the list
     LaunchedEffect(focused) {
-        if (focused) snapshotFlow { opening.value }.collect { if (it > 0f) intoView.bringIntoView() }
+        if (focused) snapshotFlow { opening.value }.collect { if (it > 0f) requester.bringIntoView() }
     }
     val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
     Surface(
@@ -130,8 +159,18 @@ internal fun SettingRow(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier =
             modifier
+                .onPreviewKeyEvent { choosing?.key?.invoke(it) == true }
                 .then(
-                    if (opensPanel) {
+                    if (choosing?.spoken != null) {
+                        Modifier.semantics {
+                            stateDescription = choosing.spoken
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).then(
+                    if (opensPanel && choosing == null) {
                         Modifier.onKeyEvent {
                             if (it.key != towardsEnd) return@onKeyEvent false
                             // Not while held from the sections
@@ -141,7 +180,7 @@ internal fun SettingRow(
                     } else {
                         Modifier
                     },
-                ).bringIntoViewRequester(intoView)
+                ).bringIntoViewRequester(requester)
                 .fillMaxWidth(),
     ) {
         Box {
@@ -153,19 +192,29 @@ internal fun SettingRow(
                     modifier = Modifier.fillMaxWidth().padding(top = RowTop),
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(text = title, fontSize = AppText.Body, lineHeight = AppText.BodyLine)
+                        TitleLine(title, hint.takeIf { choosing != null }, Modifier.alpha(titleAlpha))
                         if (!state.isNullOrBlank()) {
                             Text(
                                 text = state,
                                 color = quietColor(),
                                 fontSize = AppText.Note,
                                 lineHeight = AppText.NoteLine,
+                                modifier = Modifier.alpha(restAlpha),
                             )
                         }
                     }
-                    trailing?.invoke(this)
+                    if (trailing != null) {
+                        Row(Modifier.alpha(restAlpha), verticalAlignment = Alignment.CenterVertically) { trailing() }
+                    }
                 }
                 Explanation(explanation, opening)
+            }
+            if (choosing != null) {
+                // In the margin, level with the value
+                Column(Modifier.align(Alignment.TopEnd).padding(top = RowTop, end = 3.dp)) {
+                    SmallArrow(up = true, on = choosing.up)
+                    SmallArrow(up = false, on = choosing.down)
+                }
             }
             // Closed, a screen reader still reads it with the line: after the title
             if (explanation != null) {
@@ -173,6 +222,70 @@ internal fun SettingRow(
             }
         }
     }
+}
+
+/** A line choosing its value */
+internal class Choosing(
+    val up: Boolean,
+    val down: Boolean,
+    val spoken: String?,
+    val key: (KeyEvent) -> Boolean,
+)
+
+/** The title & beside it the hint, which gives way when there is no room */
+@Composable
+private fun TitleLine(
+    title: String,
+    hint: String?,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            Text(text = title, fontSize = AppText.Body, lineHeight = AppText.BodyLine)
+            if (hint != null) {
+                Text(
+                    text = hint,
+                    color = Color.Gray,
+                    fontSize = 13.sp,
+                    lineHeight = AppText.BodyLine,
+                    maxLines = 1,
+                    modifier = Modifier.testTag("selector_hint"),
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val name = measurables[0].measure(loose)
+        val gap = 8.dp.roundToPx()
+        // Measured whole whatever happens, shown only if it fits
+        val words =
+            measurables
+                .getOrNull(1)
+                ?.measure(Constraints())
+                ?.takeIf { name.width + gap + it.width <= constraints.maxWidth }
+        layout(constraints.maxWidth, name.height) {
+            name.placeRelative(0, 0)
+            words?.placeRelative(name.width + gap, 0)
+        }
+    }
+}
+
+@Composable
+private fun SmallArrow(
+    up: Boolean,
+    on: Boolean,
+) {
+    Icon(
+        painter = painterResource(R.drawable.personal_ic_chevron),
+        contentDescription = null,
+        modifier =
+            Modifier
+                .size(10.dp)
+                .rotate(if (up) -90f else 90f)
+                .alpha(if (on) 1f else .3f)
+                .testTag(if (up) "selector_up_$on" else "selector_down_$on"),
+    )
 }
 
 /** How much of the explanation shows, from 0 to 1 */

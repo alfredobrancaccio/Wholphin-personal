@@ -213,158 +213,160 @@ internal fun <T> SettingsLayout(
     )
 
     val held = remember { mutableStateOf(false) }
-    CompositionLocalProvider(
-        LocalLeftPress provides left,
-        LocalPreviewInPage provides (preview != null),
-        LocalHeldDirection provides held,
-    ) {
-        Column(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .onPreviewKeyEvent {
-                        held.value =
-                            it.type == KeyEventType.KeyDown &&
-                            (it.key == Key.DirectionUp || it.key == Key.DirectionDown)
-                        false
-                    }.onKeyEvent { left.isSpent(it) && it.key == towardsStart },
+    SelectorHost(modifier.fillMaxSize()) {
+        CompositionLocalProvider(
+            LocalLeftPress provides left,
+            LocalPreviewInPage provides (preview != null),
+            LocalHeldDirection provides held,
         ) {
-            Spacer(Modifier.height(PlayerTheme.TopPadding))
-            backTo?.let { to ->
-                BackToKey(
-                    to,
-                    Modifier
-                        .padding(start = PlayerTheme.ScreenPadding - BackPadding)
-                        .focusProperties { right = FocusRequester.Cancel }
-                        .onFocusChanged { if (it.isFocused) inLines = false }
-                        .onKeyEvent {
-                            // To where it came from, not to what is nearest
-                            if (it.key != Key.DirectionDown) return@onKeyEvent false
-                            if (it.type == KeyEventType.KeyDown) {
-                                if (columns) sectionRequesters[section].tryRequestFocus() else focusLine()
-                            }
-                            true
-                        },
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-            // Only words: here the menu opens with its own key alone
-            Text(
-                text = title,
-                color = PlayerTheme.Content,
-                fontSize = AppText.Heading,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = PlayerTheme.ScreenPadding),
-            )
-            Spacer(Modifier.height(12.dp))
-            notice?.let {
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = AppText.Body,
-                    modifier = Modifier.padding(horizontal = PlayerTheme.ScreenPadding, vertical = 4.dp),
-                )
-            }
-            Row(
+            Column(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .padding(start = PlayerTheme.ScreenPadding, end = PlayerTheme.ScreenPadding),
+                        .background(MaterialTheme.colorScheme.background)
+                        .onPreviewKeyEvent {
+                            held.value =
+                                it.type == KeyEventType.KeyDown &&
+                                (it.key == Key.DirectionUp || it.key == Key.DirectionDown)
+                            false
+                        }.onKeyEvent { left.isSpent(it) && it.key == towardsStart },
             ) {
-                if (columns) {
-                    LazyColumn(
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier =
-                            Modifier
-                                .width(SectionsWidth)
-                                .fillMaxHeight()
-                                .focusProperties {
-                                    onExit = {
-                                        if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange()
-                                    }
-                                }.focusGroup()
-                                .onKeyEvent {
-                                    if (it.key != towardsEnd) return@onKeyEvent false
-                                    if (it.type == KeyEventType.KeyDown) focusLine()
-                                    true
-                                },
-                    ) {
-                        itemsIndexed(groups) { index, group ->
-                            SectionItem(
-                                title = stringResource(group.title),
-                                open = index == section,
-                                onClick = { focusLine() },
-                                modifier =
-                                    Modifier
-                                        .focusRequester(sectionRequesters[index])
-                                        .testTag("section_$index")
-                                        .onFocusChanged {
-                                            if (it.isFocused) {
-                                                position.section = index
-                                                savedSection.intValue = index
-                                                inLines = false
-                                                focused = "section_$index"
-                                            }
-                                        },
-                            )
+                Spacer(Modifier.height(PlayerTheme.TopPadding))
+                backTo?.let { to ->
+                    BackToKey(
+                        to,
+                        Modifier
+                            .padding(start = PlayerTheme.ScreenPadding - BackPadding)
+                            .focusProperties { right = FocusRequester.Cancel }
+                            .onFocusChanged { if (it.isFocused) inLines = false }
+                            .onKeyEvent {
+                                // To where it came from, not to what is nearest
+                                if (it.key != Key.DirectionDown) return@onKeyEvent false
+                                if (it.type == KeyEventType.KeyDown) {
+                                    if (columns) sectionRequesters[section].tryRequestFocus() else focusLine()
+                                }
+                                true
+                            },
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+                // Only words: here the menu opens with its own key alone
+                Text(
+                    text = title,
+                    color = PlayerTheme.Content,
+                    fontSize = AppText.Heading,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = PlayerTheme.ScreenPadding),
+                )
+                Spacer(Modifier.height(12.dp))
+                notice?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = AppText.Body,
+                        modifier = Modifier.padding(horizontal = PlayerTheme.ScreenPadding, vertical = 4.dp),
+                    )
+                }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = PlayerTheme.ScreenPadding, end = PlayerTheme.ScreenPadding),
+                ) {
+                    if (columns) {
+                        LazyColumn(
+                            contentPadding = PaddingValues(vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier =
+                                Modifier
+                                    .width(SectionsWidth)
+                                    .fillMaxHeight()
+                                    .focusProperties {
+                                        onExit = {
+                                            if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange()
+                                        }
+                                    }.focusGroup()
+                                    .onKeyEvent {
+                                        if (it.key != towardsEnd) return@onKeyEvent false
+                                        if (it.type == KeyEventType.KeyDown) focusLine()
+                                        true
+                                    },
+                        ) {
+                            itemsIndexed(groups) { index, group ->
+                                SectionItem(
+                                    title = stringResource(group.title),
+                                    open = index == section,
+                                    onClick = { focusLine() },
+                                    modifier =
+                                        Modifier
+                                            .focusRequester(sectionRequesters[index])
+                                            .testTag("section_$index")
+                                            .onFocusChanged {
+                                                if (it.isFocused) {
+                                                    position.section = index
+                                                    savedSection.intValue = index
+                                                    inLines = false
+                                                    focused = "section_$index"
+                                                }
+                                            },
+                                )
+                            }
                         }
+                        Spacer(Modifier.width(ColumnsGap))
                     }
-                    Spacer(Modifier.width(ColumnsGap))
-                }
-                if (preview != null) {
-                    preview(Modifier.weight(1f).fillMaxHeight().padding(bottom = 24.dp))
-                    Spacer(Modifier.width(ColumnsGap))
-                }
-                key(section) {
-                    LazyColumn(
-                        state = currentState,
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier =
-                            Modifier
-                                .then(if (preview != null) Modifier.width(PreviewListWidth) else Modifier.weight(1f))
-                                .fillMaxHeight()
-                                .focusProperties {
-                                    onExit = {
-                                        val kept =
-                                            requestedFocusDirection == FocusDirection.Down ||
-                                                (preview == null && requestedFocusDirection == FocusDirection.Right)
-                                        if (kept) cancelFocusChange()
+                    if (preview != null) {
+                        preview(Modifier.weight(1f).fillMaxHeight().padding(bottom = 24.dp))
+                        Spacer(Modifier.width(ColumnsGap))
+                    }
+                    key(section) {
+                        LazyColumn(
+                            state = currentState,
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier =
+                                Modifier
+                                    .then(if (preview != null) Modifier.width(PreviewListWidth) else Modifier.weight(1f))
+                                    .fillMaxHeight()
+                                    .focusProperties {
+                                        onExit = {
+                                            val kept =
+                                                requestedFocusDirection == FocusDirection.Down ||
+                                                    (preview == null && requestedFocusDirection == FocusDirection.Right)
+                                            if (kept) cancelFocusChange()
+                                        }
+                                    }.focusGroup()
+                                    .onKeyEvent {
+                                        // Always back to the sections: no line uses it
+                                        if (!columns || it.key != towardsStart) return@onKeyEvent false
+                                        if (it.type == KeyEventType.KeyDown && !left.isSpent(it)) {
+                                            sectionRequesters[section].tryRequestFocus()
+                                        }
+                                        true
+                                    }.testTag("settings_lines"),
+                        ) {
+                            itemsIndexed(lines, key = { _, line -> line.key }) { _, line ->
+                                Column(Modifier.fillMaxWidth()) {
+                                    line.header?.let {
+                                        Text(
+                                            text = stringResource(it),
+                                            color = PlayerTheme.ContentMuted,
+                                            fontSize = AppText.Note,
+                                            lineHeight = AppText.NoteLine,
+                                            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp).dimmedWhilePicking(),
+                                        )
                                     }
-                                }.focusGroup()
-                                .onKeyEvent {
-                                    // Always back to the sections: no line uses it
-                                    if (!columns || it.key != towardsStart) return@onKeyEvent false
-                                    if (it.type == KeyEventType.KeyDown && !left.isSpent(it)) {
-                                        sectionRequesters[section].tryRequestFocus()
-                                    }
-                                    true
-                                }.testTag("settings_lines"),
-                    ) {
-                        itemsIndexed(lines, key = { _, line -> line.key }) { _, line ->
-                            Column(Modifier.fillMaxWidth()) {
-                                line.header?.let {
-                                    Text(
-                                        text = stringResource(it),
-                                        color = PlayerTheme.ContentMuted,
-                                        fontSize = AppText.Note,
-                                        lineHeight = AppText.NoteLine,
-                                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                                    line.content(
+                                        Modifier
+                                            .focusRequester(position.requester(line.key))
+                                            .onFocusChanged {
+                                                if (it.hasFocus) {
+                                                    position.lines[section] = line.key
+                                                    inLines = true
+                                                    focused = line.key
+                                                }
+                                            },
                                     )
                                 }
-                                line.content(
-                                    Modifier
-                                        .focusRequester(position.requester(line.key))
-                                        .onFocusChanged {
-                                            if (it.hasFocus) {
-                                                position.lines[section] = line.key
-                                                inLines = true
-                                                focused = line.key
-                                            }
-                                        },
-                                )
                             }
                         }
                     }
@@ -408,7 +410,7 @@ private fun SectionItem(
                 pressedContentColor = PlayerTheme.FocusContent,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dimmedWhilePicking(),
     ) {
         Box(
             contentAlignment = Alignment.CenterStart,

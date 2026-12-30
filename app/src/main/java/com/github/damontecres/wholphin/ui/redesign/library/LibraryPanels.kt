@@ -72,6 +72,11 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.settings.LocalLeftPress
+import com.github.damontecres.wholphin.ui.redesign.settings.LocalSelector
+import com.github.damontecres.wholphin.ui.redesign.settings.SelectorHost
+import com.github.damontecres.wholphin.ui.redesign.settings.SelectorRow
+import com.github.damontecres.wholphin.ui.redesign.settings.valueList
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
@@ -129,31 +134,35 @@ internal fun PanelWindow(
             window.setDimAmount(0f)
         }
         val towardsStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
-        Box(
-            contentAlignment = Alignment.TopEnd,
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = top, end = PanelEnd, bottom = 16.dp),
-        ) {
-            // Over a page, not over a video: in its color, nothing is seen through
-            CompositionLocalProvider(LocalPanelWindows provides true) {
-                PlayerPanel(
-                    title = title,
-                    width = PanelWidth,
-                    parent = parent,
-                    onBack = onBack,
-                    modifier =
-                        Modifier.onPreviewKeyEvent {
-                            if (it.key != towardsStart) return@onPreviewKeyEvent false
-                            if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
-                                left.use()
-                                onBack()
-                            }
-                            true
-                        },
-                    content = content,
-                )
+        SelectorHost(Modifier.fillMaxSize()) {
+            val selector = LocalSelector.current
+            Box(
+                contentAlignment = Alignment.TopEnd,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = top, end = PanelEnd, bottom = 16.dp),
+            ) {
+                // Over a page, not over a video: in its color, nothing is seen through
+                CompositionLocalProvider(LocalPanelWindows provides true, LocalLeftPress provides left) {
+                    PlayerPanel(
+                        title = title,
+                        width = PanelWidth,
+                        parent = parent,
+                        onBack = onBack,
+                        modifier =
+                            Modifier.onPreviewKeyEvent {
+                                // A line choosing its value has left for itself
+                                if (it.key != towardsStart || selector?.owner != null) return@onPreviewKeyEvent false
+                                if (!left.isSpent(it) && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
+                                    left.use()
+                                    onBack()
+                                }
+                                true
+                            },
+                        content = content,
+                    )
+                }
             }
         }
     }
@@ -478,18 +487,36 @@ internal fun ViewPanel(
                         }
                     }
 
-                    is AppChoicePreference<*, *>, is AppSliderPreference<*> -> {
-                        val choice = entry as? AppChoicePreference<ViewOptions, Any>
-                        val names = choice?.let { stringArrayResource(it.displayValues) }
+                    is AppChoicePreference<*, *> -> {
+                        val choice = entry as AppChoicePreference<ViewOptions, Any>
+                        val names = stringArrayResource(choice.displayValues)
                         PanelRow(
                             title = title,
-                            value = if (choice != null) names?.getOrNull(choice.valueToIndex(value)) else value.toString(),
+                            value = names.getOrNull(choice.valueToIndex(value)),
                             submenu = true,
                             testTag = tag,
                         ) {
                             last = preference.title
                             open = preference.title
                         }
+                    }
+
+                    // A number is scrolled on its line, and the page follows it
+                    is AppSliderPreference<*> -> {
+                        PanelRow(
+                            title = title,
+                            content = { modifier ->
+                                SelectorRow(
+                                    title = title,
+                                    options = valueList(value as Long, entry.min, entry.max, entry.interval),
+                                    value = value,
+                                    label = { it.toString() },
+                                    onSelect = { onChange(preference.setter(viewOptions, it)) },
+                                    live = true,
+                                    modifier = modifier.testTag(tag),
+                                )
+                            },
+                        ) {}
                     }
 
                     is AppClickablePreference<*> -> {
@@ -522,11 +549,6 @@ private fun viewValues(
             is AppChoicePreference<*, *> -> {
                 val choice = preference as AppChoicePreference<ViewOptions, Any>
                 stringArrayResource(choice.displayValues).mapIndexed { index, name -> name to choice.indexToValue(index) }
-            }
-
-            is AppSliderPreference<*> -> {
-                val steps = (preference.min..preference.max step preference.interval.toLong()).toList()
-                (steps + value as Long).distinct().sorted().map { it.toString() to it }
             }
 
             else -> {
