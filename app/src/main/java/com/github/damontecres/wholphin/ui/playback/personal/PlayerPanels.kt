@@ -373,7 +373,7 @@ private fun Thumbnail(
                 .clip(PlayerTheme.ImageShape)
                 .background(LocalContentColor.current.copy(alpha = .12f)),
     ) {
-        Text(text = fallback, fontSize = AppText.Note)
+        Text(text = fallback, fontSize = AppText.Note, lineHeight = AppText.NoteLine)
         if (url != null) {
             AsyncImage(
                 model = url,

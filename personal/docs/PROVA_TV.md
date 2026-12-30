@@ -50,6 +50,12 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Spegni la TV durante un film, riaccendi e premi Play sul titolo: parte dal punto del server
 - [ ] Film con più versioni: guarda la seconda, esci, riprendi
 
+## Spiegazioni nelle impostazioni
+
+- [ ] La spiegazione si apre solo sulla riga scelta, anche in fondo all'elenco e accanto alle anteprime
+- [ ] Tenendo premuto giù le righe restano chiuse; l'apertura non fa saltare il focus
+- [ ] Leggibile a distanza il grigio sul bianco
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

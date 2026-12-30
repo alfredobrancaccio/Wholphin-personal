@@ -107,9 +107,13 @@ internal fun <S : Any> SettingItem(
 
         is AppSwitchPreference<*> -> {
             val checked = value as Boolean
+            val words = switchDescription(pref.summary(context, value))
+            // "Automatic" says how it is, it explains nothing
+            val automatic = words == stringResource(R.string.automatic)
             SettingRow(
                 title = title,
-                description = switchDescription(pref.summary(context, value)),
+                description = words.takeUnless { automatic },
+                state = words.takeIf { automatic },
                 onClick = { change(!checked) },
                 modifier = modifier,
                 trailing = { RowSwitch(checked) },
@@ -120,8 +124,9 @@ internal fun <S : Any> SettingItem(
             var input by remember { mutableStateOf<StringInput?>(null) }
             SettingRow(
                 title = title,
-                description =
-                    pref.summary(context, value) ?: pref.summary?.let { stringResource(it) },
+                description = pref.summary?.let { stringResource(it) },
+                // Without words of its own, the line shows what was written
+                state = if (pref.summary == null) pref.summary(context, value) else null,
                 opensPanel = true,
                 onClick = {
                     input =
@@ -169,7 +174,8 @@ internal fun <S : Any> SettingItem(
             var open by remember { mutableStateOf(false) }
             SettingRow(
                 title = title,
-                description = multi.summary?.let { stringResource(it) } ?: multi.summary(context, value as List<Any>),
+                description = multi.summary?.let { stringResource(it) },
+                state = if (multi.summary == null) multi.summary(context, value as List<Any>) else null,
                 onClick = { open = true },
                 opensPanel = true,
                 modifier = modifier,

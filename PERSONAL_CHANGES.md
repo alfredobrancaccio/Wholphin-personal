@@ -24,6 +24,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 e 2363 di upstream, in parte |
 | 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 20 | Sottotitoli (forzati, pressione lunga, icona), sicurezza (PIN, backup, workflow, log, immagini, permessi), selezione in Home | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 25 | Spiegazioni solo sulla riga scelta | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 24 | Il punto di «Riprendi» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 23 | Motivo nei contenuti in evidenza (a scelta) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 22 | Il focus resta sul tasto scelto | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
@@ -360,6 +361,17 @@ Vale anche con la nuova interfaccia spenta. Non provato su TV né con un server 
 - Non fatto: cambiando versione sul server o da altri client, l'app sceglie ancora la versione secondo le proprie preferenze, non quella del punto.
 
 *Rimozione*: quando upstream manderà i resoconti in ordine, riprenderà dal punto del server e aggiornerà le pagine (vedi PR 1611 in `UPSTREAM_SYNC.md`).
+
+## 25. Spiegazioni solo sulla riga scelta (31 dicembre 2026)
+
+Solo nuova interfaccia. Non provato su TV.
+
+- `SettingRow`: `description` è la spiegazione (si apre con il focus), `state` ciò che resta sempre in vista. Misure e regole in `personal/docs/DESIGN_SYSTEM.md`.
+- `SettingsLayout` segnala ↑/↓ tenuto (`LocalHeldDirection`).
+- Interlinea 18 sp per i testi di 14 sp di impostazioni e pannelli, player compreso.
+- Test: `SettingsRowTest`, `WholeTextsTest`.
+
+*Rimozione*: con la nuova interfaccia.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

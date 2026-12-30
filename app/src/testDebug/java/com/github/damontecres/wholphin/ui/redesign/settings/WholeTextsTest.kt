@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
@@ -153,6 +154,13 @@ abstract class WholeTextsTest {
                 composeTestRule.onAllNodes(isRoot())[0]
             }
         target.performKeyInput { pressKey(key) }
+        opened()
+    }
+
+    /** The explanation of a line comes a moment after the focus */
+    private fun opened() {
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(500)
         composeTestRule.waitForIdle()
     }
 
@@ -339,8 +347,15 @@ abstract class WholeTextsTest {
         setContent { key(step) { pages[step]() } }
         pages.indices.forEach {
             step = it
-            composeTestRule.waitForIdle()
+            opened()
             check()
+            // The explanation too, with its line open
+            if (it == 0) {
+                composeTestRule.onAllNodes(hasClickAction())[0].requestFocus()
+                opened()
+                check()
+                assertTrue(long in seen)
+            }
         }
         whole()
     }

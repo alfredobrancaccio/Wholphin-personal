@@ -264,6 +264,7 @@ internal fun QuickConnectPanel(
                 Text(
                     text = stringResource(R.string.quick_connect_code_error),
                     fontSize = AppText.Note,
+                    lineHeight = AppText.NoteLine,
                     color = MaterialTheme.colorScheme.error,
                 )
             }

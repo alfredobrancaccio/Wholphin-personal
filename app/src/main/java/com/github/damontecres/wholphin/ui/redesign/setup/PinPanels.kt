@@ -199,7 +199,11 @@ internal fun PinEntryPanel(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             ) {
                 Text(text = stringResource(R.string.use_server_credentials), fontSize = AppText.Body)
-                Text(text = stringResource(R.string.will_remove_pin), fontSize = AppText.Note)
+                Text(
+                    text = stringResource(R.string.will_remove_pin),
+                    fontSize = AppText.Note,
+                    lineHeight = AppText.NoteLine,
+                )
             }
         }
     }

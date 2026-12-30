@@ -70,6 +70,7 @@ internal fun PlayerDebugInfo(
     val textStyle =
         MaterialTheme.typography.bodySmall.copy(
             fontSize = AppText.Note,
+            lineHeight = AppText.NoteLine,
             color = PlayerTheme.Content,
         )
 

@@ -116,6 +116,9 @@ Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPa
 
 - In alto un tasto con freccia e destinazione; sotto il titolo, che è solo testo.
 - **I valori non si cambiano mai nella riga**: ← torna sempre alle sezioni. OK o → aprono il pannello a destra: elenco fino a 12 valori, altrimenti numero grande con ↑ e ↓, sempre più veloce a tasto tenuto. OK, ← o Indietro chiudono. Una voce nuova con valori numerici usa `ValueRow`.
+- **La spiegazione solo sulla riga scelta** (`SettingsRow.kt`): la riga mostra titolo e valore o interruttore. La spiegazione si apre nella stessa riga bianca quando il focus si ferma (circa 150 ms, animazione di 160 ms), non con ↑ o ↓ tenuto; con le animazioni di sistema spente subito e senza animazione. Riga chiusa 38 dp; titolo fermo; spiegazione 14 sp, interlinea 18, 4 dp sotto il titolo, 8 dp dal bordo, 16 dp ai lati e 48 dp liberi a destra; interruttore e valore restano in alto. La riga aperta si porta tutta in vista. Lo schermo legge la spiegazione anche a riga chiusa.
+- **Sempre in vista** (`state`, non `description`): valori scritti o scelti, stato attuale (cache, «Automatico»), versione e licenza delle librerie, indirizzi dei server, avvisi ed errori.
+- **Testo piccolo**: 14 sp sempre con `AppText.NoteLine`.
 - **Nessun testo tagliato**: titoli, spiegazioni, valori e titoli dei pannelli vanno a capo (percorsi e indirizzi anche a metà parola), la riga cresce e il pannello scorre. Vale solo qui (`LocalWholeTexts`): Cast, player e altri pannelli hanno ancora un limite di righe. Controllo: `WholeTextsTest`.
 
 ## Accesso

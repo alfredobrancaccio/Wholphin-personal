@@ -200,7 +200,12 @@ internal fun LabelledField(
     valid: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(text = label, color = PlayerTheme.ContentMuted, fontSize = AppText.Note)
+        Text(
+            text = label,
+            color = PlayerTheme.ContentMuted,
+            fontSize = AppText.Note,
+            lineHeight = AppText.NoteLine,
+        )
         FormField(
             value = value,
             onValueChange = onValueChange,

@@ -81,7 +81,7 @@ internal fun LicenseContent(
             itemsIndexed(libraries) { index, library ->
                 SettingRow(
                     title = library.name,
-                    description =
+                    state =
                         listOf(
                             library.artifactVersion.orEmpty(),
                             library.licenses.joinToString { it.name },

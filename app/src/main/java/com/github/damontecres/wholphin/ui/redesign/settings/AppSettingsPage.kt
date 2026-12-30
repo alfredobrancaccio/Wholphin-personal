@@ -316,7 +316,7 @@ fun AppSettingsPage(
                 val (memory, memoryMax, disk) = cacheUsage
                 SettingRow(
                     title = stringResource(pref.title),
-                    description =
+                    state =
                         "Disk: ${disk / AppPreference.MEGA_BIT}mb, " +
                             "Memory: ${memory / AppPreference.MEGA_BIT}mb/${memoryMax / AppPreference.MEGA_BIT}mb",
                     onClick = {

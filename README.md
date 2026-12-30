@@ -32,6 +32,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 - The focus stays on the button you chose when other buttons appear or disappear around it. †
 - Smoother scrolling at a steady speed while a direction is held, with images prepared ahead.
 - Settings values open in a side panel, and long titles and explanations are never cut off.
+- Settings show only titles and values; the explanation opens inside the line you are on. †
 
 #### Home
 

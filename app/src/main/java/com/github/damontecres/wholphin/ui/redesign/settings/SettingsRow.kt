@@ -5,13 +5,17 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  * what the line holds or does at the end. White when focused
  */
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -19,10 +23,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
@@ -30,12 +46,17 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -47,8 +68,20 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlin.coroutines.coroutineContext
+import kotlin.math.roundToInt
 
-private val RowMinHeight = 38.dp
+// A closed line is 38 dp: these two around one line of title
+private val RowTop = 9.dp
+private val RowBottom = 10.dp
+
+private const val OPEN_AFTER_MS = 150L
+private const val OPEN_MS = 160
+
+/** Whether up or down is being held on the page: no line opens meanwhile */
+internal val LocalHeldDirection = compositionLocalOf<State<Boolean>> { mutableStateOf(false) }
 private val ValueMaxWidth = 220.dp
 
 /** The text under a title or at the end of a line, quieter than the title on either background */
@@ -60,18 +93,30 @@ internal fun SettingRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Explains the line: it shows only while the line has the focus */
     description: String? = null,
+    /** What the line holds or how things are now: always under the title */
+    state: String? = null,
     onLongClick: (() -> Unit)? = null,
     /** The value is chosen in a panel: the key towards the end opens it too, as if it were beside */
     opensPanel: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val explanation = description?.takeIf { it.isNotBlank() }
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val opening = rememberOpening(focused && explanation != null)
+    val intoView = remember { BringIntoViewRequester() }
+    // As it grows the whole of it stays in sight, also at the end of the list
+    LaunchedEffect(focused) {
+        if (focused) snapshotFlow { opening.value }.collect { if (it > 0f) intoView.bringIntoView() }
+    }
     val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        interactionSource = interactionSource,
+        interactionSource = source,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
@@ -96,24 +141,91 @@ internal fun SettingRow(
                     } else {
                         Modifier
                     },
-                ).fillMaxWidth(),
+                ).bringIntoViewRequester(intoView)
+                .fillMaxWidth(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = RowMinHeight)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(text = title, fontSize = AppText.Body)
-                if (!description.isNullOrBlank()) {
-                    Text(text = description, color = quietColor(), fontSize = AppText.Note)
+        Box {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                // The title & what is beside it do not move: only what is under them grows
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = RowTop),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(text = title, fontSize = AppText.Body, lineHeight = AppText.BodyLine)
+                        if (!state.isNullOrBlank()) {
+                            Text(
+                                text = state,
+                                color = quietColor(),
+                                fontSize = AppText.Note,
+                                lineHeight = AppText.NoteLine,
+                            )
+                        }
+                    }
+                    trailing?.invoke(this)
                 }
+                Explanation(explanation, opening)
             }
-            trailing?.invoke(this)
+            // Closed, a screen reader still reads it with the line: after the title
+            if (explanation != null) {
+                Spacer(Modifier.size(1.dp).semantics { if (opening.value == 0f) text = AnnotatedString(explanation) })
+            }
+        }
+    }
+}
+
+/** How much of the explanation shows, from 0 to 1 */
+@Composable
+private fun rememberOpening(wanted: Boolean): State<Float> {
+    val held = LocalHeldDirection.current
+    val opening = remember { Animatable(0f) }
+    LaunchedEffect(wanted) {
+        if (!wanted) {
+            opening.animateTo(0f, tween(OPEN_MS))
+            return@LaunchedEffect
+        }
+        // Not while the focus runs through the lines with a key held
+        snapshotFlow { held.value }.first { !it }
+        val still = coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+        if (!still) delay(OPEN_AFTER_MS)
+        opening.animateTo(1f, tween(OPEN_MS))
+    }
+    return opening.asState()
+}
+
+/** Under the title: the room left of a closed line, or the explanation */
+@Composable
+private fun Explanation(
+    text: String?,
+    opening: State<Float>,
+) {
+    val shown by remember { derivedStateOf { opening.value > 0f } }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clipToBounds()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                val closed = RowBottom.roundToPx()
+                val height = closed + ((placeable.height - closed) * opening.value).roundToInt().coerceAtLeast(0)
+                layout(placeable.width, height) { placeable.place(0, 0) }
+            },
+    ) {
+        if (text != null && shown) {
+            Text(
+                text = text,
+                color = quietColor(),
+                fontSize = AppText.Note,
+                lineHeight = AppText.NoteLine,
+                // Short of the column of the switches
+                modifier =
+                    Modifier
+                        .padding(top = 4.dp, bottom = 8.dp, end = 48.dp)
+                        .testTag("row_explanation"),
+            )
+        } else {
+            Spacer(Modifier.height(RowBottom))
         }
     }
 }
@@ -124,6 +236,7 @@ internal fun RowValue(value: String) {
         text = value,
         color = quietColor(),
         fontSize = AppText.Note,
+        lineHeight = AppText.NoteLine,
         textAlign = TextAlign.End,
         modifier = Modifier.widthIn(max = ValueMaxWidth),
     )

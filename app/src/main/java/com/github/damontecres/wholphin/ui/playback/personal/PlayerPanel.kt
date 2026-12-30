@@ -217,6 +217,7 @@ fun PanelList(
                         text = it,
                         color = PlayerTheme.ContentMuted,
                         fontSize = AppText.Note,
+                        lineHeight = AppText.NoteLine,
                         modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp),
                     )
                 }
@@ -307,7 +308,7 @@ private fun PanelRowItem(
                         text = it,
                         color = LocalContentColor.current.copy(alpha = .65f),
                         fontSize = AppText.Note,
-                        lineHeight = AppText.Note * 1.25f,
+                        lineHeight = AppText.NoteLine,
                         maxLines = linesOrWhole(1),
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -340,6 +341,7 @@ private fun PanelRowItem(
                     text = it,
                     color = LocalContentColor.current.copy(alpha = if (row.chosenValue) 1f else .65f),
                     fontSize = AppText.Note,
+                    lineHeight = AppText.NoteLine,
                     fontWeight = if (row.chosenValue) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = linesOrWhole(1),
                     overflow = TextOverflow.Ellipsis,

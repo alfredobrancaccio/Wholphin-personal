@@ -57,6 +57,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -211,13 +212,23 @@ internal fun <T> SettingsLayout(
         onSections = { sectionRequesters[section].tryRequestFocus() },
     )
 
-    CompositionLocalProvider(LocalLeftPress provides left, LocalPreviewInPage provides (preview != null)) {
+    val held = remember { mutableStateOf(false) }
+    CompositionLocalProvider(
+        LocalLeftPress provides left,
+        LocalPreviewInPage provides (preview != null),
+        LocalHeldDirection provides held,
+    ) {
         Column(
             modifier =
                 modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
-                    .onKeyEvent { left.isSpent(it) && it.key == towardsStart },
+                    .onPreviewKeyEvent {
+                        held.value =
+                            it.type == KeyEventType.KeyDown &&
+                            (it.key == Key.DirectionUp || it.key == Key.DirectionDown)
+                        false
+                    }.onKeyEvent { left.isSpent(it) && it.key == towardsStart },
         ) {
             Spacer(Modifier.height(PlayerTheme.TopPadding))
             backTo?.let { to ->
@@ -339,6 +350,7 @@ internal fun <T> SettingsLayout(
                                         text = stringResource(it),
                                         color = PlayerTheme.ContentMuted,
                                         fontSize = AppText.Note,
+                                        lineHeight = AppText.NoteLine,
                                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
                                     )
                                 }

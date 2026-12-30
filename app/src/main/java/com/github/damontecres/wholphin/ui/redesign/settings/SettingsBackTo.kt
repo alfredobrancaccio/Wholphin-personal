@@ -99,6 +99,7 @@ internal fun BackToKey(
             Text(
                 text = stringResource(to.title),
                 fontSize = AppText.Note,
+                lineHeight = AppText.NoteLine,
                 fontWeight = FontWeight.Medium,
             )
         }
