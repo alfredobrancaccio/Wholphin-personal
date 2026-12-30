@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -68,8 +70,15 @@ import java.util.UUID
 import kotlin.math.abs
 
 private val PopupWidth = 660.dp
+private val PopupHeight = 430.dp
+
+/** What the boxes have in a popup of [PopupHeight]: what they leave empty is wanted */
+private val BoxesRoom = 292.dp
 private val BoxGap = 8.dp
-private val BoxPadding = 10.dp
+private val BoxPadding = 11.dp
+private val BoxHeight = 39.dp
+private val BoxSize = 15.sp
+private val KeyGap = 6.dp
 private val MarkRoom = 20.dp
 private val Never = Color(0xFFE5675F)
 
@@ -183,7 +192,7 @@ internal fun GenresPopup(
     val short = words(true)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val note = LocalTextStyle.current.merge(TextStyle(fontSize = AppText.Note))
+    val note = LocalTextStyle.current.merge(TextStyle(fontSize = PopupSentenceSize))
     // The box, less its padding
     val room = with(density) { (PopupWidth - 48.dp).roundToPx() }
     val fits = remember(long, room, note) { measurer.measure(long, note).size.width <= room }
@@ -192,13 +201,14 @@ internal fun GenresPopup(
         title = stringResource(R.string.genres),
         subtitle = if (fits) long else short,
         width = PopupWidth,
+        minHeight = PopupHeight,
         onDismiss = onDismiss,
         trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(BoxGap), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(KeyGap), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.personal_genres_clear),
                     color = PlayerTheme.ContentMuted,
-                    fontSize = AppText.Note,
+                    fontSize = PopupKeySize,
                     modifier = Modifier.padding(end = 4.dp),
                 )
                 val spoken =
@@ -216,7 +226,8 @@ internal fun GenresPopup(
                 ) {
                     val place =
                         Modifier
-                            .height(32.dp)
+                            .heightIn(min = PopupKeyHeight)
+                            .height(IntrinsicSize.Min)
                             .testTag("genres_clear_$index")
                             .semantics { contentDescription = spoken[index] }
                             .onGloballyPositioned { keyPlaces[index] = it.positionInRoot().x + it.size.width / 2 }
@@ -230,19 +241,19 @@ internal fun GenresPopup(
                 }
                 key(0, { clear(0, marks.copy(only = emptySet())) }) {
                     Mark(R.drawable.personal_ic_check, LocalContentColor.current)
-                    Text(only.size.toString(), fontSize = AppText.Body)
+                    Text(only.size.toString(), fontSize = PopupKeySize)
                 }
                 key(1, { clear(1, marks.copy(never = emptySet())) }) {
                     Mark(R.drawable.personal_ic_close, Never)
-                    Text(never.size.toString(), fontSize = AppText.Body)
+                    Text(never.size.toString(), fontSize = PopupKeySize)
                 }
                 key(2, { clear(2, GenreMarks(emptySet(), emptySet())) }) {
-                    Text(stringResource(R.string.personal_genres_clear_all), fontSize = AppText.Body)
+                    Text(stringResource(R.string.personal_genres_clear_all), fontSize = PopupKeySize)
                 }
             }
         },
     ) {
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(14.dp))
         if (ids.isEmpty()) {
             // The server has not answered: something holds the focus, so that Back closes
             val focus = remember { FocusRequester() }
@@ -260,9 +271,9 @@ internal fun GenresPopup(
                 )
             }
         }
-        BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+        BoxWithConstraints(Modifier.weight(1f, fill = false).heightIn(min = BoxesRoom)) {
             // Fewer columns rather than a name broken in two or cut
-            val body = LocalTextStyle.current.merge(TextStyle(fontSize = AppText.Body))
+            val body = LocalTextStyle.current.merge(TextStyle(fontSize = BoxSize))
             val longest =
                 remember(genres, body) {
                     genres.values
@@ -318,7 +329,7 @@ internal fun GenresPopup(
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
         Legend()
     }
 }
@@ -328,7 +339,7 @@ private fun KeyFace(inside: @Composable () -> Unit) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxHeight().padding(horizontal = 14.dp),
+        modifier = Modifier.fillMaxHeight().padding(horizontal = 13.dp),
     ) {
         inside()
     }
@@ -360,8 +371,8 @@ private fun GenreBox(
         onClick = onClick,
         container =
             when (mark) {
-                GenreMark.NONE -> Color.White.copy(alpha = .05f)
-                GenreMark.ONLY -> Color.White.copy(alpha = .18f)
+                GenreMark.NONE -> PopupColors.Cell
+                GenreMark.ONLY -> PopupColors.Chosen
                 GenreMark.NEVER -> Color.Transparent
             },
         content =
@@ -384,12 +395,12 @@ private fun GenreBox(
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .heightIn(min = 40.dp)
-                    .padding(horizontal = BoxPadding, vertical = 6.dp),
+                    .heightIn(min = BoxHeight)
+                    .padding(horizontal = BoxPadding, vertical = 4.dp),
         ) {
             Text(
                 text = name,
-                fontSize = AppText.Body,
+                fontSize = BoxSize,
                 lineHeight = AppText.BodyLine,
                 textDecoration = TextDecoration.LineThrough.takeIf { mark == GenreMark.NEVER },
                 modifier = Modifier.weight(1f),
@@ -406,23 +417,35 @@ private fun GenreBox(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Legend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        @Composable
-        fun words(
-            text: Int,
-            color: Color = PlayerTheme.ContentMuted,
-        ) = Text(text = stringResource(text), color = color, fontSize = 13.sp, lineHeight = AppText.NoteLine)
-        words(R.string.personal_genres_legend)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Mark(R.drawable.personal_ic_check, PlayerTheme.Content)
-            words(R.string.personal_genres_only_these, PlayerTheme.Content)
+    @Composable
+    fun words(
+        text: Int,
+        color: Color = PlayerTheme.ContentMuted,
+    ) = Text(text = stringResource(text), color = color, fontSize = 13.sp, lineHeight = AppText.NoteLine)
+
+    @Composable
+    fun marked(
+        @DrawableRes icon: Int,
+        color: Color,
+        text: Int,
+    ) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Mark(icon, color)
+        words(text, PlayerTheme.Content)
+    }
+    // With large letters it goes on to a second line
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(33.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.testTag("genres_legend"),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            words(R.string.personal_genres_legend)
+            marked(R.drawable.personal_ic_check, PlayerTheme.Content, R.string.personal_genres_only_these)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Mark(R.drawable.personal_ic_close, Never)
-            words(R.string.personal_genres_never_show, PlayerTheme.Content)
-        }
+        marked(R.drawable.personal_ic_close, Never, R.string.personal_genres_never_show)
         words(R.string.personal_genres_legend_none)
     }
 }

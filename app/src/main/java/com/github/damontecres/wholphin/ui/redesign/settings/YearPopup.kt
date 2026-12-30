@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -155,6 +156,7 @@ internal fun YearPopup(
                     Modifier
                         .focusRequester(any)
                         .startsHere(start == null)
+                        .heightIn(min = PopupKeyHeight)
                         .testTag("year_any")
                         .onFocusChanged { if (it.isFocused) shown = null }
                         .onPreviewKeyEvent {
@@ -169,13 +171,13 @@ internal fun YearPopup(
             ) {
                 Text(
                     text = stringResource(R.string.personal_featured_any),
-                    fontSize = AppText.Body,
+                    fontSize = PopupKeySize,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 )
             }
         },
     ) {
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(14.dp))
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             rows.forEach { row ->
                 Row(Modifier.fillMaxWidth()) {

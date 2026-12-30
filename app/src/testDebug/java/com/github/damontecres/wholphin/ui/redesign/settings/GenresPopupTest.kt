@@ -1,10 +1,12 @@
 package com.github.damontecres.wholphin.ui.redesign.settings
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
@@ -16,7 +18,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -73,11 +79,18 @@ class GenresPopupTest {
     private fun show(
         start: GenreMarks = marked(emptyList(), emptyList()),
         genres: List<String> = names,
+        letters: Float = 1f,
     ) {
         marks = start
         composeTestRule.setContent {
             WholphinTheme {
-                GenresPopup(genres.associateBy { uuid(it) }, marks, 96 to 690, { marks = it }, { dismissed++ })
+                val density = Density(LocalDensity.current.density, letters)
+                // The letters of the new interface
+                NewLook {
+                    CompositionLocalProvider(LocalDensity provides density) {
+                        GenresPopup(genres.associateBy { uuid(it) }, marks, 96 to 690, { marks = it }, { dismissed++ })
+                    }
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -178,6 +191,27 @@ class GenresPopupTest {
         show(genres = listOf(long, "Azione", "Dramma"))
         assertTrue(box(long).getUnclippedBoundsInRoot().width > box("Azione").getUnclippedBoundsInRoot().width * .9f)
         assertTrue(box(long).getUnclippedBoundsInRoot().width.value > 250f)
+    }
+
+    /** The sentence is under the whole first line, however long & however large the letters */
+    @Test
+    fun theSentenceNeverMeetsTheKeys() {
+        show(marked(listOf("Azione", "Avventura", "Fantascienza"), listOf("Horror", "Reality")), letters = 1.5f)
+
+        fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(bounds("popup_subtitle").top - bounds("popup_header").bottom >= 6.dp)
+        assertTrue(bounds("popup_subtitle").top - key(2).getUnclippedBoundsInRoot().bottom >= 6.dp)
+        // The legend stays, whole inside the box: only the genres scroll
+        assertTrue(bounds("genres_legend").bottom <= bounds("popup").bottom)
+    }
+
+    @Test
+    fun theLegendStandsAtTheFootOfATallBox() {
+        show()
+        val popup = composeTestRule.onNodeWithTag("popup").getUnclippedBoundsInRoot()
+        val legend = composeTestRule.onNodeWithTag("genres_legend", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(430f, popup.height.value, 1f)
+        assertEquals(20f, (popup.bottom - legend.bottom).value, 1f)
     }
 
     @Test

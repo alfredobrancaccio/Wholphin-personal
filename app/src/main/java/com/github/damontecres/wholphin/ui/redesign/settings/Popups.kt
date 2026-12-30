@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +41,18 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.playback.isBackKey
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
-import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
+
+/** Sampled from the drawings the owner approved */
+internal object PopupColors {
+    val Box = Color(0xFF18191C)
+    val Cell = Color(0xFF212226)
+    val Chosen = Color(0xFF3A3C42)
+    val Key = Color(0xFF2A2B30)
+}
+
+internal val PopupKeyHeight = 30.dp
+internal val PopupKeySize = 14.sp
+internal val PopupSentenceSize = 13.5.sp
 
 /**
  * @param subtitle what the choice gives, under the title
@@ -49,6 +63,7 @@ internal fun PopupBox(
     title: String,
     subtitle: String,
     width: Dp,
+    minHeight: Dp = 0.dp,
     onDismiss: () -> Unit,
     trailing: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -64,16 +79,22 @@ internal fun PopupBox(
                 modifier =
                     Modifier
                         .width(width)
-                        .background(LocalPageColors.current.panel, shape)
+                        .heightIn(min = minHeight)
+                        .background(PopupColors.Box, shape)
                         .border(1.dp, Color.White.copy(alpha = .1f), shape)
+                        .testTag("popup")
                         .onPreviewKeyEvent {
                             if (!isBackKey(it)) return@onPreviewKeyEvent false
                             if (it.type == KeyEventType.KeyUp) onDismiss()
                             true
-                        }.padding(24.dp)
-                        .testTag("popup"),
+                        }.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 20.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                // The sentence has a line of its own, under the whole of this one: it never meets the keys
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.heightIn(min = PopupKeyHeight).testTag("popup_header"),
+                ) {
                     Text(
                         text = title,
                         color = PlayerTheme.Content,
@@ -83,10 +104,11 @@ internal fun PopupBox(
                     )
                     trailing()
                 }
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = subtitle,
                     color = PlayerTheme.ContentMuted,
-                    fontSize = AppText.Note,
+                    fontSize = PopupSentenceSize,
                     lineHeight = AppText.NoteLine,
                     modifier = Modifier.testTag("popup_subtitle"),
                 )
@@ -101,7 +123,7 @@ internal fun PopupBox(
 internal fun PopupKey(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    container: Color = Color.White.copy(alpha = .07f),
+    container: Color = PopupColors.Key,
     content: Color = PlayerTheme.Content,
     shape: RoundedCornerShape = RoundedCornerShape(6.dp),
     outline: Color? = null,
