@@ -39,6 +39,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 - The first row features a few titles on the whole screen, with Play and Details (can be turned off).
 - The plot and details of the focused card are shown above the rows.
 - Choose which libraries, types, minimum rating and quality, year and number of titles are featured, or unwatched only, on a page in four groups that says how many titles are left. †
+- Featured titles can also be filtered by audio and subtitle language, and "Reset all" restores every choice. †
 - The minimum quality offers only the qualities your film libraries have, and the minimum year is picked on a table of decades. †
 - Pick the genres to show and those never to show on a single popup. †
 - Share the featured places between libraries: balanced (default), proportional to their size, or without distinction. †
@@ -56,7 +57,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 
 #### Libraries and Discover
 
-- The sort order and filters in use are written under the buttons, and "Clear filters" is always there.
+- Libraries show the number of titles, the sort order and the filters in use next to their name, with tabs and buttons on one line; "Clear filters" is always there. †
 - Filter movie and series libraries by audio and subtitle language (new interface only). †
 - The "Recommended" tab of movie and series libraries looks like Home.
 - Discover has one button that follows a title's state, a side panel for requests, and asks before cancelling a request or excluding a title.

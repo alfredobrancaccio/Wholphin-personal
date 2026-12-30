@@ -73,6 +73,13 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Qualità presenti giuste (anche film in formato largo) e conteggi credibili, con server vero
 - [ ] Anno minimo e Generi: focus, Indietro, spazi dei popup
 
+## Testata delle librerie, lingue e correzioni
+
+- [ ] Nome e numero sulla stessa linea di scrittura; schede e tasti allineati; destra, sinistra, su, giù tra nome, schede, tasti e locandine
+- [ ] Lingua audio e sottotitoli in evidenza, anche con sole serie, su un server vero
+- [ ] Rotella: frecce premute subito dopo OK; valore al centro nelle righe con spiegazione
+- [ ] Generi e Anno minimo con server lento: focus
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

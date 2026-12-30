@@ -96,7 +96,8 @@ Si apre accanto alla scheda premuta (`MenuBeside.kt`): a destra se c'è spazio, 
 
 ## Comandi e pannelli delle librerie
 
-- I comandi hanno icona e nome sempre visibile (`NamedKeys`). Sotto i comandi, accanto al numero di titoli, l'ordine e in grassetto i filtri in uso (l'icona di Filtri diventa piena): si capisce senza aprire il pannello.
+- I comandi hanno icona e nome sempre visibile (`NamedKeys`). In uso, l'icona di Filtri diventa piena.
+- **Testata su due righe** (`LibraryHeader`, condivisa con Scopri): nome e, 12 dp dopo, numero e ordine in grigio e filtri in uso in bianco grassetto, **sulla stessa linea di scrittura** (allineamento sulla linea di base, mai uno spostamento in dp); centro a circa 37 dp. Sotto, schede a sinistra e tasti a destra centrati a circa 78 dp; il nome dell'ultimo tasto finisce col bordo dell'ultima locandina; le locandine iniziano a circa 122 dp. Se manca spazio si accorciano i filtri, non il nome; scorrono le schede, i tasti restano interi. Cerca ha la stessa altezza, col campo sulla seconda riga. I pannelli si aprono sotto la seconda riga.
 - I pannelli (`PanelWindow`) finiscono sul margine dei tasti. Un sottomenu ha in alto da dove viene. Il valore scelto dall'utente risalta, gli altri sono attenuati.
 - «Azzera filtri» è sempre la prima voce, attenuata se non c'è niente da azzerare: può comunque avere il focus, così l'elenco non si sposta.
 
@@ -117,6 +118,7 @@ Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPa
 - In alto un tasto con freccia e destinazione; sotto il titolo, che è solo testo.
 - **Valori con un ordine naturale: rotella sulla riga** (`Selector.kt`, `SelectorRow`; `ValueRow` la usa per ogni `AppSliderPreference`). OK o → apre, ↑ aumenta e ↓ diminuisce (accelera a tasto tenuto), OK conferma, Indietro o ← rimette il valore di prima; agli estremi si ferma. Con un'anteprima il valore si applica scorrendo, altrove alla conferma. «Nessun limite» in cima, «Qualsiasi» e «Disabilitato» in fondo.
   - Girano solo i numeri, in una colonna di larghezza fissa; l'unità sta ferma dopo il numero (14 sp, grigio scuro). Le parole girano intere. Cifre tutte uguali.
+  - Su una riga con spiegazione, mentre si sceglie valore, unità e freccette vanno al centro di tutta la riga (120 ms, subito con le animazioni spente) e tornano su alla conferma o all'annullamento.
   - Scelto 20 sp grassetto nella riga bianca; uno sopra e uno sotto, 16 sp Medium, bianco sfumato, mai sul bianco. Il resto della pagina sbiadisce (titoli al 40%, valori nascosti). La riga non cambia misura né posto.
   - Tocco singolo: uno scatto di 120 ms. A tasto tenuto o tocchi ravvicinati: cambio sul posto, il valore scelto scende a 70% e torna pieno in 100 ms al massimo (`DIM`, `DIM_MS`, da tarare sulla TV); niente effetto con le animazioni di sistema spente.
   - Accanto al titolo, in grigio 13 sp, l'intervallo («Da 5 a 300») o l'effetto della scelta; sparisce se manca spazio.

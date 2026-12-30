@@ -25,6 +25,9 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 20 | Sottotitoli (forzati, pressione lunga, icona), sicurezza (PIN, backup, workflow, log, immagini, permessi), selezione in Home | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 31 | Generi in un solo popup | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 32 | Correzioni a rotella e popup | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 33 | In evidenza: lingue e «Ripristina tutto» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 34 | Testata delle librerie su due righe | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 30 | Anno minimo su tabella | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 29 | Contenuti in evidenza: gruppi, qualità dalle librerie, conteggi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 28 | Rotella per i valori ordinati | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | basso |
@@ -415,6 +418,20 @@ Pagina in quattro gruppi (Generale, Da dove, Filtri, Ordine). Qualità minima co
 `GenresPopup.kt` sostituisce «Generi» e «Generi da escludere»: tre stati per genere, tre tasti Azzera. Un genere salvato come scelto ed escluso diventa escluso. Stesse preferenze di prima, nessun cambiamento di schema.
 
 *Rimozione (27–31)*: quando upstream offre lo stesso.
+
+## 32. Correzioni a rotella e popup (31 dicembre 2026)
+
+`Selector.kt`: da OK i tasti sono della riga (niente apertura sulla riga sbagliata né doppia), e una riga tolta o lasciata non resta aperta. Sulle righe con spiegazione il valore va al centro mentre si sceglie (`SettingsRow.kt`). `GenresPopup.kt` mostra «Caricamento…» finché il server non risponde e poi porta il focus al primo genere; `YearPopup.kt` non perde il focus quando arrivano gli anni.
+
+## 33. Contenuti in evidenza: lingue e «Ripristina tutto» (31 dicembre 2026)
+
+Lingua audio e Lingua sottotitoli nel gruppo Filtri, con i filtri del server usati dalle librerie; valgono per scelta, conteggi, «nessun titolo» e ordine Dinamico. Per le serie il server guarda gli episodi (letto nel sorgente di Jellyfin 12.4, non provato su un server vero). «Azzera filtri» di questa pagina è «Ripristina tutto».
+
+## 34. Testata delle librerie su due righe (31 dicembre 2026)
+
+Numero, ordine e filtri accanto al nome sulla stessa linea di scrittura; schede e tasti sulla riga sotto (`LibraryScaffold.kt`, `SearchContent.kt`, `FocusTabs.kt`; misure in `DESIGN_SYSTEM.md`).
+
+*Rimozione (32–34)*: quando upstream offre lo stesso.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
