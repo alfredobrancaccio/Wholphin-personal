@@ -200,9 +200,7 @@ class SeriesGroupingTest {
             assertEquals(listOf("f1", "f2", serie("A"), "f3"), names(list.toList()))
         }
 
-    private fun service(
-        latestNextUp: LatestNextUpService = mockk(relaxed = true),
-    ): HomeDataService {
+    private fun service(latestNextUp: LatestNextUpService = mockk(relaxed = true)): HomeDataService {
         val preferences = mockk<UserPreferences>(relaxed = true)
         return HomeDataService(
             api = api,

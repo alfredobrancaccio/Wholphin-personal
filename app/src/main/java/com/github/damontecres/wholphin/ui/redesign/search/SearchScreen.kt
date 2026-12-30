@@ -5,7 +5,6 @@ package com.github.damontecres.wholphin.ui.redesign.search
  * which stays the page used while "New interface" is off: check it when upstream changes it
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -26,9 +25,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.components.rememberContextMenu
 import com.github.damontecres.wholphin.ui.data.RowColumn
-import com.github.damontecres.wholphin.ui.redesign.livetv.ProgramPanel
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
+import com.github.damontecres.wholphin.ui.redesign.livetv.ProgramPanel
 import com.github.damontecres.wholphin.ui.search.SearchPage
 import com.github.damontecres.wholphin.ui.search.SearchResult
 import com.github.damontecres.wholphin.ui.search.SearchViewModel

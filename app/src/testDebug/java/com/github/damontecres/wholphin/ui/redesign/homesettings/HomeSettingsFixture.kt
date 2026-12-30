@@ -52,6 +52,7 @@ internal class HomeSettingsFixture {
 
     /** Back with no window open; a window takes the key itself */
     fun back() = dispatcher!!.onBackPressed()
+
     var backdrop by mutableStateOf<BaseItem?>(null)
 
     private val titles =

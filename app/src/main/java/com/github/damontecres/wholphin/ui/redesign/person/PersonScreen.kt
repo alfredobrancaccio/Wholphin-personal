@@ -5,7 +5,6 @@ package com.github.damontecres.wholphin.ui.redesign.person
  * PersonPage.kt, which stays the page used while "New interface" is off
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +25,7 @@ import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.detail.PersonPage
 import com.github.damontecres.wholphin.ui.detail.PersonViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.util.DataLoadingState
 import org.jellyfin.sdk.model.api.ImageType
 

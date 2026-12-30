@@ -160,8 +160,16 @@ private class PhotoView(
             val part = factor / (zoom - 1f)
             val towardsX = abs(x * part)
             val towardsY = abs(y * part)
-            if (x > 0f) x -= towardsX else if (x < 0f) x += towardsX
-            if (y > 0f) y -= towardsY else if (y < 0f) y += towardsY
+            if (x > 0f) {
+                x -= towardsX
+            } else if (x < 0f) {
+                x += towardsX
+            }
+            if (y > 0f) {
+                y -= towardsY
+            } else if (y < 0f) {
+                y += towardsY
+            }
         }
         zoom = (zoom + factor).coerceIn(1f, MOST_ZOOM)
         if (!wasZoomed) {

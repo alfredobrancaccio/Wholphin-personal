@@ -4,7 +4,6 @@ package com.github.damontecres.wholphin.ui.playback.overlay
  * Wholphin-Personal: redesigned playback overlay, see personal/docs/PLAYBACK_UI.md
  */
 
-import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -103,6 +102,7 @@ import com.github.damontecres.wholphin.ui.redesign.NamedKeys
 import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.Veil
 import com.github.damontecres.wholphin.ui.redesign.inWords
+import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.tryRequestFocus

@@ -164,8 +164,8 @@ class LiveTvShotsTest {
                             subtitle = if (c == 0 && n % 2 == 1) "La marea" else null,
                             overview = "Una trama di esempio: il guardiano del faro torna sull'isola e trova una lettera mai spedita.",
                             seasonEpisode = null,
-                            isRecording = c == 1 && n < 2 || c == 2 && n == 1,
-                            isSeriesRecording = c == 1 && n < 2 || c == 3 && n == 1,
+                            isRecording = (c == 1 && n < 2) || (c == 2 && n == 1),
+                            isSeriesRecording = (c == 1 && n < 2) || (c == 3 && n == 1),
                             isRepeat = false,
                             imageUrl = "program/$c/$n",
                             category =

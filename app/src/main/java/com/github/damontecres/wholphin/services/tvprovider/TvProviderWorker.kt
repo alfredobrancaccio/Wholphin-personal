@@ -1,6 +1,5 @@
 package com.github.damontecres.wholphin.services.tvprovider
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
@@ -30,6 +29,7 @@ import com.github.damontecres.wholphin.services.IntentService
 import com.github.damontecres.wholphin.services.LatestNextUpService
 import com.github.damontecres.wholphin.services.personal.onePerSeries
 import com.github.damontecres.wholphin.ui.SlimItemFields
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.util.Spoilers
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject

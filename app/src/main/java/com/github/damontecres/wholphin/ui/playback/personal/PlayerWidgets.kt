@@ -4,13 +4,6 @@ package com.github.damontecres.wholphin.ui.playback.personal
  * Wholphin-Personal: the building blocks of the playback overlay & Thumbnail Scrubbing. See personal/docs/PLAYBACK_UI.md
  */
 
-import java.time.LocalDateTime
-import java.time.Duration
-import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
-import com.github.damontecres.wholphin.ui.redesign.livetv.LiveNow
-import com.github.damontecres.wholphin.ui.formatTime
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.layout.RowScope
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
@@ -22,6 +15,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +41,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -62,8 +57,13 @@ import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.MainKeySurface
+import com.github.damontecres.wholphin.ui.redesign.livetv.LiveNow
+import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
+import java.time.Duration
+import java.time.LocalDateTime
 
 internal val OverlayHorizontalPadding = PlayerTheme.ScreenPadding
 

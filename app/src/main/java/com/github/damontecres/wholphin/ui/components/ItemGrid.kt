@@ -1,6 +1,5 @@
 package com.github.damontecres.wholphin.ui.components
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +33,7 @@ import com.github.damontecres.wholphin.ui.equalsNotNull
 import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.rememberInt
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -111,8 +111,7 @@ class ItemGridViewModel
         }
 
         private suspend fun seriesList(request: Any): List<BaseItem?>? {
-            if (!NEW_INTERFACE
-            ) {
+            if (!NEW_INTERFACE) {
                 return null
             }
             val userId = serverRepository.currentUser?.id ?: return null

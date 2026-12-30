@@ -30,7 +30,6 @@ import com.github.damontecres.wholphin.preferences.PrefContentScale
 import com.github.damontecres.wholphin.services.HomeRowConfigDisplay
 import com.github.damontecres.wholphin.ui.AspectRatio
 import com.github.damontecres.wholphin.ui.Cards
-import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.components.ViewOptionImageType
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.data.getStringRes
@@ -48,6 +47,7 @@ import com.github.damontecres.wholphin.ui.main.settings.MetaRowType
 import com.github.damontecres.wholphin.ui.main.settings.Options
 import com.github.damontecres.wholphin.ui.main.settings.getSupportedRowTypes
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.redesign.library.arrow
 import com.github.damontecres.wholphin.ui.redesign.settings.RowArrow
 import com.github.damontecres.wholphin.ui.redesign.settings.RowSwitch
@@ -187,14 +187,40 @@ internal fun levelLines(
     onAdd: (() -> Job) -> Unit,
 ): List<Line> =
     when (level) {
-        Level.Rows -> rowsLines(state, page, onFocusRow)
-        is Level.Row -> state.rows.firstOrNull { it.id == level.id }?.let { rowLines(it, state, viewModel, page) }.orEmpty()
-        Level.AddRow -> addRowLines(state, viewModel, page, onAdd)
-        is Level.LibraryTypes -> libraryLines(level.library, viewModel, page, onAdd)
-        Level.Favorites -> favoriteLines(state, viewModel, onAdd)
-        Level.Options -> optionLines(preferences, viewModel, page)
-        Level.Presets -> presetLines(viewModel)
-        Level.SaveLoad -> saveLoadLines(state, pluginActive, viewModel, page)
+        Level.Rows -> {
+            rowsLines(state, page, onFocusRow)
+        }
+
+        is Level.Row -> {
+            state.rows
+                .firstOrNull { it.id == level.id }
+                ?.let { rowLines(it, state, viewModel, page) }
+                .orEmpty()
+        }
+
+        Level.AddRow -> {
+            addRowLines(state, viewModel, page, onAdd)
+        }
+
+        is Level.LibraryTypes -> {
+            libraryLines(level.library, viewModel, page, onAdd)
+        }
+
+        Level.Favorites -> {
+            favoriteLines(state, viewModel, onAdd)
+        }
+
+        Level.Options -> {
+            optionLines(preferences, viewModel, page)
+        }
+
+        Level.Presets -> {
+            presetLines(viewModel)
+        }
+
+        Level.SaveLoad -> {
+            saveLoadLines(state, pluginActive, viewModel, page)
+        }
     }
 
 @Composable

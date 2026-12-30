@@ -14,10 +14,10 @@ import androidx.compose.ui.test.pressKey
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.github.damontecres.wholphin.data.model.VideoFilter
+import com.github.damontecres.wholphin.ui.redesign.NewLook
 import com.github.damontecres.wholphin.ui.slideshow.ImageLoadingState
 import com.github.damontecres.wholphin.ui.slideshow.ImageState
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
-import com.github.damontecres.wholphin.ui.redesign.NewLook
 import org.jellyfin.sdk.model.api.MediaType
 import org.junit.After
 import org.junit.Assert.assertEquals

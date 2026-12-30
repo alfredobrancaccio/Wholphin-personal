@@ -5,7 +5,6 @@ package com.github.damontecres.wholphin.ui.redesign.photos
  * on the same view model as the app's one
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,6 +27,7 @@ import com.github.damontecres.wholphin.ui.detail.CollectionFolderPhotoAlbum
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryScaffold
 import com.github.damontecres.wholphin.ui.redesign.library.ShowContextMenu
 import com.github.damontecres.wholphin.ui.redesign.library.folderModel

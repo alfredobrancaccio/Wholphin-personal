@@ -1,8 +1,5 @@
 package com.github.damontecres.wholphin.ui.playback
 
-import com.github.damontecres.wholphin.ui.redesign.livetv.rememberLiveNow
-import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
-import androidx.compose.runtime.CompositionLocalProvider
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -31,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -150,6 +148,8 @@ import com.github.damontecres.wholphin.ui.playback.personal.seekPreviewLift
 import com.github.damontecres.wholphin.ui.playback.personal.trickplaySheets
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyTo
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
+import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
+import com.github.damontecres.wholphin.ui.redesign.livetv.rememberLiveNow
 import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.tryRequestFocus

@@ -4,7 +4,6 @@ package com.github.damontecres.wholphin.ui.redesign.discover
  * Wholphin-Personal redesign: which Discover page is shown, the app's one or the new one
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.github.damontecres.wholphin.data.model.DiscoverItem
@@ -15,6 +14,7 @@ import com.github.damontecres.wholphin.ui.detail.discover.DiscoverSeriesDetails
 import com.github.damontecres.wholphin.ui.discover.DiscoverPage
 import com.github.damontecres.wholphin.ui.discover.DiscoverRequestGrid
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 
 private val UserPreferences.newInterface get() = NEW_INTERFACE
 

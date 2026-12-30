@@ -502,6 +502,18 @@ Decisione del proprietario. Tolta la voce «Nuova interfaccia»; al posto della 
 
 *Rimozione*: solo se il proprietario torna a volere la scelta.
 
+## 44. Confronto finale con gli elenchi della fase 1 e controlli (30 dicembre 2026)
+
+Confronto fatto leggendo il codice. **Nessuna parte provata su una TV vera.** Corretto un difetto: nelle playlist musicali la durata è ora «3:41» (`LibraryRows.kt`). Nessuna voce, riga o pagina vuota senza le librerie di musica, Live TV o foto.
+
+- **Musica** (38 voci: 28 uguali, 6 cambiate, 1 corretta, 3 da provare su TV). Cambiate: trama di artista e album su 2 righe (intera da Altro); «Elimina» dentro Altro; «In riproduzione» si apre con i comandi visibili; coda in un pannello a destra; «Sorprendimi» nelle griglie. Da provare: visualizzatore e permesso, tasti multimediali, sfondo che cambia.
+- **Live TV** (37 voci: 35 uguali, 2 cambiate). Trama nella guida su 2 righe; focus iniziale sul programma in onda del primo canale. Testi rimasti in inglese: «Program has no channel ID» (ricerca), «Recordings», «Live TV» senza nome di libreria, «Error: ...» di registrazione. Da provare: spostamenti Su/Sinistra nella guida, scheda ricordata, griglia delle registrazioni, ritorno dal player, molti canali.
+- **Foto** (38 voci: 29 uguali, 5 cambiate, 4 da provare su TV). Cambiata senza una decisione: sulla foto non compaiono più i voti dei dati rapidi. Restano le impostazioni di slideshow e salvaschermo «Foto» anche senza librerie di foto, come in origine.
+
+Residui innocui: in `LiveTvRoutes`, `PhotoPage`, `PhotoAlbumPage` restano rami e commenti della vecchia scelta.
+
+**Controlli** (30 dicembre 2026): suite completa `testDefaultDebugUnitTest` passata; `ktlint` 1.8.0 sui file cambiati senza errori; `lintDefaultRelease` 252 errori e 155 avvisi (limite 252, nessun errore nei file personali). Non eseguiti sull'ultimo commit: `assembleDefaultRelease` e `assembleDefaultDebug` (la release è compilata prima delle ultime correzioni di stile e della durata); i test non sono stati ripetuti dopo la correzione della durata. La suite completa non sta nella memoria di test predefinita: qui è stata lanciata con `maxHeapSize = "4g"` e `forkEvery = 25`, solo sulla macchina.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

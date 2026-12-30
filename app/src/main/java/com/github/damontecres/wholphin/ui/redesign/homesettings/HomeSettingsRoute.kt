@@ -5,7 +5,6 @@ package com.github.damontecres.wholphin.ui.redesign.homesettings
  * HomeSettingsViewModel's ones, only the look changes
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,6 +16,7 @@ import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsPage
 import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPage
 import com.github.damontecres.wholphin.ui.redesign.settings.SettingsMenuViewModel
 import com.github.damontecres.wholphin.ui.redesign.settings.settingsBackTo

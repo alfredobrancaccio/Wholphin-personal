@@ -5,7 +5,6 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  * app shows settings without its menu: the new ones are drawn inside the new interface's one
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -23,6 +22,7 @@ import com.github.damontecres.wholphin.ui.preferences.card.CardInterfacePreferen
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleStylePage
 import com.github.damontecres.wholphin.ui.preferences.user.UserProfilePreferencesPage
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject

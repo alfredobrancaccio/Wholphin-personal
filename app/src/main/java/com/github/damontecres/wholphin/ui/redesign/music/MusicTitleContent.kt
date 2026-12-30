@@ -351,7 +351,12 @@ private fun Cards(
                 favorite = video && item?.favorite == true,
                 watched = video && item?.played == true,
                 unwatchedCount = 0,
-                watchedPercent = item?.data?.userData?.playedPercentage.takeIf { video },
+                watchedPercent =
+                    item
+                        ?.data
+                        ?.userData
+                        ?.playedPercentage
+                        .takeIf { video },
                 numberOfVersions = 0,
                 useFallbackText = false,
                 fillHeight = pixels,

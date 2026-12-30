@@ -51,7 +51,6 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.filterOptionsFor
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
 import com.github.damontecres.wholphin.services.FilterOptionCache
-import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.formatDateTime
 import com.github.damontecres.wholphin.ui.main.settings.HomePageSettingsState
 import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsViewModel
@@ -61,6 +60,7 @@ import com.github.damontecres.wholphin.ui.main.settings.RemovedNextUpContentView
 import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.PressedElement
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel

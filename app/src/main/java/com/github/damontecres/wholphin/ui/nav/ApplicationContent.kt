@@ -1,6 +1,5 @@
 package com.github.damontecres.wholphin.ui.nav
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.redesign.AppBackground
 import com.github.damontecres.wholphin.ui.redesign.EntryLook
 import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.redesign.PageBackdropState
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPage
 import dagger.hilt.android.lifecycle.HiltViewModel

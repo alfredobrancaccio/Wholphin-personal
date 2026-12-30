@@ -4,7 +4,6 @@ package com.github.damontecres.wholphin.ui.redesign.livetv
  * Wholphin-Personal redesign: the original pages or the new ones, by the "New interface" setting
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.github.damontecres.wholphin.preferences.UserPreferences
@@ -12,6 +11,7 @@ import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderLiveTv
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderRecordings
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.redesign.library.FilteredLibraryPage
 import java.util.UUID
 

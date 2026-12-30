@@ -5,7 +5,6 @@ package com.github.damontecres.wholphin.ui.redesign.library
  * "New interface" on and the app's ones otherwise
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
@@ -22,6 +21,7 @@ import com.github.damontecres.wholphin.ui.detail.CollectionFolderTv
 import com.github.damontecres.wholphin.ui.detail.FavoritesPage
 import com.github.damontecres.wholphin.ui.detail.HomeRowGrid
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import org.jellyfin.sdk.model.api.ItemSortBy
 import java.util.UUID
 

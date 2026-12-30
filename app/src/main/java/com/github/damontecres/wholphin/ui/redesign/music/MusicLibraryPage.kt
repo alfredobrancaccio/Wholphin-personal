@@ -22,6 +22,7 @@ import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
 import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.data.model.GetItemsFilterOverride
+import com.github.damontecres.wholphin.data.model.HomeRowViewOptions
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.AspectRatio
 import com.github.damontecres.wholphin.ui.Cards
@@ -35,7 +36,6 @@ import com.github.damontecres.wholphin.ui.data.AlbumSortOptions
 import com.github.damontecres.wholphin.ui.data.ArtistSortOptions
 import com.github.damontecres.wholphin.ui.data.SongSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMusicViewModel
-import com.github.damontecres.wholphin.data.model.HomeRowViewOptions
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.library.GenreGrid
@@ -44,10 +44,10 @@ import com.github.damontecres.wholphin.ui.redesign.library.LibraryScaffold
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
 import com.github.damontecres.wholphin.ui.redesign.library.folderModel
 import com.github.damontecres.wholphin.ui.redesign.recommended.RecommendedScreen
+import com.github.damontecres.wholphin.ui.toServerString
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.ItemSortBy
-import com.github.damontecres.wholphin.ui.toServerString
 
 private class Tab(
     val key: String,

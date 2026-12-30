@@ -6,7 +6,6 @@ package com.github.damontecres.wholphin.ui.redesign.library
  * are on the row being used, the others keep quiet
  */
 
-import com.github.damontecres.wholphin.ui.redesign.keyShaped
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -46,12 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -92,7 +91,6 @@ import com.github.damontecres.wholphin.ui.components.ViewOptions
 import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.detail.music.MusicQueueMarker
-import com.github.damontecres.wholphin.ui.formatDuration
 import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
@@ -102,8 +100,9 @@ import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.inWords
+import com.github.damontecres.wholphin.ui.redesign.keyShaped
+import com.github.damontecres.wholphin.ui.redesign.music.trackTime
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
-import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
 import com.github.damontecres.wholphin.ui.util.LocalSpoilers
@@ -431,8 +430,7 @@ private fun TitleRow(
             .height(height)
             .drawBehind {
                 if (focus.command) drawOutline(PlayerTheme.RowShape.createOutline(size, layoutDirection, this), InUse)
-            }
-            .testTag("title_row_$index"),
+            }.testTag("title_row_$index"),
     ) {
         Surface(
             onClick = onClick,
@@ -530,7 +528,7 @@ private fun RowText(
         remember(item, resources, toWatch) {
             val time =
                 item?.let(::lasts)?.let {
-                    if (item.type == BaseItemKind.AUDIO) resources.formatDuration(it.roundSeconds) else resources.inWords(it)
+                    if (item.type == BaseItemKind.AUDIO) trackTime(it) else resources.inWords(it)
                 }
             listOfNotNull(item?.subtitle?.takeIf { it.isNotBlank() }, time, toWatch).joinToString(DATA_SEPARATOR)
         }

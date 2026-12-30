@@ -93,12 +93,29 @@ private fun item(
         runTimeTicks = seconds?.let { it * 10_000_000L },
         productionYear = year,
         artists = listOf("I Fari del Nord"),
-        userData = UserItemDataDto(playbackPositionTicks = 0, playCount = 0, isFavorite = false, played = false, key = "$number", itemId = UUID(number, 0)),
+        userData =
+            UserItemDataDto(
+                playbackPositionTicks = 0,
+                playCount = 0,
+                isFavorite = false,
+                played = false,
+                key = "$number",
+                itemId = UUID(number, 0),
+            ),
     ),
 )
 
 private val songNames =
-    listOf("Marea lenta", "Lanterne", "La strada del sale", "Vento di scirocco", "Il molo vecchio", "Gabbiani", "Ritorno a riva", "Ultima luce")
+    listOf(
+        "Marea lenta",
+        "Lanterne",
+        "La strada del sale",
+        "Vento di scirocco",
+        "Il molo vecchio",
+        "Gabbiani",
+        "Ritorno a riva",
+        "Ultima luce",
+    )
 
 internal val songs = songNames.mapIndexed { i, name -> item(i + 1L, BaseItemKind.AUDIO, name, 221 - i * 7, 2019) }
 
@@ -124,8 +141,14 @@ internal val queue =
     }
 
 internal val lyrics =
-    listOf("Parte la barca quando è ancora scuro", "e il faro conta piano", "le ore che mancano", "Marea lenta, portami a casa", "dove la luce resta", "accesa sul molo")
-        .mapIndexed { i, text -> LyricLine(text = text, start = i * 100_000_000L) }
+    listOf(
+        "Parte la barca quando è ancora scuro",
+        "e il faro conta piano",
+        "le ore che mancano",
+        "Marea lenta, portami a casa",
+        "dove la luce resta",
+        "accesa sul molo",
+    ).mapIndexed { i, text -> LyricLine(text = text, start = i * 100_000_000L) }
 
 /** The controls of the player, without the player: they stay until hidden */
 internal class FakeControls : NowPlayingControls {

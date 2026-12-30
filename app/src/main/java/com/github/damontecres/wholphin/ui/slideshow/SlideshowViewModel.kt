@@ -1,6 +1,5 @@
 package com.github.damontecres.wholphin.ui.slideshow
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Stable
@@ -28,6 +27,7 @@ import com.github.damontecres.wholphin.ui.PhotoItemFields
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.redesign.photos.locatePhoto
 import com.github.damontecres.wholphin.ui.redesign.photos.shuffledOrder
 import com.github.damontecres.wholphin.ui.showToast

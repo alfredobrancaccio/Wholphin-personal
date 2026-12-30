@@ -51,9 +51,9 @@ class MusicTest {
         fourth: Key? = null,
         fifth: Key? = null,
     ) = listOfNotNull(first, second, third, fourth, fifth).forEach { key ->
-            rule.onRoot().performKeyInput { pressKey(key) }
-            rule.waitForIdle()
-        }
+        rule.onRoot().performKeyInput { pressKey(key) }
+        rule.waitForIdle()
+    }
 
     private fun artist() =
         rule.setContent {

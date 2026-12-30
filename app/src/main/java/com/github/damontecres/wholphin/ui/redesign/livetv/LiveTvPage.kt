@@ -125,7 +125,12 @@ fun LiveTvPage(
             var showHeader by rememberSaveable { mutableStateOf(true) }
             val guide: LiveTvViewModel? = if (selected == GUIDE_TAB) hiltViewModel() else null
             val guideState = guide?.state?.collectAsState()?.value
-            val appPreferences = guide?.preferences?.data?.collectAsState(preferences.appPreferences)?.value
+            val appPreferences =
+                guide
+                    ?.preferences
+                    ?.data
+                    ?.collectAsState(preferences.appPreferences)
+                    ?.value
             val scope = rememberCoroutineScope()
             val folder = folders.getOrNull(selected - 2)
             val model =

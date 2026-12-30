@@ -1,6 +1,5 @@
 package com.github.damontecres.wholphin.ui.components
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,6 +38,7 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.main.HomePageContent
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.rememberPosition
 import com.github.damontecres.wholphin.ui.toBaseItems
 import com.github.damontecres.wholphin.ui.util.ResStringProvider
@@ -169,8 +169,7 @@ class RecommendedViewModel
             row: RecommendedRow<T>,
             limit: Int,
         ): Pair<List<BaseItem?>, Boolean>? {
-            if (!NEW_INTERFACE
-            ) {
+            if (!NEW_INTERFACE) {
                 return null
             }
             val userId = serverRepository.currentUser?.id ?: return null

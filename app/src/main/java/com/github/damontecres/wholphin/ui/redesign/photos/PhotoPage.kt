@@ -4,7 +4,6 @@ package com.github.damontecres.wholphin.ui.redesign.photos
  * Wholphin-Personal redesign: the photo or video full screen. It is the app's slideshow view model
  */
 
-import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,6 +30,7 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import com.github.damontecres.wholphin.ui.redesign.TakesFocus
 import com.github.damontecres.wholphin.ui.slideshow.ImageState
 import com.github.damontecres.wholphin.ui.slideshow.SlideshowPage
