@@ -53,6 +53,7 @@ fun List<CuesWithTiming>.cuesAt(positionMs: Long): List<Cue> {
  * The texts read for the title playing, each asked for once: one which failed is not asked again
  * until another title has been played
  */
+@OptIn(UnstableApi::class)
 class SubtitleTextStore(
     private val scope: CoroutineScope,
     private val load: suspend (itemId: UUID, sourceId: String, index: Int) -> String,
