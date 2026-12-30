@@ -63,7 +63,7 @@ private val LongKeyIconGap = 10.dp
 val TitleKeyHeight = 56.dp
 private val TitleKeyWidth = 84.dp
 val PlayerKeyHeight = PlayerTheme.CapsuleHeight
-private val PlayerKeyWidth = 62.dp
+internal val PlayerKeyWidth = 62.dp
 private val NamedKeyMaxWidth = 132.dp
 
 private const val NAME_ALPHA = .9f

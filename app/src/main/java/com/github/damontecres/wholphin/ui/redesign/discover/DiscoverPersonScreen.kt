@@ -96,7 +96,6 @@ internal fun DiscoverPersonContent(
             canReachName = { false },
             line = remember { FocusRequester() },
             tabs = null,
-            tabLabels = emptyList(),
             tabFocus = null,
             state = null,
             onBottom = {},

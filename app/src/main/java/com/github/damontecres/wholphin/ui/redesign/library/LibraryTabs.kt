@@ -200,7 +200,6 @@ fun MovieLibraryPage(
         model = model,
         modifier = modifier,
         tabs = { LibraryTabRow(tabs, selected, select) },
-        tabLabels = tabs.map { it.title.getString() },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
         veil = if (selected == 0) PageVeil.Home else PageVeil.Page,
@@ -274,7 +273,6 @@ fun TvLibraryPage(
         model = model,
         modifier = modifier,
         tabs = { LibraryTabRow(tabs, selected, select) },
-        tabLabels = tabs.map { it.title.getString() },
         emptyFocus = tab.tabFocusRequester,
         headerVisible = showHeader,
         veil = if (selected == 0) PageVeil.Home else PageVeil.Page,
@@ -396,7 +394,6 @@ fun FavoritesLibraryPage(
                         onOpen = { viewModel.updateSelectedTabKey(kinds[it]) },
                     )
                 },
-                tabLabels = state.tabs.values.map { it.title.getString() },
                 emptyFocus = tab?.tabFocusRequester,
             )
         }

@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -204,7 +205,6 @@ class LibraryTest {
                             preferences = preferences,
                             title = "Film",
                             section = section(),
-                            tabLabels = tabs.map { it.title.getString() },
                             tabs =
                                 if (tabs.isEmpty()) {
                                     null
@@ -947,7 +947,7 @@ class LibraryTest {
 
     private val movieTabs = listOf(R.string.recommended, R.string.library, R.string.collections, R.string.genres)
 
-    /** Four tabs, six keys and a long state: the tabs stay whole, the state gives way */
+    /** Four tabs, six keys and a long state: nothing is over anything else, the keys stay whole */
     private fun checkTheWidestHeader() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         state =
@@ -960,13 +960,17 @@ class LibraryTest {
 
         fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
         val stateBounds = bounds("library_state")
-        movieTabs.indices.forEach {
-            val tab = bounds("tab_$it")
-            assertTrue("tab $it is cut: $tab, the state starts at ${stateBounds.left}", tab.right < stateBounds.left)
-            composeTestRule.onNodeWithTag("tab_$it").assertIsDisplayed()
-        }
-        assertTrue(bounds("key_surprise").right.value <= 960f - 48f)
+        val first = bounds("key_sort")
+        // The tabs which do not fit scroll: none is under the keys
+        assertTrue(composeTestRule.onNodeWithTag("tab_0").getBoundsInRoot().right <= first.left)
+        composeTestRule.onNodeWithTag("tab_0").assertIsDisplayed()
+        // The state is on the line of the name, above the tabs, & ends where the cards do
+        assertTrue(stateBounds.bottom <= bounds("tab_0").top)
+        assertTrue(stateBounds.left > bounds("library_title").right)
         assertTrue(stateBounds.right.value <= 960f - 48f + 1f)
+        assertEquals(78f, (first.top + first.bottom).value / 2, 1f)
+        assertEquals(78f, bounds("tab_0").let { (it.top + it.bottom).value / 2 }, 1f)
+        assertTrue(bounds("key_surprise").right.value <= 960f - 40f + 1f)
         val text =
             composeTestRule
                 .onNodeWithTag("library_state")
@@ -975,8 +979,6 @@ class LibraryTest {
                 .joinToString()
         val sort = context.getString(R.string.critic_rating)
         assertTrue(text, "$sort ↓" in text)
-        // The names of the filters do not fit: how many they are does
-        assertTrue(text, "2 filt" in text)
     }
 
     @Test
@@ -1105,7 +1107,7 @@ class LibraryTest {
             press("ok")
             val panel = composeTestRule.onNodeWithTag("player_panel").getUnclippedBoundsInRoot().right
             // The tag is inside the panel's own padding
-            assertEquals(it, end.value, panel.value, 1f)
+            assertEquals(it, end.value - 8f, panel.value, 1f)
             press("back")
         }
     }

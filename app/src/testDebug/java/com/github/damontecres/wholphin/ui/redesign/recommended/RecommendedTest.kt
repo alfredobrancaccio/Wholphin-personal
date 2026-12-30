@@ -198,7 +198,6 @@ class RecommendedTest {
                                     title = "Film",
                                     model = null,
                                     tabs = { LibraryTabRow(tabs, openTab) { openTab = it } },
-                                    tabLabels = tabs.map { it.title.getString() },
                                     headerVisible = header,
                                 ) {
                                     RecommendedScreen(preferences, viewModel, { header = it.row < 1 }, playlists = {})

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -71,6 +72,7 @@ import com.github.damontecres.wholphin.ui.redesign.library.HeaderTop
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryGrid
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryTabRow
 import com.github.damontecres.wholphin.ui.redesign.library.PanelGap
+import com.github.damontecres.wholphin.ui.redesign.library.SecondLine
 import com.github.damontecres.wholphin.ui.redesign.readyAgain
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
@@ -215,9 +217,15 @@ fun SearchContent(
                 .focusRestorer(field)
                 .focusGroup(),
         ) {
+            // As high as the header of the libraries: the field is on their second line
             Box(
                 contentAlignment = Alignment.CenterStart,
-                modifier = Modifier.padding(top = HeaderTop).height(PlayerKeyHeight),
+                modifier =
+                    Modifier
+                        .padding(top = HeaderTop)
+                        .height(SecondLine)
+                        .wrapContentHeight(Alignment.Top, unbounded = true)
+                        .height(PlayerKeyHeight),
             ) {
                 SectionName(
                     title = stringResource(R.string.search),
@@ -229,7 +237,7 @@ fun SearchContent(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(RedesignTokens.KeyGap),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = margin).padding(top = 6.dp, bottom = 16.dp),
+                modifier = Modifier.padding(horizontal = margin).padding(bottom = 16.dp),
             ) {
                 if (options.voiceKey) {
                     voiceKey?.invoke(memory.element(VOICE))

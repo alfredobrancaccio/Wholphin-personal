@@ -256,7 +256,6 @@ class LibraryShotsTest {
                                 preferences = preferences,
                                 title = "Film",
                                 section = true,
-                                tabLabels = names,
                                 tabs = { LibraryTabRow(tabs, if (showGenres) 3 else 1) {} },
                                 model =
                                     if (showGenres) {
