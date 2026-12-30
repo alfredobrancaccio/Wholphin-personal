@@ -209,6 +209,8 @@
     <string name="personal_subtitles_forced">forzati</string>
     <string name="personal_subtitles_off">spenti</string>
     <string name="personal_audio_subtitles_changed">Audio: %1$s · Sottotitoli: %2$s</string>
+    <string name="personal_rewind_max">Salto massimo</string>
+    <string name="personal_rewind_max_summary">I sottotitoli si attivano se il salto è lungo al massimo %1$s</string>
     <string name="personal_subtitles_on_rewind">Sottotitoli tornando indietro</string>
     <string name="personal_subtitles_on_rewind_summary">Se i sottotitoli completi sono spenti, compaiono mentre rivedi il pezzo saltato indietro. Non compaiono quando il video è convertito e ci sono solo sottotitoli a immagini, o i forzati sono impressi nell\'immagine</string>
     <string name="personal_hide_spoilers">Niente spoiler</string>

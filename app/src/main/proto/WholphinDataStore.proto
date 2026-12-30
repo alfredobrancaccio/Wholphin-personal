@@ -111,6 +111,8 @@ message PlaybackPreferences {
   bool full_subtitles_after_audio_change = 103;
   // Wholphin-Personal: with the subtitles off, show them while what was skipped back over plays again
   bool subtitles_on_rewind = 104;
+  // Wholphin-Personal: 0 is the default, one minute
+  int32 subtitles_on_rewind_max_seconds = 105;
 }
 
 // Wholphin-Personal

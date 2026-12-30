@@ -636,6 +636,26 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.personal_subtitles_on_rewind_summary,
             )
 
+        // Wholphin-Personal: its value is a place among those of RewindMax.kt, as are its words
+        val SubtitlesOnRewindMax =
+            AppSliderPreference<AppPreferences>(
+                title = R.string.personal_rewind_max,
+                defaultValue = 0,
+                min = 0,
+                max = REWIND_MAX_LAST,
+                interval = 1,
+                getter = {
+                    val playback = it.playbackPreferences
+                    rewindMaxPlace(playback.subtitlesOnRewindMaxSeconds, playback.skipBackMs).toLong()
+                },
+                setter = { prefs, value ->
+                    val choices = rewindMaxChoices(prefs.playbackPreferences.skipBackMs)
+                    prefs.updatePlaybackPreferences {
+                        subtitlesOnRewindMaxSeconds = choices[value.toInt().coerceIn(choices.indices)]
+                    }
+                },
+            )
+
         // Wholphin-Personal
         val HideSpoilers =
             AppSwitchPreference<AppPreferences>(
@@ -1388,7 +1408,15 @@ val basicPreferences =
                     // After the line above, also when it is not there
                     ConditionalPreferences(
                         { true },
-                        listOf(AppPreference.SubtitlesOnRewind, AppPreference.SubtitleStyle),
+                        listOf(AppPreference.SubtitlesOnRewind),
+                    ),
+                    ConditionalPreferences(
+                        { it.playbackPreferences.subtitlesOnRewind },
+                        listOf(AppPreference.SubtitlesOnRewindMax),
+                    ),
+                    ConditionalPreferences(
+                        { true },
+                        listOf(AppPreference.SubtitleStyle),
                     ),
                 ),
         ),
@@ -1749,6 +1777,12 @@ class AppSliderPreference<Pref>(
     @param:StringRes val summary: Int? = null,
     val summarizer: ((Long?) -> String?)? = null,
 ) : AppPreference<Pref, Long> {
+    /** Wholphin-Personal: the same setting with other values & words for them */
+    fun withValues(
+        last: Long,
+        labels: (Long?) -> String?,
+    ) = AppSliderPreference(title, defaultValue, min, last, interval, getter, setter, summary, labels)
+
     override fun summary(
         context: Context,
         value: Long?,

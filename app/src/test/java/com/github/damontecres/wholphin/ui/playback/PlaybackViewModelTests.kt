@@ -3059,6 +3059,29 @@ class PlaybackViewModelTests {
         }
 
     @Test
+    fun `A skip too long shows nothing, and one which becomes so turns them off`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            var now = 0L
+            viewModel.rewindClock = { now }
+            val before = parameters
+            seek(viewModel, 200_000, 100_000)
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            now += 1_000
+            seek(viewModel, 100_000, 90_000)
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            now += 10_000
+            every { mockPlayer.currentPosition } returns 50_000L
+            seek(viewModel, 90_000, 60_000)
+            Assert.assertTrue(viewModel.state.value.rewindSubtitles)
+            now += 10_000
+            seek(viewModel, 60_000, 20_000)
+            Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            Assert.assertEquals(before, parameters)
+            unmockkObject(TrackSelectionUtils)
+        }
+
+    @Test
     fun `No subtitles for a rewind when they cannot or need not be`() =
         runTest(testDispatcher) {
             listOf<suspend () -> PlaybackViewModel>(

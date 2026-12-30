@@ -48,6 +48,7 @@ import com.github.damontecres.wholphin.preferences.advancedPreferences
 import com.github.damontecres.wholphin.preferences.basicPreferences
 import com.github.damontecres.wholphin.preferences.experimentalPreferences
 import com.github.damontecres.wholphin.preferences.screensaverPreferences
+import com.github.damontecres.wholphin.preferences.subtitlesOnRewindMax
 import com.github.damontecres.wholphin.preferences.updatePlaybackOverrides
 import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
 import com.github.damontecres.wholphin.services.SeerrConnectionStatus
@@ -537,6 +538,18 @@ fun AppSettingsPage(
                 val userDto by viewModel.currentUserDto.collectAsState()
                 SettingItem(
                     preference = subtitlesAfterAudioChoice(preferences.value, currentUser, userDto),
+                    settings = { preferences.value },
+                    onChange = ::save,
+                    onNavigate = viewModel.navigationManager::navigateTo,
+                    modifier = rowModifier,
+                )
+            }
+
+            // Wholphin-Personal: its values follow "skip back"
+            AppPreference.SubtitlesOnRewindMax -> {
+                val skipBack = preferences.value.playbackPreferences.skipBackMs
+                SettingItem(
+                    preference = remember(skipBack) { subtitlesOnRewindMax(skipBack) },
                     settings = { preferences.value },
                     onChange = ::save,
                     onNavigate = viewModel.navigationManager::navigateTo,

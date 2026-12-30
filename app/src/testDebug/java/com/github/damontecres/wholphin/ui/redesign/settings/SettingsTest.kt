@@ -363,6 +363,22 @@ class SettingsTest {
         composeTestRule.onNodeWithTag("section_1").assertIsFocused()
     }
 
+    @Test
+    fun theLongestSkipIsUnderTheSwitchAndItsWordsFollowTheWheel() {
+        show()
+        press(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight)
+        downTo("Sottotitoli tornando indietro")
+        composeTestRule.onNode(hasText("Salto massimo")).assertDoesNotExist()
+        press(Key.DirectionCenter, Key.DirectionDown)
+        focused("Salto massimo")
+        focused("al massimo 1:00")
+        press(Key.DirectionCenter, Key.DirectionUp)
+        // Said while it is still being chosen: with 10 seconds of skip back the next one is 1:30
+        focused("al massimo 1:30")
+        press(Key.DirectionCenter)
+        assertEquals(90, models.prefs.playbackPreferences.subtitlesOnRewindMaxSeconds)
+    }
+
     /** Whatever the line, left is the way to the sections & changes nothing. On a switch right does nothing */
     @Test
     fun leftAlwaysGoesToTheSections() {

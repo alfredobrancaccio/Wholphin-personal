@@ -5,6 +5,10 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  */
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.github.damontecres.wholphin.preferences.AppSliderPreference
@@ -40,7 +44,10 @@ internal fun ValueRow(
     onChange: (Long) -> Unit,
     modifier: Modifier = Modifier,
     description: String? = null,
+    /** An explanation which says the value: it follows the one shown while choosing */
+    describe: (@Composable (Long) -> String)? = null,
 ) {
+    var shown by remember { mutableStateOf<Long?>(null) }
     SelectorRow(
         title = title,
         options = valueList(value, min, max, interval),
@@ -48,7 +55,8 @@ internal fun ValueRow(
         label = { label(it) },
         onSelect = onChange,
         modifier = modifier,
-        description = description,
+        description = describe?.invoke(shown ?: value) ?: description,
+        onShown = { choosing, now -> shown = now.takeIf { choosing } },
     )
 }
 

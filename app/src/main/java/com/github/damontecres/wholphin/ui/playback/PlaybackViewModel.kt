@@ -50,6 +50,7 @@ import com.github.damontecres.wholphin.preferences.ShowNextUpWhen
 import com.github.damontecres.wholphin.preferences.SkipSegmentBehavior
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.enabled
+import com.github.damontecres.wholphin.preferences.rewindMaxSeconds
 import com.github.damontecres.wholphin.services.DatePlayedService
 import com.github.damontecres.wholphin.services.DeviceProfileService
 import com.github.damontecres.wholphin.services.FavoriteWatchManager
@@ -82,6 +83,7 @@ import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
 import com.github.damontecres.wholphin.ui.playback.personal.ResumeStep
+import com.github.damontecres.wholphin.ui.playback.personal.RewindSkips
 import com.github.damontecres.wholphin.ui.playback.personal.SeekCommands
 import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
 import com.github.damontecres.wholphin.ui.playback.personal.SleepTimer
@@ -97,7 +99,6 @@ import com.github.damontecres.wholphin.ui.playback.personal.fullSubtitlesToTurnO
 import com.github.damontecres.wholphin.ui.playback.personal.jumpTo
 import com.github.damontecres.wholphin.ui.playback.personal.planSubtitles
 import com.github.damontecres.wholphin.ui.playback.personal.prefetchToDiskCache
-import com.github.damontecres.wholphin.ui.playback.personal.rewindReturn
 import com.github.damontecres.wholphin.ui.playback.personal.subtitlesMessage
 import com.github.damontecres.wholphin.ui.playback.personal.textSubtitlesFor
 import com.github.damontecres.wholphin.ui.playback.personal.trickplayPrefetchOrder
@@ -901,6 +902,7 @@ class PlaybackViewModel
             withContext(WholphinDispatchers.IO) {
                 // Wholphin-Personal: the subtitles of a rewind end before anything else changes
                 stopRewindSubtitles()
+                rewindSkips.reset()
                 val itemId = item.id
                 // Whose numbers the indexes are
                 val requestedSource = item.data.mediaSources?.firstOrNull { it.id == sourceId }
@@ -2214,6 +2216,10 @@ class PlaybackViewModel
         /** Wholphin-Personal: where the subtitles shown for a rewind go off again, null when there are none */
         private var rewindUntil: Long? = null
         private var rewindJob: Job? = null
+        private val rewindSkips = RewindSkips()
+
+        /** Milliseconds, only to tell how close two seeks are */
+        internal var rewindClock: () -> Long = { System.nanoTime() / 1_000_000 }
 
         /** Puts the player's subtitles back as they were before the rewind, null if not touched */
         private var afterRewind: (() -> Unit)? = null
@@ -2246,7 +2252,9 @@ class PlaybackViewModel
             toMs: Long,
         ) {
             val wasOn = rewindUntil != null
-            val until = rewindReturn(rewindUntil, fromMs, toMs)
+            val playbackPrefs = preferences.appPreferences.playbackPreferences
+            val max = rewindMaxSeconds(playbackPrefs.subtitlesOnRewindMaxSeconds, playbackPrefs.skipBackMs)
+            val until = rewindSkips.after(rewindUntil, fromMs, toMs, rewindClock(), max * 1000L)
             if (until == null) {
                 if (wasOn) viewModelScope.launchDefault { stopRewindSubtitles() }
             } else if (wasOn) {

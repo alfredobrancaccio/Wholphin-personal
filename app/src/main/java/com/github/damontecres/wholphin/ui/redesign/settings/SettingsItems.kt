@@ -221,6 +221,14 @@ internal fun <S : Any> SettingItem(
                 interval = pref.interval,
                 onChange = { change(it) },
                 modifier = modifier,
+                describe =
+                    if (pref.title == R.string.personal_rewind_max) {
+                        { place ->
+                            stringResource(R.string.personal_rewind_max_summary, pref.summarizer?.invoke(place).orEmpty())
+                        }
+                    } else {
+                        null
+                    },
             )
         }
     }

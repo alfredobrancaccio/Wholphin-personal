@@ -63,6 +63,7 @@ import com.github.damontecres.wholphin.preferences.basicPreferences
 import com.github.damontecres.wholphin.preferences.experimentalPreferences
 import com.github.damontecres.wholphin.preferences.lazyListWrapScrolling
 import com.github.damontecres.wholphin.preferences.screensaverPreferences
+import com.github.damontecres.wholphin.preferences.subtitlesOnRewindMax
 import com.github.damontecres.wholphin.preferences.updatePlaybackOverrides
 import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
 import com.github.damontecres.wholphin.services.Release
@@ -724,6 +725,11 @@ fun PreferencesContent(
                                                     preferences,
                                                     currentUser,
                                                     userDto,
+                                                ) as AppPreference<AppPreferences, Any>
+                                            } else if (pref == AppPreference.SubtitlesOnRewindMax) {
+                                                // Wholphin-Personal: its values follow "skip back"
+                                                subtitlesOnRewindMax(
+                                                    preferences.playbackPreferences.skipBackMs,
                                                 ) as AppPreference<AppPreferences, Any>
                                             } else {
                                                 pref
