@@ -8,17 +8,23 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `828de85a3b2dafe32044464c8b9fe2e2408263d8` |
+| Commit | `21e3e5620bbb77a0911232cb419e1c8c2f6feb0f` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat 828de85a3b2dafe32044464c8b9fe2e2408263d8 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat 21e3e5620bbb77a0911232cb419e1c8c2f6feb0f origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
+
+**Controlli su questo commit** (30 dicembre 2026, dettagli in `PERSONAL_CHANGES.md`, voce 44):
+
+- Passati: suite completa dei test unitari; `ktlint` 1.8.0 sui file cambiati; `lintDefaultRelease` al limite noto (252 errori, nessuno nei file personali).
+- Non eseguiti su questo commit: `assembleDefaultRelease` (compilata poco prima, senza le ultime correzioni) e `assembleDefaultDebug`; i test dopo la correzione della durata nelle playlist musicali.
+- Niente è provato su una TV vera.
 
 ## Strumenti
 
