@@ -15,6 +15,8 @@ Per l'agente che realizza le funzioni delle schede A–O. Le regole stanno in [`
 | Serve | Usare | Esempio reale |
 |---|---|---|
 | Tasto nella riga del player | `ActionKey` (`P/ui/redesign/ActionKey.kt`), disegnato da `NamedKeys` | `panelKeys()` in `P/ui/playback/overlay/PlaybackOverlay.kt` |
+| Valore ordinato sulla riga (rotella) | `SelectorRow` (`P/ui/redesign/settings/Selector.kt`) | volume della musica tema, Numero di titoli |
+| Popup con scelte in vista | `PopupBox`, `PopupKey` (`settings/Popups.kt`) | `GenresPopup`, `YearPopup` |
 | Pannello del player | `PlayerPanel`, `PanelList`, `PanelRow` (`P/ui/playback/personal/PlayerPanel.kt`) | pannello Audio in `PlayerPanels.kt` |
 | Interruttore in un pannello | `PanelRow(checked = …)` | riga `setting_debug` in `PlayerPanels.kt` |
 | Azione del player | `PlaybackAction` (`overlay/PlaybackControls.kt`), eseguita in `onPlaybackActionClick` di `PlaybackPage.kt` | `ToggleCaptions` |

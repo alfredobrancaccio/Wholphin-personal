@@ -62,6 +62,17 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] File esterno e video convertito: il testo compare a tempo, con lo stile scelto, anche con MPV
 - [ ] Con i forzati attivi: non si sovrappongono e tornano dopo
 
+## Rotella dei valori
+
+- [ ] Salta avanti, Qualità minima, Dimensione testo, Colonne: scorrimento, conferma, Indietro, estremi
+- [ ] Tasto tenuto: l'affievolirsi si nota senza sfarfallare (opacità 70%, 100 ms)
+- [ ] Valori sopra e sotto leggibili a distanza
+
+## Contenuti in evidenza
+
+- [ ] Qualità presenti giuste (anche film in formato largo) e conteggi credibili, con server vero
+- [ ] Anno minimo e Generi: focus, Indietro, spazi dei popup
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

@@ -115,7 +115,13 @@ Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPa
 ## Impostazioni
 
 - In alto un tasto con freccia e destinazione; sotto il titolo, che è solo testo.
-- **I valori non si cambiano mai nella riga**: ← torna sempre alle sezioni. OK o → aprono il pannello a destra: elenco fino a 12 valori, altrimenti numero grande con ↑ e ↓, sempre più veloce a tasto tenuto. OK, ← o Indietro chiudono. Una voce nuova con valori numerici usa `ValueRow`.
+- **Valori con un ordine naturale: rotella sulla riga** (`Selector.kt`, `SelectorRow`; `ValueRow` la usa per ogni `AppSliderPreference`). OK o → apre, ↑ aumenta e ↓ diminuisce (accelera a tasto tenuto), OK conferma, Indietro o ← rimette il valore di prima; agli estremi si ferma. Con un'anteprima il valore si applica scorrendo, altrove alla conferma. «Nessun limite» in cima, «Qualsiasi» e «Disabilitato» in fondo.
+  - Girano solo i numeri, in una colonna di larghezza fissa; l'unità sta ferma dopo il numero (14 sp, grigio scuro). Le parole girano intere. Cifre tutte uguali.
+  - Scelto 20 sp grassetto nella riga bianca; uno sopra e uno sotto, 16 sp Medium, bianco sfumato, mai sul bianco. Il resto della pagina sbiadisce (titoli al 40%, valori nascosti). La riga non cambia misura né posto.
+  - Tocco singolo: uno scatto di 120 ms. A tasto tenuto o tocchi ravvicinati: cambio sul posto, il valore scelto scende a 70% e torna pieno in 100 ms al massimo (`DIM`, `DIM_MS`, da tarare sulla TV); niente effetto con le animazioni di sistema spente.
+  - Accanto al titolo, in grigio 13 sp, l'intervallo («Da 5 a 300») o l'effetto della scelta; sparisce se manca spazio.
+- **Scelte senza ordine** (colori, lingue, tema, scelte con spiegazione, multiple): pannello a destra. Valori e comandi del player: come prima.
+- **Popup** (`Popups.kt`: Generi 660 dp, Anno minimo 590 dp): fondo `#18191C`, pagina scurita, margini 24 dp (18 sopra). Prima riga titolo e tasti alti 30 dp; la frase sta **sotto tutta la riga**, mai accanto ai tasti. Nei Generi caselle di 39 dp distanti 8, legenda fissa in fondo, scorrono solo le caselle.
 - **La spiegazione solo sulla riga scelta** (`SettingsRow.kt`): la riga mostra titolo e valore o interruttore. La spiegazione si apre nella stessa riga bianca quando il focus si ferma (circa 150 ms, animazione di 160 ms), non con ↑ o ↓ tenuto; con le animazioni di sistema spente subito e senza animazione. Riga chiusa 38 dp; titolo fermo; spiegazione 14 sp, interlinea 18, 4 dp sotto il titolo, 8 dp dal bordo, 16 dp ai lati e 48 dp liberi a destra; interruttore e valore restano in alto. La riga aperta si porta tutta in vista. Lo schermo legge la spiegazione anche a riga chiusa.
 - **Sempre in vista** (`state`, non `description`): valori scritti o scelti, stato attuale (cache, «Automatico»), versione e licenza delle librerie, indirizzi dei server, avvisi ed errori.
 - **Testo piccolo**: 14 sp sempre con `AppText.NoteLine`.

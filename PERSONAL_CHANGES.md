@@ -24,6 +24,11 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 e 2363 di upstream, in parte |
 | 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 20 | Sottotitoli (forzati, pressione lunga, icona), sicurezza (PIN, backup, workflow, log, immagini, permessi), selezione in Home | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 31 | Generi in un solo popup | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 30 | Anno minimo su tabella | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 29 | Contenuti in evidenza: gruppi, qualità dalle librerie, conteggi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 28 | Rotella per i valori ordinati | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | basso |
+| 27 | Ascolto dei salti sempre rilasciato | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 26 | Sottotitoli tornando indietro, in più casi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 25 | Spiegazioni solo sulla riga scelta | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 24 | Il punto di «Riprendi» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
@@ -388,6 +393,28 @@ Con i sottotitoli completi spenti (anche con i forzati attivi), un salto indietr
 - Test: `PlaybackViewModelTests`, `RewindSubtitlesTest`.
 
 *Rimozione*: quando upstream offre lo stesso.
+
+## 27. L'ascolto dei salti è sempre rilasciato (31 dicembre 2026)
+
+`PlaybackViewModel`: l'azzeramento di `SeekCommands.listener` era finito dentro `if (refreshRateSwitching)`; con l'opzione spenta il ViewModel restava trattenuto dopo l'uscita. Ora è sempre registrato. Test in `PlaybackViewModelTests`.
+
+## 28. Rotella per i valori ordinati (31 dicembre 2026)
+
+Sostituisce nella nuova interfaccia il pannello numerico e gli elenchi dei valori ordinati (`Selector.kt`; regole in `DESIGN_SYSTEM.md`). Usata da: tutte le `AppSliderPreference` mostrate con `ValueRow` (salti, ritardo del prossimo episodio, «stai ancora guardando», slideshow, nascondi controlli, bitrate, cache, salvaschermo, oscuramento, stile sottotitoli anche HDR, passi della barra, salto alla ripresa), Risoluzione massima, livelli AVC e HEVC, volume della musica tema, Numero, Qualità e Valutazione dei contenuti in evidenza, Elementi per riga, Giorni di Prossimo, Altezza e Spaziatura della Home, Colonne e Spaziatura delle librerie. Toccati `SettingsRow.kt`, `ValueRow.kt`, `SettingsLayout.kt`, `PlayerPanel.kt` (riga personalizzata nei pannelli), `LibraryPanels.kt`, `AppSettingsPage.kt`, `SettingsItems.kt` e, upstream, `ui/main/settings/HomeSettings*.kt`. Limite: in «Personalizza home page», che ha ancora l'aspetto di prima, le altre righe sbiadiscono intere.
+
+## 29. Contenuti in evidenza: gruppi, qualità, conteggi (31 dicembre 2026)
+
+Pagina in quattro gruppi (Generale, Da dove, Filtri, Ordine). Qualità minima con le classi presenti tra i film scelti (8K–480p; HD salvato vale 720p, UHD 4K); solo film. Il server filtra `minWidth` e `minHeight` insieme (E, non O): i film sono chiesti due volte e uniti. Conteggi «X su Y» con richieste senza risultati, dopo 700 ms di quiete; per i generi (scelti ∪ esclusi) − esclusi; nascosti se il server non risponde. Limiti: con più versioni conta la misura che il server assegna al titolo; i video verticali non sono trattati come nelle etichette; 540p vale 480p; si contano solo i titoli con sfondo, come quelli mostrati; se le qualità non si leggono, si offrono tutte. File: `home/FeaturedFilters.kt`, `FeaturedDynamicSource`, `settings/FeaturedSettingsPage.kt`.
+
+## 30. Anno minimo su tabella (31 dicembre 2026)
+
+`YearPopup.kt`: un decennio per riga, dal più recente al più vecchio delle librerie scelte; anni senza titoli saltati; se il server non li dice, tutti selezionabili fino al 1920.
+
+## 31. Generi in un solo popup (31 dicembre 2026)
+
+`GenresPopup.kt` sostituisce «Generi» e «Generi da escludere»: tre stati per genere, tre tasti Azzera. Un genere salvato come scelto ed escluso diventa escluso. Stesse preferenze di prima, nessun cambiamento di schema.
+
+*Rimozione (27–31)*: quando upstream offre lo stesso.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

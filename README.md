@@ -31,15 +31,16 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 - Featured titles in "Dynamic" order can show why each one is there, as small text above the title; off by default. †
 - The focus stays on the button you chose when other buttons appear or disappear around it. †
 - Smoother scrolling at a steady speed while a direction is held, with images prepared ahead.
-- Settings values open in a side panel, and long titles and explanations are never cut off.
+- Values with an order (numbers, qualities, levels) are scrolled on their own line like an alarm clock wheel, with a live preview where there is one; other choices open in a side panel. Long titles and explanations are never cut off. †
 - Settings show only titles and values; the explanation opens inside the line you are on. †
 
 #### Home
 
 - The first row features a few titles on the whole screen, with Play and Details (can be turned off).
 - The plot and details of the focused card are shown above the rows.
-- Choose which libraries, types, minimum rating and quality, years and number of titles are featured, or unwatched only. †
-- Leave genres out of the featured titles. †
+- Choose which libraries, types, minimum rating and quality, year and number of titles are featured, or unwatched only, on a page in four groups that says how many titles are left. †
+- The minimum quality offers only the qualities your film libraries have, and the minimum year is picked on a table of decades. †
+- Pick the genres to show and those never to show on a single popup. †
 - Share the featured places between libraries: balanced (default), proportional to their size, or without distinction. †
 - Order the featured titles by recently added, rating, random or "Dynamic", which mixes new titles, series you follow and suggestions and says why each one is there. †
 - Random featured titles stay the same while you use the app, and are drawn again after a longer break. †
