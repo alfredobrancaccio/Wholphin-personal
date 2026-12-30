@@ -105,6 +105,7 @@ import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberRowScroll
 import com.github.damontecres.wholphin.ui.redesign.rememberRowsListState
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.redesign.uniqueKeys
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
@@ -147,6 +148,9 @@ private sealed interface Entry {
     }
 }
 
+/** A card of a row on screen is drawn within these */
+private const val ARRIVING_ROW_FRAMES = 60
+
 private class Row(
     val title: String,
     val state: DataLoadingState<List<Entry>>,
@@ -157,6 +161,7 @@ private class Row(
 }
 
 /** The rows of the app's page, in its order */
+
 @Composable
 private fun rows(state: DiscoverState): List<Row> {
     fun titles(data: DiscoverRowData): DataLoadingState<List<Entry>> =
@@ -274,10 +279,7 @@ internal fun DiscoverRowsTab(
                 if (list != null && cards.isNotEmpty() && cards.none { it.index == at }) {
                     list.scrollToItem((at - 1).coerceAtLeast(0))
                 }
-                repeat(3) {
-                    if (focus.entry(row).tryRequestFocus()) return@launch
-                    withFrameNanos {}
-                }
+                requestFocusUntilTaken(frames = ARRIVING_ROW_FRAMES) { focus.entry(row) }
             }
     }
 

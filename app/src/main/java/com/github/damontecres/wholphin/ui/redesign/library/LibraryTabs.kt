@@ -54,9 +54,10 @@ import com.github.damontecres.wholphin.ui.redesign.FocusTab
 import com.github.damontecres.wholphin.ui.redesign.FocusTabs
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.PageVeil
+import com.github.damontecres.wholphin.ui.redesign.TakesFocus
 import com.github.damontecres.wholphin.ui.redesign.recommended.RecommendedRows
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.toServerString
-import com.github.damontecres.wholphin.ui.tryRequestFocus
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -332,7 +333,7 @@ fun FavoritesLibraryPage(
 
     when (val s = state.loadingState) {
         is FavoritesLoadingState.Error -> {
-            ErrorMessage(s.message, s.exception, modifier)
+            TakesFocus { ErrorMessage(s.message, s.exception, modifier.then(it)) }
         }
 
         FavoritesLoadingState.Loading,
@@ -343,7 +344,7 @@ fun FavoritesLibraryPage(
 
         FavoritesLoadingState.NoFavorites -> {
             val focusRequester = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focusRequester.tryRequestFocus() }
+            LaunchedEffect(Unit) { requestFocusUntilTaken { focusRequester } }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = modifier.fillMaxSize().focusRequester(focusRequester).focusable(),

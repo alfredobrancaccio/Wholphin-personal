@@ -104,6 +104,7 @@ import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
@@ -565,7 +566,7 @@ private fun CollectionRowsLayout(
     val details = state.viewOptions.cardViewOptions.showDetails
     val showTitles = state.viewOptions.cardViewOptions.showTitles
     LaunchedEffect(Unit) {
-        if (!memory.restoreFocus()) play.tryRequestFocus()
+        if (!memory.restoreFocus()) requestFocusUntilTaken { play }
     }
     val types = state.separateItems.keys.toList()
 
@@ -721,13 +722,10 @@ private fun CollectionGridLayout(
     }
     LaunchedEffect(Unit) {
         if (inGrid && items.isNotEmpty()) {
-            repeat(FOCUS_RETRIES) {
-                if (gridFocus.tryRequestFocus()) return@LaunchedEffect
-                delay(FOCUS_RETRY_MS)
-            }
+            if (requestFocusUntilTaken { gridFocus }) return@LaunchedEffect
         }
         inGrid = false
-        if (!memory.restoreFocus()) play.tryRequestFocus()
+        if (!memory.restoreFocus()) requestFocusUntilTaken { play }
     }
     // New results are a new grid, starting from the first item
     var seen by remember { mutableStateOf(items) }

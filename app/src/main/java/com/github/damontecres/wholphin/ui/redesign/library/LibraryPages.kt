@@ -7,6 +7,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
@@ -54,7 +56,9 @@ import com.github.damontecres.wholphin.ui.detail.HomeRowGridViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
-import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.TakesFocus
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -127,7 +131,8 @@ private fun PlainGrid(
     val contextMenu = rememberContextMenu(preferences, provider)
     var position by rememberSaveable { mutableIntStateOf(initialPosition) }
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.tryRequestFocus() }
+    val mainMenu = LocalMainMenu.current
+    LaunchedEffect(Unit) { requestFocusUntilTaken(left = { mainMenu?.isOpen == true }) { focusRequester } }
     LibraryScaffold(preferences = preferences, title = title, model = null, modifier = modifier) {
         LibraryGrid(
             items = items,
@@ -305,7 +310,7 @@ internal fun GenreGrid(
         }
 
         is DataLoadingState.Error -> {
-            ErrorMessage(st, modifier.focusable())
+            TakesFocus { ErrorMessage(st, modifier.then(it)) }
         }
 
         is DataLoadingState.Success<BaseItem> -> {
@@ -356,7 +361,7 @@ internal fun StudioGrid(
         }
 
         is DataLoadingState.Error -> {
-            ErrorMessage(st, modifier.focusable())
+            TakesFocus { ErrorMessage(st, modifier.then(it)) }
         }
 
         is DataLoadingState.Success<BaseItem> -> {
@@ -404,7 +409,12 @@ internal fun <T : CardGridItem> CategoryGrid(
     card: @Composable (T, CellSize, () -> Unit, Modifier) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.tryRequestFocus() }
+    val mainMenu = LocalMainMenu.current
+    LaunchedEffect(Unit) { requestFocusUntilTaken(left = { mainMenu?.isOpen == true }) { focusRequester } }
+    if (items.isEmpty()) {
+        TakesFocus { Box(modifier.fillMaxSize().then(it), contentAlignment = Alignment.Center) { EmptyText() } }
+        return
+    }
     LibraryGrid(
         items = items,
         columns = CATEGORY_COLUMNS,

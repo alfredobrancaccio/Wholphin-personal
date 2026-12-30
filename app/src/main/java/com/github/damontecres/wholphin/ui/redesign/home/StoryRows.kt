@@ -66,6 +66,7 @@ import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
 import com.github.damontecres.wholphin.ui.redesign.rememberCardListState
 import com.github.damontecres.wholphin.ui.redesign.rememberPageScroll
 import com.github.damontecres.wholphin.ui.redesign.rememberRowsListState
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
@@ -242,7 +243,8 @@ internal fun StoryRows(
                     list.scrollToItem((at - 1).coerceAtLeast(0))
                     withFrameNanos {}
                 }
-                focus.entry(row).tryRequestFocus()
+                // Its card may not be drawn yet
+                requestFocusUntilTaken(frames = ARRIVING_FRAMES) { focus.entry(row) }
             }
     }
 

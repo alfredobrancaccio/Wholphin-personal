@@ -4,16 +4,25 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -30,9 +39,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.AudioLanguageFilter
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
@@ -48,6 +62,7 @@ import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.ImageUrlService
+import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.services.languageOptions
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.CollectionFolderState
@@ -59,12 +74,16 @@ import com.github.damontecres.wholphin.ui.components.ViewOptionsPoster
 import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
+import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.nav.NavDrawerState
 import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
+import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuScaffold
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
@@ -242,6 +261,172 @@ class LibraryTest {
             }
         }
         settle()
+    }
+
+    /** As in the app: each page has its menu & a new one fades in over the one leaving */
+    private fun showFromHome() {
+        val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true)) {
+                WholphinTheme {
+                    val pages = remember { mutableStateListOf("home") }
+                    NavDisplay(
+                        backStack = pages,
+                        onBack = { pages.removeLastOrNull() },
+                        entryProvider = { page ->
+                            NavEntry(page) {
+                                val menu = remember { MainMenu() }.also { if (page == "home") homeMenu = it }
+                                MainMenuScaffold(
+                                    destination =
+                                        if (page == "home") {
+                                            Destination.Home()
+                                        } else {
+                                            Destination.MediaItem(
+                                                library.id,
+                                                BaseItemKind.COLLECTION_FOLDER,
+                                                collectionType = CollectionType.MOVIES,
+                                            )
+                                        },
+                                    items = NavDrawerItemState(),
+                                    state = NavDrawerState(),
+                                    userName = "Anna",
+                                    onProfile = {},
+                                    onNowPlaying = {},
+                                    onSearch = { pages.add("library") },
+                                    onHome = {},
+                                    onItem = { _, _ -> },
+                                    onSettings = {},
+                                    showClock = false,
+                                    menu = menu,
+                                ) { modifier ->
+                                    if (page == "home") {
+                                        val first = remember { FocusRequester() }
+                                        LaunchedEffect(Unit) { first.tryRequestFocus() }
+                                        Box(modifier) {
+                                            Surface(
+                                                onClick = {},
+                                                modifier = Modifier.size(100.dp).focusRequester(first).testTag("home_card"),
+                                            ) {}
+                                        }
+                                    } else {
+                                        LibraryScaffold(
+                                            preferences = preferences,
+                                            title = "Film",
+                                            section = true,
+                                            modifier = modifier,
+                                            model = plainModel(),
+                                            menu = {},
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        settle()
+        focused("home_card")
+    }
+
+    private fun plainModel() =
+        LibraryModel(
+            key = "test",
+            state = state,
+            actions = actions,
+            provider = mockk<ContextMenuProvider>(relaxed = true),
+            itemId = library.id.toString(),
+            recursive = true,
+            sortOptions = MovieSortOptions,
+            filterOptions = DefaultFilterOptions,
+            playEnabled = true,
+            defaultViewOptions = ViewOptionsPoster,
+            savedPosition = 0,
+            onPosition = {},
+            onClickItem = { index, _ -> calls += "open $index" },
+            countPlural = R.plurals.personal_count_movies,
+            list = lateList,
+        )
+
+    private var lateList: (@Composable (LibraryListContent) -> Unit)? = null
+
+    private lateinit var homeMenu: MainMenu
+
+    private fun openLibraryFromTheMenu() {
+        composeTestRule.runOnUiThread { homeMenu.open() }
+        settle()
+        composeTestRule.onNodeWithTag("menu_search").requestFocus()
+        composeTestRule.onNodeWithTag("menu_search").performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+    }
+
+    @Test
+    fun openedFromTheMenuTheFirstCardHasTheFocus() {
+        showFromHome()
+        openLibraryFromTheMenu()
+        focused("card_0")
+        press("right")
+        focused("card_1")
+    }
+
+    @Test
+    fun openedFromTheMenuWithTitlesWhichComeLaterTheFirstCardHasTheFocus() {
+        state = state.copy(items = DataLoadingState.Loading)
+        showFromHome()
+        openLibraryFromTheMenu()
+        state = state.copy(items = DataLoadingState.Success(movies))
+        settle()
+        focused("card_0")
+        press("right")
+        focused("card_1")
+    }
+
+    /**
+     * On the TV the focus may be asked for before the titles are drawn, which in a test does not
+     * happen by itself: here they are drawn some frames after they have arrived
+     */
+    @Test
+    fun aGridDrawnLaterStillGetsTheFocus() {
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(type = ViewOptionsType.LIST))
+        lateList = { content ->
+            var drawn by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                repeat(20) { withFrameNanos {} }
+                drawn = true
+            }
+            if (drawn) {
+                Surface(onClick = {}, modifier = Modifier.size(100.dp).focusRequester(content.focusRequester).testTag("late")) {}
+            }
+        }
+        showFromHome()
+        openLibraryFromTheMenu()
+        focused("late")
+    }
+
+    @Test
+    fun whoMovedWhileTheTitlesWereNotDrawnKeepsTheFocusWhereItIs() {
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(type = ViewOptionsType.LIST))
+        var draw by mutableStateOf(false)
+        lateList = { content ->
+            if (draw) {
+                Surface(onClick = {}, modifier = Modifier.size(100.dp).focusRequester(content.focusRequester).testTag("late")) {}
+            }
+        }
+        showFromHome()
+        openLibraryFromTheMenu()
+        composeTestRule.onNodeWithTag("key_sort").requestFocus()
+        settle()
+        draw = true
+        settle()
+        focused("key_sort")
+    }
+
+    @Test
+    fun openedFromTheMenuAnEmptyLibraryHasTheFocusOnAKey() {
+        state = state.copy(items = DataLoadingState.Success(emptyList<BaseItem>()))
+        showFromHome()
+        openLibraryFromTheMenu()
+        focused("key_filter")
     }
 
     private fun settle() {

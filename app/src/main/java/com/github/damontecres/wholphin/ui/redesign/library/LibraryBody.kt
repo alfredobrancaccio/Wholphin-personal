@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -41,16 +42,16 @@ import com.github.damontecres.wholphin.ui.components.rememberContextMenu
 import com.github.damontecres.wholphin.ui.detail.GridItemDetails
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
+import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 import com.github.damontecres.wholphin.ui.redesign.TitleData
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
 import com.github.damontecres.wholphin.ui.redesign.rememberSizedLogoUrl
-import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.util.spoilerFree
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
-import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
@@ -58,9 +59,6 @@ import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 /** The story above the grid keeps its height, so the grid does not move with the text's length */
 private val StoryHeight = 198.dp
 private val StoryTop = 16.dp
-
-private const val FOCUS_RETRIES = 10
-private const val FOCUS_RETRY_MS = 30L
 
 /** The app's menu, which needs the app around it: tests replace it */
 internal val ShowContextMenu: @Composable (ContextMenuUtils) -> Unit = { it.Compose() }
@@ -134,6 +132,8 @@ internal fun LibraryBody(
     onSurpriseFocused: () -> Unit,
     onAtTop: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether the user has moved since the page began to wait for its titles */
+    userMoved: () -> Boolean = { false },
     menu: @Composable (ContextMenuUtils) -> Unit = ShowContextMenu,
 ) {
     val state = model.state
@@ -158,29 +158,30 @@ internal fun LibraryBody(
         }
     }
     val items = shown
+    // Wholphin-Personal: the focus is not taken from the menu, nor from where the user went meanwhile
+    val mainMenu = LocalMainMenu.current
+    val userLeft = { mainMenu?.isOpen == true || userMoved() }
     LaunchedEffect(items) {
         if (!focus.restore) return@LaunchedEffect
         focus.restore = false
         val target = if (items.isNullOrEmpty()) emptyFocus else gridFocus
-        repeat(FOCUS_RETRIES) {
-            delay(FOCUS_RETRY_MS)
-            if (target.tryRequestFocus()) return@LaunchedEffect
-        }
+        // After the new results are drawn
+        withFrameNanos {}
+        requestFocusUntilTaken(left = { mainMenu?.isOpen == true }) { target }
     }
 
     // Only when the page is entered: changing filters or order leaves the focus where it is
     var entered by remember { mutableStateOf(false) }
     val failed = state.items is DataLoadingState.Error
-    LaunchedEffect(items != null, failed) {
-        if (entered || panelOpen || (items == null && !failed)) return@LaunchedEffect
+    // Also when the library itself cannot be read
+    val broken = failed || state.item is DataLoadingState.Error
+    LaunchedEffect(items != null, broken) {
+        if (entered || panelOpen || (items == null && !broken)) return@LaunchedEffect
         entered = true
         if (contextMenu.isShowing) return@LaunchedEffect
-        val target = surpriseFocus ?: if (items.isNullOrEmpty()) emptyFocus else gridFocus
+        val target = surpriseFocus ?: if (broken || items.isNullOrEmpty()) emptyFocus else gridFocus
         onSurpriseFocused()
-        repeat(FOCUS_RETRIES) {
-            if (target.tryRequestFocus()) return@LaunchedEffect
-            delay(FOCUS_RETRY_MS)
-        }
+        requestFocusUntilTaken(left = userLeft) { target }
     }
 
     Box(modifier.onFocusChanged { focus.inside = it.hasFocus }) {

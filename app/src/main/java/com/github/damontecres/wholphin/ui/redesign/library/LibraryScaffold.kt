@@ -167,6 +167,13 @@ internal fun Modifier.onHoldOk(
         }
     }
 
+private val ArrowKeys = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+
+private class UserMoves {
+    var pressed = false
+    var hadFocus: Boolean? = null
+}
+
 /**
  * @param title the name of the section
  * @param tabs the tabs of the page, at the start of the keys' line
@@ -192,6 +199,8 @@ internal fun LibraryScaffold(
     content: @Composable () -> Unit = {},
 ) {
     val focus = remember { LibraryFocus() }
+    // Wholphin-Personal: what the user did since the grid began to wait for its titles
+    val moves = remember(model?.key) { UserMoves() }
     var panel by rememberSaveable(model?.key) { mutableStateOf<LibraryPanel?>(null) }
     var atTop by rememberSaveable(model?.key) { mutableStateOf(true) }
     var gridFocused by remember { mutableStateOf(false) }
@@ -257,7 +266,15 @@ internal fun LibraryScaffold(
             .fillMaxSize()
             .pageVeil(veil)
             // A held left which closed a panel stops at the key which had opened it
-            .onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) },
+            .onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown && it.key in ArrowKeys) moves.pressed = true
+                it.key == towardsStart && left.isSpent(it)
+            }
+            // With no focus anywhere the first arrow does not reach the page: the focus coming does
+            .onFocusChanged {
+                if (it.hasFocus && moves.hadFocus == false) moves.pressed = true
+                if (moves.hadFocus == null) moves.hadFocus = it.hasFocus
+            },
     ) {
         AnimatedVisibility(showHeader, enter = expandVertically(), exit = shrinkVertically()) {
             val named = section && title != null && LocalMainMenu.current != null
@@ -303,6 +320,7 @@ internal fun LibraryScaffold(
                     LibraryBody(
                         preferences = preferences,
                         model = model,
+                        userMoved = { moves.pressed },
                         panelOpen = panel != null,
                         emptyFocus = emptyFocus ?: focus.filter.takeIf { model.filterOptions.isNotEmpty() } ?: focus.view,
                         surpriseFocus = focus.surprise.takeIf { clickedSurprise },

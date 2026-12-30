@@ -45,6 +45,7 @@ import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
 import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.redesign.rememberFocusMemory
 import com.github.damontecres.wholphin.ui.redesign.rememberRested
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
 /** A Discover title as its page shows it */
@@ -105,7 +106,7 @@ internal fun DiscoverDetailContent(
     val excludeKey = remember { FocusRequester() }
     // What had the focus may be gone: never leave the page without one
     LaunchedEffect(Unit) {
-        if (!memory.restoreFocus()) main.tryRequestFocus()
+        if (!memory.restoreFocus()) requestFocusUntilTaken { main }
     }
 
     var panel by remember { mutableStateOf<Panel?>(null) }

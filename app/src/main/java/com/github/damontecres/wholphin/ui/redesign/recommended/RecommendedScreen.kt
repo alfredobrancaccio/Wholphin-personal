@@ -48,6 +48,7 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
+import com.github.damontecres.wholphin.ui.redesign.TakesFocus
 import com.github.damontecres.wholphin.ui.redesign.home.RowPlaces
 import com.github.damontecres.wholphin.ui.redesign.home.StoryRows
 import com.github.damontecres.wholphin.ui.rememberPosition
@@ -105,7 +106,7 @@ internal fun RecommendedScreen(
 
     when (val loading = state.loading) {
         is LoadingState.Error -> {
-            ErrorMessage(loading, modifier)
+            TakesFocus { ErrorMessage(loading, modifier.then(it)) }
         }
 
         LoadingState.Loading,

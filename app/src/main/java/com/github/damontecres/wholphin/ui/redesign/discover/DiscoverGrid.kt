@@ -42,19 +42,20 @@ import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.redesign.library.GridSides
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryGrid
+import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.util.DataLoadingState
-import kotlinx.coroutines.delay
 
 private const val COLUMNS = 6
 private val Spacing = 16.dp
-private const val FOCUS_RETRIES = 20
-private const val FOCUS_RETRY_MS = 30L
 
 private class Inside {
     var value = false
     var restore = false
 }
+
+/** A key given for an empty grid is drawn within these, if it is there at all */
+private const val FEW_FRAMES = 10
 
 /**
  * The grid already there stays until the new one arrives, then it starts from its first title.
@@ -107,15 +108,10 @@ internal fun <T : CardGridItem> DiscoverGrid(
         inside.restore = false
         if (!take) return@LaunchedEffect
         val nothing = failed || items.isNullOrEmpty()
-        repeat(FOCUS_RETRIES) {
-            val done =
-                if (nothing) {
-                    emptyFocus?.tryRequestFocus() == true || messageFocus.tryRequestFocus()
-                } else {
-                    gridFocus.tryRequestFocus()
-                }
-            if (done) return@LaunchedEffect
-            delay(FOCUS_RETRY_MS)
+        if (!nothing) {
+            requestFocusUntilTaken { gridFocus }
+        } else if (emptyFocus == null || !requestFocusUntilTaken(frames = FEW_FRAMES) { emptyFocus }) {
+            requestFocusUntilTaken { messageFocus }
         }
     }
 
