@@ -114,6 +114,11 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 
 These are problems of the official app, fixed here. None of these fixes is confirmed on a real TV yet.
 
+- "Resume" could start far from where you left, or an old point could be saved over the right one: reports reach the server in order, a skip is sent at once, and "Resume" asks the server for the point. †
+- Leaving while the video was still loading, or changing player, could mark a title as watched or lose its point. †
+- Pages and search results kept the old progress after playback; now only the card you played is updated. †
+- On movies with several versions, the point is now saved for the version you actually played. †
+
 - On slow servers a long queue could time out, leaving no next episode.
 - A chosen audio or subtitle track could change after the server added a subtitle file.
 - Voice search could stay stuck after returning its result.

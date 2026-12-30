@@ -5,7 +5,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Sincronizzazione corrente — 2026-12-28 (sul ramo `feature/app-ui-redesign`, `main` non toccato)
 
 - **Upstream integrato**: `main` @ `993188ddde026df7a4e5338cf82d2f57d78a48fe` (`v1.1.2-77`). **È l'hash di partenza della prossima sincronizzazione.** Tag `v*`/`p*`: 63.
-- **Commit da compilare**: `73cadc9975b0144aaa66fa3a41a2f7fa8e245910` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
+- **Commit da compilare**: `4de28a9fe4aa2be8cc1fd25b1b3e74393c7c2345` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
 - **Novità**: `33b7acc9` credenziali cifrate nel database e nelle preferenze; `f048c368` «Riproduci» nel menu di album e brani; `993188dd` limite di canali audio anche nella transcodifica. Nessun altro commit.
 - **Conflitti**: nessuno nel testo. Adattati a mano: test di accesso (`accessToken` è un `EncryptedString`), `ContextMenuMusicPlayTest` (il nostro menu ha `onDismiss`), menu della nuova interfaccia per la musica.
 - **Difetti trovati nell'aggiornamento e corretti**: password vuota inviata a Seerr, doppia chiave al primo avvio, chiave illeggibile (`PERSONAL_CHANGES.md`, voce 16).
@@ -15,6 +15,14 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - **Non provato su TV**: elenco in [`personal/docs/PROVA_TV.md`](personal/docs/PROVA_TV.md).
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
+
+### 2026-12-30 — Il punto di «Riprendi» (nessuna nuova sync upstream)
+
+- Voce 24 di `PERSONAL_CHANGES.md`.
+- **Riferimenti upstream** (damontecres/Wholphin): issue 2280 (copertine vecchie al risveglio della TV; qui coperto dal punto chiesto al server) e PR 1611 «Update views from user data changes», non unita: letta come riferimento, senza merge né cherry-pick. Da noi l'equivalente è `PlaybackReports.changes`; il suo servizio sui cambi di «visto» e preferiti fatti dalle pagine non è stato ripreso. Se la PR entra in upstream ci saranno conflitti in `HomeViewModel`, `MovieViewModel`, `SeriesViewModel`, `CollectionFolderView`, `FavoritesViewModel` e `RequestPager`: valutare di usare il suo flusso.
+- Comportamento del server controllato leggendo il sorgente di Jellyfin (`SessionManager`, `UserDataManager`), non con un server vero.
+- Controlli finali: suite completa `testDefaultDebugUnitTest` 1462 test, 19 saltati, 2 falliti (`MovieScreenTest.musicVideo`, `SeriesPlaceTest.anEpisodeAloneInTheVideoPage`: attendevano il tasto Play senza il segno di ripresa); attese aggiornate e ripetute solo le loro classi, 23 test, 0 falliti. ktlint 0 sui file Kotlin toccati. `assembleDefaultRelease` riuscito (senza chiave di firma, APK eliminati). Lint non eseguito. `PERSONAL_REVISION` invariata.
+- **Non provato su TV né con un server vero.**
 
 ### 2026-12-29 — Contenuti in evidenza e ordine delle impostazioni (nessuna nuova sync upstream)
 

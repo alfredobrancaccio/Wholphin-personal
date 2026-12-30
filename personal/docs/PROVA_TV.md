@@ -40,6 +40,16 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Acceso: scritta sopra il titolo, leggibile anche su immagini chiare; i titoli in evidenza non cambiano
 - [ ] Titolo molto lungo (con e senza logo): titolo, dati e scritta restano nella larghezza della trama
 
+## Il punto di «Riprendi»
+
+- [ ] Salta molto avanti ed esci subito: la scheda e «Riprendi» indicano il punto nuovo, con ExoPlayer e con MPV
+- [ ] Esci mentre il video sta ancora caricando: il punto di prima resta e il titolo non diventa visto
+- [ ] Ripresa da Home, evidenza, librerie e ricerca: subito dopo l'uscita parte dal punto giusto
+- [ ] Tornando a ricerca, librerie o Preferiti il focus non si muove e la pagina non lampeggia
+- [ ] Capitoli e «Dall'inizio» partono dove scelto
+- [ ] Spegni la TV durante un film, riaccendi e premi Play sul titolo: parte dal punto del server
+- [ ] Film con più versioni: guarda la seconda, esci, riprendi
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

@@ -24,6 +24,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 18 | Funzioni dalle schede di `personal/docs/GUIDA_FUNZIONI.md` | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | PR 2251 e 2363 di upstream, in parte |
 | 19 | Funzioni delle schede L, G, I, H, J, M della stessa guida | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 20 | Sottotitoli (forzati, pressione lunga, icona), sicurezza (PIN, backup, workflow, log, immagini, permessi), selezione in Home | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 24 | Il punto di «Riprendi» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 23 | Motivo nei contenuti in evidenza (a scelta) | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 22 | Il focus resta sul tasto scelto | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 21 | Contenuti in evidenza (distribuzione, Casuale, generi esclusi, Dinamico) e ordine delle impostazioni | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
@@ -345,6 +346,20 @@ Non provato su TV.
 - Test: `FeaturedFiltersTest`, `FeaturedSettingsTest`, `HomeRowsTest`.
 
 *Rimozione*: con la nuova interfaccia.
+
+## 24. Il punto di «Riprendi» (30 dicembre 2026)
+
+Vale anche con la nuova interfaccia spenta. Non provato su TV né con un server vero.
+
+- **Resoconti** (`util/PlaybackReports.kt`, `TrackActivityPlaybackListener.kt`): uno alla volta, nell'ordine; posizione letta quando accade l'evento; la fine scarta quelli in attesa, si manda una volta sola e, se fallisce per la rete, si ritenta dopo 2, 5 e 10 secondi (mai sopra una visione più nuova). Dopo un salto si manda la posizione (500 ms, solo l'ultima). Gli aggiornamenti partono anche se l'inizio fallisce.
+- **Posizione sconosciuta** (MPV in caricamento o chiuso): ultima posizione valida, poi il punto di partenza; senza nessuna delle due la fine è inviata con `failed = true`, che chiude la sessione senza toccare il punto. Senza posizione Jellyfin segnava il titolo come visto. La stessa regola vale cambiando traccia, qualità o player.
+- **Versioni**: inizio, avanzamento e fine portano `mediaSourceId` (non per la TV in diretta).
+- **«Riprendi»**: `Destination.Playback.resume` distingue chi continua da capitoli, «Dall'inizio», extra, trailer e comandi esterni. Chi continua parte dal punto appena lasciato se il server non ha ancora risposto, altrimenti da quello del server.
+- **Pagine**: `PlaybackReports.changes`; si cambia solo la scheda del titolo visto (`applying`, `RequestPager.patch`), senza nuove ricerche o caricamenti: scheda film ed episodio, serie, librerie, raccolte, playlist, Preferiti, persone, Consigliati, «Simili», ricerca. La Home si ricarica come prima dopo la risposta.
+- Test: `ResumePointTest`, `SearchAfterPlaybackTest`, `PlaybackViewModelTests`.
+- Non fatto: cambiando versione sul server o da altri client, l'app sceglie ancora la versione secondo le proprie preferenze, non quella del punto.
+
+*Rimozione*: quando upstream manderà i resoconti in ordine, riprenderà dal punto del server e aggiornerà le pagine (vedi PR 1611 in `UPSTREAM_SYNC.md`).
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
