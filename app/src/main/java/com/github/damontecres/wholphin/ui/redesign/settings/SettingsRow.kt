@@ -92,6 +92,9 @@ private val RowBottom = 10.dp
 private const val OPEN_AFTER_MS = 150L
 private const val OPEN_MS = 160
 
+/** The room at the sides of a line: less in the panels, whose own lines have less */
+internal val LocalRowSides = compositionLocalOf { 16.dp }
+
 /** Whether up or down is being held on the page: no line opens meanwhile */
 internal val LocalHeldDirection = compositionLocalOf<State<Boolean>> { mutableStateOf(false) }
 private val ValueMaxWidth = 220.dp
@@ -185,7 +188,7 @@ internal fun SettingRow(
                 .fillMaxWidth(),
     ) {
         Box {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = LocalRowSides.current)) {
                 // The title & what is beside it do not move: only what is under them grows
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

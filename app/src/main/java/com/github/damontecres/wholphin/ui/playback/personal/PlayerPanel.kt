@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.playback.personal
  */
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -262,6 +263,11 @@ private fun PanelRowItem(
         it(modifier)
         return
     }
+    // Another line is choosing its value: the titles step back, everything else goes
+    val away = LocalSelector.current?.owner != null
+    val titleAlpha by animateFloatAsState(if (away) .4f else 1f)
+    val restAlpha by animateFloatAsState(if (away) 0f else 1f)
+    val rest = Modifier.alpha(restAlpha)
     Surface(
         onClick = row.onClick,
         onLongClick = row.onLongClick,
@@ -297,13 +303,13 @@ private fun PanelRowItem(
             if (row.image != null) {
                 row.image.invoke()
             } else if (row.checked == null && !row.submenu && row.endIcon == null) {
-                Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                Box(rest.size(18.dp), contentAlignment = Alignment.Center) {
                     if (row.selected) {
                         CheckMark()
                     }
                 }
             }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).alpha(titleAlpha)) {
                 Text(
                     text = row.title,
                     fontSize = AppText.Body,
@@ -354,18 +360,18 @@ private fun PanelRowItem(
                     fontWeight = if (row.chosenValue) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = linesOrWhole(1),
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = ValueMaxWidth),
+                    modifier = rest.widthIn(max = ValueMaxWidth),
                 )
             }
-            row.checked?.let { SwitchIndicator(it) }
+            row.checked?.let { Box(rest) { SwitchIndicator(it) } }
             row.endIcon?.let {
-                Icon(painter = painterResource(it), contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(painter = painterResource(it), contentDescription = null, modifier = rest.size(16.dp))
             }
             if (row.submenu) {
                 Icon(
                     painter = painterResource(R.drawable.personal_ic_chevron),
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = rest.size(16.dp),
                 )
             }
         }

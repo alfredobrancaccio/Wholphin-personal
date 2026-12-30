@@ -73,6 +73,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.redesign.settings.LocalLeftPress
+import com.github.damontecres.wholphin.ui.redesign.settings.LocalRowSides
 import com.github.damontecres.wholphin.ui.redesign.settings.LocalSelector
 import com.github.damontecres.wholphin.ui.redesign.settings.SelectorHost
 import com.github.damontecres.wholphin.ui.redesign.settings.SelectorRow
@@ -506,15 +507,17 @@ internal fun ViewPanel(
                         PanelRow(
                             title = title,
                             content = { modifier ->
-                                SelectorRow(
-                                    title = title,
-                                    options = valueList(value as Long, entry.min, entry.max, entry.interval),
-                                    value = value,
-                                    label = { it.toString() },
-                                    onSelect = { onChange(preference.setter(viewOptions, it)) },
-                                    live = true,
-                                    modifier = modifier.testTag(tag),
-                                )
+                                CompositionLocalProvider(LocalRowSides provides 12.dp) {
+                                    SelectorRow(
+                                        title = title,
+                                        options = valueList(value as Long, entry.min, entry.max, entry.interval),
+                                        value = value,
+                                        label = { it.toString() },
+                                        onSelect = { onChange(preference.setter(viewOptions, it)) },
+                                        live = true,
+                                        modifier = modifier.testTag(tag),
+                                    )
+                                }
                             },
                         ) {}
                     }
