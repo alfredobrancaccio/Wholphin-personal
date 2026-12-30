@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import com.github.damontecres.wholphin.R
@@ -979,6 +981,23 @@ class LibraryTest {
                 .joinToString()
         val sort = context.getString(R.string.critic_rating)
         assertTrue(text, "$sort ↓" in text)
+    }
+
+    private fun baseline(tag: String): Float {
+        val node = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        val text =
+            generateSequence(listOf(node)) { nodes -> nodes.flatMap { it.children }.ifEmpty { null } }
+                .flatten()
+                .first { SemanticsActions.GetTextLayoutResult in it.config }
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        return text.positionInRoot.y + layouts.first().firstBaseline
+    }
+
+    @Test
+    fun theStateStandsOnTheLineOfTheName() {
+        show(section = { true })
+        assertEquals(baseline("library_title"), baseline("library_state"), 2f)
     }
 
     @Test

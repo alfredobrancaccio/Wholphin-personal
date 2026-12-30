@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -92,6 +93,7 @@ fun FocusTabs(
     chosenRequester: FocusRequester = remember { FocusRequester() },
     textSize: TextUnit = AppText.Body,
     tabModifier: (Int) -> Modifier = { Modifier },
+    endMargin: Dp = LocalStartMargin.current,
 ) {
     val scroll = rememberRowScroll(state, Motion.TAB_SCROLL_MS, Motion.TAB_REPEAT_MS)
     val currentRest by rememberUpdatedState(onRest)
@@ -105,7 +107,7 @@ fun FocusTabs(
     FocusRow(
         scroll = scroll,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = LocalStartMargin.current),
+        contentPadding = PaddingValues(start = LocalStartMargin.current, end = endMargin),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier

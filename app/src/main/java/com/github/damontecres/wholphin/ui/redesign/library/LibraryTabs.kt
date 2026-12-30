@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -115,6 +116,8 @@ internal fun LibraryTabRow(
             onChoose = {},
             onConfirm = onOpen,
             tabModifier = { Modifier.focusRequester(tabs[it].tabFocusRequester).testTag("tab_$it") },
+            // Nothing is past the last tab: room for it would make them scroll beside the keys
+            endMargin = 0.dp,
         )
     }
 }

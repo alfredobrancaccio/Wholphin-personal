@@ -397,7 +397,10 @@ internal fun LibraryHeader(
             // The name & what is beside it stand on the same line of writing
             Row(Modifier.fillMaxWidth().padding(end = SideRoom)) {
                 if (named) {
-                    LibrarySectionName(title, line, Modifier.alignByBaseline().focusRequester(focus.name), canFocus = canReachName)
+                    // The key is inside a box of its own, which is what the row lines up
+                    Box(Modifier.alignByBaseline()) {
+                        LibrarySectionName(title, line, Modifier.focusRequester(focus.name), canFocus = canReachName)
+                    }
                 } else {
                     Text(
                         text = title,
