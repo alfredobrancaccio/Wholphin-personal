@@ -33,6 +33,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -55,6 +58,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -88,6 +92,9 @@ import kotlin.math.roundToInt
 // A closed line is 38 dp: these two around one line of title
 private val RowTop = 9.dp
 private val RowBottom = 10.dp
+
+/** As long as it takes the value of an explained line to reach its middle, while it is chosen */
+private const val CENTRE_MS = 120
 
 private const val OPEN_AFTER_MS = 150L
 private const val OPEN_MS = 160
@@ -148,6 +155,18 @@ internal fun SettingRow(
         if (focused) snapshotFlow { opening.value }.collect { if (it > 0f) requester.bringIntoView() }
     }
     val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
+    // With an explanation under the title the value goes to the middle of the whole line while it is
+    // chosen: what shows above it & what shows below are then as far from it
+    val centred = animateFloatAsState(if (choosing != null && explanation != null) 1f else 0f, tween(CENTRE_MS))
+    val height = remember { mutableIntStateOf(0) }
+    val head = remember { mutableIntStateOf(0) }
+    val arrows = remember { mutableIntStateOf(0) }
+
+    // Read while drawing, so that it follows the line as it grows
+    fun Modifier.toTheMiddle(at: GraphicsLayerScope.() -> Float) =
+        graphicsLayer {
+            if (centred.value > 0f) translationY = (height.intValue / 2f - at()) * centred.value
+        }
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -189,13 +208,17 @@ internal fun SettingRow(
                 ).bringIntoViewRequester(requester)
                 .fillMaxWidth(),
     ) {
-        Box {
+        Box(Modifier.onSizeChanged { height.intValue = it.height }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = LocalRowSides.current)) {
                 // The title & what is beside it do not move: only what is under them grows
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth().padding(top = RowTop),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { head.intValue = it.height }
+                            .padding(top = RowTop),
                 ) {
                     Column(Modifier.weight(1f)) {
                         TitleLine(title, hint?.takeIf { choosing != null && it.isNotEmpty() }, Modifier.alpha(titleAlpha))
@@ -210,14 +233,25 @@ internal fun SettingRow(
                         }
                     }
                     if (trailing != null) {
-                        Row(Modifier.alpha(restAlpha), verticalAlignment = Alignment.CenterVertically) { trailing() }
+                        // In the middle of the line of the title, under its padding
+                        Row(
+                            Modifier.toTheMiddle { (head.intValue + RowTop.toPx()) / 2 }.alpha(restAlpha),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) { trailing() }
                     }
                 }
                 Explanation(explanation, opening)
             }
             if (choosing != null) {
                 // In the margin, level with the value
-                Column(Modifier.align(Alignment.TopEnd).padding(top = RowTop, end = 3.dp)) {
+                Column(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = RowTop, end = 3.dp)
+                        .toTheMiddle { RowTop.toPx() + arrows.intValue / 2f }
+                        .onSizeChanged { arrows.intValue = it.height }
+                        .testTag("selector_arrows"),
+                ) {
                     SmallArrow(up = true, on = choosing.up)
                     SmallArrow(up = false, on = choosing.down)
                 }

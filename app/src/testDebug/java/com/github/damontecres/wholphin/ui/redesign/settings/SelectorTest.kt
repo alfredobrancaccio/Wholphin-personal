@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -92,6 +93,31 @@ class SelectorTest {
         }
         settle()
     }
+
+    /** How far the value above & the one below are from the chosen one */
+    private fun distances(): Pair<Float, Float> {
+        fun middle(tag: String) =
+            composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).getBoundsInRoot().let { (it.top + it.bottom).value / 2 }
+        val value = middle("selector_value")
+        assertEquals(value, middle("selector_arrows"), 2f)
+        return value - middle("selector_above") to middle("selector_below") - value
+    }
+
+    private fun evenlyApart(description: String?) {
+        show(description = description)
+        press(Key.DirectionCenter)
+        val (above, below) = distances()
+        assertEquals(above, below, 1.5f)
+    }
+
+    @Test
+    fun evenlyApartWithAnExplanationOfOneLine() = evenlyApart("Vale solo per i film")
+
+    @Test
+    fun evenlyApartWithALongExplanation() = evenlyApart("Una spiegazione lunga che va a capo più volte. ".repeat(6))
+
+    @Test
+    fun evenlyApartWithoutAnExplanation() = evenlyApart(null)
 
     private var removed by mutableStateOf(false)
 
