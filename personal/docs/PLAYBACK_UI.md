@@ -140,7 +140,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 
 Cambiando l'audio verso un'altra lingua, i sottotitoli si adeguano secondo l'impostazione «Quando cambio la lingua dell'audio, i sottotitoli» (Impostazioni, Audio e sottotitoli), con un avviso breve («Audio: … · Sottotitoli: …»). Un secondo cambio durante il primo è ignorato.
 
-Con «Sottotitoli tornando indietro» acceso (Impostazioni, Audio e sottotitoli), un salto indietro a sottotitoli spenti li mostra fino al punto lasciato; per l'app restano spenti (la pressione lunga su «Sottotitoli» li accende davvero).
+Con «Sottotitoli tornando indietro» acceso (Impostazioni, Audio e sottotitoli), un salto indietro a sottotitoli spenti li mostra fino al punto lasciato; per l'app restano spenti (la pressione lunga su «Sottotitoli» li accende davvero). Solo entro «Salto massimo» (riga sotto, visibile con l'interruttore acceso; 1:00 di partenza): conta la distanza dal punto lasciato più avanzato, anche con più pressioni.
 
 Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'uscita se era attiva.
 

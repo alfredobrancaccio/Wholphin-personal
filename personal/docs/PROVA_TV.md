@@ -152,6 +152,12 @@ adb logcat -d | grep -i "backdrop"
 - [ ] Il tasto Home con un pannello aperto, poi il ritorno nell'app
 - [ ] Album o brano: OK tenuto → «Riproduci», in Home, Consigliati e playlist
 
+## Salto massimo dei sottotitoli
+
+- [ ] Con «Salto massimo» 1:00: indietro entro un minuto compaiono, oltre no; più pressioni di fila oltre il massimo li spengono e non tornano
+- [ ] Lo stesso con la barra, i capitoli, il telecomando di un'altra app, MPV e un video convertito
+- [ ] La rotella offre solo multipli del salto indietro; la spiegazione cambia mentre si scorre
+
 ## Librerie, Scopri, ricerca
 
 - [ ] Libreria grande: filtri (HD, 4K, generi, anni), ordine, lettere

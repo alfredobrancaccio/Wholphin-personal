@@ -90,7 +90,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 - Hold OK (or press ☰) on the Subtitles button to turn full subtitles off and on. †
 - When you change the audio language, subtitles follow it (default), use your preferred language, or stay as they are. †
 - Audio in the original language of the title (**off by default**). †
-- Show subtitles for a moment when you rewind with the full ones off (**off by default**; ExoPlayer and MPV, also with subtitle files and converted video, except picture-only subtitles on converted video). †
+- Show subtitles for a moment when you rewind with the full ones off (**off by default**; ExoPlayer and MPV, also with subtitle files and converted video, except picture-only subtitles on converted video). You choose the longest skip which turns them on, 1:00 to start, among values that follow your "skip back" setting. †
 - Forced subtitles are recognised from their title or file name, not only from the flag in the file. †
 - Different codes for the same language (`it`, `ita`, `it-IT`) are treated as one. †
 

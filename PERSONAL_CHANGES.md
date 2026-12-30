@@ -28,6 +28,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 32 | Correzioni a rotella e popup | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 33 | In evidenza: lingue e «Ripristina tutto» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 34 | Testata delle librerie su due righe | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 36 | Sottotitoli tornando indietro solo per i salti brevi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 35 | Lo sfondo non fa più aspettare le pagine | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 30 | Anno minimo su tabella | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 29 | Contenuti in evidenza: gruppi, qualità dalle librerie, conteggi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
@@ -433,6 +434,14 @@ Lingua audio e Lingua sottotitoli nel gruppo Filtri, con i filtri del server usa
 Numero, ordine e filtri accanto al nome sulla stessa linea di scrittura; schede e tasti sulla riga sotto (`LibraryScaffold.kt`, `SearchContent.kt`, `FocusTabs.kt`; misure in `DESIGN_SYSTEM.md`).
 
 *Rimozione (32–34)*: quando upstream offre lo stesso.
+
+## 36. Sottotitoli tornando indietro solo per i salti brevi (31 dicembre 2026)
+
+«Salto massimo» («Longest skip»), sotto l'interruttore e visibile solo se è acceso. Conta la distanza tra il punto di partenza più avanzato e l'arrivo, valore esatto compreso (con 0,5 s di margine per il tempo che passa tra comando e salto): oltre, i sottotitoli non compaiono, o si spengono subito se erano accesi. Salti a meno di 3 s l'uno dall'altro sono un salto solo. I salti in avanti sono invariati.
+
+Valori (`preferences/RewindMax.kt`): solo multipli esatti del salto indietro, fino a 5:00. Fino a 1:00 puntano a passi di 5 s (fino a 0:30) e di 10 s; oltre, ogni multiplo con un salto da 20 s in su, mezzi minuti sotto. Di partenza 1:00, o il valore più vicino. Si salvano i secondi (`subtitles_on_rewind_max_seconds = 105`, 0 = 1:00): cambiando il salto indietro vale il più vicino, senza riscrivere nulla. File upstream toccati: `AppPreference.kt`, `PreferencesContent.kt`, `PlaybackViewModel.kt`, `WholphinDataStore.proto`. Non provato su TV.
+
+*Rimozione*: insieme alla voce 26; mai riusare il campo 105.
 
 ## 35. Lo sfondo non fa più aspettare le pagine (31 dicembre 2026)
 
