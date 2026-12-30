@@ -16,6 +16,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Density
@@ -212,6 +213,21 @@ class GenresPopupTest {
         val legend = composeTestRule.onNodeWithTag("genres_legend", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(430f, popup.height.value, 1f)
         assertEquals(20f, (popup.bottom - legend.bottom).value, 1f)
+    }
+
+    /** Opened before the server answers: it says so, then the first genre takes the focus */
+    @Test
+    fun theGenresWhichComeLaterTakeTheFocus() {
+        var there by mutableStateOf<Map<UUID, String>?>(null)
+        composeTestRule.setContent {
+            WholphinTheme { GenresPopup(there, marks, null, { marks = it }, { dismissed++ }) }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Caricamento…").assertExists()
+        composeTestRule.onNode(isFocused()).assertExists()
+        there = names.associateBy { uuid(it) }
+        composeTestRule.waitForIdle()
+        box("Animazione").assertIsFocused()
     }
 
     @Test

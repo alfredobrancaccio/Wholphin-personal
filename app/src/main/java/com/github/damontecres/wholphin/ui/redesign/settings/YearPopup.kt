@@ -140,6 +140,13 @@ internal fun YearPopup(
             this
         }
     LaunchedEffect(shown) { onShown(shown) }
+    // The years which there are may come after: if that of the focus is not one, the nearest takes it
+    LaunchedEffect(known) {
+        val at = shown ?: return@LaunchedEffect
+        if (can(at)) return@LaunchedEffect
+        val near = known.orEmpty().filter { it <= thisYear }.minByOrNull { abs(it - at) }
+        if (near != null) requester(near).tryRequestFocus() else any.tryRequestFocus()
+    }
 
     val words =
         shown?.let { stringResource(R.string.personal_year_from, it) } ?: stringResource(R.string.personal_year_all)

@@ -1,6 +1,9 @@
 package com.github.damontecres.wholphin.ui.redesign.settings
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -88,6 +91,21 @@ class YearPopupTest {
         assertEquals(1995, step(2016, Key.DirectionDown))
         assertEquals(1995, step(1995, Key.DirectionDown))
         assertEquals(null, step(2021, Key.DirectionUp))
+    }
+
+    /** The server answers late: a year without titles under the focus hands it to the nearest one */
+    @Test
+    fun theFocusStaysWhenTheYearsCome() {
+        var years by mutableStateOf<Set<Int>?>(null)
+        composeTestRule.setContent {
+            WholphinTheme { YearPopup(2015, years, 2026, null, {}, { chosen += it }, { dismissed++ }) }
+        }
+        composeTestRule.waitForIdle()
+        press(Key.DirectionRight)
+        on(2014)
+        years = setOf(2026, 2015, 2011, 1990)
+        composeTestRule.waitForIdle()
+        on(2015)
     }
 
     @Test

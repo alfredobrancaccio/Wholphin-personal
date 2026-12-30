@@ -77,10 +77,10 @@ class FeaturedSettingsViewModel
 
         private val saving = Mutex()
 
-        private val _genres = MutableStateFlow<Map<UUID, String>>(emptyMap())
+        private val _genres = MutableStateFlow<Map<UUID, String>?>(null)
 
-        /** Empty until the server answers */
-        val genres: StateFlow<Map<UUID, String>> = _genres
+        /** Null until the server answers, empty if it has none or does not */
+        val genres: StateFlow<Map<UUID, String>?> = _genres
 
         private val _nothingFound = MutableStateFlow(false)
 
@@ -142,11 +142,13 @@ class FeaturedSettingsViewModel
             }
             viewModelScope.launchIO {
                 _genres.value =
-                    titles
-                        .genres()
-                        .toList()
-                        .sortedBy { it.second.lowercase() }
-                        .toMap()
+                    orNull("genres") {
+                        titles
+                            .genres()
+                            .toList()
+                            .sortedBy { it.second.lowercase() }
+                            .toMap()
+                    }.orEmpty()
             }
             viewModelScope.launchIO {
                 _filters.filterNotNull().map { it.chosen }.distinctUntilChanged().collectLatest { filters ->
@@ -184,7 +186,7 @@ class FeaturedSettingsViewModel
         /** What the server no longer has is forgotten with the first change */
         fun change(to: (FeaturedFilters) -> FeaturedFilters) {
             val now = _filters.value ?: return
-            val new = to(now).existing(libraries.value, genres.value)
+            val new = to(now).existing(libraries.value, genres.value.orEmpty())
             _filters.value = new
             // One at a time: the last choice is the one which stays
             viewModelScope.launchIO { saving.withLock { _filters.value?.let { titles.save(it) } } }
@@ -272,7 +274,8 @@ fun FeaturedSettingsPage(
     }
     val saved by viewModel.filters.collectAsStateWithLifecycle()
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
-    val genres by viewModel.genres.collectAsStateWithLifecycle()
+    val answered by viewModel.genres.collectAsStateWithLifecycle()
+    val genres = answered.orEmpty()
     val nothingFound by viewModel.nothingFound.collectAsStateWithLifecycle()
     val filters = (saved ?: FeaturedFilters()).existing(libraries, genres)
     val shown = HomeFeaturedPreference.getter(preferences.value)
@@ -489,7 +492,7 @@ fun FeaturedSettingsPage(
             }
             LaunchedEffect(filters.genres, filters.excludedGenres) { viewModel.countFor(filters) }
             GenresPopup(
-                genres = genres,
+                genres = answered,
                 marks = GenreMarks(filters.genres, filters.excludedGenres),
                 count = count,
                 onChange = { marks -> viewModel.change { it.copy(genres = marks.only, excludedGenres = marks.never) } },

@@ -123,18 +123,19 @@ internal fun genresValue(marks: GenreMarks): String =
     ).joinToString(", ").ifEmpty { stringResource(R.string.personal_genres_all) }
 
 /**
- * @param genres in alphabetical order
+ * @param genres in alphabetical order, null until the server answers
  * @param count titles left & titles there are, null if not known
  */
 @Composable
 internal fun GenresPopup(
-    genres: Map<UUID, String>,
+    genres: Map<UUID, String>?,
     marks: GenreMarks,
     count: Pair<Int, Int>?,
     onChange: (GenreMarks) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val ids = genres.keys.toList()
+    val names = genres.orEmpty()
+    val ids = names.keys.toList()
     // Names of genres which are gone count for nothing
     val only = ids.filter { marks.of(it) == GenreMark.ONLY }
     val never = ids.filter { marks.of(it) == GenreMark.NEVER }
@@ -142,6 +143,8 @@ internal fun GenresPopup(
     val keyPlaces = remember { FloatArray(3) }
     val boxes = remember(ids) { ids.associateWith { FocusRequester() } }
     val boxPlaces = remember { HashMap<UUID, Float>() }
+    var waiting by remember { mutableStateOf(false) }
+    // The boxes may come after the popup: the first one takes the focus whenever they do
     var started by remember { mutableStateOf(false) }
     val active = listOf(only.isNotEmpty(), never.isNotEmpty(), only.isNotEmpty() || never.isNotEmpty())
 
@@ -169,7 +172,7 @@ internal fun GenresPopup(
                             if (short) {
                                 pluralStringResource(R.plurals.personal_genres_count, list.size, list.size)
                             } else {
-                                either(list.map { genres.getValue(it) }, or)
+                                either(list.map { names.getValue(it) }, or)
                             },
                         )
                     },
@@ -179,7 +182,7 @@ internal fun GenresPopup(
                             if (short) {
                                 pluralStringResource(R.plurals.personal_genres_count, list.size, list.size)
                             } else {
-                                either(list.map { genres.getValue(it) }, or)
+                                either(list.map { names.getValue(it) }, or)
                             },
                         )
                     },
@@ -255,17 +258,17 @@ internal fun GenresPopup(
     ) {
         Spacer(Modifier.height(14.dp))
         if (ids.isEmpty()) {
-            // The server has not answered: something holds the focus, so that Back closes
+            // Something holds the focus, so that Back closes
             val focus = remember { FocusRequester() }
             PopupKey(
                 onClick = onDismiss,
                 modifier =
                     Modifier
                         .focusRequester(focus)
-                        .onGloballyPositioned { if (!started) started = focus.tryRequestFocus() },
+                        .onGloballyPositioned { if (!waiting) waiting = focus.tryRequestFocus() },
             ) {
                 Text(
-                    text = stringResource(R.string.personal_genres_unknown),
+                    text = stringResource(if (genres == null) R.string.loading else R.string.personal_genres_unknown),
                     fontSize = AppText.Body,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
@@ -276,7 +279,7 @@ internal fun GenresPopup(
             val body = LocalTextStyle.current.merge(TextStyle(fontSize = BoxSize))
             val longest =
                 remember(genres, body) {
-                    genres.values
+                    names.values
                         .flatMap { it.split(' ') }
                         .maxOfOrNull { measurer.measure(it, body, constraints = Constraints()).size.width } ?: 0
                 }
@@ -298,7 +301,7 @@ internal fun GenresPopup(
                             // The surface does not hand its share of the row on: a box around it does
                             Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) {
                                 GenreBox(
-                                    name = genres.getValue(id),
+                                    name = names.getValue(id),
                                     mark = marks.of(id),
                                     onClick = { onChange(marks.next(id)) },
                                     modifier =
