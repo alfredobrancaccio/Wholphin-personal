@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.slideshow
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Stable
@@ -169,7 +170,7 @@ class SlideshowViewModel
                         ApiRequestPager(api, request, GetItemsRequestHandler, viewModelScope)
                             .init(slideshowSettings.index.coerceAtLeast(0))
                     // Wholphin-Personal
-                    screenSizedPrefetch = appPreferences.interfacePreferences.newInterface
+                    screenSizedPrefetch = NEW_INTERFACE
                     val start = startPosition(pager)
                     _state.update {
                         it.copy(

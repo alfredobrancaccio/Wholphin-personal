@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.services.tvprovider
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
@@ -117,7 +118,7 @@ class TvProviderWorker
                         prefs.homePagePreferences.maxDaysNextUp,
                     )
                         // Wholphin-Personal: with the new interface one program a series
-                        .let { if (prefs.interfacePreferences.newInterface) it.onePerSeries() else it }
+                        .let { if (NEW_INTERFACE) it.onePerSeries() else it }
                 val potentialItemsToAddIds = potentialItemsToAdd.map { it.id.toString() }
 
                 Timber.v("potentialItemsToAddIds=%s", potentialItemsToAddIds)

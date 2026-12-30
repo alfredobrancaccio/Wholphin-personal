@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.photos
  * on the same view model as the app's one
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,7 +47,7 @@ fun PhotoAlbum(
     recursive: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) {
+    if (NEW_INTERFACE) {
         PhotoAlbumPage(preferences, itemId, recursive, modifier)
     } else {
         CollectionFolderPhotoAlbum(preferences, itemId, recursive, modifier)

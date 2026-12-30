@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.nav
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -267,7 +268,7 @@ private fun DestinationPage(
 
                 BaseItemKind.MUSIC_ALBUM -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                    if (NEW_INTERFACE) {
                         AlbumPage(preferences, destination.itemId, modifier, destination.initialSongId)
                     } else {
                         AlbumDetailsPage(
@@ -281,7 +282,7 @@ private fun DestinationPage(
 
                 BaseItemKind.MUSIC_ARTIST -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                    if (NEW_INTERFACE) {
                         ArtistPage(preferences, destination.itemId, modifier)
                     } else {
                         ArtistDetailsPage(
@@ -294,7 +295,7 @@ private fun DestinationPage(
 
                 BaseItemKind.AUDIO -> {
                     LaunchedEffect(Unit) { onClearBackdrop.invoke() }
-                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                    if (NEW_INTERFACE) {
                         SongPage(preferences, destination.itemId, modifier)
                     } else {
                         SongDetailsPage(
@@ -312,7 +313,7 @@ private fun DestinationPage(
 
                 // Wholphin-Personal: from the home, the search or "Go to"
                 BaseItemKind.PHOTO -> {
-                    if (preferences.appPreferences.interfacePreferences.newInterface) {
+                    if (NEW_INTERFACE) {
                         LaunchedEffect(Unit) { onClearBackdrop.invoke() }
                         PhotoFromElsewhere(destination.itemId, modifier)
                     } else {
@@ -383,7 +384,7 @@ private fun DestinationPage(
         }
 
         Destination.NowPlaying -> {
-            if (preferences.appPreferences.interfacePreferences.newInterface) {
+            if (NEW_INTERFACE) {
                 NowPlayingScreen(modifier)
             } else {
                 NowPlayingPage(modifier)
@@ -518,7 +519,7 @@ fun CollectionFolder(
         }
 
         CollectionType.MUSIC -> {
-            if (preferences.appPreferences.interfacePreferences.newInterface) {
+            if (NEW_INTERFACE) {
                 MusicLibraryPage(preferences, destination, modifier)
             } else {
                 CollectionFolderMusic(

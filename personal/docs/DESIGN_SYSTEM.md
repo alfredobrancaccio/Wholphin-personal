@@ -2,7 +2,7 @@
 
 Aggiornato il 28 dicembre 2026: stile approvato dal proprietario il 26 ([`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)) e correzioni dopo la prova su Fire TV ([`app-ui/nuovo-stile-correzioni.md`](app-ui/nuovo-stile-correzioni.md), [`app-ui/perfezionamenti.md`](app-ui/perfezionamenti.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
 
-Vale per il player (sempre) e per le pagine con «Nuova interfaccia». Tutte le pagine nuove hanno lo stesso stile, comprese librerie, raccolte, playlist, Scopri, ricerca, persone e finestre ([`app-ui/stile-altre-pagine.md`](app-ui/stile-altre-pagine.md)). La personalizzazione della Home e la finestra del programma TV non sono riviste. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
+Vale per tutta l'app: dal 30 dicembre 2026 la nuova interfaccia è l'unica. Tutte le pagine nuove hanno lo stesso stile, comprese librerie, raccolte, playlist, Scopri, ricerca, persone e finestre ([`app-ui/stile-altre-pagine.md`](app-ui/stile-altre-pagine.md)). La personalizzazione della Home e la finestra del programma TV non sono riviste. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
 
 ## Caratteri
 
@@ -36,7 +36,7 @@ Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»
 
 **Tema applicazione** (`PageTheme.kt`, campo 102) cambia fondo, pannelli, menu, superfici, veli e immagini mancanti: Neutro (predefinito), Nero OLED, Viola, Blu, Verde, Rosso, Marrone. I colori si leggono da `LocalPageColors.current`, mai da costanti. Toni scuri e poco saturi; testi con contrasto di almeno 4,5:1 in ogni tema (`PageThemeTest`). Focus e barra di avanzamento restano bianchi; player e immagini a tutto schermo non prendono dominanti.
 
-**Colore secondario** è l'impostazione di sempre (`Tema dell'applicazione` con la nuova interfaccia spenta), con gli stessi valori. Chi aveva scelto Nero OLED ha il tema Nero OLED finché non ne sceglie un altro.
+**Colore secondario** è l'impostazione di sempre (il «Tema dell'applicazione» di Wholphin), con gli stessi valori. Chi aveva scelto Nero OLED ha il tema Nero OLED finché non ne sceglie un altro.
 
 `MaterialTheme` di tv-material modifica sempre la stessa istanza di `ColorScheme`: un `remember` che ha i colori come chiave non si aggiorna.
 

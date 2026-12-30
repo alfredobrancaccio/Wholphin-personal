@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.homesettings
  * HomeSettingsViewModel's ones, only the look changes
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,7 +27,7 @@ fun HomeSettingsRoute(
     onClearBackdrop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!preferences.appPreferences.interfacePreferences.newInterface) {
+    if (!NEW_INTERFACE) {
         HomeSettingsPage(preferences, modifier)
     } else if (LocalMainMenu.current != null) {
         val viewModel: HomeSettingsViewModel = hiltViewModel()

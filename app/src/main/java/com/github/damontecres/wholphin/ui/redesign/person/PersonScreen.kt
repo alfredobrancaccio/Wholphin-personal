@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.person
  * PersonPage.kt, which stays the page used while "New interface" is off
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +36,7 @@ fun PersonRoute(
     destination: Destination.MediaItem,
     modifier: Modifier = Modifier,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) {
+    if (NEW_INTERFACE) {
         PersonScreen(preferences, destination, modifier)
     } else {
         PersonPage(preferences, destination, modifier)

@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.search
  * which stays the page used while "New interface" is off: check it when upstream changes it
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +53,7 @@ fun SearchRoute(
     userPreferences: UserPreferences,
     modifier: Modifier = Modifier,
 ) {
-    if (userPreferences.appPreferences.interfacePreferences.newInterface) {
+    if (NEW_INTERFACE) {
         SearchScreen(initialQuery, userPreferences, modifier)
     } else {
         SearchPage(initialQuery = initialQuery, userPreferences = userPreferences, modifier = modifier)

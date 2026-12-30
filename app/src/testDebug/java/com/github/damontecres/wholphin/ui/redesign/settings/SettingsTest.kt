@@ -541,36 +541,6 @@ class SettingsTest {
     }
 
     @Test
-    fun theSwitchOfTheNewInterfaceGoesToTheCurrentPageAndBack() {
-        models.provide(SettingsMenuViewModel::class.java, SettingsMenuViewModel(mockk(relaxed = true), navigation))
-        models.store.state.value =
-            models.prefs
-                .toBuilder()
-                .apply { interfacePreferences = interfacePreferences.toBuilder().setNewInterface(true).build() }
-                .build()
-        setContent {
-            val prefs by models.store.state.collectAsState()
-            SettingsRoute(
-                preferences = UserPreferences(prefs, null),
-                destination =
-                    Destination.Settings(PreferenceScreenOption.ADVANCED),
-                onClearBackdrop = {},
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        focused("Nuova interfaccia")
-        composeTestRule.onNodeWithTag("settings_lines").assertExists()
-        press(Key.DirectionCenter)
-        assertFalse(models.prefs.interfacePreferences.newInterface)
-        composeTestRule.onNodeWithTag("settings_lines").assertDoesNotExist()
-        focused("Nuova interfaccia")
-        press(Key.DirectionCenter)
-        assertTrue(models.prefs.interfacePreferences.newInterface)
-        composeTestRule.onNodeWithTag("settings_lines").assertExists()
-        focused("Nuova interfaccia")
-    }
-
-    @Test
     fun randomKeysNeverLoseTheFocus() {
         show(PreferenceScreenOption.ADVANCED)
         val random = Random(20261224)

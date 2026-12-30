@@ -43,17 +43,13 @@ import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
 import java.util.UUID
 
-/** Home: the new one with "New interface" on */
+/** The Home */
 @Composable
 fun HomeRoute(
     preferences: UserPreferences,
     modifier: Modifier = Modifier,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) {
-        HomeScreen(preferences, modifier)
-    } else {
-        HomePage(preferences = preferences, modifier = modifier)
-    }
+    HomeScreen(preferences, modifier)
 }
 
 @Composable

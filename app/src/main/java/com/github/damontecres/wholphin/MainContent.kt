@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -64,7 +65,7 @@ fun MainContent(
     modifier: Modifier = Modifier,
 ) {
     val preferences by rememberUpdatedState(userPreferences)
-    val newInterface = preferences.appPreferences.interfacePreferences.newInterface
+    val newInterface = NEW_INTERFACE
     Surface(
         modifier =
             modifier
@@ -79,8 +80,8 @@ fun MainContent(
             }
         CompositionLocalProvider(
             LocalInterfaceCustomization provides interfaceCustomization,
-            LocalPanelWindows provides preferences.appPreferences.interfacePreferences.newInterface,
-            LocalMenuKey provides preferences.appPreferences.interfacePreferences.newInterface,
+            LocalPanelWindows provides NEW_INTERFACE,
+            LocalMenuKey provides NEW_INTERFACE,
             // Null with the current interface: the player then follows the app's colors as it always did
             LocalPageTheme provides
                 preferences.appPreferences.interfacePreferences.run { if (newInterface) shownPageTheme else null },
@@ -125,7 +126,7 @@ fun MainContent(
                             }
 
                             SetupDestination.ServerList -> {
-                                if (preferences.appPreferences.interfacePreferences.newInterface) {
+                                if (NEW_INTERFACE) {
                                     NewServerScreen(Modifier.fillMaxSize())
                                 } else {
                                     SwitchServerContent(Modifier.fillMaxSize())
@@ -133,7 +134,7 @@ fun MainContent(
                             }
 
                             is SetupDestination.UserList -> {
-                                if (preferences.appPreferences.interfacePreferences.newInterface) {
+                                if (NEW_INTERFACE) {
                                     NewUserScreen(server = key.server, Modifier.fillMaxSize())
                                 } else {
                                     SwitchUserContent(

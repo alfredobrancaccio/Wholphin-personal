@@ -1,8 +1,8 @@
 package com.github.damontecres.wholphin.ui.nav
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -69,7 +69,7 @@ fun ApplicationContent(
         // Wholphin-Personal: the new interface has its own background, the pages still to come keep this one
         val pageBackdrop = remember { PageBackdropState() }
         AppBackground(
-            newInterface = preferences.appPreferences.interfacePreferences.newInterface,
+            newInterface = NEW_INTERFACE,
             destination = navigationManager.backStack.lastOrNull(),
             service = viewModel.backdropService,
             style = backdropStyle,
@@ -82,7 +82,6 @@ fun ApplicationContent(
                 viewModel = viewModel,
             )
         }
-        val navDrawerListState = rememberLazyListState()
         // Wholphin-Personal: for the pages of the new interface which show no image of their cards
         val clearBackdrop: () -> Unit = remember(viewModel) { { viewModel.clearBackdrop() } }
         NavDisplay(
@@ -97,7 +96,7 @@ fun ApplicationContent(
                 key as Destination
                 val contentKey = "${key}_${server?.id}_${user?.id}"
                 NavEntry(key, contentKey = contentKey) {
-                    EntryLook(key, preferences.appPreferences.interfacePreferences.newInterface, pageBackdrop) {
+                    EntryLook(key, NEW_INTERFACE, pageBackdrop) {
                         CompositionLocalProvider(LocalClearBackdrop provides clearBackdrop) {
                             if (key.fullScreen) {
                                 DestinationContent(
@@ -106,24 +105,13 @@ fun ApplicationContent(
                                     onClearBackdrop = viewModel::clearBackdrop,
                                     modifier = Modifier.fillMaxSize(),
                                 )
-                            } else if (user != null && server != null && preferences.appPreferences.interfacePreferences.newInterface) {
+                            } else if (user != null && server != null) {
                                 // Wholphin-Personal: the new interface has its own menu, over the page
                                 MainMenuPage(
                                     destination = key,
                                     preferences = preferences,
                                     user = user,
                                     server = server,
-                                    onClearBackdrop = viewModel::clearBackdrop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            } else if (user != null && server != null) {
-                                NavDrawer(
-                                    destination = key,
-                                    preferences = preferences,
-                                    user = user,
-                                    server = server,
-                                    drawerState = drawerState,
-                                    navDrawerListState = navDrawerListState,
                                     onClearBackdrop = viewModel::clearBackdrop,
                                     modifier = Modifier.fillMaxSize(),
                                 )

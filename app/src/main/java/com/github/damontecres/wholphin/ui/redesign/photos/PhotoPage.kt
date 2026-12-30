@@ -4,6 +4,7 @@ package com.github.damontecres.wholphin.ui.redesign.photos
  * Wholphin-Personal redesign: the photo or video full screen. It is the app's slideshow view model
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -43,7 +44,7 @@ fun PhotoSlideshow(
     destination: Destination.Slideshow,
     modifier: Modifier = Modifier,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) {
+    if (NEW_INTERFACE) {
         PhotoPage(destination, modifier)
     } else {
         SlideshowPage(slideshow = destination)

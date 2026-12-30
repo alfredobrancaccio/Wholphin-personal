@@ -201,11 +201,9 @@ class SeriesGroupingTest {
         }
 
     private fun service(
-        newInterface: Boolean,
         latestNextUp: LatestNextUpService = mockk(relaxed = true),
     ): HomeDataService {
-        val preferences =
-            mockk<UserPreferences> { every { appPreferences.interfacePreferences.newInterface } returns newInterface }
+        val preferences = mockk<UserPreferences>(relaxed = true)
         return HomeDataService(
             api = api,
             authOkHttpClient = mockk(relaxed = true),
@@ -217,11 +215,11 @@ class SeriesGroupingTest {
         )
     }
 
-    private suspend fun recentlyAdded(newInterface: Boolean): HomeRowLoadingState.Success {
+    private suspend fun recentlyAdded(): HomeRowLoadingState.Success {
         coEvery { library.getLatestMedia(any<GetLatestMediaRequest>()) } answers {
             response(server.take(firstArg<GetLatestMediaRequest>().limit ?: server.size))
         }
-        return service(newInterface).fetchDataForRow(
+        return service().fetchDataForRow(
             row = HomeRowConfig.RecentlyAdded(id("lib"), HomeRowViewOptions()),
             scope = CoroutineScope(Dispatchers.Unconfined),
             prefs = mockk(relaxed = true),
@@ -236,15 +234,7 @@ class SeriesGroupingTest {
     fun recentlyAddedWithTheNewInterface() =
         runTest {
             server = listOf(episode("e1", "A"), episode("e2", "A"), film("f1"), film("f2"))
-            assertEquals(listOf(serie("A"), "f1", "f2"), names(recentlyAdded(true).items))
-        }
-
-    @Test
-    fun withTheNewInterfaceOffNothingChanges() =
-        runTest {
-            server = listOf(episode("e1", "A"), episode("e2", "A"), film("f1"), film("f2"))
-            assertEquals(listOf("e1", "e2", "f1"), names(recentlyAdded(false).items))
-            assertEquals(emptyList<List<UUID>>(), seriesAsked)
+            assertEquals(listOf(serie("A"), "f1", "f2"), names(recentlyAdded().items))
         }
 
     @Test
@@ -327,7 +317,7 @@ class SeriesGroupingTest {
                     coEvery { buildCombined(any(), any()) } answers { firstArg() }
                 }
             val row =
-                service(true, latest).fetchDataForRow(
+                service(latest).fetchDataForRow(
                     row = HomeRowConfig.ContinueWatchingCombined(HomeRowViewOptions()),
                     scope = CoroutineScope(Dispatchers.Unconfined),
                     prefs = mockk(relaxed = true),

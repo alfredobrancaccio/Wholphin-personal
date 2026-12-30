@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.components
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -168,9 +169,7 @@ class RecommendedViewModel
             row: RecommendedRow<T>,
             limit: Int,
         ): Pair<List<BaseItem?>, Boolean>? {
-            if (!userPreferencesService
-                    .getCurrent()
-                    .appPreferences.interfacePreferences.newInterface
+            if (!NEW_INTERFACE
             ) {
                 return null
             }

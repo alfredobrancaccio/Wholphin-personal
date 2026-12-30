@@ -14,7 +14,6 @@
     <string name="player_chapter_value" tools:ignore="MissingTranslation">Chapter %1$d</string>
     <string name="player_now_playing" tools:ignore="MissingTranslation">Now playing</string>
     <string name="player_watched" tools:ignore="MissingTranslation">Watched</string>
-    <string name="personal_new_interface">New interface</string>
     <string name="personal_open_collection">Open collection</string>
     <string name="personal_episodes_failed">Episodes could not be loaded</string>
     <string name="personal_go_to_discover">Go to Discover</string>

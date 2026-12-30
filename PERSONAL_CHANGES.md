@@ -496,6 +496,12 @@ Lavoro a parte, non fatto: audio e tracce in diretta, recupero quando si resta i
 
 *Rimozione*: se upstream rifà la Live TV in modo equivalente.
 
+## 43. La nuova interfaccia diventa l'unica (30 dicembre 2026)
+
+Decisione del proprietario. Tolta la voce «Nuova interfaccia»; al posto della preferenza c'è la costante `NEW_INTERFACE`, letta in tutti i punti che prima guardavano la scelta, anche per chi l'aveva spenta. Campo proto 100 `reserved`: il valore salvato resta ignorato. Nessun'altra preferenza cambia. Le schermate originali restano nel progetto, irraggiungibili: la build release le scarta (APK universale da 30,48 a 29,93 MB, circa 0,55 MB in meno). Tolti o adattati i test dell'interfaccia spenta. Dove le voci precedenti dicono «con la nuova interfaccia» o «spenta, resta l'originale», ora vale solo il primo caso.
+
+*Rimozione*: solo se il proprietario torna a volere la scelta.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

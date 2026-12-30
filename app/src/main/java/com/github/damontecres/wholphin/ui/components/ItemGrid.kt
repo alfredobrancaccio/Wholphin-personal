@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.components
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -110,9 +111,7 @@ class ItemGridViewModel
         }
 
         private suspend fun seriesList(request: Any): List<BaseItem?>? {
-            if (!userPreferencesService
-                    .getCurrent()
-                    .appPreferences.interfacePreferences.newInterface
+            if (!NEW_INTERFACE
             ) {
                 return null
             }

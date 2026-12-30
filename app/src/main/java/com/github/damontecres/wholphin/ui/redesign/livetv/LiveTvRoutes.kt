@@ -4,6 +4,7 @@ package com.github.damontecres.wholphin.ui.redesign.livetv
  * Wholphin-Personal redesign: the original pages or the new ones, by the "New interface" setting
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.github.damontecres.wholphin.preferences.UserPreferences
@@ -14,7 +15,7 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.library.FilteredLibraryPage
 import java.util.UUID
 
-private val UserPreferences.newInterface get() = appPreferences.interfacePreferences.newInterface
+private val UserPreferences.newInterface get() = NEW_INTERFACE
 
 @Composable
 fun LiveTvRoute(

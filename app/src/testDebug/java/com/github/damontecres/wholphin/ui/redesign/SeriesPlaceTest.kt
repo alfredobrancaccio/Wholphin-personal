@@ -161,8 +161,7 @@ class SeriesPlaceTest {
         assertEquals(SeriesPlace.Nowhere, found())
     }
 
-    private fun preferences(new: Boolean) =
-        UserPreferences(AppPreferences.getDefaultInstance().updateInterfacePreferences { newInterface = new }, null)
+    private fun preferences() = UserPreferences(AppPreferences.getDefaultInstance(), null)
 
     /** What the rows of the Android TV home send: the id & kind, no numbers */
     private fun fromIntent(type: BaseItemKind): Destination {
@@ -187,7 +186,6 @@ class SeriesPlaceTest {
     /** The app's stack: a home & [destination] over it */
     private fun open(
         destination: Destination,
-        new: Boolean = true,
         alone: @Composable () -> Unit = { Text("video") },
     ) {
         val stack = mutableStateListOf<Destination>(Destination.Home(), destination)
@@ -197,7 +195,7 @@ class SeriesPlaceTest {
             back = { owner.onBackPressedDispatcher.onBackPressed() }
             WholphinTheme {
                 CompositionLocalProvider(
-                    LocalPanelWindows provides new,
+                    LocalPanelWindows provides true,
                     LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true),
                 ) {
                     NavDisplay(
@@ -208,11 +206,11 @@ class SeriesPlaceTest {
                             NavEntry(key) {
                                 if (key is Destination.MediaItem) {
                                     InSeriesPage(
-                                        preferences(new),
+                                        preferences(),
                                         key,
                                         redesigned = {
                                             SeriesPlacePage(
-                                                preferences(new),
+                                                preferences(),
                                                 key,
                                                 viewModel = remember { SeriesPlaceViewModel(api, key.itemId) },
                                                 series = { Text("serie ${it.initial?.seasonNumber} ${it.initial?.episodeNumber}") },
@@ -291,14 +289,6 @@ class SeriesPlaceTest {
         backGoesToTheStart()
     }
 
-    @Test
-    fun theOriginalInterfaceIsUnchanged() {
-        answer(episode())
-        open(Destination.MediaItem(id, BaseItemKind.EPISODE), new = false)
-        composeTestRule.onNodeWithText("originale").assertExists()
-        backGoesToTheStart()
-    }
-
     /** The video page with an episode: its own name, its commands & no loose episodes */
     @Test
     fun anEpisodeAloneInTheVideoPage() {
@@ -313,7 +303,7 @@ class SeriesPlaceTest {
             }
         val destination = Destination.MediaItem(id, BaseItemKind.EPISODE)
         open(destination) {
-            MovieScreen(preferences(true), destination, viewModel = viewModel, playlists = {}, collectionRows = NoCollectionRows)
+            MovieScreen(preferences(), destination, viewModel = viewModel, playlists = {}, collectionRows = NoCollectionRows)
         }
         composeTestRule.mainClock.advanceTimeBy(1500)
         composeTestRule.waitForIdle()

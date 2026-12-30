@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
  * "New interface" on and the app's ones otherwise
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.github.damontecres.wholphin.data.filter.DefaultFilterOptions
@@ -17,17 +18,14 @@ import com.github.damontecres.wholphin.ui.data.PlaylistSortOptions
 import com.github.damontecres.wholphin.ui.data.VideoSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderGeneric
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMovie
-import com.github.damontecres.wholphin.ui.detail.CollectionFolderPlaylist
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderTv
 import com.github.damontecres.wholphin.ui.detail.FavoritesPage
 import com.github.damontecres.wholphin.ui.detail.HomeRowGrid
-import com.github.damontecres.wholphin.ui.detail.PlaylistDetails
-import com.github.damontecres.wholphin.ui.detail.collection.CollectionDetails
 import com.github.damontecres.wholphin.ui.nav.Destination
 import org.jellyfin.sdk.model.api.ItemSortBy
 import java.util.UUID
 
-private val UserPreferences.newInterface get() = appPreferences.interfacePreferences.newInterface
+private val UserPreferences.newInterface get() = NEW_INTERFACE
 
 @Composable
 fun MovieLibrary(
@@ -140,9 +138,8 @@ fun CollectionRoute(
     itemId: UUID,
     modifier: Modifier = Modifier,
     new: @Composable () -> Unit = { CollectionPage(preferences, itemId, modifier) },
-    old: @Composable () -> Unit = { CollectionDetails(preferences = preferences, itemId = itemId, modifier = modifier) },
 ) {
-    if (preferences.newInterface) new() else old()
+    new()
 }
 
 @Composable
@@ -151,11 +148,8 @@ fun PlaylistRoute(
     destination: Destination.MediaItem,
     modifier: Modifier = Modifier,
     new: @Composable () -> Unit = { PlaylistPage(preferences, destination, modifier) },
-    old: @Composable () -> Unit = {
-        PlaylistDetails(preferences = preferences, destination = destination, modifier = modifier)
-    },
 ) {
-    if (preferences.newInterface) new() else old()
+    new()
 }
 
 /** The library of the playlists, a grid as the other libraries */
@@ -177,7 +171,6 @@ fun PlaylistLibrary(
             passIndex = false,
         )
     },
-    old: @Composable () -> Unit = { CollectionFolderPlaylist(preferences, itemId, true, modifier) },
 ) {
-    if (preferences.newInterface) new() else old()
+    new()
 }

@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.services
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.core.net.toUri
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ServerRepository
@@ -90,9 +91,7 @@ class HomeDataService
         ): SeriesGrouping? =
             SeriesGrouping(api, userId, useSeriesForPrimary)
                 .takeIf {
-                    userPreferencesService
-                        .getCurrent()
-                        .appPreferences.interfacePreferences.newInterface
+                    NEW_INTERFACE
                 }
 
         /**

@@ -138,7 +138,7 @@ fun InSeriesPage(
     redesigned: @Composable () -> Unit = { SeriesPlacePage(preferences, destination, modifier) },
     original: @Composable () -> Unit,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) redesigned() else original()
+    if (NEW_INTERFACE) redesigned() else original()
 }
 
 @Composable

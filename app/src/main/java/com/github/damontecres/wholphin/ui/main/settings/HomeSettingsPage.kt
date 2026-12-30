@@ -1,5 +1,6 @@
 package com.github.damontecres.wholphin.ui.main.settings
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -96,7 +97,7 @@ fun HomeSettingsPage(
     }
 
     // Wholphin-Personal
-    val newInterface = preferences.appPreferences.interfacePreferences.newInterface
+    val newInterface = NEW_INTERFACE
     SelectorHost(modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

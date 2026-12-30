@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  * app shows settings without its menu: the new ones are drawn inside the new interface's one
  */
 
+import com.github.damontecres.wholphin.ui.redesign.NEW_INTERFACE
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -43,7 +44,7 @@ fun SettingsRoute(
     onClearBackdrop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!preferences.appPreferences.interfacePreferences.newInterface) {
+    if (!NEW_INTERFACE) {
         CurrentSettings(preferences, destination, modifier)
     } else if (LocalMainMenu.current != null) {
         val viewModel: SettingsMenuViewModel = hiltViewModel()

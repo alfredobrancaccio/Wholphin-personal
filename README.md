@@ -14,13 +14,13 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 
 ## What's different from Wholphin
 
-"New interface" means the setting of that name (Advanced settings > Interface), which is **off by default**. Changed defaults apply to new installs only; saved settings are never changed. New texts are in English and Italian.
+The redesigned interface is the only one: there is no setting to go back to Wholphin's screens. Music, Live TV and photos have never been tried on a real TV. Changed defaults apply to new installs only; saved settings are never changed. New texts are in English and Italian.
 
 **†** = not yet tried on a real TV. See [What has been tried on a TV](#what-has-been-tried-on-a-tv).
 
 ### New features and changes
 
-#### New interface (off by default)
+#### New interface
 
 - Photos and home videos have a full screen viewer with named keys, color adjustments with a wheel, albums that really shuffle, and photos that open from Home and Search. †
 - Customize Home shows your rows next to a live preview of your real Home: press OK on a row to move, edit or remove it, and you are asked before unsaved changes are lost. †
@@ -64,7 +64,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 #### Libraries and Discover
 
 - Libraries show the number of titles, the sort order and the filters in use next to their name, with tabs and buttons on one line; "Clear filters" is always there. †
-- Filter movie and series libraries by audio and subtitle language (new interface only). †
+- Filter movie and series libraries by audio and subtitle language. †
 - The "Recommended" tab of movie and series libraries looks like Home.
 - Discover has one button that follows a title's state, a side panel for requests, and asks before cancelling a request or excluding a title.
 
@@ -77,7 +77,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 - The title you leave for the next one is marked watched if you were near its end. †
 - Pass out protection asks "Are you still watching?" instead of only stopping. †
 
-#### Player (all of these also with the new interface off)
+#### Player
 
 - A redesigned player: separate named buttons, side panels instead of dialogs, a white progress bar without a playhead dot, controls that slide in from the top and bottom.
 - A short press on left or right skips; holding it scrubs through the previews at high speed.

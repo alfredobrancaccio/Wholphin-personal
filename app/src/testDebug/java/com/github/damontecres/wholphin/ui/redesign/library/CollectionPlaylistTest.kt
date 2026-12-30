@@ -677,32 +677,6 @@ class CollectionPlaylistTest {
         assertEquals(old, page(BaseItemKind.GENRE))
     }
 
-    // With the new interface off the app's pages are shown
-
-    @Test
-    fun offEveryRouteShowsTheAppsPage() {
-        val off = preferences
-        val on =
-            UserPreferences(
-                AppPreferences
-                    .getDefaultInstance()
-                    .toBuilder()
-                    .apply { interfacePreferences = interfacePreferences.toBuilder().setNewInterface(true).build() }
-                    .build(),
-                null,
-            )
-        val destination = Destination.MediaItem(UUID(4, 0), BaseItemKind.PLAYLIST)
-        composeTestRule.setContent {
-            listOf(off to "off", on to "on").forEach { (preferences, name) ->
-                CollectionRoute(preferences, UUID(3, 0), new = { calls += "$name new" }, old = { calls += "$name old" })
-                PlaylistRoute(preferences, destination, new = { calls += "$name new" }, old = { calls += "$name old" })
-                PlaylistLibrary(preferences, UUID(5, 0), new = { calls += "$name new" }, old = { calls += "$name old" })
-            }
-        }
-        composeTestRule.waitForIdle()
-        assertEquals(List(3) { "off old" } + List(3) { "on new" }, calls)
-    }
-
     // Random presses, with a fixed seed: the focus is never lost
 
     private fun wander(seed: Int) {

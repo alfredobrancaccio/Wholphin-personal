@@ -1,7 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 /*
- * The switch between the app's pages & the redesigned ones
+ * The routes to the redesigned pages
  */
 
 import androidx.compose.runtime.Composable
@@ -25,18 +25,11 @@ import com.github.damontecres.wholphin.ui.detail.series.SeriesOverview
 import com.github.damontecres.wholphin.ui.nav.Destination
 import org.jellyfin.sdk.model.api.BaseItemKind
 
-/** Settings, Advanced, Interface. Off by default: nothing changes until it is turned on */
-val NewInterfacePreference =
-    AppSwitchPreference<AppPreferences>(
-        title = R.string.personal_new_interface,
-        defaultValue = false,
-        getter = { it.interfacePreferences.newInterface },
-        setter = { prefs, value ->
-            prefs.updateInterfacePreferences { newInterface = value }
-        },
-        summaryOn = R.string.enabled,
-        summaryOff = R.string.disabled,
-    )
+/**
+ * The redesigned pages are the app's only interface. A constant, so that the release build drops
+ * the pages it replaced; their files stay, for the upstream merges
+ */
+const val NEW_INTERFACE = true
 
 /** The page of the titles at the top of the Home */
 val HomeFeaturedPagePreference =
@@ -65,7 +58,7 @@ fun MoviePage(
     destination: Destination.MediaItem,
     modifier: Modifier = Modifier,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) {
+    if (NEW_INTERFACE) {
         MovieScreen(preferences, destination, modifier)
     } else {
         MovieDetails(preferences, destination, modifier)
@@ -79,7 +72,7 @@ fun SeriesPage(
     destination: Destination.MediaItem,
     modifier: Modifier = Modifier,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) {
+    if (NEW_INTERFACE) {
         SeriesScreen(preferences, destination.itemId, null, modifier)
     } else {
         SeriesDetails(preferences, destination, modifier)
@@ -93,7 +86,7 @@ fun SeriesEpisodesPage(
     destination: Destination.SeriesOverview,
     modifier: Modifier = Modifier,
 ) {
-    if (preferences.appPreferences.interfacePreferences.newInterface) {
+    if (NEW_INTERFACE) {
         SeriesScreen(preferences, destination.itemId, destination.seasonEpisode, modifier)
     } else {
         SeriesOverview(preferences, destination, destination.seasonEpisode, modifier)
