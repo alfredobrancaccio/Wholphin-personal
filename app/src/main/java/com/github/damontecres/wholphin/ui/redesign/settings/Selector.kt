@@ -10,8 +10,13 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +26,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,8 +34,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -43,6 +52,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -62,18 +73,46 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val ChosenSize = 20.sp
-private val NeighbourSize = 17.sp
+private val NeighbourSize = 16.sp
+private val UnitSize = 14.sp
+private val UnitGap = 6.dp
 private val ValueWidth = 220.dp
 
+/** From the edge of the line to the middle of the value above or below */
+private val NeighbourAway = 18.dp
+
 /** The room a value above or below needs */
-private val NeighbourRoom = 28.dp
+private val NeighbourRoom = 30.dp
 private const val ROLL_MS = 120
+
+/**
+ * A change without movement still shows: the value dims & comes back, at each one. To be tuned on a TV:
+ * how dim, & how long it takes to come back, never more than the time between two changes
+ */
+private const val DIM = .7f
+private const val DIM_MS = 100
+
+/** How opaque the chosen value is now, for the tests */
+internal val ValueOpacity = SemanticsPropertyKey<() -> Float>("ValueOpacity")
+
+private val numberAndUnit = Regex("""^(\d+(?:[.,]\d+)?)(?:\s+([^\s\d]+)|(%|s))$""")
+
+/** "30 seconds" in its number, which rolls, & its unit, which stays. Words roll whole */
+internal fun valueParts(label: String): Pair<String, String> =
+    numberAndUnit
+        .find(label)
+        ?.let { it.groupValues[1] to it.groupValues[2].ifEmpty { it.groupValues[3] } }
+        ?: (label to "")
 
 /** Which line is choosing & what shows around it */
 @Stable
 internal class SelectorState {
     var owner by mutableStateOf<Any?>(null)
     var row by mutableStateOf(Rect.Zero)
+
+    /** Where the numbers are: the values beside stand in the same column */
+    var column by mutableStateOf(Rect.Zero)
+    var opacity by mutableFloatStateOf(1f)
     var above by mutableStateOf<String?>(null)
     var below by mutableStateOf<String?>(null)
     var oldAbove by mutableStateOf<String?>(null)
@@ -118,15 +157,15 @@ private fun Neighbours(state: SelectorState) {
             Neighbour(state, state.below, state.oldBelow, "selector_below")
         },
     ) { measurables, constraints ->
-        val inset = with(density) { 16.dp.roundToPx() }
         val row = state.row
-        val width = with(density) { ValueWidth.roundToPx() }
+        val width = state.column.width.roundToInt()
+        val away = NeighbourAway.roundToPx()
         val placeables = measurables.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
         // As large as it must be, or what it holds would be moved
         layout(constraints.minWidth, constraints.minHeight) {
-            val x = row.right.roundToInt() - inset - width
-            placeables.getOrNull(0)?.place(IntOffset(x, row.top.roundToInt() - placeables[0].height))
-            placeables.getOrNull(1)?.place(IntOffset(x, row.bottom.roundToInt()))
+            val x = state.column.left.roundToInt()
+            placeables.getOrNull(0)?.let { it.place(IntOffset(x, row.top.roundToInt() - away - it.height / 2)) }
+            placeables.getOrNull(1)?.let { it.place(IntOffset(x, row.bottom.roundToInt() + away - it.height / 2)) }
         }
     }
 }
@@ -139,15 +178,21 @@ private fun Neighbour(
     old: String?,
     tag: String,
 ) {
+    // It fades a little towards the outside
+    val colors = listOf(.68f, .86f).map { PlayerTheme.Content.copy(alpha = it) }
+    val shades = Brush.verticalGradient(if (tag == "selector_above") colors else colors.reversed())
     Rolling(state, old, text) { value, modifier, leaving ->
-        Text(
+        BasicText(
             text = value,
-            color = PlayerTheme.Content.copy(alpha = .85f),
-            fontSize = NeighbourSize,
-            lineHeight = AppText.BodyLine,
-            textAlign = TextAlign.End,
-            style = figures(),
-            modifier = modifier.testTag(if (leaving) "${tag}_old" else tag),
+            style =
+                figures().copy(
+                    brush = shades,
+                    fontSize = NeighbourSize,
+                    lineHeight = AppText.BodyLine,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                ),
+            modifier = modifier.fillMaxWidth().testTag(if (leaving) "${tag}_old" else tag),
         )
     }
 }
@@ -178,23 +223,21 @@ private fun Rolling(
                 alpha = if (leaving) 1f - progress else progress
             }
         }
-    Box(contentAlignment = Alignment.CenterEnd) {
+    Box(contentAlignment = Alignment.Center) {
         if (rolling && old != null) content(old, Modifier.rolled(leaving = true), true)
         if (text != null) content(text, Modifier.rolled(leaving = false), false)
     }
 }
 
-private val numberFirst = Regex("""^([\d.,]+)(\s*)(.*)$""")
-
 /** The two ends of [labels], lowest first: the numbers where there are some */
 internal fun rangeEnds(labels: List<String>): Pair<String, String>? {
-    val numbers = labels.filter { numberFirst.matches(it) }.ifEmpty { labels }
+    val numbers = labels.filter { it.first().isDigit() }.ifEmpty { labels }
     if (numbers.size < 2) return null
-    val first = numberFirst.find(numbers.first())?.groupValues
-    val last = numberFirst.find(numbers.last())?.groupValues
-    // "From 5 to 300 seconds": the unit is said once
-    val from = if (first != null && last != null && first[3] == last[3]) first[1] else numbers.first()
-    return from to numbers.last()
+    val (from, fromUnit) = valueParts(numbers.first())
+    val (to, toUnit) = valueParts(numbers.last())
+    // "From 5 to 300": the unit is beside the value. Two units are both said
+    val one = fromUnit.isNotEmpty() && toUnit.isNotEmpty() && fromUnit.first() == toUnit.first()
+    return if (one) from to to else numbers.first() to numbers.last()
 }
 
 /**
@@ -245,11 +288,13 @@ internal fun <T> SelectorRow(
     var closedHeight by remember { mutableIntStateOf(0) }
     // Active for as long as a roll lasts after the last change, shown or not
     var moving by remember { mutableStateOf<Job?>(null) }
+    var dimming by remember { mutableStateOf<Job?>(null) }
+    var changedAt by remember { mutableLongStateOf(0L) }
 
     fun show() {
         val state = selector ?: return
-        state.above = labels.getOrNull(index + 1)
-        state.below = labels.getOrNull(index - 1)
+        state.above = labels.getOrNull(index + 1)?.let { valueParts(it).first }
+        state.below = labels.getOrNull(index - 1)?.let { valueParts(it).first }
     }
 
     fun close(keep: Boolean) {
@@ -276,6 +321,8 @@ internal fun <T> SelectorRow(
             ok[0] = false
             before = null
             moving?.cancel()
+            dimming?.cancel()
+            selector.opacity = 1f
             selector.progress = 1f
             selector.oldAbove = null
             selector.oldBelow = null
@@ -296,6 +343,20 @@ internal fun <T> SelectorRow(
             // Only a single press rolls: held, or too soon after the last one, the words just change
             val single = event.nativeKeyEvent.repeatCount == 0 && moving?.isActive != true
             moving?.cancel()
+            dimming?.cancel()
+            state.opacity = 1f
+            val time = event.nativeKeyEvent.eventTime
+            val since = time - changedAt
+            changedAt = time
+            // Not with the animations of the system turned off
+            if (!single && scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+                state.opacity = DIM
+                val back = if (since in 1 until DIM_MS) since.toInt() else DIM_MS
+                dimming =
+                    scope.launch {
+                        animate(DIM, 1f, animationSpec = tween(back)) { value, _ -> state.opacity = value }
+                    }
+            }
             moving =
                 scope.launch {
                     if (single) {
@@ -304,9 +365,9 @@ internal fun <T> SelectorRow(
                         delay(ROLL_MS.toLong())
                     }
                 }
-            before = labels.getOrNull(index)
-            state.oldAbove = labels.getOrNull(index + 1)
-            state.oldBelow = labels.getOrNull(index - 1)
+            before = labels.getOrNull(index)?.let { valueParts(it).first }
+            state.oldAbove = labels.getOrNull(index + 1)?.let { valueParts(it).first }
+            state.oldBelow = labels.getOrNull(index - 1)?.let { valueParts(it).first }
             state.up = next > index
             state.progress = if (single) 0f else 1f
         }
@@ -361,14 +422,25 @@ internal fun <T> SelectorRow(
     }
     BackHandler(enabled = choosing) { close(keep = false) }
 
-    // Wide enough for any of them chosen, so that the title never moves
+    // Wide enough for any of them chosen, so that nothing moves while they change
     val measurer = rememberTextMeasurer()
-    val chosenStyle = LocalTextStyle.current.merge(TextStyle(fontSize = ChosenSize, fontWeight = FontWeight.Bold))
-    val width =
+    val base = LocalTextStyle.current
+    val chosenStyle = base.merge(TextStyle(fontSize = ChosenSize, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"))
+    val unitStyle = base.merge(TextStyle(fontSize = UnitSize))
+    val (column, units) =
         remember(labels, chosenStyle, density) {
-            val widest = labels.maxOfOrNull { measurer.measure(it, chosenStyle).size.width } ?: 0
-            with(density) { (widest.toDp() + 1.dp).coerceAtMost(ValueWidth) }
+            val parts = labels.map { valueParts(it) }
+
+            fun widest(
+                texts: List<String>,
+                style: TextStyle,
+            ) = with(density) {
+                val most = texts.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
+                if (most == 0) 0.dp else (most.toDp() + 1.dp).coerceAtMost(ValueWidth)
+            }
+            widest(parts.map { it.first }, chosenStyle) to widest(parts.map { it.second }, unitStyle)
         }
+    val width = column + if (units > 0.dp) UnitGap + units else 0.dp
     val shown = labels.getOrNull(if (choosing) index else options.indexOf(value)) ?: label(value)
     val ends = rangeEnds(labels)
     val spoken =
@@ -403,16 +475,49 @@ internal fun <T> SelectorRow(
                 }
             Box(contentAlignment = Alignment.CenterEnd, modifier = kept.widthIn(min = width, max = ValueWidth)) {
                 if (choosing) {
-                    Rolling(selector!!, before, shown) { text, rolled, leaving ->
-                        Text(
-                            text = text,
-                            fontSize = ChosenSize,
-                            lineHeight = AppText.BodyLine,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.End,
-                            style = figures(),
-                            modifier = rolled.testTag(if (leaving) "selector_value_old" else "selector_value"),
-                        )
+                    val (number, unit) = valueParts(shown)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier =
+                                Modifier
+                                    .width(column)
+                                    .onGloballyPositioned {
+                                        val host = selector?.host
+                                        if (selector?.owner === me && host != null && host.isAttached) {
+                                            selector.column = host.localBoundingBoxOf(it, clipBounds = false)
+                                        }
+                                    },
+                        ) {
+                            Rolling(selector!!, before, number) { text, rolled, leaving ->
+                                Text(
+                                    text = text,
+                                    fontSize = ChosenSize,
+                                    lineHeight = AppText.BodyLine,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    style = figures(),
+                                    modifier =
+                                        rolled
+                                            .graphicsLayer { alpha = selector.opacity }
+                                            .semantics { this[ValueOpacity] = { selector.opacity } }
+                                            .testTag(if (leaving) "selector_value_old" else "selector_value"),
+                                )
+                            }
+                        }
+                        if (units > 0.dp) {
+                            Spacer(Modifier.width(UnitGap))
+                            Box(Modifier.width(units)) {
+                                if (unit.isNotEmpty()) {
+                                    Text(
+                                        text = unit,
+                                        color = Color.DarkGray,
+                                        fontSize = UnitSize,
+                                        modifier = Modifier.testTag("selector_unit"),
+                                    )
+                                }
+                            }
+                        }
                     }
                 } else {
                     RowValue(shown)

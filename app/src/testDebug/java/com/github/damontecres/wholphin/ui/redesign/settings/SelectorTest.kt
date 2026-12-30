@@ -106,17 +106,16 @@ class SelectorTest {
 
     private fun count(tag: String) = composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
 
-    private fun assertShown(value: Int) =
-        composeTestRule.onNodeWithTag("selector_value", useUnmergedTree = true).assertTextEquals("$value secondi")
+    private fun assertShown(value: Int) = composeTestRule.onNodeWithTag("selector_value", useUnmergedTree = true).assertTextEquals("$value")
 
     @Test
     fun okOpensAndKeepsBackAndLeftPutBack() {
         show()
         press(Key.DirectionCenter)
         assertShown(3)
-        composeTestRule.onNodeWithTag("selector_above", useUnmergedTree = true).assertTextEquals("4 secondi")
-        composeTestRule.onNodeWithTag("selector_below", useUnmergedTree = true).assertTextEquals("2 secondi")
-        composeTestRule.onNodeWithText("Da 1 a 40 secondi", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("selector_above", useUnmergedTree = true).assertTextEquals("4")
+        composeTestRule.onNodeWithTag("selector_below", useUnmergedTree = true).assertTextEquals("2")
+        composeTestRule.onNodeWithText("Da 1 a 40", useUnmergedTree = true).assertExists()
         press(Key.DirectionUp, Key.DirectionUp)
         assertShown(5)
         // Saved on confirm only
@@ -215,6 +214,86 @@ class SelectorTest {
     }
 
     @Test
+    fun onlyTheNumberRolls() {
+        assertEquals("30" to "secondi", valueParts("30 secondi"))
+        assertEquals("50" to "%", valueParts("50%"))
+        assertEquals("5" to "s", valueParts("5s"))
+        assertEquals("1,5" to "Mbps", valueParts("1,5 Mbps"))
+        listOf("1080p", "4K", "7 o più", "Disabilitato", "Nessun limite", "4.0").forEach { assertEquals(it to "", valueParts(it)) }
+        show()
+        press(Key.DirectionCenter)
+        composeTestRule.onNodeWithTag("selector_unit", useUnmergedTree = true).assertTextEquals("secondi")
+
+        fun middle(tag: String) =
+            composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 }
+        // One column for the three of them
+        assertEquals(middle("selector_value").value, middle("selector_above").value, 1f)
+        assertEquals(middle("selector_value").value, middle("selector_below").value, 1f)
+    }
+
+    /** Held, each change dims the value & it comes back. At an end there is no more change to show */
+    @Test
+    fun everyQuickChangeShows() {
+        show(options = (1..400).toList())
+        press(Key.DirectionCenter)
+
+        fun opacity() =
+            composeTestRule
+                .onNodeWithTag("selector_value", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[ValueOpacity]
+                .invoke()
+        composeTestRule.mainClock.autoAdvance = false
+
+        fun frames(ms: Long) {
+            repeat((ms / 16).toInt()) {
+                composeTestRule.waitForIdle()
+                composeTestRule.mainClock.advanceTimeByFrame()
+            }
+            composeTestRule.waitForIdle()
+        }
+
+        /** The lowest it goes in the frames after what [key] does */
+        fun dimmest(key: () -> Unit): Float {
+            key()
+            var lowest = 1f
+            repeat(3) {
+                frames(16)
+                lowest = minOf(lowest, opacity())
+            }
+            frames(160)
+            assertEquals(1f, opacity(), .001f)
+            return lowest
+        }
+        // A single press rolls, without this
+        assertEquals(
+            1f,
+            dimmest {
+                composeTestRule.onRoot().performKeyInput {
+                    keyDown(Key.DirectionUp)
+                    keyUp(Key.DirectionUp)
+                }
+            },
+        )
+        composeTestRule.onRoot().performKeyInput { keyDown(Key.DirectionUp) }
+        // Past the wait before a held key repeats
+        composeTestRule.onRoot().performKeyInput { advanceEventTime(520) }
+        frames(400)
+        // One repeat at a time
+        repeat(4) {
+            assertTrue(dimmest { composeTestRule.onRoot().performKeyInput { advanceEventTime(50) } } < .97f)
+        }
+        composeTestRule.onRoot().performKeyInput { advanceEventTime(8000) }
+        frames(400)
+        assertShown(400)
+        // Still held at the end: nothing changes, nothing shows
+        repeat(3) {
+            assertEquals(1f, dimmest { composeTestRule.onRoot().performKeyInput { advanceEventTime(50) } })
+        }
+        composeTestRule.onRoot().performKeyInput { keyUp(Key.DirectionUp) }
+    }
+
+    @Test
     fun theLineKeepsItsPlaceAndSizeWithItsExplanation() {
         show(description = "Una spiegazione lunga che va a capo più volte. ".repeat(5).trim())
 
@@ -230,7 +309,7 @@ class SelectorTest {
 
     @Test
     fun aLongTitleHasNoHint() {
-        show(title = "Un titolo molto lungo che da solo occupa quasi tutta la riga delle impostazioni")
+        show(title = "Un titolo molto lungo che da solo occupa quasi tutta la riga delle impostazioni, senza altro posto")
         press(Key.DirectionCenter)
         composeTestRule.onNodeWithTag("selector_hint", useUnmergedTree = true).assertIsNotDisplayed()
     }
@@ -241,6 +320,7 @@ class SelectorTest {
         assertEquals(listOf(0L, 5L, 7L, 10L), valueList(7, 0, 10, 5))
         assertEquals(listOf(0L, 1L), valueList(-1, 0, 1, 1))
         assertEquals(listOf(1, 1, 2, 4, 8), listOf(0, 9, 10, 30, 60).map(::stepsAt))
-        assertEquals("5" to "300 secondi", rangeEnds(listOf("5 secondi", "300 secondi")))
+        assertEquals("5" to "300", rangeEnds(listOf("5 secondi", "300 secondi")))
+        assertEquals("1" to "300", rangeEnds(listOf("1 secondo", "300 secondi")))
     }
 }
