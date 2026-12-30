@@ -338,6 +338,8 @@ class PlaybackViewModel
                     addCloseable {
                         screensaverService.keepScreenOn(false)
                         disconnectPlayer()
+                        // Wholphin-Personal: or the listener would keep this ViewModel alive
+                        if (SeekCommands.listener === appSeeks) SeekCommands.listener = null
                     }
                     init()
                 }
@@ -438,7 +440,6 @@ class PlaybackViewModel
             }
             if (preferences.appPreferences.playbackPreferences.refreshRateSwitching) {
                 addCloseable { refreshRateService.resetRefreshRate() }
-                addCloseable { if (SeekCommands.listener === appSeeks) SeekCommands.listener = null }
             }
             controllerViewState.hideMilliseconds =
                 preferences.appPreferences.playbackPreferences.controllerTimeoutMs

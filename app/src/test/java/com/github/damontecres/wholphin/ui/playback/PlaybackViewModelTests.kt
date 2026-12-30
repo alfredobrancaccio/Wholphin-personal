@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.playback
 
 import android.content.Context
 import android.widget.Toast
+import androidx.lifecycle.ViewModelStore
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -3239,5 +3240,16 @@ class PlaybackViewModelTests {
                 Assert.assertEquals(5, viewModel.subtitleIndex())
                 unmockkObject(TrackSelectionUtils)
             }
+        }
+
+    @Test
+    fun `Leaving the player lets go of the seek listener, without refresh rate switching too`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            Assert.assertNotNull(SeekCommands.listener)
+            ViewModelStore().apply { put("player", viewModel) }.clear()
+            testScheduler.advanceUntilIdle()
+            Assert.assertNull(SeekCommands.listener)
+            unmockkObject(TrackSelectionUtils)
         }
 }
