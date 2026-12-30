@@ -79,6 +79,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.UUID
@@ -994,10 +995,31 @@ class LibraryTest {
         return text.positionInRoot.y + layouts.first().firstBaseline
     }
 
+    /** The name which opens the menu & the plain one, without & with filters on */
+    private fun checkTheLineOfWriting() {
+        var section by mutableStateOf(true)
+        show(section = { section })
+        for (named in listOf(true, false)) {
+            for (filtered in listOf(false, true)) {
+                section = named
+                state = state.copy(filter = if (filtered) PlayedFilter.set(true, GetItemsFilter()) else GetItemsFilter())
+                settle()
+                assertEquals("named $named, filtered $filtered", baseline("library_title"), baseline("library_state"), 1f)
+            }
+        }
+    }
+
     @Test
-    fun theStateStandsOnTheLineOfTheName() {
-        show(section = { true })
-        assertEquals(baseline("library_title"), baseline("library_state"), 2f)
+    fun theStateStandsOnTheLineOfTheName() = checkTheLineOfWriting()
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-w960dp-h540dp-land-xhdpi")
+    fun theStateStandsOnTheLineOfTheNameInEnglish() = checkTheLineOfWriting()
+
+    @Test
+    fun theStateStandsOnTheLineOfTheNameWithLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        checkTheLineOfWriting()
     }
 
     @Test
