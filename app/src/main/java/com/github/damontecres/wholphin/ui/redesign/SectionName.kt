@@ -41,6 +41,12 @@ class MainMenu {
     /** Whether the key towards the menu is being held: it then does not open it */
     var held = false
 
+    /**
+     * Set by a page with changes to save: an entry of the menu is then given to it, which runs it
+     * after asking. It says whether it took it
+     */
+    var leaving: ((go: () -> Unit) -> Boolean)? = null
+
     fun open() {
         isOpen = true
     }

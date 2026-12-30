@@ -185,6 +185,8 @@ internal fun StoryRows(
     featuredWaiting: Boolean = false,
     featuredLabel: @Composable (BaseItem) -> FeaturedReason? = { null },
     places: RowPlaces = RowPlaces.Home,
+    /** The row the page goes to without having the focus, such as in a preview. Null to leave it be */
+    follow: Int? = null,
 ) {
     val columns = rememberSaveable(saver = Columns.Saver) { Columns() }
     val focused = rememberSaveable { mutableStateOf<String?>(null) }
@@ -211,6 +213,10 @@ internal fun StoryRows(
     var column by rememberSaveable { mutableIntStateOf(position.column.coerceAtLeast(0)) }
     // Not observed: a move must not recompose all the rows
     Snapshot.withoutReadObservation {
+        if (follow != null && follow != active && follow in shown) {
+            active = follow
+            column = focus.columns[follow]
+        }
         if (active !in shown && shown.isNotEmpty()) {
             // Its row is gone, or none has been chosen yet
             active = shown.firstOrNull { it >= active.coerceAtLeast(0) } ?: shown.last()

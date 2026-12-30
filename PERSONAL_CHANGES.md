@@ -472,6 +472,14 @@ Restano come prima: «Riproduci tutto» e «Casuale» nella radice della libreri
 
 *Rimozione*: se upstream ridisegna la presentazione.
 
+## 40. Personalizza Home nella nuova interfaccia (30 dicembre 2026)
+
+`ui/redesign/homesettings/`: righe a sinistra, la Home vera a destra, menu accanto alla riga (sposta, modifica, togli), «Aggiungi riga» in fondo, domanda di salvataggio prima di uscire. Tocchi comuni: `StoryRows.follow`, `MainMenu.leaving`, `MainMenuScaffold`, `DestinationContent`; in `HomeSettingsViewModel` corretta la chiusura dell'app spostando o modificando righe durante il ricaricamento. Test `redesign.homesettings`. **Non provata su TV.** Non provate nemmeno dai test: aggiunta effettiva dei vari tipi di riga, titolo/ordine/filtri, aspetti pronti, salvataggio e caricamento con il server.
+
+Restano come prima: «Ripristina» di una riga usa valori generici per Live TV, musica e Studi; Studi ha le opzioni complete, Generi quelle ridotte; ingrandisci e riduci senza limiti; dopo «Salva sul server» uscendo chiede ancora di salvare; un errore di caricamento lascia «in caricamento»; messaggi del ViewModel in inglese; «Scarta» non annulla le opzioni generali. Salendo dalla prima riga il focus va su «Salva e carica».
+
+*Rimozione*: se upstream offre una pagina equivalente.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

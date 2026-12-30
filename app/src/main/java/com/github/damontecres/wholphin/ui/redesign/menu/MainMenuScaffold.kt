@@ -223,6 +223,8 @@ internal fun hasBackdrop(destination: Destination): Boolean =
         destination is Destination.DiscoveredItem ||
         destination == Destination.Discover ||
         destination is Destination.DiscoverMoreResult ||
+        // Its preview is the Home
+        destination == Destination.HomeSettings ||
         (
             destination is Destination.MediaItem &&
                 destination.type in
@@ -251,7 +253,8 @@ private fun hasTitleMenus(destination: Destination): Boolean = destination is De
 
 /** Left & Back have their own way there: from the lines to the sections, then to the page before */
 internal fun isSettingsPage(destination: Destination): Boolean =
-    destination is Destination.Settings ||
+    destination == Destination.HomeSettings ||
+        destination is Destination.Settings ||
         destination is Destination.SubtitleSettings ||
         destination == Destination.CardSettings ||
         destination == Destination.FeaturedSettings ||
@@ -364,7 +367,7 @@ internal fun MainMenuScaffold(
 
             fun choose(action: () -> Unit) {
                 menu.close()
-                action()
+                if (menu.leaving?.invoke(action) != true) action()
             }
 
             fun entry(

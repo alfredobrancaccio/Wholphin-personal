@@ -190,6 +190,13 @@ adb logcat -d | grep -i "backdrop"
 - «Regola»: valori, salvataggio per la foto e per l'album.
 - Presentazione con un video.
 
+## Personalizza Home (mai provata su TV)
+
+- Scorrere le righe: l'anteprima segue senza scatti.
+- Spostare e togliere una riga dal suo menu.
+- Cambiare qualcosa, scegliere un'altra pagina da ☰: chiede se salvare.
+- Salvare sul server e ricaricare.
+
 ## Dopo un uso lungo
 
 - [ ] Un'ora di uso normale: nessun rallentamento, nessuna chiusura, nessun lampeggio di loghi o sfondi

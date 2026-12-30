@@ -21,7 +21,7 @@ import com.github.damontecres.wholphin.ui.detail.music.AlbumDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.ArtistDetailsPage
 import com.github.damontecres.wholphin.ui.detail.music.NowPlayingPage
 import com.github.damontecres.wholphin.ui.detail.music.SongDetailsPage
-import com.github.damontecres.wholphin.ui.main.settings.HomeSettingsPage
+import com.github.damontecres.wholphin.ui.redesign.homesettings.HomeSettingsRoute
 import com.github.damontecres.wholphin.ui.playback.PlayExternalPage
 import com.github.damontecres.wholphin.ui.playback.PlaybackPage
 import com.github.damontecres.wholphin.ui.redesign.InSeriesPage
@@ -89,7 +89,7 @@ private fun DestinationPage(
         }
 
         is Destination.HomeSettings -> {
-            HomeSettingsPage(preferences, modifier)
+            HomeSettingsRoute(preferences, onClearBackdrop, modifier)
         }
 
         is Destination.Playback -> {

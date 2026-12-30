@@ -148,6 +148,7 @@ class HomeSettingsViewModel
         private suspend fun fetchRowData() {
             val limit = 8
             val semaphore = Semaphore(4)
+            val fetchedRows = state.value.rows
             val rows =
                 serverRepository.currentUserDto?.let { userDto ->
                     val prefs = userPreferencesService.getCurrent().appPreferences.homePagePreferences
@@ -177,6 +178,11 @@ class HomeSettingsViewModel
                         }.awaitAll()
                 }
             rows?.let { rows ->
+                // Wholphin-Personal: moved, changed or removed while their data was read: read them again
+                if (fetchedRows != state.value.rows) {
+                    fetchRowData()
+                    return
+                }
                 rows
                     .firstOrNull { it is HomeRowLoadingState.Success && it.items.isNotEmpty() }
                     ?.let {
@@ -217,7 +223,14 @@ class HomeSettingsViewModel
             viewModelScope.launchIO {
                 updateState {
                     val rows = it.rows.move(direction, index)
-                    val rowData = it.rowData.move(direction, index)
+                    // Wholphin-Personal: while they are read the rows may have less data than entries
+                    val other = if (direction == MoveDirection.DOWN) index + 1 else index - 1
+                    val rowData =
+                        if (index in it.rowData.indices && other in it.rowData.indices) {
+                            it.rowData.move(direction, index)
+                        } else {
+                            it.rowData
+                        }
                     it.copy(
                         rows = rows,
                         rowData = rowData,
@@ -485,6 +498,8 @@ class HomeSettingsViewModel
                 var fetchData = false
                 updateState {
                     val index = it.rows.indexOfFirst { it.id == rowId }
+                    // Wholphin-Personal: the row may be gone, or its data not be there yet
+                    if (index < 0) return@updateState it
                     val config = it.rows[index].config
                     val newRowConfig = config.updateViewOptions(viewOptions)
                     val newRow = it.rows[index].copy(config = newRowConfig)
@@ -498,7 +513,7 @@ class HomeSettingsViewModel
                             },
                         rowData =
                             it.rowData.toMutableList().apply {
-                                val row = it.rowData[index]
+                                val row = it.rowData.getOrNull(index) ?: return@apply
                                 val newRow =
                                     if (row is HomeRowLoadingState.Success) {
                                         row.copy(viewOptions = viewOptions)
@@ -661,7 +676,7 @@ class HomeSettingsViewModel
                         rowData =
                             it.rowData.toMutableList().mapIndexed { index, row ->
                                 if (row is HomeRowLoadingState.Success) {
-                                    row.copy(viewOptions = newRows[index].config.viewOptions)
+                                    row.copy(viewOptions = newRows.getOrNull(index)?.config?.viewOptions ?: row.viewOptions)
                                 } else {
                                     row
                                 }
@@ -805,7 +820,7 @@ class HomeSettingsViewModel
                         rowData =
                             it.rowData.toMutableList().mapIndexed { index, row ->
                                 if (row is HomeRowLoadingState.Success) {
-                                    row.copy(viewOptions = newRows[index].config.viewOptions)
+                                    row.copy(viewOptions = newRows.getOrNull(index)?.config?.viewOptions ?: row.viewOptions)
                                 } else {
                                     row
                                 }

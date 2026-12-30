@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_home_customize">Customize Home</string>
+    <string name="personal_home_options">Options</string>
+    <string name="personal_home_save_load">Save and load</string>
+    <string name="personal_home_move_up">Move up</string>
+    <string name="personal_home_move_down">Move down</string>
+    <string name="personal_home_edit">Edit</string>
+    <string name="personal_home_remove">Remove</string>
+    <string name="personal_home_presets">Ready-made look</string>
+    <string name="personal_home_source">Current settings from</string>
+    <string name="personal_home_discard">Discard changes</string>
+    <string name="personal_home_removed_next_up">Series removed from Next Up</string>
+    <string name="personal_home_reset">Reset to default</string>
+</resources>
