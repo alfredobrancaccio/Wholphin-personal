@@ -2,6 +2,7 @@ package com.github.damontecres.wholphin.ui.playback.personal
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -48,7 +49,7 @@ object PlayerTheme {
     val FocusContent = Color(0xFF111214)
 
     val PanelShape = RoundedCornerShape(8.dp)
-    val RowShape = RoundedCornerShape(6.dp)
+    val RowShape: Shape = ContinuousShape
     val ImageShape = RoundedCornerShape(4.dp)
 
     /** Of the pages still to be redesigned: the others use [AppText][com.github.damontecres.wholphin.ui.redesign.AppText] */

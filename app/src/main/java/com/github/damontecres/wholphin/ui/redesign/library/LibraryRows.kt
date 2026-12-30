@@ -6,6 +6,7 @@ package com.github.damontecres.wholphin.ui.redesign.library
  * are on the row being used, the others keep quiet
  */
 
+import com.github.damontecres.wholphin.ui.redesign.keyShaped
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -45,11 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -428,7 +429,9 @@ private fun TitleRow(
         modifier
             .fillMaxWidth()
             .height(height)
-            .drawBehind { if (focus.command) drawRoundRect(InUse, cornerRadius = CornerRadius(6.dp.toPx())) }
+            .drawBehind {
+                if (focus.command) drawOutline(PlayerTheme.RowShape.createOutline(size, layoutDirection, this), InUse)
+            }
             .testTag("title_row_$index"),
     ) {
         Surface(
@@ -440,6 +443,7 @@ private fun TitleRow(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .keyShaped()
                     .focusRequester(rows.card(index))
                     .onFocusChanged { focus.card = it.isFocused }
                     // The commands are over the row: the system would not find them beside it
@@ -741,7 +745,7 @@ private fun CommandKey(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors = whiteOnFocus(content),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier,
+        modifier = modifier.keyShaped(),
     ) {
         val icon: @Composable () -> Unit = {
             Icon(painterResource(command.icon), contentDescription = null, modifier = Modifier.size(if (dense) 16.dp else 20.dp))

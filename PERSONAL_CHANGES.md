@@ -458,6 +458,12 @@ Difetto visto sulla TV: una collezione aperta da una libreria restava sulla rote
 
 *Rimozione*: con la nuova interfaccia; la modifica a `BackdropService` quando upstream non fa più aspettare chi chiama.
 
+## 38. Nuova forma dei tasti (30 dicembre 2026)
+
+Tasti e righe passano dal rettangolo con angoli di 6 dp a una curva continua, chiesta dal proprietario. `ui/playback/personal/ContinuousShape.kt`, usata da `PlayerTheme.RowShape`: cambiano insieme tutti i punti che la usavano, più popup Generi/Anno e il fondo delle righe delle librerie. `MenuBeside` la segue attorno a tasti e righe (non attorno alle locandine). Cambia solo la forma. Test: `ContinuousShapeTest`. Non provata su TV.
+
+*Rimozione*: con la nuova interfaccia.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

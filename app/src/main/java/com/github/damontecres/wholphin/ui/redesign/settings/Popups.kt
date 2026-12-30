@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -125,7 +126,7 @@ internal fun PopupKey(
     modifier: Modifier = Modifier,
     container: Color = PopupColors.Key,
     content: Color = PlayerTheme.Content,
-    shape: RoundedCornerShape = RoundedCornerShape(6.dp),
+    shape: Shape = PlayerTheme.RowShape,
     outline: Color? = null,
     inside: @Composable () -> Unit,
 ) {

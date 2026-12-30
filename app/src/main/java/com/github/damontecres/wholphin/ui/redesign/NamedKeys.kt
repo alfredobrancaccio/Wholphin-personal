@@ -144,7 +144,8 @@ fun NamedKey(
                 .height(height)
                 .widthIn(min = if (inPlayer) PlayerKeyWidth else TitleKeyWidth, max = NamedKeyMaxWidth)
                 .semantics { contentDescription = key.description ?: key.label }
-                .testTag(key.testTag),
+                .testTag(key.testTag)
+                .keyShaped(),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -261,7 +262,7 @@ private fun BackedKey(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors = keyColors(LongKeySurface),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.height(LongKeyHeight),
+        modifier = modifier.height(LongKeyHeight).keyShaped(),
     ) {
         val line = LocalContentColor.current
         Box(

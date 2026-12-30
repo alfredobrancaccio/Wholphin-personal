@@ -42,7 +42,9 @@ Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»
 
 ## Forme e spazi
 
-Raggi 4 (immagini), 6 (tasti e righe), 8 (pannelli). Spazi 4, 8, 16, 24, 48; margine dello schermo 48 dp. Nessun bordo e nessuna sfocatura.
+**Tasti e righe** hanno una curva continua (`PlayerTheme.RowShape`, `ContinuousShape.kt`), senza stacco tra angolo e lato: |x/(w/2)|^nx + |y/(h/2)|^ny = 1, con r il minore tra w, h e 46 dp, nx = 4,6·w/r, ny = 4,6·h/r. Stessa forma a riposo, con il focus, premuti e nei bordi. Mai un angolo scritto a mano; il contorno si calcola una volta per misura. Attorno a un tasto o una riga, la zona illuminata dietro un menu ha la stessa forma (`keyShaped()`).
+
+Raggi: 4 (immagini), 8 (pannelli), 12 (popup). Spazi 4, 8, 16, 24, 48; margine dello schermo 48 dp. Nessun bordo e nessuna sfocatura.
 
 ## Tasti
 

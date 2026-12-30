@@ -163,6 +163,7 @@ private fun Tab(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier =
             modifier
+                .keyShaped()
                 .onFocusChanged { if (it.isFocused) onFocused() }
                 .height(TabHeight)
                 .semantics { selected = chosen },

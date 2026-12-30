@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -204,7 +203,7 @@ internal fun YearPopup(
                                     } else {
                                         Color.White.copy(alpha = .45f)
                                     },
-                                shape = RoundedCornerShape(6.dp),
+                                shape = PlayerTheme.RowShape,
                                 modifier =
                                     cell
                                         .focusRequester(requester(year))

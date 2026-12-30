@@ -22,6 +22,7 @@ Like Wholphin, this is not a fork of the [official Jellyfin client](https://gith
 
 #### New interface (off by default)
 
+- Keys and list rows have a smooth continuous curve in place of rounded corners, in the player and in the new pages. †
 - A new look for Home, movies, series, libraries, collections, playlists, Discover, search, people, settings, sign-in and dialogs, with full-screen artwork and buttons that always show their name.
 - A main menu that opens as a panel over the page, in place of the icon column; Back on Home opens it and never closes the app.
 - The ☰ button opens and closes the menu on Home and in settings, and elsewhere does what holding OK does.

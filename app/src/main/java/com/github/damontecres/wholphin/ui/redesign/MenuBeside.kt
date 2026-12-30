@@ -20,11 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -47,16 +50,24 @@ private val KeptClear = SemanticsPropertyKey<Unit>("KeptClear")
 /** What the focused title says: the menu of an element does not cover it */
 internal fun Modifier.keptClear(): Modifier = semantics { this[KeptClear] = Unit }
 
+private val KeyShaped = SemanticsPropertyKey<Unit>("KeyShaped")
+
+/** A key or a line, drawn with [PlayerTheme.RowShape]: what a menu leaves lit around it has its shape */
+internal fun Modifier.keyShaped(): Modifier = semantics { this[KeyShaped] = Unit }
+
 /** What was pressed & the texts to leave in sight, when the menu opened */
 internal class PressedElement(
     val bounds: IntRect,
     val texts: List<IntRect>,
+    val keyShaped: Boolean = false,
 )
 
 internal fun View.pressedElement(): PressedElement? {
-    val bounds = focusedNode()?.boundsInWindow?.roundToIntRect()?.takeIf { it.width > 0 && it.height > 0 } ?: return null
+    val focused = focusedNode() ?: return null
+    val bounds = focused.boundsInWindow.roundToIntRect().takeIf { it.width > 0 && it.height > 0 } ?: return null
     val texts = allNodes().filter { it.config.getOrNull(KeptClear) != null }.map { it.boundsInWindow.roundToIntRect() }
-    return PressedElement(bounds, texts.filter { it.width > 0 && it.height > 0 })
+    val keyShaped = focused.config.getOrNull(KeyShaped) != null
+    return PressedElement(bounds, texts.filter { it.width > 0 && it.height > 0 }, keyShaped)
 }
 
 /** Which way the menu comes out of the element */
@@ -182,17 +193,26 @@ internal fun MenuBeside(
                 .drawBehind {
                     val around = LitAround.toPx()
                     val element = pressed.bounds
+                    val left = element.left - around
+                    val top = element.top - around
+                    val size = Size(element.width + 2 * around, element.height + 2 * around)
                     val lit =
                         Path().apply {
-                            addRoundRect(
-                                RoundRect(
-                                    element.left - around,
-                                    element.top - around,
-                                    element.right + around,
-                                    element.bottom + around,
-                                    CornerRadius(RedesignTokens.ImageRadius.toPx() + around),
-                                ),
-                            )
+                            if (pressed.keyShaped) {
+                                val shape = PlayerTheme.RowShape.createOutline(size, layoutDirection, this@drawBehind)
+                                addOutline(shape)
+                                translate(Offset(left, top))
+                            } else {
+                                addRoundRect(
+                                    RoundRect(
+                                        left,
+                                        top,
+                                        left + size.width,
+                                        top + size.height,
+                                        CornerRadius(RedesignTokens.ImageRadius.toPx() + around),
+                                    ),
+                                )
+                            }
                         }
                     clipPath(lit, ClipOp.Difference) { drawRect(Shade, alpha = shown.value) }
                 },
