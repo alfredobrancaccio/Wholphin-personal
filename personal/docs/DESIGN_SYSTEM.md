@@ -139,6 +139,7 @@ Un solo cerchio, quello del player (`PlayerSpinner`), dal lancio alla Home. L'an
 
 ## Sfondo
 
+- Nessuna pagina aspetta lo sfondo per avere i suoi dati. Una pagina che non mostra le immagini delle locandine toglie quello della pagina precedente, entrando e tornando.
 A tutto schermo in Home, film e serie (`PageBackdrop.kt`):
 
 - al primo spostamento l'immagine sfuma in 280 ms e restano i suoi colori, a tutto schermo e mai neri: mai l'immagine di un altro titolo. La nuova entra in 400 ms;

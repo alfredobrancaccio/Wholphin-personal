@@ -80,6 +80,12 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Rotella: frecce premute subito dopo OK; valore al centro nelle righe con spiegazione
 - [ ] Generi e Anno minimo con server lento: focus
 
+## Sfondo e rotella infinita
+
+- [ ] Da Film > Collezioni aprire una raccolta, tornare, aprirne un'altra: i titoli arrivano e dietro la libreria non resta lo sfondo
+- [ ] Con «Mostra sfondo» acceso: tornando nella libreria c'è quello della locandina scelta, senza lampeggi
+- [ ] Scheda di un film: cast, extra, simili; scheda di Scopri: simili e persone
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

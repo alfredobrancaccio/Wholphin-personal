@@ -28,6 +28,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 32 | Correzioni a rotella e popup | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 33 | In evidenza: lingue e «Ripristina tutto» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 34 | Testata delle librerie su due righe | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 35 | Lo sfondo non fa più aspettare le pagine | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 30 | Anno minimo su tabella | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 29 | Contenuti in evidenza: gruppi, qualità dalle librerie, conteggi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 28 | Rotella per i valori ordinati | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | basso |
@@ -432,6 +433,12 @@ Lingua audio e Lingua sottotitoli nel gruppo Filtri, con i filtri del server usa
 Numero, ordine e filtri accanto al nome sulla stessa linea di scrittura; schede e tasti sulla riga sotto (`LibraryScaffold.kt`, `SearchContent.kt`, `FocusTabs.kt`; misure in `DESIGN_SYSTEM.md`).
 
 *Rimozione (32–34)*: quando upstream offre lo stesso.
+
+## 35. Lo sfondo non fa più aspettare le pagine (31 dicembre 2026)
+
+Difetto visto sulla TV: una collezione aperta da una libreria restava sulla rotella, e il suo sfondo dietro la libreria dopo Indietro. `BackdropService.submit()` aspettava i colori, che nella nuova interfaccia non si preparano finché lo sfondo è a tutto schermo. Ora torna subito e prepara in uno scope suo (una richiesta nuova o `clearBackdrop()` annullano la precedente). Erano fermi: raccolte (titoli, opzioni di vista non salvate, musica tema), schede di film e video (trailer locali, cast, extra, collezioni, simili) e schede di Scopri (stato della richiesta, voto, simili, consigliati, persone, trailer). `SeerrDiscoverPage.kt` aspetta per conto suo 500 ms prima di chiedere il voto. Nelle pagine di `LibraryScaffold` che non mostrano le immagini delle locandine quello precedente viene tolto entrando e tornando (`LocalClearBackdrop`, fornito in `ApplicationContent.kt`). Vecchia interfaccia invariata.
+
+*Rimozione*: con la nuova interfaccia; la modifica a `BackdropService` quando upstream non fa più aspettare chi chiama.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

@@ -8,14 +8,14 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `a8557ecd50d5d465f94ace0e469a723951272bb0` |
+| Commit | `c8025acd1b41a1c48e228b76a08b531c52e52719` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat a8557ecd50d5d465f94ace0e469a723951272bb0 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat c8025acd1b41a1c48e228b76a08b531c52e52719 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
