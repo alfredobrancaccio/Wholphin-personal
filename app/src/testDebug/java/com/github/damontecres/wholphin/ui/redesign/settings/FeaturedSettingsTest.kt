@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
@@ -72,6 +73,8 @@ class FeaturedSettingsTest {
             coEvery { genres() } returns listOf("Giallo", "Azione", "Fantascienza").associateBy { uuid(it) }
             coEvery { find(any()) } answers { List(found) { mockk() } }
             coEvery { save(any()) } answers { saved = firstArg() }
+            coEvery { languages(any(), any(), any()) } returns
+                listOf(FilterValueOption("Inglese", listOf("eng")), FilterValueOption("Italiano", listOf("it", "ita")))
             coEvery { qualities(any()) } answers { this@FeaturedSettingsTest.qualities }
             coEvery { count(any()) } answers {
                 val asked = firstArg<FeaturedFilters>()
@@ -234,13 +237,29 @@ class FeaturedSettingsTest {
         // The titles of always are not checked
         coVerify(exactly = 0) { titles.find(any()) }
         assertTrue(composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isEmpty())
-        line(2, 5)
+        line(2, 6)
         press(Key.DirectionCenter)
         settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithTag("featured_unwatched").assertIsFocused()
         // Said in every group
         line(0, 0)
         shows("Nessun titolo")
+    }
+
+    @Test
+    fun theLanguagesAreChosenAsInTheLibraries() {
+        show()
+        line(2, 4)
+        focused("Lingua audio")
+        focused("Qualsiasi")
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown, 2)
+        press(Key.DirectionCenter)
+        settle { saved.audioLanguages == setOf("it", "ita") }
+        press(Key.Back)
+        focused("Italiano")
+        line(2, 5)
+        focused("Lingua sottotitoli")
     }
 
     @Test
@@ -266,7 +285,7 @@ class FeaturedSettingsTest {
         show()
         line(1, 0)
         focused("Film")
-        line(2, 5)
+        line(2, 6)
         press(Key.DirectionCenter)
         settle { !saved.onlyUnwatched }
         assertEquals(setOf(uuid("Film")), saved.libraries)

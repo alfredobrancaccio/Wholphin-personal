@@ -21,6 +21,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.github.damontecres.wholphin.R
+import com.github.damontecres.wholphin.data.filter.AudioLanguageFilter
+import com.github.damontecres.wholphin.data.filter.FilterValueOption
+import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.preferences.AppClickablePreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.ui.launchIO
@@ -97,6 +100,14 @@ class FeaturedSettingsViewModel
         /** Those with titles in the chosen libraries, null if the server does not say */
         val years: StateFlow<Set<Int>?> = _years
 
+        private val _audio = MutableStateFlow<List<FilterValueOption>>(emptyList())
+
+        /** The languages of the chosen libraries, empty until the server answers or if it has none */
+        val audio: StateFlow<List<FilterValueOption>> = _audio
+
+        private val _subtitles = MutableStateFlow<List<FilterValueOption>>(emptyList())
+        val subtitles: StateFlow<List<FilterValueOption>> = _subtitles
+
         private val asked = MutableStateFlow<FeaturedFilters?>(null)
         private val _count = MutableStateFlow<Pair<Int, Int>?>(null)
 
@@ -116,6 +127,20 @@ class FeaturedSettingsViewModel
                     .collectLatest { (chosen, _) ->
                         _qualities.value = orNull("qualities") { titles.qualities(chosen) }
                     }
+            }
+            viewModelScope.launchIO {
+                combine(
+                    _filters.filterNotNull().map { it.libraries to it.type }.distinctUntilChanged(),
+                    libraries,
+                    ::Pair,
+                ).collectLatest { (chosen, _) ->
+                    _audio.value =
+                        orNull("audio languages") { titles.languages(AudioLanguageFilter, chosen.first, chosen.second) }.orEmpty()
+                    _subtitles.value =
+                        orNull("subtitle languages") {
+                            titles.languages(SubtitleLanguageFilter, chosen.first, chosen.second)
+                        }.orEmpty()
+                }
             }
             viewModelScope.launchIO {
                 combine(
@@ -211,6 +236,9 @@ internal fun FeaturedFilters.existing(
 internal data class FeaturedSettings(
     val shown: Boolean,
     val filters: FeaturedFilters,
+    /** Whether there are languages to choose, or some are chosen */
+    val audio: Boolean = false,
+    val subtitles: Boolean = false,
 )
 
 private fun line(title: Int) = AppClickablePreference<FeaturedSettings>(title)
@@ -222,6 +250,8 @@ private val Type = line(R.string.personal_featured_type)
 private val Rating = line(R.string.personal_featured_rating)
 private val Quality = line(R.string.personal_featured_quality)
 private val Genres = line(R.string.genres)
+private val Audio = line(R.string.personal_filter_audio_language)
+private val Subtitles = line(R.string.personal_filter_subtitle_language)
 private val FromYear = line(R.string.personal_featured_from_year)
 private val Unwatched = line(R.string.personal_featured_unwatched)
 private val Order = line(R.string.personal_featured_order)
@@ -246,7 +276,17 @@ private val groups =
             conditionalPreferences = listOf(ConditionalPreferences({ it.shown }, listOf(Count, Reset))),
         ),
         group(R.string.personal_featured_group_source, Libraries, Distribution, Type),
-        group(R.string.personal_featured_group_filters, Quality, Rating, FromYear, Genres, Unwatched),
+        PreferenceGroup(
+            title = R.string.personal_featured_group_filters,
+            preferences = emptyList(),
+            conditionalPreferences =
+                listOf(
+                    ConditionalPreferences({ it.shown }, listOf(Quality, Rating, FromYear, Genres)),
+                    ConditionalPreferences({ it.shown && it.audio }, listOf(Audio)),
+                    ConditionalPreferences({ it.shown && it.subtitles }, listOf(Subtitles)),
+                    ConditionalPreferences({ it.shown }, listOf(Unwatched)),
+                ),
+        ),
         PreferenceGroup(
             title = R.string.personal_featured_order,
             preferences = emptyList(),
@@ -284,10 +324,21 @@ fun FeaturedSettingsPage(
     val count by viewModel.count.collectAsStateWithLifecycle()
     val years by viewModel.years.collectAsStateWithLifecycle()
 
+    val audio by viewModel.audio.collectAsStateWithLifecycle()
+    val subtitles by viewModel.subtitles.collectAsStateWithLifecycle()
+
     SettingsLayout(
         title = stringResource(R.string.personal_home_featured),
         groups = groups,
-        value = { FeaturedSettings(HomeFeaturedPreference.getter(preferences.value), saved ?: FeaturedFilters()) },
+        value = {
+            val now = saved ?: FeaturedFilters()
+            FeaturedSettings(
+                shown = HomeFeaturedPreference.getter(preferences.value),
+                filters = now,
+                audio = audio.isNotEmpty() || now.audioLanguages.isNotEmpty(),
+                subtitles = subtitles.isNotEmpty() || now.subtitleLanguages.isNotEmpty(),
+            )
+        },
         modifier = modifier,
         notice = if (nothingFound && shown) stringResource(R.string.personal_featured_nothing) else null,
     ) { preference, rowModifier ->
@@ -409,6 +460,14 @@ fun FeaturedSettingsPage(
                                     genresValue(GenreMarks(filters.genres, filters.excludedGenres))
                                 }
 
+                                Audio -> {
+                                    languageNames(audio, filters.audioLanguages)
+                                }
+
+                                Subtitles -> {
+                                    languageNames(subtitles, filters.subtitleLanguages)
+                                }
+
                                 FromYear -> {
                                     filters.fromYear?.toString() ?: stringResource(R.string.personal_featured_any)
                                 }
@@ -483,6 +542,18 @@ fun FeaturedSettingsPage(
                 all = R.string.personal_featured_all_libraries,
                 set = { it, ids -> it.copy(libraries = ids) },
             )
+        }
+
+        Audio -> {
+            Languages(open!!.title, audio, filters.audioLanguages, close) { codes ->
+                viewModel.change { it.copy(audioLanguages = codes) }
+            }
+        }
+
+        Subtitles -> {
+            Languages(open!!.title, subtitles, filters.subtitleLanguages, close) { codes ->
+                viewModel.change { it.copy(subtitleLanguages = codes) }
+            }
         }
 
         Genres -> {
@@ -573,6 +644,48 @@ private fun counted(
             val words = if (films) R.string.personal_featured_count_films else R.string.personal_featured_count_titles
             stringResource(words, it.first, it.second)
         }.orEmpty()
+
+/** The codes of a language, as the filters of the libraries hold them */
+private val FilterValueOption.codes: List<String>
+    get() = (value as? List<*>).orEmpty().filterIsInstance<String>()
+
+/** "Any", the names of the chosen ones or, for those the server no longer has, their codes */
+@Composable
+private fun languageNames(
+    offered: List<FilterValueOption>,
+    chosen: Set<String>,
+): String {
+    if (chosen.isEmpty()) return stringResource(R.string.personal_featured_any)
+    val names = offered.filter { option -> option.codes.any { it in chosen } }.map { it.name }
+    return names.ifEmpty { chosen.sorted() }.joinToString(", ")
+}
+
+/** The first line is any language, which is none chosen; more than one means any of them */
+@Composable
+private fun Languages(
+    title: Int,
+    offered: List<FilterValueOption>,
+    chosen: Set<String>,
+    onDismiss: () -> Unit,
+    onChoose: (Set<String>) -> Unit,
+) {
+    MultiChoicePanel(
+        title = stringResource(title),
+        options = listOf(stringResource(R.string.personal_featured_any)) + offered.map { it.name },
+        checked = listOf(chosen.isEmpty()) + offered.map { option -> option.codes.any { it in chosen } },
+        onToggle = { index ->
+            val codes = offered.getOrNull(index - 1)?.codes
+            onChoose(
+                when {
+                    codes == null -> emptySet()
+                    codes.any { it in chosen } -> chosen - codes.toSet()
+                    else -> chosen + codes
+                },
+            )
+        },
+        onDismiss = onDismiss,
+    )
+}
 
 /** Their names if few, else how many */
 @Composable

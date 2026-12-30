@@ -127,7 +127,7 @@
     <string name="personal_featured_label_for_you">Perché hai visto %1$s</string>
     <string name="personal_featured_label_rediscover">Da riscoprire</string>
     <string name="personal_featured_count">Numero di titoli</string>
-    <string name="personal_featured_reset">Azzera filtri</string>
+    <string name="personal_featured_reset">Ripristina tutto</string>
     <string name="personal_secondary_color">Colore secondario</string>
     <string name="personal_theme_neutral">Neutro</string>
     <string name="personal_theme_black">Nero OLED</string>

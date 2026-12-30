@@ -602,4 +602,15 @@ class FeaturedFiltersTest {
                 .items.size,
         )
     }
+
+    @Test
+    fun theLanguagesGoToTheServerAndCount() {
+        val filters = FeaturedFilters(audioLanguages = setOf("ita", "it"), subtitleLanguages = setOf("eng"))
+        val requests = featuredRequests(filters, emptyList(), null)
+        requests.forEach {
+            assertEquals(listOf("it", "ita"), it.audioLanguages)
+            assertEquals(listOf("eng"), it.subtitleLanguages)
+        }
+        assertTrue(filters.asksServer)
+    }
 }

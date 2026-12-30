@@ -118,7 +118,7 @@
     <string name="personal_featured_label_for_you">Because you watched %1$s</string>
     <string name="personal_featured_label_rediscover">Worth rediscovering</string>
     <string name="personal_featured_count">Number of titles</string>
-    <string name="personal_featured_reset">Reset filters</string>
+    <string name="personal_featured_reset">Reset all</string>
     <string name="personal_secondary_color">Secondary color</string>
     <string name="personal_theme_neutral">Neutral</string>
     <string name="personal_theme_black">OLED black</string>

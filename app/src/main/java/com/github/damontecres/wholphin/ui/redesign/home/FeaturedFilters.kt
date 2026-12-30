@@ -8,16 +8,20 @@ package com.github.damontecres.wholphin.ui.redesign.home
  */
 
 import com.github.damontecres.wholphin.data.ServerRepository
+import com.github.damontecres.wholphin.data.filter.AudioLanguageFilter
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
+import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.data.filter.PlayedFilter
+import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.data.filter.YearFilter
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.services.FilterOptionCache
 import com.github.damontecres.wholphin.services.KeyValueService
 import com.github.damontecres.wholphin.services.NavDrawerService
+import com.github.damontecres.wholphin.services.languageOptions
 import com.github.damontecres.wholphin.ui.HomeItemFields
 import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
@@ -102,6 +106,9 @@ data class FeaturedFilters(
     val excludedGenres: Set<UUID> = emptySet(),
     /** Says why each title is there, with the "Dynamic" order. Only how it looks, see [chosen] */
     val showReason: Boolean = false,
+    /** The server's codes of the languages, any of which a title may have, none for any */
+    val audioLanguages: Set<String> = emptySet(),
+    val subtitleLanguages: Set<String> = emptySet(),
 ) {
     /** What decides which titles: to compare, & to ask for them */
     val chosen: FeaturedFilters get() = copy(showReason = false)
@@ -115,6 +122,14 @@ private const val CHECKED_HERE = 30
 private const val SIMILAR_ASKED = 12
 
 private val filmsAndSeries = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
+
+private val FeaturedType.kinds: List<BaseItemKind>
+    get() =
+        when (this) {
+            FeaturedType.ALL -> filmsAndSeries
+            FeaturedType.MOVIES -> listOf(BaseItemKind.MOVIE)
+            FeaturedType.SERIES -> listOf(BaseItemKind.SERIES)
+        }
 
 /** The libraries which may have featured titles: of films, of series & those of both */
 internal fun List<Library>.withFeatured(): List<Library> =
@@ -145,12 +160,7 @@ internal fun featuredRequests(
     thisYear: Int = LocalDate.now().year,
     homeLibraries: List<UUID> = emptyList(),
 ): List<GetItemsRequest> {
-    val wanted =
-        when (filters.type) {
-            FeaturedType.ALL -> filmsAndSeries
-            FeaturedType.MOVIES -> listOf(BaseItemKind.MOVIE)
-            FeaturedType.SERIES -> listOf(BaseItemKind.SERIES)
-        }
+    val wanted = filters.type.kinds
     val chosen =
         libraries
             .filter { it.itemId in filters.libraries }
@@ -225,6 +235,8 @@ private fun FeaturedFilters.itemsFilter(thisYear: Int): GetItemsFilter {
         .with(GenreFilter, genres.toList().takeIf { it.isNotEmpty() })
         .with(CommunityRatingFilter, minRating)
         .with(PlayedFilter, false.takeIf { onlyUnwatched })
+        .with(AudioLanguageFilter, audioLanguages.sorted().takeIf { it.isNotEmpty() })
+        .with(SubtitleLanguageFilter, subtitleLanguages.sorted().takeIf { it.isNotEmpty() })
         // What is about to come out has next year's date
         .with(YearFilter, fromYear?.let { (it..maxOf(it, thisYear + 1)).toList() })
 }
@@ -385,6 +397,25 @@ class FeaturedTitles
                 .toMap()
 
         /**
+         * The languages of the chosen libraries, as the filters of the libraries offer them, empty if
+         * the server does not answer
+         */
+        suspend fun languages(
+            filter: ItemFilterBy<List<String>>,
+            chosen: Set<UUID>,
+            type: FeaturedType,
+        ): List<FilterValueOption> {
+            val parents: Collection<UUID?> = chosen.ifEmpty { setOf(null) }
+            val codes =
+                parents.flatMap { parent ->
+                    filterOptionCache
+                        .getFilterOptionValues(parent, filter, type.kinds)
+                        .flatMap { option -> (option.value as? List<*>).orEmpty().filterIsInstance<String>() }
+                }
+            return languageOptions(codes.distinct())
+        }
+
+        /**
          * Throws if the server does not answer
          *
          * @param homeLibraries see [featuredRequests]
@@ -471,12 +502,7 @@ class FeaturedTitles
             type: FeaturedType,
         ): Set<Int> =
             coroutineScope {
-                val kinds =
-                    when (type) {
-                        FeaturedType.ALL -> filmsAndSeries
-                        FeaturedType.MOVIES -> listOf(BaseItemKind.MOVIE)
-                        FeaturedType.SERIES -> listOf(BaseItemKind.SERIES)
-                    }
+                val kinds = type.kinds
                 val libraries =
                     navDrawerService.state
                         .first { it.allLibraries.isNotEmpty() }
