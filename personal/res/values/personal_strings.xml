@@ -101,8 +101,6 @@
     <string name="personal_featured_quality_about">Applies to films only</string>
     <string name="personal_featured_quality_hd">720p</string>
     <string name="personal_featured_quality_4k">4K</string>
-    <string name="personal_featured_excluded_genres">Genres to leave out</string>
-    <string name="personal_featured_no_genre">None</string>
     <string name="personal_featured_from_year">Earliest year</string>
     <string name="personal_featured_unwatched">Unwatched only</string>
     <string name="personal_featured_order">Order</string>
@@ -264,4 +262,38 @@
     <string name="personal_featured_count_titles" tools:ignore="MissingTranslation">%1$d titles out of %2$d</string>
     <string name="personal_year_from" tools:ignore="MissingTranslation">From %1$d onwards</string>
     <string name="personal_year_all" tools:ignore="MissingTranslation">Every year</string>
+    <string name="personal_genres_or" tools:ignore="MissingTranslation">" or "</string>
+    <string name="personal_genres_only" tools:ignore="MissingTranslation">only %1$s</string>
+    <string name="personal_genres_never" tools:ignore="MissingTranslation">never %1$s</string>
+    <string name="personal_genres_none_marked" tools:ignore="MissingTranslation">All genres</string>
+    <string name="personal_genres_all" tools:ignore="MissingTranslation">All</string>
+    <string name="personal_genres_clear" tools:ignore="MissingTranslation">Clear</string>
+    <string name="personal_genres_clear_all" tools:ignore="MissingTranslation">All</string>
+    <string name="personal_genres_clear_all_spoken" tools:ignore="MissingTranslation">Clear everything</string>
+    <string name="personal_genres_indifferent" tools:ignore="MissingTranslation">No mark</string>
+    <string name="personal_genres_only_these" tools:ignore="MissingTranslation">Show only these</string>
+    <string name="personal_genres_never_show" tools:ignore="MissingTranslation">Never show</string>
+    <string name="personal_genres_legend" tools:ignore="MissingTranslation">OK to change:</string>
+    <string name="personal_genres_legend_none" tools:ignore="MissingTranslation">No mark: either way</string>
+    <plurals name="personal_genres_count" tools:ignore="MissingTranslation">
+        <item quantity="one">%d genre</item>
+        <item quantity="other">%d genres</item>
+    </plurals>
+    <plurals name="personal_genres_chosen" tools:ignore="MissingTranslation">
+        <item quantity="one">%d chosen</item>
+        <item quantity="other">%d chosen</item>
+    </plurals>
+    <plurals name="personal_genres_left_out" tools:ignore="MissingTranslation">
+        <item quantity="one">%d left out</item>
+        <item quantity="other">%d left out</item>
+    </plurals>
+    <plurals name="personal_genres_clear_chosen" tools:ignore="MissingTranslation">
+        <item quantity="one">Clear %d chosen genre</item>
+        <item quantity="other">Clear %d chosen genres</item>
+    </plurals>
+    <plurals name="personal_genres_clear_left_out" tools:ignore="MissingTranslation">
+        <item quantity="one">Clear %d left out genre</item>
+        <item quantity="other">Clear %d left out genres</item>
+    </plurals>
+    <string name="personal_genres_unknown" tools:ignore="MissingTranslation">No genre to show</string>
 </resources>

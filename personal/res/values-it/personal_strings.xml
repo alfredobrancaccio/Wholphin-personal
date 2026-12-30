@@ -110,8 +110,6 @@
     <string name="personal_featured_quality_about">Vale solo per i film</string>
     <string name="personal_featured_quality_hd">720p</string>
     <string name="personal_featured_quality_4k">4K</string>
-    <string name="personal_featured_excluded_genres">Generi da escludere</string>
-    <string name="personal_featured_no_genre">Nessuno</string>
     <string name="personal_featured_from_year">Anno minimo</string>
     <string name="personal_featured_unwatched">Solo non visti</string>
     <string name="personal_featured_order">Ordine</string>
@@ -240,4 +238,38 @@
     <string name="personal_featured_count_titles">%1$d titoli su %2$d</string>
     <string name="personal_year_from">Dal %1$d in poi</string>
     <string name="personal_year_all">Tutti gli anni</string>
+    <string name="personal_genres_or">" o "</string>
+    <string name="personal_genres_only">solo %1$s</string>
+    <string name="personal_genres_never">mai %1$s</string>
+    <string name="personal_genres_none_marked">Tutti i generi</string>
+    <string name="personal_genres_all">Tutti</string>
+    <string name="personal_genres_clear">Azzera</string>
+    <string name="personal_genres_clear_all">Tutto</string>
+    <string name="personal_genres_clear_all_spoken">Azzera tutto</string>
+    <string name="personal_genres_indifferent">Indifferente</string>
+    <string name="personal_genres_only_these">Mostra solo questi</string>
+    <string name="personal_genres_never_show">Non mostrare mai</string>
+    <string name="personal_genres_legend">OK per cambiare:</string>
+    <string name="personal_genres_legend_none">Senza segno: indifferente</string>
+    <plurals name="personal_genres_count">
+        <item quantity="one">%d genere</item>
+        <item quantity="other">%d generi</item>
+    </plurals>
+    <plurals name="personal_genres_chosen">
+        <item quantity="one">%d scelto</item>
+        <item quantity="other">%d scelti</item>
+    </plurals>
+    <plurals name="personal_genres_left_out">
+        <item quantity="one">%d escluso</item>
+        <item quantity="other">%d esclusi</item>
+    </plurals>
+    <plurals name="personal_genres_clear_chosen">
+        <item quantity="one">Azzera %d genere scelto</item>
+        <item quantity="other">Azzera %d generi scelti</item>
+    </plurals>
+    <plurals name="personal_genres_clear_left_out">
+        <item quantity="one">Azzera %d genere escluso</item>
+        <item quantity="other">Azzera %d generi esclusi</item>
+    </plurals>
+    <string name="personal_genres_unknown">Nessun genere da mostrare</string>
 </resources>

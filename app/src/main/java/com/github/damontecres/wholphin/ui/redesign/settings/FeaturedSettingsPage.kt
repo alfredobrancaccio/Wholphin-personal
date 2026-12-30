@@ -199,7 +199,7 @@ internal fun FeaturedFilters.existing(
     val ids = known.map { it.itemId }
     return copy(
         libraries = if (ids.isEmpty()) libraries else libraries.filterTo(mutableSetOf()) { it in ids },
-        genres = if (knownGenres.isEmpty()) genres else genres.filterTo(mutableSetOf()) { it in knownGenres },
+        genres = (if (knownGenres.isEmpty()) genres else genres.filterTo(mutableSetOf()) { it in knownGenres }) - excludedGenres,
         excludedGenres =
             if (knownGenres.isEmpty()) excludedGenres else excludedGenres.filterTo(mutableSetOf()) { it in knownGenres },
     )
@@ -220,7 +220,6 @@ private val Type = line(R.string.personal_featured_type)
 private val Rating = line(R.string.personal_featured_rating)
 private val Quality = line(R.string.personal_featured_quality)
 private val Genres = line(R.string.genres)
-private val Excluded = line(R.string.personal_featured_excluded_genres)
 private val FromYear = line(R.string.personal_featured_from_year)
 private val Unwatched = line(R.string.personal_featured_unwatched)
 private val Order = line(R.string.personal_featured_order)
@@ -245,7 +244,7 @@ private val groups =
             conditionalPreferences = listOf(ConditionalPreferences({ it.shown }, listOf(Count, Reset))),
         ),
         group(R.string.personal_featured_group_source, Libraries, Distribution, Type),
-        group(R.string.personal_featured_group_filters, Quality, Rating, FromYear, Genres, Excluded, Unwatched),
+        group(R.string.personal_featured_group_filters, Quality, Rating, FromYear, Genres, Unwatched),
         PreferenceGroup(
             title = R.string.personal_featured_order,
             preferences = emptyList(),
@@ -404,15 +403,7 @@ fun FeaturedSettingsPage(
                                 }
 
                                 Genres -> {
-                                    chosenNames(genres, filters.genres, false)
-                                }
-
-                                Excluded -> {
-                                    if (filters.excludedGenres.isEmpty()) {
-                                        stringResource(R.string.personal_featured_no_genre)
-                                    } else {
-                                        chosenNames(genres, filters.excludedGenres, false)
-                                    }
+                                    genresValue(GenreMarks(filters.genres, filters.excludedGenres))
                                 }
 
                                 FromYear -> {
@@ -492,11 +483,17 @@ fun FeaturedSettingsPage(
         }
 
         Genres -> {
-            Several(
-                options = genres,
-                chosen = filters.genres,
-                all = R.string.personal_featured_any,
-                set = { it, ids -> it.copy(genres = ids) },
+            val done = {
+                viewModel.countFor(null)
+                open = null
+            }
+            LaunchedEffect(filters.genres, filters.excludedGenres) { viewModel.countFor(filters) }
+            GenresPopup(
+                genres = genres,
+                marks = GenreMarks(filters.genres, filters.excludedGenres),
+                count = count,
+                onChange = { marks -> viewModel.change { it.copy(genres = marks.only, excludedGenres = marks.never) } },
+                onDismiss = done,
             )
         }
 
@@ -508,15 +505,6 @@ fun FeaturedSettingsPage(
                 selected = filters.distribution.ordinal,
                 onSelect = { index -> viewModel.change { it.copy(distribution = FeaturedDistribution.entries[index]) } },
                 onDismiss = close,
-            )
-        }
-
-        Excluded -> {
-            Several(
-                options = genres,
-                chosen = filters.excludedGenres,
-                all = R.string.personal_featured_no_genre,
-                set = { it, ids -> it.copy(excludedGenres = ids) },
             )
         }
 

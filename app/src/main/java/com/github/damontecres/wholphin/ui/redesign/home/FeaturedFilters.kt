@@ -363,6 +363,8 @@ class FeaturedTitles
                                 Timber.w(it, "Cannot read the featured filters")
                                 emit(FeaturedFilters())
                             }
+                            // A genre saved both as wanted & as left out is left out
+                            .map { it.copy(genres = it.genres - it.excludedGenres) }
                     }
                 }.distinctUntilChanged()
 

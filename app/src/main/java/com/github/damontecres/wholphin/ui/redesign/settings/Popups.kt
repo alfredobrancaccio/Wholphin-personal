@@ -4,6 +4,7 @@ package com.github.damontecres.wholphin.ui.redesign.settings
  * Wholphin-Personal redesign: a box in the middle of the page, for choices seen all at once
  */
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -71,19 +73,23 @@ internal fun PopupBox(
                         }.padding(24.dp)
                         .testTag("popup"),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(text = title, color = PlayerTheme.Content, fontSize = 20.sp, lineHeight = 26.sp)
-                        Text(
-                            text = subtitle,
-                            color = PlayerTheme.ContentMuted,
-                            fontSize = AppText.Note,
-                            lineHeight = AppText.NoteLine,
-                            modifier = Modifier.testTag("popup_subtitle"),
-                        )
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title,
+                        color = PlayerTheme.Content,
+                        fontSize = 20.sp,
+                        lineHeight = 26.sp,
+                        modifier = Modifier.weight(1f),
+                    )
                     trailing()
                 }
+                Text(
+                    text = subtitle,
+                    color = PlayerTheme.ContentMuted,
+                    fontSize = AppText.Note,
+                    lineHeight = AppText.NoteLine,
+                    modifier = Modifier.testTag("popup_subtitle"),
+                )
                 content()
             }
         }
@@ -98,6 +104,7 @@ internal fun PopupKey(
     container: Color = Color.White.copy(alpha = .07f),
     content: Color = PlayerTheme.Content,
     shape: RoundedCornerShape = RoundedCornerShape(6.dp),
+    outline: Color? = null,
     inside: @Composable () -> Unit,
 ) {
     Surface(
@@ -113,6 +120,11 @@ internal fun PopupKey(
                 pressedContentColor = PlayerTheme.FocusContent,
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border =
+            ClickableSurfaceDefaults.border(
+                border = if (outline == null) Border.None else Border(BorderStroke(1.dp, outline), shape = shape),
+                focusedBorder = Border.None,
+            ),
         modifier = modifier,
     ) {
         inside()

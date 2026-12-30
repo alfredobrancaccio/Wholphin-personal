@@ -244,6 +244,23 @@ class FeaturedSettingsTest {
     }
 
     @Test
+    fun oneLineForTheGenres() {
+        saved = FeaturedFilters(genres = setOf(uuid("Azione"), uuid("Giallo")), excludedGenres = setOf(uuid("Giallo")))
+        show()
+        line(2, 3)
+        // Saved both as wanted & as left out: left out
+        focused("1 scelto, 1 escluso")
+        press(Key.DirectionCenter)
+        assertEquals(1, dialogs())
+        // The box of "Azione", the first
+        press(Key.DirectionCenter)
+        settle { saved.excludedGenres == setOf(uuid("Giallo"), uuid("Azione")) && saved.genres.isEmpty() }
+        press(Key.Back)
+        assertEquals(0, dialogs())
+        focused("Generi")
+    }
+
+    @Test
     fun whatIsGoneIsIgnored() {
         saved = FeaturedFilters(libraries = setOf(uuid("Film"), uuid("Tolta")), genres = setOf(uuid("Tolto")))
         show()
