@@ -426,7 +426,7 @@ Pagina in quattro gruppi (Generale, Da dove, Filtri, Ordine). Qualità minima co
 
 ## 33. Contenuti in evidenza: lingue e «Ripristina tutto» (31 dicembre 2026)
 
-Lingua audio e Lingua sottotitoli nel gruppo Filtri, con i filtri del server usati dalle librerie; valgono per scelta, conteggi, «nessun titolo» e ordine Dinamico. Per le serie il server guarda gli episodi (letto nel sorgente di Jellyfin 12.4, non provato su un server vero). «Azzera filtri» di questa pagina è «Ripristina tutto».
+Lingua audio e Lingua sottotitoli nel gruppo Filtri, con i filtri del server usati dalle librerie; valgono per scelta, conteggi, «nessun titolo» e ordine Dinamico. Per le serie il server guarda gli episodi (letto nel sorgente di Jellyfin 12.4, non provato su un server vero). «Azzera filtri» di questa pagina è «Ripristina tutto». Una lingua già scelta che il server non offre più (cambiate librerie o tipo) resta elencata nel pannello con il suo nome, e si toglie da sola; la sua riga sparisce alla riapertura.
 
 ## 34. Testata delle librerie su due righe (31 dicembre 2026)
 
