@@ -2,6 +2,8 @@ package com.github.damontecres.wholphin.ui.redesign.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.preferences.AppPreference
 import com.github.damontecres.wholphin.preferences.AppSwitchPreference
@@ -54,16 +58,18 @@ class SelectorTest {
         options: List<Int> = (1..40).toList(),
         title: String = "Valore",
         description: String? = null,
+        height: Dp? = null,
+        selector: Int = 0,
     ) {
         composeTestRule.setContent {
             WholphinTheme {
-                Box(Modifier.fillMaxSize()) {
+                Box(height?.let { Modifier.fillMaxWidth().height(it) } ?: Modifier.fillMaxSize()) {
                     SettingsLayout<Unit>(
                         title = "Prova",
                         groups = listOf(PreferenceGroup(R.string.enabled, lines.map { it as AppPreference<Unit, out Any?> })),
                         value = {},
                     ) { preference, modifier ->
-                        if (preference === lines[0]) {
+                        if (preference === lines[selector] && !removed) {
                             SelectorRow(
                                 title = title,
                                 description = description,
@@ -85,6 +91,50 @@ class SelectorTest {
             }
         }
         settle()
+    }
+
+    private var removed by mutableStateOf(false)
+
+    /** A line low enough to move before it opens. The clock stands: nothing moves between the keys */
+    private fun openLow(then: Key) {
+        show(height = 200.dp, selector = 2)
+        press(Key.DirectionDown, Key.DirectionDown)
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeTestRule.waitForIdle()
+        // Still on its way
+        assertEquals(0, count("selector_value"))
+        composeTestRule.onRoot().performKeyInput { pressKey(then) }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+    }
+
+    @Test
+    fun aKeyPressedWhileTheLineMovesDoesNotLeaveIt() {
+        openLow(Key.DirectionDown)
+        assertShown(3)
+        press(Key.DirectionUp)
+        assertShown(4)
+    }
+
+    @Test
+    fun aSecondOkDoesNotOpenItTwice() {
+        openLow(Key.DirectionCenter)
+        assertShown(3)
+        press(Key.DirectionUp, Key.DirectionCenter)
+        assertEquals(listOf(4), applied)
+        assertEquals(0, count("selector_value"))
+    }
+
+    @Test
+    fun aLineRemovedWhileChoosingLeavesThePageAsItWas() {
+        show()
+        press(Key.DirectionCenter)
+        assertEquals(1, count("selector_above"))
+        removed = true
+        settle()
+        assertEquals(0, count("selector_above"))
+        assertEquals(0, count("selector_value"))
     }
 
     private fun settle() {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -288,6 +290,9 @@ internal fun <T> SelectorRow(
     var closedHeight by remember { mutableIntStateOf(0) }
     // Active for as long as a roll lasts after the last change, shown or not
     var moving by remember { mutableStateOf<Job?>(null) }
+    // Between OK & the values: the line may still be moving into sight
+    var pending by remember { mutableStateOf<Job?>(null) }
+    val focus = remember { booleanArrayOf(false) }
     var dimming by remember { mutableStateOf<Job?>(null) }
     var changedAt by remember { mutableLongStateOf(0L) }
 
@@ -308,27 +313,30 @@ internal fun <T> SelectorRow(
     }
 
     fun open() {
-        if (choosing || selector == null) return
-        scope.launch {
-            // The line moves before, so that the value below it has its room
-            coordinates?.let {
-                val room = with(density) { NeighbourRoom.toPx() }
-                intoView.bringIntoView(Rect(0f, -room, it.size.width.toFloat(), it.size.height + room))
+        if (choosing || selector == null || pending?.isActive == true) return
+        pending =
+            scope.launch {
+                // The line moves before, so that the value below it has its room
+                coordinates?.let {
+                    val room = with(density) { NeighbourRoom.toPx() }
+                    intoView.bringIntoView(Rect(0f, -room, it.size.width.toFloat(), it.size.height + room))
+                }
+                // Not on a line which has been left meanwhile
+                if (!focus[0]) return@launch
+                val all = offered
+                index = all.indexOf(current).coerceAtLeast(0)
+                initial = index
+                ok[0] = false
+                before = null
+                moving?.cancel()
+                dimming?.cancel()
+                selector.opacity = 1f
+                selector.progress = 1f
+                selector.oldAbove = null
+                selector.oldBelow = null
+                opened = all
+                selector.owner = me
             }
-            val all = offered
-            index = all.indexOf(current).coerceAtLeast(0)
-            initial = index
-            ok[0] = false
-            before = null
-            moving?.cancel()
-            dimming?.cancel()
-            selector.opacity = 1f
-            selector.progress = 1f
-            selector.oldAbove = null
-            selector.oldBelow = null
-            opened = all
-            selector.owner = me
-        }
     }
 
     /** At either end it stops: it never starts again from the other one */
@@ -375,8 +383,37 @@ internal fun <T> SelectorRow(
         if (live) select(values[next])
     }
 
+    /** After OK & before the values show, the keys are already the line's: none moves the focus */
+    fun held(event: KeyEvent): Boolean {
+        val opening = pending?.takeIf { it.isActive } ?: return false
+        val down = event.type == KeyEventType.KeyDown
+        when (event.key) {
+            Key.DirectionUp, Key.DirectionDown, Key.DirectionRight,
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter,
+            -> {
+                Unit
+            }
+
+            Key.DirectionLeft -> {
+                if (down && event.nativeKeyEvent.repeatCount == 0) {
+                    left.use()
+                    opening.cancel()
+                }
+            }
+
+            Key.Back -> {
+                if (!down) opening.cancel()
+            }
+
+            else -> {
+                return false
+            }
+        }
+        return true
+    }
+
     fun key(event: KeyEvent): Boolean {
-        if (!choosing) return false
+        if (!choosing) return held(event)
         val down = event.type == KeyEventType.KeyDown
         when (event.key) {
             Key.DirectionUp -> {
@@ -421,6 +458,8 @@ internal fun <T> SelectorRow(
         onShownBefore[0] = choosing
     }
     BackHandler(enabled = choosing) { close(keep = false) }
+    // A line which goes away while choosing does not leave the page faded
+    DisposableEffect(selector) { onDispose { if (selector?.owner === me) selector.owner = null } }
 
     // Wide enough for any of them chosen, so that nothing moves while they change
     val measurer = rememberTextMeasurer()
@@ -452,10 +491,15 @@ internal fun <T> SelectorRow(
         onClick = { open() },
         opensPanel = true,
         hint = hint ?: ends?.let { stringResource(R.string.personal_selector_range, it.first, it.second) },
-        choosing = if (choosing) Choosing(up = index < list.lastIndex, down = index > 0, spoken = spoken, key = ::key) else null,
-        onFocusLost = { close(keep = false) },
+        choosing = if (choosing) Choosing(up = index < list.lastIndex, down = index > 0, spoken = spoken) else null,
+        keys = ::key,
+        onFocusLost = {
+            pending?.cancel()
+            close(keep = false)
+        },
         modifier =
             modifier
+                .onFocusChanged { focus[0] = it.hasFocus }
                 .onGloballyPositioned {
                     coordinates = it
                     val host = selector?.host

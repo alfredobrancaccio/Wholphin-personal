@@ -118,8 +118,10 @@ internal fun SettingRow(
     interactionSource: MutableInteractionSource? = null,
     /** Beside the title, if there is room: what the choice goes from & to */
     hint: String? = null,
-    /** The line is choosing its value: its keys are its own */
+    /** The line is choosing its value */
     choosing: Choosing? = null,
+    /** Asked before anyone else: while the line chooses, its keys are its own */
+    keys: ((KeyEvent) -> Boolean)? = null,
     onFocusLost: () -> Unit = {},
     intoView: BringIntoViewRequester? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -163,7 +165,7 @@ internal fun SettingRow(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         modifier =
             modifier
-                .onPreviewKeyEvent { choosing?.key?.invoke(it) == true }
+                .onPreviewKeyEvent { keys?.invoke(it) == true }
                 .then(
                     if (choosing?.spoken != null) {
                         Modifier.semantics {
@@ -233,7 +235,6 @@ internal class Choosing(
     val up: Boolean,
     val down: Boolean,
     val spoken: String?,
-    val key: (KeyEvent) -> Boolean,
 )
 
 /** The title & beside it the hint, which gives way when there is no room */
