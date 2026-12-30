@@ -26,6 +26,7 @@ import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.preferences.AppClickablePreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
+import com.github.damontecres.wholphin.services.languageOptions
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.preferences.ConditionalPreferences
@@ -461,11 +462,11 @@ fun FeaturedSettingsPage(
                                 }
 
                                 Audio -> {
-                                    languageNames(audio, filters.audioLanguages)
+                                    languageNames(filters.audioLanguages)
                                 }
 
                                 Subtitles -> {
-                                    languageNames(subtitles, filters.subtitleLanguages)
+                                    languageNames(filters.subtitleLanguages)
                                 }
 
                                 FromYear -> {
@@ -649,16 +650,14 @@ private fun counted(
 private val FilterValueOption.codes: List<String>
     get() = (value as? List<*>).orEmpty().filterIsInstance<String>()
 
-/** "Any", the names of the chosen ones or, for those the server no longer has, their codes */
+/** "Any" or the names of the chosen ones, also of those the server no longer has */
 @Composable
-private fun languageNames(
-    offered: List<FilterValueOption>,
-    chosen: Set<String>,
-): String {
-    if (chosen.isEmpty()) return stringResource(R.string.personal_featured_any)
-    val names = offered.filter { option -> option.codes.any { it in chosen } }.map { it.name }
-    return names.ifEmpty { chosen.sorted() }.joinToString(", ")
-}
+private fun languageNames(chosen: Set<String>): String =
+    if (chosen.isEmpty()) {
+        stringResource(R.string.personal_featured_any)
+    } else {
+        languageOptions(chosen.sorted()).joinToString(", ") { it.name }
+    }
 
 /** The first line is any language, which is none chosen; more than one means any of them */
 @Composable
@@ -669,12 +668,15 @@ private fun Languages(
     onDismiss: () -> Unit,
     onChoose: (Set<String>) -> Unit,
 ) {
+    // With those chosen which the server no longer has, to take them out one at a time. The lines
+    // stay while the panel is open, or the focused one could go
+    val lines = remember(offered) { languageOptions((offered.flatMap { it.codes } + chosen).distinct()) }
     MultiChoicePanel(
         title = stringResource(title),
-        options = listOf(stringResource(R.string.personal_featured_any)) + offered.map { it.name },
-        checked = listOf(chosen.isEmpty()) + offered.map { option -> option.codes.any { it in chosen } },
+        options = listOf(stringResource(R.string.personal_featured_any)) + lines.map { it.name },
+        checked = listOf(chosen.isEmpty()) + lines.map { option -> option.codes.any { it in chosen } },
         onToggle = { index ->
-            val codes = offered.getOrNull(index - 1)?.codes
+            val codes = lines.getOrNull(index - 1)?.codes
             onChoose(
                 when {
                     codes == null -> emptySet()

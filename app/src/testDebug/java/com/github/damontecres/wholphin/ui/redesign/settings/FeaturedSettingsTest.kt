@@ -263,6 +263,22 @@ class FeaturedSettingsTest {
     }
 
     @Test
+    fun aLanguageTheServerNoLongerHasIsTakenOutAlone() {
+        saved = FeaturedFilters(audioLanguages = setOf("it", "ita", "fra"))
+        show()
+        line(2, 4)
+        focused("Francese, Italiano")
+        press(Key.DirectionCenter)
+        // "Qualsiasi", then "Francese", which the server does not offer, then the others
+        press(Key.DirectionDown)
+        composeTestRule.onNode(isFocused() and hasText("Francese")).assertExists()
+        press(Key.DirectionCenter)
+        settle { saved.audioLanguages == setOf("it", "ita") }
+        // Its line stays while the panel is open
+        composeTestRule.onNode(isFocused() and hasText("Francese")).assertExists()
+    }
+
+    @Test
     fun oneLineForTheGenres() {
         saved = FeaturedFilters(genres = setOf(uuid("Azione"), uuid("Giallo")), excludedGenres = setOf(uuid("Giallo")))
         show()
