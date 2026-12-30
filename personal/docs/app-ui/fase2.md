@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 2: scheda film
 
 Ramo `feature/app-ui-redesign`. La nuova scheda si attiva da **Impostazioni, Avanzate, Interfaccia, Nuova interfaccia**. È spenta di default: senza attivarla si vede la scheda di prima. Vale per film, video e video musicali.

@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Nuovo stile, correzioni dopo la prova su Fire TV
 
 27 dicembre 2026, ramo `feature/app-ui-redesign`, dopo `d0e583d7`. Otto punti, un commit ciascuno, più due rifiniture dopo i controlli. Regole e misure in [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md).

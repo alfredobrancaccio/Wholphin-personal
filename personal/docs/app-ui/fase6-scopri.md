@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 6: Scopri
 
 24 dicembre 2026, ramo `feature/app-ui-redesign`. Vale solo con **Nuova interfaccia** accesa. Parte 1: schede e richieste (approvata, con i sei ritocchi). Parte 2: pagina principale di Scopri e «Mostra altro», in fondo.

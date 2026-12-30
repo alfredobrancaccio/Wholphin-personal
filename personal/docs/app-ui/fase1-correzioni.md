@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 1: correzioni dopo l'approvazione dell'aspetto
 
 23 dicembre 2026, ramo `feature/app-ui-redesign`. Modificati solo file in `ui/redesign/` (app, debug, test) e la documentazione. `LiftLayout` cambia solo per il punto 1; nessun file upstream o del player.

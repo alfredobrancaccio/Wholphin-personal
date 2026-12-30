@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Nuovo stile, prima parte
 
 26 dicembre 2026, ramo `feature/app-ui-redesign`. Caratteri, colori e misure; sfondo e focus; Home, film, serie e menu; aspetto del player. Regole e valori in [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md). Librerie, pannelli, Scopri, playlist e accesso sono la seconda parte.

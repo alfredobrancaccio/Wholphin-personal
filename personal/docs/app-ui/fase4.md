@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 4: Home e menu
 
 Tutto è attivo solo con «Nuova interfaccia». Spento, la Home e la colonna di icone sono quelle di Wholphin (`HomePage.kt` e `NavDrawer.kt` non sono stati modificati).

@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 3: collezioni, focus delle schede e scheda serie
 
 Tutto è attivo solo con **Nuova interfaccia**. Spenta, restano `SeriesDetails.kt`, `SeriesOverview.kt` e `MovieDetails.kt`, non modificati. Verificato in simulazione (Robolectric), **non su un dispositivo né con un server vero**.

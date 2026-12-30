@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 7: impostazioni, accesso e finestre rimaste
 
 Solo con **Avanzate, Interfaccia, Nuova interfaccia** (spenta di default). Spenta, ogni schermata e finestra è quella di prima. Stessi ViewModel, dati, preferenze salvate e valori predefiniti: nessun campo nuovo.

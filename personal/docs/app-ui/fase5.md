@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 5, blocco 1: le librerie nella nuova interfaccia
 
 Attivo solo con **Avanzate, Interfaccia, Nuova interfaccia** (spenta di default). Spenta, restano le schermate di prima. Stessi ViewModel, stessi dati, stesse impostazioni salvate e stessi predefiniti: cambia la presentazione.

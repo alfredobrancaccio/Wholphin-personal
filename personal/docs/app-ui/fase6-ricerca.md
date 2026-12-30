@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 6: ricerca e pagina di una persona
 
 Solo con **Avanzate, Interfaccia, Nuova interfaccia** (spenta di default). Spenta, `PersonRoute` e `SearchRoute` mostrano `PersonPage` e `SearchPage` di prima. Stessi ViewModel, dati e impostazioni salvate.

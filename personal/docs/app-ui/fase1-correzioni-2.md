@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 1: correzioni 5–7
 
 23 dicembre 2026, ramo `feature/app-ui-redesign`. Modificati solo i file del redesign, un'icona nuova e la documentazione. Nessun file upstream o del player.

@@ -1,3 +1,5 @@
+> **Grafica superata: non usare come riferimento.**
+
 # Fase 1: base comune
 
 23 dicembre 2026. Ramo `feature/app-ui-redesign`, commit `64bf1ed3` (sopra `cb6346cd`). Aspetto approvato dal proprietario; le correzioni richieste dopo l'approvazione sono in [fase1-correzioni.md](fase1-correzioni.md).
