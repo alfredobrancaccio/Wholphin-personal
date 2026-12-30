@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -86,8 +87,44 @@ class FeaturedSettingsViewModel
         /** No title has what the filters ask */
         val nothingFound: StateFlow<Boolean> = _nothingFound
 
+        private val _qualities = MutableStateFlow<List<FeaturedQuality>?>(null)
+
+        /** Those of the films of the chosen libraries, null until the server answers */
+        val qualities: StateFlow<List<FeaturedQuality>?> = _qualities
+
+        private val asked = MutableStateFlow<FeaturedFilters?>(null)
+        private val _count = MutableStateFlow<Pair<Int, Int>?>(null)
+
+        /** Titles left & titles there are, for the value being chosen. Null if not known */
+        val count: StateFlow<Pair<Int, Int>?> = _count
+
+        /** Counts the titles of [filters] once they stop changing, null to stop */
+        fun countFor(filters: FeaturedFilters?) {
+            asked.value = filters
+        }
+
         init {
             viewModelScope.launchIO { _filters.value = titles.filters.first() }
+            viewModelScope.launchIO {
+                // Asked again if the libraries, or what they have, change
+                combine(_filters.filterNotNull().map { it.libraries }.distinctUntilChanged(), libraries, ::Pair)
+                    .collectLatest { (chosen, _) ->
+                        _qualities.value = orNull("qualities") { titles.qualities(chosen) }
+                    }
+            }
+            viewModelScope.launchIO {
+                asked.collectLatest { filters ->
+                    _count.value = null
+                    if (filters == null) return@collectLatest
+                    delay(CHECK_AFTER_MS)
+                    _count.value =
+                        orNull("count") {
+                            val all =
+                                FeaturedFilters(libraries = filters.libraries, type = filters.type, onlyUnwatched = false)
+                            titles.count(filters) to titles.count(all)
+                        }
+                }
+            }
             viewModelScope.launchIO {
                 _genres.value =
                     titles
@@ -114,6 +151,20 @@ class FeaturedSettingsViewModel
                 }
             }
         }
+
+        /** Null if the server does not answer */
+        private suspend fun <T> orNull(
+            what: String,
+            block: suspend () -> T,
+        ): T? =
+            try {
+                block()
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "No featured %s", what)
+                null
+            }
 
         /** What the server no longer has is forgotten with the first change */
         fun change(to: (FeaturedFilters) -> FeaturedFilters) {
@@ -162,19 +213,31 @@ private val Reason = line(R.string.personal_featured_show_reason)
 private val Count = line(R.string.personal_featured_count)
 private val Reset = line(R.string.personal_featured_reset)
 
+private fun group(
+    title: Int,
+    vararg lines: AppClickablePreference<FeaturedSettings>,
+) = PreferenceGroup<FeaturedSettings>(
+    title = title,
+    preferences = emptyList(),
+    conditionalPreferences = listOf(ConditionalPreferences({ it.shown }, lines.toList())),
+)
+
 private val groups =
     listOf(
         PreferenceGroup(
-            title = R.string.personal_home_featured,
+            title = R.string.personal_featured_group_general,
             preferences = listOf(Show),
+            conditionalPreferences = listOf(ConditionalPreferences({ it.shown }, listOf(Count, Reset))),
+        ),
+        group(R.string.personal_featured_group_source, Libraries, Distribution, Type),
+        group(R.string.personal_featured_group_filters, Quality, Rating, FromYear, Genres, Excluded, Unwatched),
+        PreferenceGroup(
+            title = R.string.personal_featured_order,
+            preferences = emptyList(),
             conditionalPreferences =
                 listOf(
-                    ConditionalPreferences(
-                        { it.shown },
-                        listOf(Libraries, Distribution, Type, Rating, Quality, Genres, Excluded, FromYear, Unwatched, Order),
-                    ),
+                    ConditionalPreferences({ it.shown }, listOf(Order)),
                     ConditionalPreferences({ it.shown && it.filters.order == FeaturedOrder.DYNAMIC }, listOf(Reason)),
-                    ConditionalPreferences({ it.shown }, listOf(Count, Reset)),
                 ),
         ),
     )
@@ -211,6 +274,8 @@ fun FeaturedSettingsPage(
     val filters = (saved ?: FeaturedFilters()).existing(libraries, genres)
     val shown = HomeFeaturedPreference.getter(preferences.value)
     var open by remember { mutableStateOf<AppClickablePreference<FeaturedSettings>?>(null) }
+    val qualities by viewModel.qualities.collectAsStateWithLifecycle()
+    val count by viewModel.count.collectAsStateWithLifecycle()
 
     SettingsLayout(
         title = stringResource(R.string.personal_home_featured),
@@ -272,6 +337,10 @@ fun FeaturedSettingsPage(
                     value = filters.minRating,
                     label = { ratingLabel(it) },
                     onSelect = { rating -> viewModel.change { it.copy(minRating = rating) } },
+                    hint = counted(count, films = filters.type == FeaturedType.MOVIES),
+                    onShown = { choosing, rating ->
+                        viewModel.countFor(filters.copy(minRating = rating).takeIf { choosing })
+                    },
                     modifier = rowModifier,
                 )
             }
@@ -280,10 +349,19 @@ fun FeaturedSettingsPage(
                 SelectorRow(
                     title = title,
                     description = stringResource(R.string.personal_featured_quality_about),
-                    options = FeaturedQuality.entries,
+                    options = qualityChoices(qualities, filters.quality),
                     value = filters.quality,
                     label = { stringResource(it.label) },
                     onSelect = { quality -> viewModel.change { it.copy(quality = quality) } },
+                    // Only films have a quality
+                    hint = counted(count, films = true),
+                    onShown = { choosing, quality ->
+                        viewModel.countFor(
+                            filters
+                                .copy(quality = quality, type = FeaturedType.MOVIES)
+                                .takeIf { choosing && filters.type != FeaturedType.SERIES },
+                        )
+                    },
                     modifier = rowModifier,
                 )
             }
@@ -467,6 +545,28 @@ fun FeaturedSettingsPage(
     }
 }
 
+/** Lowest first, "Any" at the bottom. What is chosen stays, even if there is none left */
+internal fun qualityChoices(
+    present: List<FeaturedQuality>?,
+    chosen: FeaturedQuality,
+): List<FeaturedQuality> {
+    // Not known: all of them
+    val there = present ?: FeaturedQuality.entries
+    return (there + chosen + FeaturedQuality.ANY).distinct().sortedBy { it.ordinal }
+}
+
+/** "312 films out of 540", nothing if not known */
+@Composable
+private fun counted(
+    count: Pair<Int, Int>?,
+    films: Boolean,
+): String =
+    count
+        ?.let {
+            val words = if (films) R.string.personal_featured_count_films else R.string.personal_featured_count_titles
+            stringResource(words, it.first, it.second)
+        }.orEmpty()
+
 /** Their names if few, else how many */
 @Composable
 private fun chosenNames(
@@ -527,8 +627,13 @@ private val FeaturedQuality.label
     get() =
         when (this) {
             FeaturedQuality.ANY -> R.string.personal_featured_any
+            FeaturedQuality.SD480 -> R.string.personal_featured_quality_480
+            FeaturedQuality.SD576 -> R.string.personal_featured_quality_576
             FeaturedQuality.HD -> R.string.personal_featured_quality_hd
+            FeaturedQuality.FULL_HD -> R.string.personal_featured_quality_1080
+            FeaturedQuality.QHD -> R.string.personal_featured_quality_1440
             FeaturedQuality.UHD -> R.string.personal_featured_quality_4k
+            FeaturedQuality.UHD8K -> R.string.personal_featured_quality_8k
         }
 
 private val FeaturedOrder.label

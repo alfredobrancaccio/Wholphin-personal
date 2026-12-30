@@ -293,6 +293,8 @@ internal fun <T> SettingsLayout(
                                     },
                         ) {
                             itemsIndexed(groups) { index, group ->
+                                // A group with nothing to set now is not offered
+                                if (shown[index].isEmpty()) return@itemsIndexed
                                 SectionItem(
                                     title = stringResource(group.title),
                                     open = index == section,

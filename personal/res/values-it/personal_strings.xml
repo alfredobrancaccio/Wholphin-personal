@@ -108,7 +108,7 @@
     <string name="personal_featured_rating_from">%1$d o più</string>
     <string name="personal_featured_quality">Qualità minima</string>
     <string name="personal_featured_quality_about">Vale solo per i film</string>
-    <string name="personal_featured_quality_hd">HD</string>
+    <string name="personal_featured_quality_hd">720p</string>
     <string name="personal_featured_quality_4k">4K</string>
     <string name="personal_featured_excluded_genres">Generi da escludere</string>
     <string name="personal_featured_no_genre">Nessuno</string>
@@ -228,4 +228,14 @@
     <string name="personal_preferred_languages_summary">Lingua dell\'audio, lingua e modalità dei sottotitoli, solo per questo profilo</string>
     <string name="personal_selector_range">Da %1$s a %2$s</string>
     <string name="personal_selector_spoken">%1$s, minimo %2$s, massimo %3$s</string>
+    <string name="personal_featured_quality_480">480p</string>
+    <string name="personal_featured_quality_576">576p</string>
+    <string name="personal_featured_quality_1080">1080p</string>
+    <string name="personal_featured_quality_1440">1440p</string>
+    <string name="personal_featured_quality_8k">8K</string>
+    <string name="personal_featured_group_general">Generale</string>
+    <string name="personal_featured_group_source">Da dove</string>
+    <string name="personal_featured_group_filters">Filtri</string>
+    <string name="personal_featured_count_films">%1$d film su %2$d</string>
+    <string name="personal_featured_count_titles">%1$d titoli su %2$d</string>
 </resources>

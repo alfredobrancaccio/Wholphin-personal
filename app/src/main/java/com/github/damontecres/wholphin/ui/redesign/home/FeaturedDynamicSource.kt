@@ -228,7 +228,8 @@ internal suspend fun dynamicCandidates(
             randomAnswers
                 .groupBy { it.request.parentId }
                 .mapValues { library -> library.value.sumOf { it.total } }
-        DynamicFound(candidates, totals)
+        // The same film may answer to two requests, see [featuredRequests]
+        DynamicFound(candidates.distinctBy { it.item.id to it.kind }, totals)
     }
 
 /** Fields of a title which is shown */

@@ -15,6 +15,7 @@ import com.github.damontecres.wholphin.services.KeyValueService
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.services.NavDrawerService
 import com.github.damontecres.wholphin.ui.main.settings.Library
+import com.github.damontecres.wholphin.ui.util.StreamFormatting
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -172,24 +173,120 @@ class FeaturedFiltersTest {
         val saved = Json.decodeFromString<FeaturedFilters>("""{"minRating":7,"order":"RANDOM","count":4}""")
         assertEquals(FeaturedFilters(minRating = 7, order = FeaturedOrder.RANDOM, count = 4), saved)
         assertEquals(FeaturedDistribution.BALANCED, saved.distribution)
+        // HD is now 720p & UHD 4K
+        assertEquals(1025, Json.decodeFromString<FeaturedFilters>("""{"quality":"HD"}""").quality.minWidth)
+        assertEquals(2561, Json.decodeFromString<FeaturedFilters>("""{"quality":"UHD"}""").quality.minWidth)
     }
 
     @Test
     fun theQualityIsForFilmsOnly() {
+        // The server cannot ask for "as wide or as tall": the films twice, the series as they are
         val asked = ask(FeaturedFilters(quality = FeaturedQuality.UHD))
-        assertEquals(listOf(true, null), asked.map { it.is4k })
-        assertEquals(listOf(BaseItemKind.SERIES), asked[1].includeItemTypes?.toList())
-        assertEquals(true, ask(FeaturedFilters(quality = FeaturedQuality.HD, type = FeaturedType.MOVIES)).single().isHd)
-
-        // Both in one library: still one request, the few titles of its answer are looked at here
-        val filters = FeaturedFilters(quality = FeaturedQuality.HD, libraries = setOf(mixed.itemId))
-        val request = ask(filters, listOf(mixed)).single()
-        assertNull(request.isHd)
-        val answer =
-            listOf(title("SD", width = 720), title("HD", width = 1920), title("Ignota"), title("Serie", BaseItemKind.SERIES))
-                .map { BaseItem(it, false) }
-        assertEquals(listOf("HD", "Serie"), answer.withQuality(filters, request).map { it.name })
+        assertEquals(
+            listOf(Triple(films.itemId, 2561, null), Triple(films.itemId, null, 1441), Triple(series.itemId, null, null)),
+            asked.map { Triple(it.parentId, it.minWidth, it.minHeight) },
+        )
+        // Both kinds in one library are asked apart
+        val both = ask(FeaturedFilters(quality = FeaturedQuality.HD, libraries = setOf(mixed.itemId)), listOf(mixed))
+        assertEquals(
+            listOf(listOf(BaseItemKind.SERIES), listOf(BaseItemKind.MOVIE), listOf(BaseItemKind.MOVIE)),
+            both.map { it.includeItemTypes?.toList() },
+        )
     }
+
+    @Test
+    fun theQualitiesAreThoseOfTheLabels() {
+        fun of(
+            width: Int,
+            height: Int,
+        ) = FeaturedQuality.entries.last {
+            it == FeaturedQuality.ANY || width >= it.minWidth!! || height >= it.minHeight!!
+        }
+        // Wide screens & 4:3, as the labels say
+        listOf(1920 to 800, 1440 to 1080, 3840 to 1600, 1280 to 544, 720 to 480, 720 to 576, 7680 to 3200).forEach {
+            val label = StreamFormatting.resolutionString(it.first, it.second, false)
+            val quality = of(it.first, it.second)
+            val name =
+                when (quality) {
+                    FeaturedQuality.UHD8K -> "8K"
+                    FeaturedQuality.UHD -> "4K"
+                    FeaturedQuality.QHD -> "1440p"
+                    FeaturedQuality.FULL_HD -> "1080p"
+                    FeaturedQuality.HD -> "720p"
+                    FeaturedQuality.SD576 -> "576p"
+                    FeaturedQuality.SD480 -> if (label.startsWith("540")) "540p" else "480p"
+                    FeaturedQuality.ANY -> ""
+                }
+            assertEquals("$it", label.removeSuffix("p"), name.removeSuffix("p"))
+        }
+    }
+
+    /** Films of the given sizes, counted as the server does */
+    private fun sizes(vararg sizes: Pair<Int, Int>) {
+        coEvery { GetItemsRequestHandler.execute(any(), any()) } answers {
+            val request = secondArg<GetItemsRequest>()
+            val found =
+                sizes.count { (width, height) ->
+                    (request.minWidth == null || width >= request.minWidth!!) &&
+                        (request.minHeight == null || height >= request.minHeight!!)
+                }
+            Response(
+                BaseItemDtoQueryResult(
+                    emptyList(),
+                    if (request.parentId in
+                        listOf(null, films.itemId)
+                    ) {
+                        found
+                    } else {
+                        0
+                    },
+                    0,
+                ),
+                200,
+                emptyMap(),
+            )
+        }
+    }
+
+    @Test
+    fun onlyTheQualitiesThereAre() =
+        runBlocking {
+            sizes(720 to 480, 1920 to 800, 1440 to 1080)
+            assertEquals(listOf(FeaturedQuality.SD480, FeaturedQuality.FULL_HD), titles().qualities(emptySet()))
+            sizes(3840 to 1600, 1280 to 720)
+            assertEquals(listOf(FeaturedQuality.HD, FeaturedQuality.UHD), titles().qualities(emptySet()))
+            // Another library, without films
+            assertTrue(titles().qualities(setOf(series.itemId)).isEmpty())
+        }
+
+    @Test
+    fun aFilmWideAndTallEnoughIsCountedOnce() =
+        runBlocking {
+            sizes(3840 to 2160, 3840 to 1600, 1440 to 1080)
+            assertEquals(3, titles().count(FeaturedFilters(type = FeaturedType.MOVIES, quality = FeaturedQuality.FULL_HD)))
+            assertEquals(2, titles().count(FeaturedFilters(type = FeaturedType.MOVIES, quality = FeaturedQuality.UHD)))
+        }
+
+    /** The server cannot leave genres out: those with a chosen or left out one, less those left out */
+    @Test
+    fun theCountWithGenresIsExact() =
+        runBlocking {
+            val action = uuid("Azione")
+            val horror = uuid("Horror")
+            val titles = List(10) { setOf(action) } + List(3) { setOf(action, horror) } + List(5) { setOf(horror) } + List(7) { emptySet() }
+            coEvery { GetItemsRequestHandler.execute(any(), any()) } answers {
+                val request = secondArg<GetItemsRequest>()
+                asked += request
+                val asked = request.genreIds.orEmpty()
+                val found = titles.count { of -> asked.isEmpty() || of.any { it in asked } }
+                Response(BaseItemDtoQueryResult(emptyList(), found, 0), 200, emptyMap())
+            }
+            val one = FeaturedFilters(libraries = setOf(films.itemId))
+            assertEquals(10, titles().count(one.copy(genres = setOf(action), excludedGenres = setOf(horror))))
+            assertEquals(17, titles().count(one.copy(excludedGenres = setOf(horror))))
+            assertEquals(13, titles().count(one.copy(genres = setOf(action))))
+            assertTrue(asked.all { it.limit == 0 })
+        }
 
     @Test
     fun onlyLibrariesOfFilmsAndSeries() {

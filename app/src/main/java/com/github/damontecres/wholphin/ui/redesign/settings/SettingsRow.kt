@@ -52,6 +52,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -192,7 +193,7 @@ internal fun SettingRow(
                     modifier = Modifier.fillMaxWidth().padding(top = RowTop),
                 ) {
                     Column(Modifier.weight(1f)) {
-                        TitleLine(title, hint.takeIf { choosing != null }, Modifier.alpha(titleAlpha))
+                        TitleLine(title, hint?.takeIf { choosing != null && it.isNotEmpty() }, Modifier.alpha(titleAlpha))
                         if (!state.isNullOrBlank()) {
                             Text(
                                 text = state,
@@ -266,7 +267,8 @@ private fun TitleLine(
                 ?.takeIf { name.width + gap + it.width <= constraints.maxWidth }
         layout(constraints.maxWidth, name.height) {
             name.placeRelative(0, 0)
-            words?.placeRelative(name.width + gap, 0)
+            // On the same line of writing
+            words?.placeRelative(name.width + gap, name[FirstBaseline] - words[FirstBaseline])
         }
     }
 }

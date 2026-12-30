@@ -9,11 +9,9 @@ package com.github.damontecres.wholphin.ui.redesign.home
 
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
-import com.github.damontecres.wholphin.data.filter.FilterVideoType
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.data.filter.PlayedFilter
-import com.github.damontecres.wholphin.data.filter.VideoTypeFilter
 import com.github.damontecres.wholphin.data.filter.YearFilter
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
@@ -57,8 +55,25 @@ import javax.inject.Singleton
 @Serializable
 enum class FeaturedType { ALL, MOVIES, SERIES }
 
+/**
+ * The least quality of the films, lowest first, as the labels of the app tell them apart: a film is of
+ * a class if it is as wide as [minWidth] or as tall as [minHeight], so that wide screens & 4:3 both
+ * count. The names are those saved: HD is now 720p & UHD 4K
+ */
 @Serializable
-enum class FeaturedQuality { ANY, HD, UHD }
+enum class FeaturedQuality(
+    val minWidth: Int? = null,
+    val minHeight: Int? = null,
+) {
+    ANY,
+    SD480(721, 405),
+    SD576(961, 545),
+    HD(1025, 577),
+    FULL_HD(1281, 963),
+    QHD(1921, 1081),
+    UHD(2561, 1441),
+    UHD8K(5121, 4321),
+}
 
 @Serializable
 enum class FeaturedDistribution { BALANCED, PROPORTIONAL, NONE }
@@ -94,11 +109,9 @@ data class FeaturedFilters(
     val asksServer: Boolean get() = chosen.copy(count = FEATURED_MAX) != FeaturedFilters()
 }
 
-/** From a small answer: only what a library of both films & series cannot ask */
+/** From a small answer: only what the server cannot leave out */
 private const val CHECKED_HERE = 30
 private const val SIMILAR_ASKED = 12
-private const val HD_WIDTH = 1200
-private const val UHD_WIDTH = 3800
 
 private val filmsAndSeries = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
 
@@ -143,16 +156,14 @@ internal fun featuredRequests(
             .ifEmpty { homeLibraries.mapNotNull { id -> libraries.find { it.itemId == id } } }
     val proportional = filters.distribution == FeaturedDistribution.PROPORTIONAL
 
-    // Series have no quality: only with films alone the server can be asked for it
     fun request(
         parentId: UUID?,
         kinds: List<BaseItemKind>,
     ): GetItemsRequest {
-        val checkedHere = filters.quality != FeaturedQuality.ANY && kinds.size > 1
         // The server cannot leave genres out: some more are asked for, see [withoutGenres]
         val more = filters.excludedGenres.isNotEmpty()
         return filters
-            .itemsFilter(withQuality = kinds == listOf(BaseItemKind.MOVIE), thisYear = thisYear)
+            .itemsFilter(thisYear)
             .applyTo(
                 GetItemsRequest(
                     userId = userId,
@@ -171,18 +182,26 @@ internal fun featuredRequests(
                     imageTypes = listOf(ImageType.BACKDROP),
                     // A library which shows its collections would answer with them
                     collapseBoxSetItems = false,
-                    fields =
-                        HomeItemFields + ItemFields.DATE_CREATED +
-                            if (checkedHere) listOf(ItemFields.WIDTH) else emptyList(),
-                    limit =
-                        when {
-                            more -> maxOf(CHECKED_HERE, filters.count * 3)
-                            checkedHere -> CHECKED_HERE
-                            else -> filters.count
-                        },
+                    fields = HomeItemFields + ItemFields.DATE_CREATED,
+                    limit = if (more) maxOf(CHECKED_HERE, filters.count * 3) else filters.count,
                 ),
                 overwriteIncludeTypes = false,
             )
+    }
+
+    // Series have no quality. The server cannot ask for "as wide or as tall": films twice, on their own
+    fun requests(
+        parentId: UUID?,
+        kinds: List<BaseItemKind>,
+    ): List<GetItemsRequest> {
+        if (filters.quality == FeaturedQuality.ANY || BaseItemKind.MOVIE !in kinds) {
+            return listOf(request(parentId, kinds))
+        }
+        val films = request(parentId, listOf(BaseItemKind.MOVIE))
+        val others = kinds - BaseItemKind.MOVIE
+        return listOfNotNull(others.takeIf { it.isNotEmpty() }?.let { request(parentId, it) }) +
+            films.copy(minWidth = filters.quality.minWidth) +
+            films.copy(minHeight = filters.quality.minHeight)
     }
 
     // One for each library, unless they are all one
@@ -190,31 +209,13 @@ internal fun featuredRequests(
     if (each.isNotEmpty()) {
         return each.flatMap { library ->
             val kinds = wanted.filter { library.onlyKind == null || library.onlyKind == it }
-            when {
-                kinds.isEmpty() -> emptyList()
-
-                // To count what each one has, the server is asked for its quality: films on their own
-                proportional && filters.quality != FeaturedQuality.ANY -> kinds.map { request(library.itemId, listOf(it)) }
-
-                else -> listOf(request(library.itemId, kinds))
-            }
+            if (kinds.isEmpty()) emptyList() else requests(library.itemId, kinds)
         }
     }
-    // All of them at once, or films & series on their own when each has its libraries
-    val apart =
-        filters.quality != FeaturedQuality.ANY && wanted.size > 1 && libraries.isNotEmpty() &&
-            libraries.none { it.onlyKind == null }
-    return if (apart) {
-        wanted.filter { kind -> libraries.any { it.onlyKind == kind } }.map { request(null, listOf(it)) }
-    } else {
-        listOf(request(null, wanted))
-    }
+    return requests(null, wanted)
 }
 
-private fun FeaturedFilters.itemsFilter(
-    withQuality: Boolean,
-    thisYear: Int,
-): GetItemsFilter {
+private fun FeaturedFilters.itemsFilter(thisYear: Int): GetItemsFilter {
     fun <T> GetItemsFilter.with(
         by: ItemFilterBy<T>,
         value: T?,
@@ -225,24 +226,6 @@ private fun FeaturedFilters.itemsFilter(
         .with(PlayedFilter, false.takeIf { onlyUnwatched })
         // What is about to come out has next year's date
         .with(YearFilter, fromYear?.let { (it..maxOf(it, thisYear + 1)).toList() })
-        .with(
-            VideoTypeFilter,
-            when (quality) {
-                FeaturedQuality.ANY -> null
-                FeaturedQuality.HD -> listOf(FilterVideoType.HD)
-                FeaturedQuality.UHD -> listOf(FilterVideoType.FOUR_K)
-            }?.takeIf { withQuality },
-        )
-}
-
-/** The films of a small answer whose quality the server could not be asked for. Series have none */
-internal fun List<BaseItem>.withQuality(
-    filters: FeaturedFilters,
-    request: GetItemsRequest,
-): List<BaseItem> {
-    if (request.fields?.contains(ItemFields.WIDTH) != true) return this
-    val minWidth = if (filters.quality == FeaturedQuality.UHD) UHD_WIDTH else HD_WIDTH
-    return filter { it.type != BaseItemKind.MOVIE || (it.data.width ?: 0) >= minWidth }
 }
 
 /** The exclusion wins over the inclusion */
@@ -428,14 +411,80 @@ class FeaturedTitles
             return ask(filters.copy(genres = left), libraries, homeLibraries)
         }
 
-        /** How many titles of [request] have one of [genres] */
-        private suspend fun countOf(
+        /** How many titles [request] has, with [genres] in place of its own */
+        private suspend fun total(
             request: GetItemsRequest,
-            genres: Set<UUID>,
+            genres: Collection<UUID>?,
         ): Int =
             GetItemsRequestHandler
-                .execute(api, request.copy(genreIds = genres.toList(), limit = 0, enableTotalRecordCount = true))
-                .content.totalRecordCount
+                .execute(
+                    api,
+                    request.copy(genreIds = genres?.takeIf { it.isNotEmpty() }?.toList(), limit = 0, enableTotalRecordCount = true),
+                ).content.totalRecordCount
+
+        /** As [total], without the films already counted by the request for their width */
+        private suspend fun own(
+            filters: FeaturedFilters,
+            request: GetItemsRequest,
+            genres: Collection<UUID>?,
+        ): Int {
+            val all = total(request, genres)
+            if (request.minHeight == null) return all
+            return all - total(request.copy(minWidth = filters.quality.minWidth), genres)
+        }
+
+        /**
+         * Exactly how many titles [request] has: the server cannot leave genres out, but those with a
+         * chosen or a left out one, less those with a left out one, are the same
+         */
+        private suspend fun exact(
+            filters: FeaturedFilters,
+            request: GetItemsRequest,
+        ): Int {
+            val excluded = filters.excludedGenres
+            if (excluded.isEmpty()) return own(filters, request, request.genreIds)
+            val either = if (filters.genres.isEmpty()) null else filters.genres + excluded
+            return maxOf(0, own(filters, request, either) - own(filters, request, excluded))
+        }
+
+        /** How many titles have what [filters] ask. Throws if the server does not answer */
+        suspend fun count(filters: FeaturedFilters): Int =
+            coroutineScope {
+                val libraries =
+                    navDrawerService.state
+                        .first { it.allLibraries.isNotEmpty() }
+                        .allLibraries
+                        .withFeatured()
+                val all = filters.copy(distribution = FeaturedDistribution.NONE, order = FeaturedOrder.RECENT)
+                featuredRequests(all, libraries, serverRepository.currentUser?.id)
+                    .map { request -> async { exact(filters, request) } }
+                    .awaitAll()
+                    .sum()
+            }
+
+        /** The qualities of the films of the chosen libraries. Throws if the server does not answer */
+        suspend fun qualities(chosen: Set<UUID>): List<FeaturedQuality> =
+            coroutineScope {
+                val atLeast =
+                    FeaturedQuality.entries
+                        .filter { it != FeaturedQuality.ANY }
+                        .map { quality ->
+                            async {
+                                count(
+                                    FeaturedFilters(
+                                        libraries = chosen,
+                                        type = FeaturedType.MOVIES,
+                                        quality = quality,
+                                        onlyUnwatched = false,
+                                    ),
+                                )
+                            }
+                        }.awaitAll()
+                // Those which have films of their own, not only of the higher ones
+                FeaturedQuality.entries
+                    .filter { it != FeaturedQuality.ANY }
+                    .filterIndexed { index, _ -> atLeast[index] > (atLeast.getOrNull(index + 1) ?: 0) }
+            }
 
         private val server =
             object : DynamicServer {
@@ -568,27 +617,15 @@ class FeaturedTitles
                 GetItemsRequestHandler
                     .execute(api, if (count) request.copy(enableTotalRecordCount = true) else request)
                     .content
-            val fetched = result.items.map { BaseItem(it, false) }.withQuality(filters, request)
-            val items = fetched.withoutGenres(filters.excludedGenres)
+            val items = result.items.map { BaseItem(it, false) }.withoutGenres(filters.excludedGenres)
             val total =
                 when {
-                    !count -> {
-                        items.size
-                    }
+                    !count -> items.size
 
-                    filters.excludedGenres.isEmpty() -> {
-                        result.totalRecordCount
-                    }
+                    // The films of both requests are counted once
+                    filters.excludedGenres.isEmpty() && request.minHeight == null -> result.totalRecordCount
 
-                    // Those of the genres left out can be counted only without chosen ones
-                    filters.genres.isEmpty() -> {
-                        maxOf(items.size, result.totalRecordCount - countOf(request, filters.excludedGenres))
-                    }
-
-                    // Else as many as in the part which was fetched
-                    else -> {
-                        if (fetched.isEmpty()) 0 else (result.totalRecordCount.toLong() * items.size / fetched.size).toInt()
-                    }
+                    else -> maxOf(0, exact(filters, request))
                 }
             return FeaturedAnswer(request, items, total)
         }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -212,11 +214,19 @@ internal fun <T> SelectorRow(
     modifier: Modifier = Modifier,
     description: String? = null,
     live: Boolean = LocalPreviewInPage.current,
+    /** In place of the range: what the value shown would do */
+    hint: String? = null,
+    /** Told the value shown while choosing, then that it has ended */
+    onShown: (choosing: Boolean, value: T) -> Unit = { _, _ -> },
 ) {
     val selector = LocalSelector.current
     val left = LocalLeftPress.current
     val scope = rememberCoroutineScope()
     val me = remember { Any() }
+    // The line may keep the first handlers it was given: these are always the last ones
+    val offered by rememberUpdatedState(options)
+    val current by rememberUpdatedState(value)
+    val select by rememberUpdatedState(onSelect)
     val intoView = remember { BringIntoViewRequester() }
     val density = LocalDensity.current
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -226,6 +236,7 @@ internal fun <T> SelectorRow(
     var index by remember { mutableIntStateOf(0) }
     var initial by remember { mutableIntStateOf(0) }
     val ok = remember { booleanArrayOf(false) }
+    val onShownBefore = remember { booleanArrayOf(false) }
     val list = opened ?: options
     val labels = list.map { label(it) }
     val choosing = opened != null
@@ -244,8 +255,8 @@ internal fun <T> SelectorRow(
     fun close(keep: Boolean) {
         val values = opened ?: return
         if (index != initial) {
-            if (keep && !live) onSelect(values[index])
-            if (!keep && live) onSelect(values[initial])
+            if (keep && !live) select(values[index])
+            if (!keep && live) select(values[initial])
         }
         opened = null
         if (selector?.owner === me) selector.owner = null
@@ -259,8 +270,8 @@ internal fun <T> SelectorRow(
                 val room = with(density) { NeighbourRoom.toPx() }
                 intoView.bringIntoView(Rect(0f, -room, it.size.width.toFloat(), it.size.height + room))
             }
-            val all = options
-            index = all.indexOf(value).coerceAtLeast(0)
+            val all = offered
+            index = all.indexOf(current).coerceAtLeast(0)
             initial = index
             ok[0] = false
             before = null
@@ -300,7 +311,7 @@ internal fun <T> SelectorRow(
             state.progress = if (single) 0f else 1f
         }
         index = next
-        if (live) onSelect(values[next])
+        if (live) select(values[next])
     }
 
     fun key(event: KeyEvent): Boolean {
@@ -343,6 +354,11 @@ internal fun <T> SelectorRow(
         return true
     }
     if (choosing) show()
+    val scrolled = if (choosing) list.getOrNull(index) ?: value else value
+    LaunchedEffect(choosing, index) {
+        if (choosing || onShownBefore[0]) onShown(choosing, scrolled)
+        onShownBefore[0] = choosing
+    }
     BackHandler(enabled = choosing) { close(keep = false) }
 
     // Wide enough for any of them chosen, so that the title never moves
@@ -361,9 +377,9 @@ internal fun <T> SelectorRow(
     SettingRow(
         title = title,
         description = description,
-        onClick = ::open,
+        onClick = { open() },
         opensPanel = true,
-        hint = ends?.let { stringResource(R.string.personal_selector_range, it.first, it.second) },
+        hint = hint ?: ends?.let { stringResource(R.string.personal_selector_range, it.first, it.second) },
         choosing = if (choosing) Choosing(up = index < list.lastIndex, down = index > 0, spoken = spoken, key = ::key) else null,
         onFocusLost = { close(keep = false) },
         modifier =

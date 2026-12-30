@@ -99,7 +99,7 @@
     <string name="personal_featured_rating_from">%1$d or higher</string>
     <string name="personal_featured_quality">Minimum quality</string>
     <string name="personal_featured_quality_about">Applies to films only</string>
-    <string name="personal_featured_quality_hd">HD</string>
+    <string name="personal_featured_quality_hd">720p</string>
     <string name="personal_featured_quality_4k">4K</string>
     <string name="personal_featured_excluded_genres">Genres to leave out</string>
     <string name="personal_featured_no_genre">None</string>
@@ -252,4 +252,14 @@
     <string name="personal_preferred_languages_summary" tools:ignore="MissingTranslation">Audio language, subtitle language and mode, for this profile only</string>
     <string name="personal_selector_range" tools:ignore="MissingTranslation">From %1$s to %2$s</string>
     <string name="personal_selector_spoken" tools:ignore="MissingTranslation">%1$s, minimum %2$s, maximum %3$s</string>
+    <string name="personal_featured_quality_480" tools:ignore="MissingTranslation">480p</string>
+    <string name="personal_featured_quality_576" tools:ignore="MissingTranslation">576p</string>
+    <string name="personal_featured_quality_1080" tools:ignore="MissingTranslation">1080p</string>
+    <string name="personal_featured_quality_1440" tools:ignore="MissingTranslation">1440p</string>
+    <string name="personal_featured_quality_8k" tools:ignore="MissingTranslation">8K</string>
+    <string name="personal_featured_group_general" tools:ignore="MissingTranslation">General</string>
+    <string name="personal_featured_group_source" tools:ignore="MissingTranslation">From where</string>
+    <string name="personal_featured_group_filters" tools:ignore="MissingTranslation">Filters</string>
+    <string name="personal_featured_count_films" tools:ignore="MissingTranslation">%1$d films out of %2$d</string>
+    <string name="personal_featured_count_titles" tools:ignore="MissingTranslation">%1$d titles out of %2$d</string>
 </resources>

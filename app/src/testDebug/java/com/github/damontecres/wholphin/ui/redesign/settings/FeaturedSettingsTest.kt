@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
@@ -71,8 +72,27 @@ class FeaturedSettingsTest {
             coEvery { genres() } returns listOf("Giallo", "Azione", "Fantascienza").associateBy { uuid(it) }
             coEvery { find(any()) } answers { List(found) { mockk() } }
             coEvery { save(any()) } answers { saved = firstArg() }
+            coEvery { qualities(any()) } answers { this@FeaturedSettingsTest.qualities }
+            coEvery { count(any()) } answers {
+                val asked = firstArg<FeaturedFilters>()
+                if (asked == FeaturedFilters(libraries = asked.libraries, type = asked.type, onlyUnwatched = false)) 540 else 312
+            }
         }
     private lateinit var models: SettingsModels
+    private var qualities = listOf(FeaturedQuality.HD, FeaturedQuality.UHD)
+
+    /** 0 general, 1 from where, 2 filters, 3 order */
+    private fun line(
+        section: Int,
+        line: Int,
+    ) {
+        composeTestRule.onNodeWithTag("section_$section").requestFocus()
+        composeTestRule.waitForIdle()
+        press(Key.DirectionRight)
+        // It may come back to where it was left
+        press(Key.DirectionUp, 6)
+        press(Key.DirectionDown, line)
+    }
 
     private fun show() {
         models = SettingsModels()
@@ -86,7 +106,7 @@ class FeaturedSettingsTest {
                 }
             }
         }
-        settle { composeTestRule.onAllNodes(hasText("Librerie")).fetchSemanticsNodes().isNotEmpty() }
+        settle { composeTestRule.onAllNodes(hasText("Da dove")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun settle(until: () -> Boolean) {
@@ -118,8 +138,7 @@ class FeaturedSettingsTest {
     fun oneChoiceAndSeveral() {
         show()
         composeTestRule.onNodeWithTag("featured_show").assertIsFocused()
-        shows("Vale solo per i film")
-        press(Key.DirectionDown)
+        line(1, 0)
         focused("Tutte")
         press(Key.DirectionCenter)
         press(Key.DirectionDown, 2)
@@ -129,7 +148,7 @@ class FeaturedSettingsTest {
         assertEquals(1, dialogs())
         press(Key.Back)
         focused("Serie TV")
-        press(Key.DirectionDown, 3)
+        line(2, 1)
         press(Key.DirectionCenter)
         press(Key.DirectionUp, 3)
         press(Key.DirectionCenter)
@@ -137,7 +156,7 @@ class FeaturedSettingsTest {
         settle { saved.minRating == 7 }
         focused("7 o più")
 
-        press(Key.DirectionDown, 8)
+        line(0, 2)
         composeTestRule.onNodeWithTag("featured_reset").assertIsFocused()
         press(Key.DirectionCenter)
         settle { saved == FeaturedFilters() }
@@ -147,7 +166,7 @@ class FeaturedSettingsTest {
     fun theReasonIsOfferedOnlyWithTheDynamicOrder() {
         saved = FeaturedFilters(order = FeaturedOrder.DYNAMIC, minRating = 7)
         show()
-        press(Key.DirectionDown, 11)
+        line(3, 1)
         composeTestRule.onNodeWithTag("featured_reason").assertIsFocused()
         // The check of the filters waits a little, on a real clock
         coVerify(timeout = 5000) { titles.find(any()) }
@@ -159,26 +178,78 @@ class FeaturedSettingsTest {
     }
 
     @Test
+    fun theQualitiesAreThoseThereAreAndTheOneChosen() {
+        assertEquals(
+            listOf(FeaturedQuality.ANY, FeaturedQuality.SD480, FeaturedQuality.FULL_HD),
+            qualityChoices(listOf(FeaturedQuality.FULL_HD), FeaturedQuality.SD480),
+        )
+        assertEquals(listOf(FeaturedQuality.ANY), qualityChoices(emptyList(), FeaturedQuality.ANY))
+        // No 4K in the libraries any more: the saved one stays until it is changed
+        saved = FeaturedFilters(quality = FeaturedQuality.UHD)
+        qualities = listOf(FeaturedQuality.FULL_HD)
+        show()
+        line(2, 0)
+        focused("4K")
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        settle { saved.quality == FeaturedQuality.FULL_HD }
+        press(Key.DirectionCenter)
+        composeTestRule.waitForIdle()
+        assertTrue(composeTestRule.onAllNodes(hasText("4K")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun whileChoosingItSaysHowManyAreLeft() {
+        show()
+        line(2, 1)
+        press(Key.DirectionCenter)
+        settle {
+            composeTestRule
+                .onAllNodes(hasText("312 titoli su 540"), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        press(Key.Back)
+        line(2, 0)
+        press(Key.DirectionCenter)
+        settle { composeTestRule.onAllNodes(hasText("film su", true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun withoutAnAnswerNothingIsSaidOfHowMany() {
+        coEvery { titles.count(any()) } throws IllegalStateException("offline")
+        show()
+        line(2, 1)
+        press(Key.DirectionCenter)
+        coVerify(timeout = 5000) { titles.count(any()) }
+        composeTestRule.waitForIdle()
+        assertTrue(composeTestRule.onAllNodes(hasText(" su ", true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
     fun itSaysWhenNoTitleIsLeft() {
         found = 0
         show()
         // The titles of always are not checked
         coVerify(exactly = 0) { titles.find(any()) }
         assertTrue(composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isEmpty())
-        press(Key.DirectionDown, 9)
+        line(2, 5)
         press(Key.DirectionCenter)
         settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithTag("featured_unwatched").assertIsFocused()
+        // Said in every group
+        line(0, 0)
+        shows("Nessun titolo")
     }
 
     @Test
     fun whatIsGoneIsIgnored() {
         saved = FeaturedFilters(libraries = setOf(uuid("Film"), uuid("Tolta")), genres = setOf(uuid("Tolto")))
         show()
-        settle { composeTestRule.onAllNodes(hasText("Tutte")).fetchSemanticsNodes().isEmpty() }
-        press(Key.DirectionDown)
+        line(1, 0)
         focused("Film")
-        press(Key.DirectionDown, 8)
+        line(2, 5)
         press(Key.DirectionCenter)
         settle { !saved.onlyUnwatched }
         assertEquals(setOf(uuid("Film")), saved.libraries)
@@ -191,28 +262,22 @@ class FeaturedSettingsTest {
         press(Key.DirectionCenter)
         assertTrue(models.prefs.interfacePreferences.homeFeaturedHidden)
         composeTestRule.onNodeWithTag("featured_show").assertIsFocused()
-        assertTrue(composeTestRule.onAllNodes(hasText("Librerie")).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodes(hasText("Da dove")).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodes(hasText("Numero di titoli")).fetchSemanticsNodes().isEmpty())
         press(Key.DirectionCenter)
         assertFalse(models.prefs.interfacePreferences.homeFeaturedHidden)
-        shows("Librerie")
+        shows("Da dove")
     }
 
     @Test
     fun screenshots() {
         saved = FeaturedFilters(minRating = 7, quality = FeaturedQuality.HD, genres = setOf(uuid("Giallo"), uuid("Azione")))
         show()
-        press(Key.DirectionDown, 5)
+        line(2, 0)
         shot("impostazioni_evidenza")
-        press(Key.DirectionDown)
         press(Key.DirectionCenter)
-        press(Key.DirectionDown)
-        shot("impostazioni_evidenza_generi")
-        press(Key.Back)
-        found = 0
-        press(Key.DirectionDown, 3)
-        press(Key.DirectionCenter)
-        settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        shot("impostazioni_evidenza_nessuno")
+        settle { composeTestRule.onAllNodes(hasText("film su", true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        shot("qualita_minima")
     }
 
     private fun shot(name: String) {
