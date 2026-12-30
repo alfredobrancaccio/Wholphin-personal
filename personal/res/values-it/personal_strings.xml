@@ -238,4 +238,6 @@
     <string name="personal_featured_group_filters">Filtri</string>
     <string name="personal_featured_count_films">%1$d film su %2$d</string>
     <string name="personal_featured_count_titles">%1$d titoli su %2$d</string>
+    <string name="personal_year_from">Dal %1$d in poi</string>
+    <string name="personal_year_all">Tutti gli anni</string>
 </resources>

@@ -37,6 +37,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.api.client.extensions.yearApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -460,6 +461,43 @@ class FeaturedTitles
                     .map { request -> async { exact(filters, request) } }
                     .awaitAll()
                     .sum()
+            }
+
+        /** The years with titles in the chosen libraries. Throws if the server does not answer */
+        suspend fun years(
+            chosen: Set<UUID>,
+            type: FeaturedType,
+        ): Set<Int> =
+            coroutineScope {
+                val kinds =
+                    when (type) {
+                        FeaturedType.ALL -> filmsAndSeries
+                        FeaturedType.MOVIES -> listOf(BaseItemKind.MOVIE)
+                        FeaturedType.SERIES -> listOf(BaseItemKind.SERIES)
+                    }
+                val libraries =
+                    navDrawerService.state
+                        .first { it.allLibraries.isNotEmpty() }
+                        .allLibraries
+                        .withFeatured()
+                libraries
+                    .filter { it.itemId in chosen }
+                    .map { it.itemId }
+                    .ifEmpty { libraries.map { it.itemId } }
+                    .map { id ->
+                        async {
+                            api.yearApi
+                                .getYears(
+                                    parentId = id,
+                                    userId = serverRepository.currentUser?.id,
+                                    includeItemTypes = kinds,
+                                    recursive = true,
+                                ).content.items
+                                .mapNotNull { it.name?.toIntOrNull() }
+                        }
+                    }.awaitAll()
+                    .flatten()
+                    .toSet()
             }
 
         /** The qualities of the films of the chosen libraries. Throws if the server does not answer */

@@ -262,4 +262,6 @@
     <string name="personal_featured_group_filters" tools:ignore="MissingTranslation">Filters</string>
     <string name="personal_featured_count_films" tools:ignore="MissingTranslation">%1$d films out of %2$d</string>
     <string name="personal_featured_count_titles" tools:ignore="MissingTranslation">%1$d titles out of %2$d</string>
+    <string name="personal_year_from" tools:ignore="MissingTranslation">From %1$d onwards</string>
+    <string name="personal_year_all" tools:ignore="MissingTranslation">Every year</string>
 </resources>

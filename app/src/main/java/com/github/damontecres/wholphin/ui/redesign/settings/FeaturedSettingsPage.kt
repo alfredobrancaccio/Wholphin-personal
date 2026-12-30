@@ -92,6 +92,11 @@ class FeaturedSettingsViewModel
         /** Those of the films of the chosen libraries, null until the server answers */
         val qualities: StateFlow<List<FeaturedQuality>?> = _qualities
 
+        private val _years = MutableStateFlow<Set<Int>?>(null)
+
+        /** Those with titles in the chosen libraries, null if the server does not say */
+        val years: StateFlow<Set<Int>?> = _years
+
         private val asked = MutableStateFlow<FeaturedFilters?>(null)
         private val _count = MutableStateFlow<Pair<Int, Int>?>(null)
 
@@ -111,6 +116,16 @@ class FeaturedSettingsViewModel
                     .collectLatest { (chosen, _) ->
                         _qualities.value = orNull("qualities") { titles.qualities(chosen) }
                     }
+            }
+            viewModelScope.launchIO {
+                combine(
+                    _filters.filterNotNull().map { it.libraries to it.type }.distinctUntilChanged(),
+                    libraries,
+                    ::Pair,
+                ).collectLatest { (chosen, _) ->
+                    _years.value = null
+                    _years.value = orNull("years") { titles.years(chosen.first, chosen.second) }
+                }
             }
             viewModelScope.launchIO {
                 asked.collectLatest { filters ->
@@ -245,17 +260,6 @@ private val groups =
 private val ratings = listOf(null, 5, 6, 7, 8, 9)
 private val counts = (3..10).toList()
 
-/** Every five years, then every ten */
-internal fun yearChoices(
-    thisYear: Int,
-    chosen: Int?,
-): List<Int?> =
-    listOf(null) +
-        ((thisYear downTo thisYear - 4) + (2020 downTo 1990 step 5) + (1980 downTo 1950 step 10) + listOfNotNull(chosen))
-            .filter { it <= thisYear || it == chosen }
-            .distinct()
-            .sortedDescending()
-
 @Composable
 fun FeaturedSettingsPage(
     initialPreferences: AppPreferences,
@@ -276,6 +280,7 @@ fun FeaturedSettingsPage(
     var open by remember { mutableStateOf<AppClickablePreference<FeaturedSettings>?>(null) }
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
     val count by viewModel.count.collectAsStateWithLifecycle()
+    val years by viewModel.years.collectAsStateWithLifecycle()
 
     SettingsLayout(
         title = stringResource(R.string.personal_home_featured),
@@ -520,11 +525,22 @@ fun FeaturedSettingsPage(
         }
 
         FromYear -> {
-            Choice(
-                remember(filters.fromYear) { yearChoices(LocalDate.now().year, filters.fromYear) },
-                filters.fromYear,
-                { it?.toString() ?: stringResource(R.string.personal_featured_any) },
-            ) { it, year -> it.copy(fromYear = year) }
+            val done = {
+                viewModel.countFor(null)
+                open = null
+            }
+            YearPopup(
+                chosen = filters.fromYear,
+                years = years,
+                thisYear = LocalDate.now().year,
+                count = count,
+                onShown = { viewModel.countFor(filters.copy(fromYear = it)) },
+                onChoose = { year ->
+                    viewModel.change { it.copy(fromYear = year) }
+                    done()
+                },
+                onDismiss = done,
+            )
         }
 
         Order -> {
