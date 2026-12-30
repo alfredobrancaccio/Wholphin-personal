@@ -5,7 +5,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Sincronizzazione corrente — 2026-12-28 (sul ramo `feature/app-ui-redesign`, `main` non toccato)
 
 - **Upstream integrato**: `main` @ `993188ddde026df7a4e5338cf82d2f57d78a48fe` (`v1.1.2-77`). **È l'hash di partenza della prossima sincronizzazione.** Tag `v*`/`p*`: 63.
-- **Commit da compilare**: `4de28a9fe4aa2be8cc1fd25b1b3e74393c7c2345` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
+- **Commit da compilare**: `97cb2d4ceb5699f884910f47256fb241be18d3f0` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
 - **Novità**: `33b7acc9` credenziali cifrate nel database e nelle preferenze; `f048c368` «Riproduci» nel menu di album e brani; `993188dd` limite di canali audio anche nella transcodifica. Nessun altro commit.
 - **Conflitti**: nessuno nel testo. Adattati a mano: test di accesso (`accessToken` è un `EncryptedString`), `ContextMenuMusicPlayTest` (il nostro menu ha `onDismiss`), menu della nuova interfaccia per la musica.
 - **Difetti trovati nell'aggiornamento e corretti**: password vuota inviata a Seerr, doppia chiave al primo avvio, chiave illeggibile (`PERSONAL_CHANGES.md`, voce 16).
@@ -15,6 +15,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - **Non provato su TV**: elenco in [`personal/docs/PROVA_TV.md`](personal/docs/PROVA_TV.md).
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
+
+### 2026-12-31 — Spiegazioni sulla riga scelta e sottotitoli tornando indietro (nessuna nuova sync upstream)
+
+`PERSONAL_CHANGES.md`, voci 25 e 26. Controlli sulle parti toccate: `PlaybackViewModelTests` 122, `RewindSubtitlesTest` 4, test delle impostazioni della nuova interfaccia 93 (1 saltato, solo schermate), nessun fallimento; ktlint sui file modificati: nessun rilievo; `assembleDefaultRelease` riuscito (senza chiave, senza MPV né decoder; APK eliminati). Suite completa e lint non ripetuti. `PERSONAL_REVISION` invariata. Non provato su TV.
 
 ### 2026-12-30 — Il punto di «Riprendi» (nessuna nuova sync upstream)
 
