@@ -33,7 +33,11 @@ import com.github.damontecres.wholphin.ui.util.EmptyStringProvider
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
+import com.github.damontecres.wholphin.util.PlaybackChange
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
+import com.github.damontecres.wholphin.util.withLeftPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -83,6 +87,10 @@ class HomeViewModel
         private var dataLoadingJob: Job? = null
 
         init {
+            viewModelScope.launchIO { PlaybackReports.changes.collect { playbackChanged(it) } }
+        }
+
+        init {
             datePlayedService.invalidateAll()
             serverRepository.currentUserDtoFlow
                 .combinePair(homeSettingsService.currentSettings)
@@ -118,6 +126,17 @@ class HomeViewModel
                             loadHomeRows(userDto, settings)
                         }
                 }
+        }
+
+        /** Wholphin-Personal: the point just left at once, then what the server says */
+        private suspend fun playbackChanged(change: PlaybackChange) {
+            val rows = state.value.homeRows.map { it.applying(change) }
+            _state.update { it.copy(homeRows = rows) }
+            if (change.answered) {
+                // A load under way may have asked before the answer
+                dataLoadingJob?.join()
+                init()
+            }
         }
 
         fun init() {
@@ -253,7 +272,7 @@ class HomeViewModel
                             _state.update { state ->
                                 val newRows =
                                     state.homeRows.toMutableList().apply {
-                                        set(rowIndex, rowData)
+                                        set(rowIndex, rowData.withLeftPoints())
                                     }
                                 state.copy(
                                     homeRows = newRows,
@@ -273,7 +292,7 @@ class HomeViewModel
                             it.copy(
                                 loadingState = LoadingState.Success,
                                 refreshState = LoadingState.Success,
-                                homeRows = rows,
+                                homeRows = rows.map { it.withLeftPoints() },
                             )
                         }
                     }
@@ -390,3 +409,11 @@ private fun isWatchingRow(row: HomeRowConfig) =
     row is HomeRowConfig.ContinueWatching ||
         row is HomeRowConfig.NextUp ||
         row is HomeRowConfig.ContinueWatchingCombined
+
+/** Wholphin-Personal: the rows read while the end of a playback was on its way */
+private fun HomeRowLoadingState.withLeftPoints(): HomeRowLoadingState =
+    if (this is HomeRowLoadingState.Success && items.any { it != null && PlaybackReports.leftAt(it.id) != null }) {
+        copy(items = items.map { it?.withLeftPoint() })
+    } else {
+        this
+    }

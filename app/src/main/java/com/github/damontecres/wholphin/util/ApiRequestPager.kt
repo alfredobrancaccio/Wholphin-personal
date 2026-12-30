@@ -64,7 +64,7 @@ class ApiRequestPager<T>(
             )
         val result = requestHandler.execute(api, newRequest).content
         val data = mutableListOf<BaseItem>()
-        result.items.forEach { data.add(BaseItem(it, useSeriesForPrimary)) }
+        result.items.forEach { data.add(BaseItem(it, useSeriesForPrimary).withLeftPoint()) }
         return QueryResult(data, result.totalRecordCount)
     }
 
@@ -75,11 +75,12 @@ class ApiRequestPager<T>(
         mutex.withLock {
             val item =
                 api.libraryApi.getItem(itemId).content.let {
-                    BaseItem.from(
-                        it,
-                        api,
-                        useSeriesForPrimary,
-                    )
+                    BaseItem
+                        .from(
+                            it,
+                            api,
+                            useSeriesForPrimary,
+                        ).withLeftPoint()
                 }
             val pageNumber = position / pageSize
             val index = position - pageNumber * pageSize

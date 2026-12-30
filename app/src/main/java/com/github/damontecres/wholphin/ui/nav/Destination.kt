@@ -98,8 +98,10 @@ sealed class Destination(
         val forceTranscoding: Boolean = false,
         val backend: PlayerBackend? = null,
         val shuffle: Boolean = false,
+        /** Wholphin-Personal: continuing where it was left, so from the point the server has now */
+        val resume: Boolean = false,
     ) : Destination(true) {
-        constructor(item: BaseItem) : this(item.id, item.resumeMs)
+        constructor(item: BaseItem) : this(item.id, item.resumeMs, resume = true)
     }
 
     @Serializable

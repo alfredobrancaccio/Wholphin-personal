@@ -41,7 +41,9 @@ import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -119,6 +121,15 @@ class CollectionViewModel
 
         init {
             addCloseable { release() }
+            // Wholphin-Personal: only the card of what was played changes, nothing is loaded again
+            viewModelScope.launchDefault {
+                PlaybackReports.changes.collect { change ->
+                    val before = state.value
+                    val items = before.items.applying(change)
+                    val rows = before.separateItems.mapValues { it.value.applying(change) }
+                    _state.update { it.copy(items = items, separateItems = rows) }
+                }
+            }
             // Get global per-user view options for collections
             viewOptionsFlow.collectLatestIn(viewModelScope) { viewOptions ->
                 Timber.v("Updated viewOptions")

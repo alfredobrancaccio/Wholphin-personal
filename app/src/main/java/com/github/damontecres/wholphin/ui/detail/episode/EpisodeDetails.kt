@@ -134,6 +134,9 @@ fun EpisodeDetails(
                         ),
                     )
                 },
+                resumeOnClick = {
+                    viewModel.navigateTo(Destination.Playback(ep.id, it.inWholeMilliseconds, resume = true))
+                },
                 overviewOnClick = {
                     overviewDialog =
                         ItemDetailsDialogInfo(ep)
@@ -194,6 +197,7 @@ fun EpisodeDetailsContent(
     ep: BaseItem,
     chosenStreams: ChosenStreams?,
     playOnClick: (Duration) -> Unit,
+    resumeOnClick: (Duration) -> Unit,
     overviewOnClick: () -> Unit,
     watchOnClick: () -> Unit,
     favoriteOnClick: () -> Unit,
@@ -245,6 +249,10 @@ fun EpisodeDetailsContent(
                         playOnClick = {
                             position = HEADER_ROW
                             playOnClick.invoke(it)
+                        },
+                        resumeOnClick = {
+                            position = HEADER_ROW
+                            resumeOnClick.invoke(it)
                         },
                         moreOnClick = moreOnClick,
                         watchOnClick = watchOnClick,

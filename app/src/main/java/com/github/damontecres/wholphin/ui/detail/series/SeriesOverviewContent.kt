@@ -92,6 +92,7 @@ fun SeriesOverviewContent(
     onClick: (BaseItem) -> Unit,
     onLongClick: (BaseItem) -> Unit,
     playOnClick: (Duration) -> Unit,
+    resumeOnClick: (Duration) -> Unit,
     watchOnClick: () -> Unit,
     favoriteOnClick: () -> Unit,
     moreOnClick: () -> Unit,
@@ -318,6 +319,7 @@ fun SeriesOverviewContent(
                         ep = ep,
                         chosenStreams = chosenStreams,
                         playOnClick = playOnClick,
+                        resumeOnClick = resumeOnClick,
                         moreOnClick = moreOnClick,
                         watchOnClick = {
                             watchOnClick.invoke()

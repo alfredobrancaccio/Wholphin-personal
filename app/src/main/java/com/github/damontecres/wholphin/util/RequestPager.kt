@@ -106,6 +106,21 @@ abstract class RequestPager<T>(
         }
     }
 
+    /** Wholphin-Personal: change some of the items already read, without asking for any */
+    suspend fun patch(change: (T) -> T) {
+        mutex.withLock {
+            var changed = false
+            cachedPages.asMap().entries.toList().forEach { (number, page) ->
+                val new = page.map { it?.let(change) ?: it }
+                if (new.indices.any { new[it] !== page[it] }) {
+                    cachedPages.put(number, new.toMutableList())
+                    changed = true
+                }
+            }
+            if (changed) items = ItemList(totalCount, pageSize, cachedPages.asMap())
+        }
+    }
+
     suspend fun refresh() {
         cachedPages.asMap().keys.forEachIndexed { index, pageNum ->
             if (DEBUG) Timber.v("refresh: pageNum=%s", pageNum)

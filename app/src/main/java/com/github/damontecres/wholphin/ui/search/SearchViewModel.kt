@@ -36,8 +36,11 @@ import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.toBaseItems
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.ExceptionHandler
+import com.github.damontecres.wholphin.util.PlaybackChange
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.SearchRelevance
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -112,6 +115,23 @@ class SearchViewModel
 
         init {
             init()
+            // Wholphin-Personal: only the card of what was played changes, nothing is loaded again
+            // The same query is not searched again on the way back from the player
+            viewModelScope.launchDefault {
+                PlaybackReports.changes.collect { applyPlayback(it) }
+            }
+        }
+
+        private suspend fun applyPlayback(change: PlaybackChange) {
+            val results = state.value.results
+            results.keys.toList().forEach { type ->
+                val result = results[type] as? SearchResult.Success ?: return@forEach
+                val items = result.items.applying(change)
+                if (items !== result.items) results[type] = SearchResult.Success(items)
+            }
+            val combined = state.value.combinedResults as? SearchResult.Success ?: return
+            val items = combined.items.applying(change)
+            if (items !== combined.items) _state.update { it.copy(combinedResults = SearchResult.Success(items)) }
         }
 
         private fun init() {

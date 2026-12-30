@@ -78,7 +78,8 @@ sealed interface ExtrasItem {
     ) : ExtrasItem {
         override val destination: Destination =
             Destination.Playback(
-                item = item,
+                itemId = item.id,
+                positionMs = item.resumeMs,
             )
         override val isPlayed: Boolean
             get() = item.played

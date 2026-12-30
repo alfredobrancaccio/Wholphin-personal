@@ -23,7 +23,10 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.ExceptionHandler
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
+import com.github.damontecres.wholphin.util.withLeftPoint
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -72,6 +75,15 @@ class EpisodeViewModel
 
         init {
             init()
+            // Wholphin-Personal: only what was played changes
+            viewModelScope.launchDefault {
+                PlaybackReports.changes.collect { change ->
+                    _state.update { state ->
+                        val shown = (state.episode as? DataLoadingState.Success<BaseItem?>)?.data
+                        shown?.let { state.copy(episode = DataLoadingState.Success(it.applying(change))) } ?: state
+                    }
+                }
+            }
             viewModelScope.launchDefault {
                 mediaManagementService.collectCanDelete(
                     state.map { (it.episode as? DataLoadingState.Success<BaseItem?>)?.data },
@@ -85,9 +97,12 @@ class EpisodeViewModel
             viewModelScope.launchIO {
                 try {
                     val item =
-                        api.libraryApi.getItem(itemId).content.let {
-                            BaseItem.from(it, api)
-                        }
+                        api.libraryApi
+                            .getItem(itemId)
+                            .content
+                            .let {
+                                BaseItem.from(it, api)
+                            }.withLeftPoint()
                     _state.update { it.copy(episode = DataLoadingState.Success(item)) }
                 } catch (ex: CancellationException) {
                     throw ex
@@ -103,9 +118,12 @@ class EpisodeViewModel
                 try {
                     val prefs = userPreferencesService.getCurrent()
                     val item =
-                        api.libraryApi.getItem(itemId).content.let {
-                            BaseItem(it)
-                        }
+                        api.libraryApi
+                            .getItem(itemId)
+                            .content
+                            .let {
+                                BaseItem(it)
+                            }.withLeftPoint()
                     val chosenStreams =
                         itemPlaybackRepository.getSelectedTracks(item.id, item, prefs)
                     _state.update {

@@ -53,7 +53,9 @@ import com.github.damontecres.wholphin.util.GetArtistsHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.GetPersonsHandler
 import com.github.damontecres.wholphin.util.LoadingState
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
 import com.github.damontecres.wholphin.util.successValue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -97,6 +99,17 @@ class FavoritesViewModel
     ) : ViewModel() {
         private val _state = MutableStateFlow(FavoritesPageState())
         val state: StateFlow<FavoritesPageState> = _state
+
+        init {
+            // Wholphin-Personal: only the card of what was played changes, nothing is loaded again
+            viewModelScope.launchDefault {
+                PlaybackReports.changes.collect { change ->
+                    state.value.favorites.values.toList().forEach {
+                        (it.items as? DataLoadingState.Success)?.data?.applying(change)
+                    }
+                }
+            }
+        }
 
         fun init() {
             viewModelScope.launchIO {

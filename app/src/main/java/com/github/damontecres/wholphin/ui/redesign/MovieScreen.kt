@@ -109,6 +109,9 @@ fun MovieScreen(
                         onPlay = {
                             viewModel.navigateTo(Destination.Playback(movie.id, it.inWholeMilliseconds))
                         },
+                        onResume = {
+                            viewModel.navigateTo(Destination.Playback(movie.id, it.inWholeMilliseconds, resume = true))
+                        },
                         onShowOverview = { overviewDialog = ItemDetailsDialogInfo(movie) },
                         onWatched = { viewModel.setWatched(movie.id, !movie.played) },
                         onFavorite = { viewModel.setFavorite(movie.id, !movie.favorite) },

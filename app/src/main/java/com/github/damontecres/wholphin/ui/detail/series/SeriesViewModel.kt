@@ -44,7 +44,9 @@ import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.GetEpisodesRequestHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
 import com.github.damontecres.wholphin.util.successValue
 import com.google.common.cache.CacheBuilder
 import dagger.assisted.Assisted
@@ -121,6 +123,14 @@ class SeriesViewModel
         val position = MutableStateFlow(SeriesOverviewPosition(0, 0))
 
         init {
+            // Wholphin-Personal: an episode of the series was played
+            viewModelScope.launchIO {
+                PlaybackReports.changes.collect { change ->
+                    (state.value.episodes as? EpisodeList.Success)?.episodes?.applying(change)
+                    val similar = state.value.similar.applying(change)
+                    _state.update { it.copy(similar = similar) }
+                }
+            }
             viewModelScope.launchIO {
                 Timber.v("Start")
                 addCloseable { themeSongPlayer.stop() }

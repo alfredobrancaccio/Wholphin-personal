@@ -36,6 +36,10 @@ import com.github.damontecres.wholphin.util.ApiRequestPager
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.GetEpisodesRequestHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import com.github.damontecres.wholphin.util.PlaybackReports
+import com.github.damontecres.wholphin.util.applying
+import com.github.damontecres.wholphin.util.readAfterPlayback
+import com.github.damontecres.wholphin.util.withLeftPoint
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -132,6 +136,16 @@ class SeriesPageViewModel
         init {
             addCloseable { themeSongPlayer.stop() }
             load()
+            // Wholphin-Personal: an episode of the series was played
+            viewModelScope.launchIO {
+                PlaybackReports.changes.collect { change ->
+                    if (state.value.series == null) return@collect
+                    val similar = state.value.similar.applying(change)
+                    _state.update { it.copy(nextUp = it.nextUp?.applying(change), similar = similar) }
+                    // Its counts & what comes next
+                    if (change.seriesId == seriesId) safely("played") { changed(change.itemId) }
+                }
+            }
         }
 
         private fun load() =
@@ -221,7 +235,7 @@ class SeriesPageViewModel
             return SeriesEntry(++entries, index, focus = initial != null && episodes.isNotEmpty())
         }
 
-        private suspend fun fetchSeries() = BaseItem(api.libraryApi.getItem(seriesId).content)
+        private suspend fun fetchSeries() = readAfterPlayback { BaseItem(api.libraryApi.getItem(seriesId).content) }
 
         private suspend fun fetchSeasons(): ApiRequestPager<GetItemsRequest> =
             ApiRequestPager(
@@ -279,7 +293,7 @@ class SeriesPageViewModel
                             .getEpisodes(seriesId, limit = 1)
                             .content.items
                             .firstOrNull()
-                next?.let { BaseItem(it) }
+                next?.let { BaseItem(it).withLeftPoint() }
             } catch (ex: CancellationException) {
                 throw ex
             } catch (ex: Exception) {
@@ -671,7 +685,7 @@ class SeriesPageViewModel
             navigationManager.navigateTo(destination)
         }
 
-        fun play(episode: BaseItem) = navigateTo(Destination.Playback(episode.id, episode.playbackPosition.inWholeMilliseconds))
+        fun play(episode: BaseItem) = navigateTo(Destination.Playback(episode))
 
         fun playNextUp() {
             val next = state.value.nextUp

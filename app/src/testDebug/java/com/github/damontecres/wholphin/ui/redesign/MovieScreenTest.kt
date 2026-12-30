@@ -347,7 +347,7 @@ class MovieScreenTest {
         show(state(clip) { copy(similar = listOf(item("Altro videoclip", BaseItemKind.MUSIC_VIDEO))) })
         verify { viewModel.maybePlayThemeSong(clip.id) }
         press("ok")
-        verify { viewModel.navigateTo(Destination.Playback(clip.id, 0L)) }
+        verify { viewModel.navigateTo(Destination.Playback(clip.id, 0L, resume = true)) }
         press("down")
         // Videos have smaller similar cards than movies, as in MovieDetails
         val card = composeTestRule.onNodeWithTag("card_similar_0").fetchSemanticsNode()

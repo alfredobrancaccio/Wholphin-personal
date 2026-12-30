@@ -168,6 +168,9 @@ fun MovieDetails(
                         ),
                     )
                 },
+                resumeOnClick = {
+                    viewModel.navigateTo(Destination.Playback(movie.id, it.inWholeMilliseconds, resume = true))
+                },
                 overviewOnClick = {
                     overviewDialog =
                         ItemDetailsDialogInfo(movie)
@@ -275,6 +278,7 @@ fun MovieDetailsContent(
     movie: BaseItem,
     state: MovieState,
     playOnClick: (Duration) -> Unit,
+    resumeOnClick: (Duration) -> Unit,
     trailerOnClick: (Trailer) -> Unit,
     overviewOnClick: () -> Unit,
     watchOnClick: () -> Unit,
@@ -335,6 +339,10 @@ fun MovieDetailsContent(
                         playOnClick = {
                             position = HEADER_ROW
                             playOnClick.invoke(it)
+                        },
+                        resumeOnClick = {
+                            position = HEADER_ROW
+                            resumeOnClick.invoke(it)
                         },
                         moreOnClick = moreOnClick,
                         watchOnClick = watchOnClick,

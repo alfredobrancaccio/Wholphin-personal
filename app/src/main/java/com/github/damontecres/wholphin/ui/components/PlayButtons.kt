@@ -89,6 +89,8 @@ fun ExpandablePlayButtons(
     chooseVersionParams: ChooseVersionParams?,
     buttonOnFocusChanged: (FocusState) -> Unit,
     modifier: Modifier = Modifier,
+    /** Wholphin-Personal: the first button, which continues. Restart uses [playOnClick] */
+    resumeOnClick: (position: Duration) -> Unit = playOnClick,
 ) {
     val resources = LocalResources.current
     val firstFocus = remember { FocusRequester() }
@@ -116,7 +118,7 @@ fun ExpandablePlayButtons(
                 title = if (resumePosition > Duration.ZERO) R.string.resume else R.string.play,
                 resume = resumePosition,
                 icon = Icons.Default.PlayArrow,
-                onClick = playOnClick,
+                onClick = resumeOnClick,
                 modifier =
                     Modifier
                         .onFocusChanged(buttonOnFocusChanged)

@@ -322,7 +322,7 @@ class SeriesPlaceTest {
         composeTestRule.onNode(hasText("film", substring = true, ignoreCase = true)).assertDoesNotExist()
         composeTestRule.onNodeWithText("Simili a questo").assertDoesNotExist()
         composeTestRule.onNode(isFocused()).performSemanticsAction(SemanticsActions.OnClick)
-        verify { viewModel.navigateTo(Destination.Playback(id, 0L)) }
+        verify { viewModel.navigateTo(Destination.Playback(id, 0L, resume = true)) }
         backGoesToTheStart()
     }
 }

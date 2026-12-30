@@ -111,7 +111,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
@@ -318,6 +320,71 @@ class PlaybackViewModelTests {
             ?.let { throw it }
         return viewModel
     }
+
+    /** A card or a cover read before the last viewing */
+    private fun staleCard() = BaseItem(movie.copy(userData = userData(1.minutes)))
+
+    private fun userData(position: Duration) =
+        UserItemDataDto(
+            playbackPositionTicks = position.inWholeTicks,
+            playCount = 0,
+            isFavorite = false,
+            played = false,
+            key = "key",
+            itemId = movie.id,
+        )
+
+    @Test
+    fun `Resume from an old card starts where the server says`() =
+        runTest(testDispatcher) {
+            setupPreferences { cinemaMode = false }
+            coEvery { mockLibraryApi.getItem(movie.id) } returns
+                successResponse(movie.copy(userData = userData(90.minutes)))
+
+            createViewModel(Destination.Playback(staleCard()))
+
+            verify { mockPlayer.setMediaItem(any(), 90.minutes.inWholeMilliseconds) }
+        }
+
+    @Test
+    fun `A point chosen on purpose is kept`() =
+        runTest(testDispatcher) {
+            setupPreferences { cinemaMode = false }
+            coEvery { mockLibraryApi.getItem(movie.id) } returns
+                successResponse(movie.copy(userData = userData(90.minutes)))
+
+            // A chapter
+            createViewModel(Destination.Playback(movie.id, 5.minutes.inWholeMilliseconds))
+
+            verify { mockPlayer.setMediaItem(any(), 5.minutes.inWholeMilliseconds) }
+        }
+
+    @Test
+    fun `From the start stays from the start`() =
+        runTest(testDispatcher) {
+            setupPreferences { cinemaMode = false }
+            coEvery { mockLibraryApi.getItem(movie.id) } returns
+                successResponse(movie.copy(userData = userData(90.minutes)))
+
+            createViewModel(Destination.Playback(movie.id, 0L))
+
+            verify(exactly = 0) { mockPlayer.setMediaItem(any(), 90.minutes.inWholeMilliseconds) }
+        }
+
+    @Test
+    fun `A change of stream while the player has no position keeps the point`() =
+        runTest(testDispatcher) {
+            setupPreferences { cinemaMode = false }
+            coEvery { mockLibraryApi.getItem(movie.id) } returns successResponse(movie)
+            val viewModel = createViewModel(Destination.Playback(movie.id, 5.minutes.inWholeMilliseconds))
+            // MPV while it loads
+            every { mockPlayer.currentPosition } returns C.TIME_UNSET
+
+            viewModel.changeMaxBitrate(1_000_000)
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 2) { mockPlayer.setMediaItem(any(), 5.minutes.inWholeMilliseconds) }
+        }
 
     @Test
     fun `Direct play includes the opened live stream ID`() =

@@ -104,6 +104,7 @@ import com.github.damontecres.wholphin.ui.util.Spoilers
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.PlaybackItemState
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.TrackActivityPlaybackListener
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import com.github.damontecres.wholphin.util.checkForSupport
@@ -343,6 +344,8 @@ class PlaybackViewModel
                     releaseActivityListener(it)
                     player.removeListener(it)
                 }
+                // Its end is said: the next stream has its own
+                activityListener = null
                 this@PlaybackViewModel.trackChangeListener?.let {
                     player.removeListener(it)
                 }
@@ -431,7 +434,7 @@ class PlaybackViewModel
                 preferences.appPreferences.playbackPreferences.controllerTimeoutMs
             this.forceTranscoding =
                 (destination as? Destination.Playback)?.forceTranscoding ?: false
-            val positionMs: Long
+            var positionMs: Long
             val forceTranscoding: Boolean
 
             val itemId =
@@ -453,7 +456,19 @@ class PlaybackViewModel
                     }
                 }
             this.itemId = itemId
+            // Wholphin-Personal: before the item is read, which may be from before the end was reported
+            val leftAt = PlaybackReports.leftAt(itemId)
             val queriedItem = api.libraryApi.getItem(itemId).content
+            if ((destination as? Destination.Playback)?.resume == true && queriedItem.type.playable) {
+                // Continuing: what the card or the cover knew may be old
+                val server =
+                    queriedItem.userData
+                        ?.playbackPositionTicks
+                        ?.ticks
+                        ?.inWholeMilliseconds
+                        ?.takeIf { it > 0 }
+                positionMs = leftAt ?: server ?: positionMs
+            }
             val playlistItem =
                 if (queriedItem.type.playable) {
                     PlaylistItem.Media(BaseItem(queriedItem, false))
@@ -1103,6 +1118,7 @@ class PlaybackViewModel
                                 api = api,
                                 player = player,
                                 getState = { playbackItemState },
+                                startPositionMs = positionMs,
                             )
                         player.addListener(activityListener)
                         this@PlaybackViewModel.activityListener = activityListener
@@ -1321,7 +1337,7 @@ class PlaybackViewModel
                 sourceId = currentPlayback.mediaSourceInfo.id,
                 audioIndex = index,
                 subtitleIndex = resolvedSubtitleIndex,
-                positionMs = onMain { player.currentPosition },
+                positionMs = playerPosition(),
                 enableDirectPlay = true,
             )
 
@@ -1587,7 +1603,7 @@ class PlaybackViewModel
                             sourceId = currentPlayback.mediaSourceInfo.id,
                             audioIndex = currentPlayback.audioIndex,
                             subtitleIndex = resolvedIndex,
-                            positionMs = onMain { player.currentPosition },
+                            positionMs = playerPosition(),
                             enableDirectPlay = true,
                         )
                     } else {
@@ -1606,7 +1622,7 @@ class PlaybackViewModel
                         sourceId = currentPlayback.mediaSourceInfo.id,
                         audioIndex = currentPlayback.audioIndex,
                         subtitleIndex = currentPlayback.subtitleIndex,
-                        positionMs = onMain { player.currentPosition },
+                        positionMs = playerPosition(),
                         enableDirectPlay = true,
                         maxBitrate = newMaxBitrate,
                     )
@@ -2051,6 +2067,10 @@ class PlaybackViewModel
             return playing.id.takeIf { watched }
         }
 
+        /** Wholphin-Personal: a player loading or closed has no position, which would mean the start */
+        private suspend fun playerPosition(): Long =
+            onMain { player.currentPosition }.takeIf { it >= 0 } ?: activityListener?.knownPosition ?: 0L
+
         private fun releaseActivityListener(listener: TrackActivityPlaybackListener) {
             val watched = watchedOnStop?.takeIf { it == listener.itemId }
             if (watched == null) {
@@ -2277,7 +2297,7 @@ class PlaybackViewModel
                             sourceId = it.mediaSourceInfo.id,
                             audioIndex = it.audioIndex,
                             subtitleIndex = TrackIndex.DISABLED,
-                            positionMs = player.currentPosition,
+                            positionMs = playerPosition(),
                             enableDirectPlay = false,
                             enableDirectStream = false,
                         )
@@ -2310,7 +2330,7 @@ class PlaybackViewModel
                                 sourceId = currentPlayback?.mediaSourceInfo?.id,
                                 audioIndex = currentPlayback?.audioIndex,
                                 subtitleIndex = currentPlayback?.subtitleIndex,
-                                positionMs = player.currentPosition,
+                                positionMs = playerPosition(),
                                 enableDirectPlay = false,
                                 enableDirectStream = false,
                             )

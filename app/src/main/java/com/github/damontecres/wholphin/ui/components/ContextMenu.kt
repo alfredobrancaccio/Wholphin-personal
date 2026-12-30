@@ -322,6 +322,7 @@ fun ContextMenu(
                         Destination.Playback(
                             itemId = item.id,
                             positionMs = item.resumeMs,
+                            resume = true,
                             forceTranscoding = transcode,
                             backend = backend,
                         ),
@@ -385,6 +386,7 @@ internal fun buildContextMenuItems(
                             Destination.Playback(
                                 item.id,
                                 item.playbackPosition.inWholeMilliseconds,
+                                resume = true,
                             ),
                         )
                     },

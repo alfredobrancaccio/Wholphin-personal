@@ -35,6 +35,10 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.toBaseItems
 import com.github.damontecres.wholphin.util.DataLoadingState
+import com.github.damontecres.wholphin.util.PlaybackReports
+import com.github.damontecres.wholphin.util.applying
+import com.github.damontecres.wholphin.util.readAfterPlayback
+import com.github.damontecres.wholphin.util.withLeftPoint
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -86,6 +90,19 @@ class MovieViewModel
 
         init {
             init()
+            // Wholphin-Personal: only what was played changes
+            viewModelScope.launchDefault {
+                PlaybackReports.changes.collect { change ->
+                    val similar = state.value.similar.applying(change)
+                    _state.update { current ->
+                        current.copy(
+                            loading =
+                                current.movie?.let { DataLoadingState.Success(it.applying(change)) } ?: current.loading,
+                            similar = similar,
+                        )
+                    }
+                }
+            }
             viewModelScope.launchDefault {
                 mediaManagementService.collectCanDelete(state.map { it.movie }) { canDelete ->
                     _state.update {
@@ -97,10 +114,12 @@ class MovieViewModel
 
         private suspend fun getMovie(): BaseItem {
             val item =
-                api.libraryApi.getItem(itemId).content.let {
-                    BaseItem(it)
+                readAfterPlayback {
+                    api.libraryApi.getItem(itemId).content.let {
+                        BaseItem(it)
+                    }
                 }
-            return item
+            return item.withLeftPoint()
         }
 
         fun init(): Job =

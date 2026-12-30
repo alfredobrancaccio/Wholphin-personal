@@ -223,6 +223,7 @@ fun SeriesOverview(
                         Destination.Playback(
                             it.id,
                             resumePosition.inWholeMilliseconds,
+                            resume = true,
                         ),
                     )
                 },
@@ -248,6 +249,19 @@ fun SeriesOverview(
                             Destination.Playback(
                                 it.id,
                                 resume.inWholeMilliseconds,
+                            ),
+                        )
+                    }
+                },
+                resumeOnClick = { resume ->
+                    rowFocused = EPISODE_ROW
+                    episodeList?.getOrNull(position.episodeRowIndex)?.let {
+                        viewModel.release()
+                        viewModel.navigateTo(
+                            Destination.Playback(
+                                it.id,
+                                resume.inWholeMilliseconds,
+                                resume = true,
                             ),
                         )
                     }

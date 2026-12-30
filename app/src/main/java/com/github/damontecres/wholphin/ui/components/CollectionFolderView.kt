@@ -78,7 +78,9 @@ import com.github.damontecres.wholphin.util.GetArtistsHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.GetPersonsHandler
 import com.github.damontecres.wholphin.util.LoadingState
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
 import com.github.damontecres.wholphin.util.successValue
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -232,6 +234,11 @@ class CollectionFolderViewModel
                 }.catch { ex ->
                     Timber.e(ex, "Error refreshing after deleted item")
                 }.launchIn(viewModelScope)
+            viewModelScope.launchIO {
+                PlaybackReports.changes.collect { change ->
+                    (state.value.items as? DataLoadingState.Success)?.data?.applying(change)
+                }
+            }
         }
 
         private suspend fun refreshAfterDelete(

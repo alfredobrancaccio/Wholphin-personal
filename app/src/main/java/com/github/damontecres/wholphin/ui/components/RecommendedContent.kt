@@ -45,8 +45,10 @@ import com.github.damontecres.wholphin.util.ApiRequestPager
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.LoadingState
+import com.github.damontecres.wholphin.util.PlaybackReports
 import com.github.damontecres.wholphin.util.RequestHandler
 import com.github.damontecres.wholphin.util.WholphinDispatchers
+import com.github.damontecres.wholphin.util.applying
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -96,6 +98,16 @@ class RecommendedViewModel
 
         private val _state = MutableStateFlow(RecommendedState())
         val state: StateFlow<RecommendedState> = _state
+
+        init {
+            // Wholphin-Personal: only the card of what was played changes, nothing is loaded again
+            viewModelScope.launchDefault {
+                PlaybackReports.changes.collect { change ->
+                    val rows = state.value.rows.map { it.applying(change) }
+                    _state.update { it.copy(rows = rows) }
+                }
+            }
+        }
 
         fun init() {
             viewModelScope.launchDefault {

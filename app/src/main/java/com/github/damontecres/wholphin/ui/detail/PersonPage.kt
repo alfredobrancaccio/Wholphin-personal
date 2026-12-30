@@ -65,6 +65,7 @@ import com.github.damontecres.wholphin.ui.discover.DiscoverRowData
 import com.github.damontecres.wholphin.ui.formatDate
 import com.github.damontecres.wholphin.ui.ifElse
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
+import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.rememberPosition
@@ -75,6 +76,9 @@ import com.github.damontecres.wholphin.util.ApiRequestPager
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.DiscoverRequestType
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import com.github.damontecres.wholphin.util.PlaybackChange
+import com.github.damontecres.wholphin.util.PlaybackReports
+import com.github.damontecres.wholphin.util.applying
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -126,6 +130,16 @@ class PersonViewModel
         }
 
         init {
+            // Wholphin-Personal: only the card of what was played changes, nothing is loaded again
+            viewModelScope.launchDefault {
+                PlaybackReports.changes.collect { change ->
+                    val before = state.value
+                    val movies = before.movies.applying(change)
+                    val series = before.series.applying(change)
+                    val episodes = before.episodes.applying(change)
+                    _state.update { it.copy(movies = movies, series = series, episodes = episodes) }
+                }
+            }
             viewModelScope.launchIO {
                 try {
                     val person = updatePerson()
@@ -214,6 +228,12 @@ class PersonViewModel
             }
         }
     }
+
+private suspend fun DataLoadingState<List<BaseItem?>>.applying(change: PlaybackChange): DataLoadingState<List<BaseItem?>> {
+    if (this !is DataLoadingState.Success) return this
+    val items = data.applying(change)
+    return if (items === data) this else DataLoadingState.Success(items)
+}
 
 data class PersonState(
     val person: DataLoadingState<BaseItem> = DataLoadingState.Pending,

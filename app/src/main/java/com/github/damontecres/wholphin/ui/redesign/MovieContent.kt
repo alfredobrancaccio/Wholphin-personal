@@ -46,6 +46,8 @@ data class MovieActions(
     val onLongClickItem: (BaseItem) -> Unit,
     val onClickExtra: (ExtrasItem) -> Unit,
     val onClickDiscover: (DiscoverItem) -> Unit,
+    /** The main key: it continues, or starts what was never started. Chapters & restart use [onPlay] */
+    val onResume: (Duration) -> Unit = onPlay,
 )
 
 private const val RESUME = "resume"
@@ -166,7 +168,7 @@ fun MovieContent(
                         } else {
                             0f
                         },
-                    onClick = { actions.onPlay(position) },
+                    onClick = { actions.onResume(position) },
                     modifier = Modifier.focusRequester(resume).then(memory.element(RESUME)),
                 )
                 NamedKeys(
