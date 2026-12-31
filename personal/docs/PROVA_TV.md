@@ -105,6 +105,14 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Una libreria quasi tutta di animazione (nome senza «anime») ha la stella: apri la Home, aspetta qualche secondo, poi apri il menu; una libreria mista tiene l'icona del tipo
 - [ ] Dopo aver riavviato l'app la stella c'è subito; la Home scorre come prima
 
+## Menu accanto a un elemento (31 dicembre 2026)
+
+- [ ] «Altro» di un film e di una serie, con uno sfondo chiaro: attorno al tasto nessun anello chiaro
+- [ ] Lo stesso su una stagione, una riga di libreria a elenco, un brano, un programma della guida
+- [ ] Copertina ed episodio: chiaro solo fino al filo bianco; titolo e testi sotto restano chiari
+- [ ] Menu di un profilo: chiaro solo il cerchio
+- [ ] Bordi curvi e puliti, senza aloni, linee scure o seghettature
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

@@ -84,6 +84,7 @@ import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
+import com.github.damontecres.wholphin.ui.redesign.keyShaped
 import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.util.ExceptionHandler
@@ -513,7 +514,7 @@ private fun ProgramCell(
                     else -> .07f
                 },
             ),
-        modifier = modifier.fillMaxSize().padding(CellGap),
+        modifier = modifier.fillMaxSize().padding(CellGap).keyShaped(),
     ) {
         val content = LocalContentColor.current
         val focused = content == PlayerTheme.FocusContent
@@ -636,7 +637,7 @@ private fun ChannelCell(
             shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
             colors = cellColors(0f),
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().keyShaped(),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

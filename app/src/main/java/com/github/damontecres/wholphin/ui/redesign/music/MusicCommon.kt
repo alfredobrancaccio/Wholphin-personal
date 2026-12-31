@@ -68,6 +68,7 @@ import com.github.damontecres.wholphin.ui.enableMarquee
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
+import com.github.damontecres.wholphin.ui.redesign.keyShaped
 import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import java.util.Locale
@@ -193,6 +194,7 @@ internal fun SongRow(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .keyShaped()
                     .focusRequester(card)
                     .onFocusChanged { focus.row = it.isFocused }
                     // The dots are over the row: the system would not find them beside it
@@ -281,6 +283,7 @@ internal fun SongRow(
                         .zIndex(1f)
                         .padding(end = 8.dp)
                         .size(32.dp)
+                        .keyShaped()
                         .focusRequester(more)
                         .onFocusChanged { focus.more = it.isFocused }
                         .onKeyEvent {

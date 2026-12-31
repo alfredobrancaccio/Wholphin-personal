@@ -32,6 +32,7 @@ import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.roundShaped
 
 internal val ProfileSize = 120.dp
 
@@ -73,7 +74,7 @@ internal fun RoundTile(
                     focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = CircleShape),
                 ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
-            modifier = modifier.size(size),
+            modifier = modifier.size(size).roundShaped(1.5.dp),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = inside)
         }

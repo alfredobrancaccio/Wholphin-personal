@@ -18,17 +18,18 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -36,14 +37,17 @@ import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.window.DialogWindowProvider
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import kotlin.math.roundToInt
 
 private val KeptClear = SemanticsPropertyKey<Unit>("KeptClear")
 
@@ -55,11 +59,36 @@ private val KeyShaped = SemanticsPropertyKey<Unit>("KeyShaped")
 /** A key or a line, drawn with [PlayerTheme.RowShape]: what a menu leaves lit around it has its shape */
 internal fun Modifier.keyShaped(): Modifier = semantics { this[KeyShaped] = Unit }
 
+private val Cover = SemanticsPropertyKey<Dp>("Cover")
+
+/** A card: an image of [imageHeight] with the white line of its focus around it, its labels under it */
+internal fun Modifier.coverShaped(imageHeight: Dp): Modifier = semantics { this[Cover] = imageHeight }
+
+private val Round = SemanticsPropertyKey<Dp>("Round")
+
+/** A circle with a line around it, which sticks out by [line] */
+internal fun Modifier.roundShaped(line: Dp): Modifier = semantics { this[Round] = line }
+
+/**
+ * A pressed card as it shows with the focus, in pixels
+ *
+ * @param image the image & the line around it, grown
+ * @param bottom where its labels end, the same as [image] without them
+ */
+internal data class CoverShape(
+    val image: Rect,
+    val radius: Float,
+    val bottom: Float,
+)
+
 /** What was pressed & the texts to leave in sight, when the menu opened */
 internal class PressedElement(
     val bounds: IntRect,
     val texts: List<IntRect>,
     val keyShaped: Boolean = false,
+    val cover: CoverShape? = null,
+    /** How far the line of a circle sticks out, null if it is not one */
+    val roundLine: Float? = null,
 )
 
 internal fun View.pressedElement(): PressedElement? {
@@ -67,7 +96,87 @@ internal fun View.pressedElement(): PressedElement? {
     val bounds = focused.boundsInWindow.roundToIntRect().takeIf { it.width > 0 && it.height > 0 } ?: return null
     val texts = allNodes().filter { it.config.getOrNull(KeptClear) != null }.map { it.boundsInWindow.roundToIntRect() }
     val keyShaped = focused.config.getOrNull(KeyShaped) != null
-    return PressedElement(bounds, texts.filter { it.width > 0 && it.height > 0 }, keyShaped)
+    val density = Density(context)
+    val cover =
+        focused.config.getOrNull(Cover)?.let {
+            with(density) {
+                coverShape(
+                    // The middle stays where it is while the card grows
+                    center = focused.boundsInWindow.center,
+                    size = focused.size,
+                    imageHeight = it.toPx(),
+                    line = RedesignTokens.FocusOutline.toPx(),
+                    radius = RedesignTokens.ImageRadius.toPx(),
+                )
+            }
+        }
+    val round = focused.config.getOrNull(Round)?.let { with(density) { it.toPx() } }
+    return PressedElement(bounds, texts.filter { it.width > 0 && it.height > 0 }, keyShaped, cover, round)
+}
+
+internal fun coverShape(
+    center: Offset,
+    size: IntSize,
+    imageHeight: Float,
+    line: Float,
+    radius: Float,
+): CoverShape {
+    val scale = RedesignTokens.CARD_SCALE
+    val left = center.x - size.width * scale / 2
+    val top = center.y - size.height * scale / 2
+    val image =
+        Rect(
+            left - line * scale,
+            top - line * scale,
+            left + (size.width + line) * scale,
+            top + (imageHeight + line) * scale,
+        )
+    val labels = size.height > imageHeight.roundToInt()
+    return CoverShape(image, (radius + line) * scale, if (labels) top + size.height * scale else image.bottom)
+}
+
+/** What a menu leaves lit: exactly the shape of what was pressed, the labels of a card too */
+internal fun litShape(
+    pressed: PressedElement,
+    density: Density,
+    layoutDirection: LayoutDirection,
+): Path {
+    val bounds = pressed.bounds.toRect()
+    val cover = pressed.cover
+    return Path().apply {
+        when {
+            cover != null -> {
+                addRoundRect(RoundRect(cover.image, CornerRadius(cover.radius)))
+                if (cover.bottom > cover.image.bottom) {
+                    // Under the line, as wide as it: the two meet along its straight side
+                    val below = with(density) { LabelsMargin.toPx() }
+                    val labels =
+                        Path().apply {
+                            addRoundRect(
+                                RoundRect(
+                                    Rect(cover.image.left, cover.image.bottom - 1f, cover.image.right, cover.bottom + below),
+                                    CornerRadius(cover.radius),
+                                ),
+                            )
+                        }
+                    op(Path().also { it.addPath(this) }, labels, PathOperation.Union)
+                }
+            }
+
+            pressed.roundLine != null -> {
+                addOval(bounds.inflate(pressed.roundLine))
+            }
+
+            pressed.keyShaped -> {
+                addOutline(PlayerTheme.RowShape.createOutline(bounds.size, layoutDirection, density))
+                translate(bounds.topLeft)
+            }
+
+            else -> {
+                addRoundRect(RoundRect(bounds, CornerRadius(with(density) { RedesignTokens.ImageRadius.toPx() })))
+            }
+        }
+    }
 }
 
 /** Which way the menu comes out of the element */
@@ -138,8 +247,8 @@ private val Gap = 12.dp
 /** About eight entries: with less room a menu covers the texts too, darkened anyway */
 private val LowestMenu = 340.dp
 
-/** What is left lit around the element: the white line of its focus */
-private val LitAround = 3.dp
+/** What is left lit under the labels of a card */
+private val LabelsMargin = 3.dp
 private val Shade = Color.Black.copy(alpha = .6f)
 private const val ENTER_MS = 160
 private const val FROM_SCALE = .94f
@@ -190,31 +299,15 @@ internal fun MenuBeside(
         modifier =
             Modifier
                 .fillMaxSize()
-                .drawBehind {
-                    val around = LitAround.toPx()
-                    val element = pressed.bounds
-                    val left = element.left - around
-                    val top = element.top - around
-                    val size = Size(element.width + 2 * around, element.height + 2 * around)
-                    val lit =
+                .drawWithCache {
+                    // Filled around the shape & not clipped to it: a clip has jagged edges on the TV
+                    val around =
                         Path().apply {
-                            if (pressed.keyShaped) {
-                                val shape = PlayerTheme.RowShape.createOutline(size, layoutDirection, this@drawBehind)
-                                addOutline(shape)
-                                translate(Offset(left, top))
-                            } else {
-                                addRoundRect(
-                                    RoundRect(
-                                        left,
-                                        top,
-                                        left + size.width,
-                                        top + size.height,
-                                        CornerRadius(RedesignTokens.ImageRadius.toPx() + around),
-                                    ),
-                                )
-                            }
+                            fillType = PathFillType.EvenOdd
+                            addRect(size.toRect())
+                            addPath(litShape(pressed, this@drawWithCache, layoutDirection))
                         }
-                    clipPath(lit, ClipOp.Difference) { drawRect(Shade, alpha = shown.value) }
+                    onDrawBehind { drawPath(around, Shade, alpha = shown.value) }
                 },
     ) { measurables, constraints ->
         val screen = IntSize(constraints.maxWidth, constraints.maxHeight)

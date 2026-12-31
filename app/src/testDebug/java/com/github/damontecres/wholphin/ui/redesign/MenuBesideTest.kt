@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -35,10 +36,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toRect
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
@@ -101,6 +105,36 @@ class MenuBesideTest {
                 }
             }
         }
+    }
+
+    private fun litBounds(pressed: PressedElement) = litShape(pressed, Density(2f), LayoutDirection.Ltr).getBounds()
+
+    @Test
+    fun aKeyIsLitExactlyInItsShape() {
+        val key = IntRect(100, 200, 300, 280)
+        assertEquals(key.toRect(), litBounds(PressedElement(key, emptyList(), keyShaped = true)))
+    }
+
+    /** A card of 100 by 196 pixels, its image 150 high, with a line of 4 around it */
+    @Test
+    fun aCardIsLitUpToTheLineAroundItsGrownImageAndItsLabels() {
+        fun card(height: Int) = coverShape(Offset(500f, 400f), IntSize(100, height), imageHeight = 150f, line = 4f, radius = 8f)
+        val scale = RedesignTokens.CARD_SCALE
+        val top = 400f - 196 * scale / 2
+        val shape = card(196)
+        assertEquals(500f - 54 * scale, shape.image.left, .01f)
+        assertEquals(500f + 54 * scale, shape.image.right, .01f)
+        assertEquals(top - 4 * scale, shape.image.top, .01f)
+        assertEquals(top + 154 * scale, shape.image.bottom, .01f)
+        assertEquals(12 * scale, shape.radius, .01f)
+        val lit = litBounds(PressedElement(IntRect(0, 0, 1, 1), emptyList(), cover = shape))
+        assertEquals(shape.image.left, lit.left, .01f)
+        assertEquals(shape.image.right, lit.right, .01f)
+        assertEquals(shape.image.top, lit.top, .01f)
+        // The labels as before, with their 3 dp under them
+        assertEquals(top + 196 * scale + 6, lit.bottom, .01f)
+        val bare = card(150)
+        assertEquals(bare.image.bottom, bare.bottom, .01f)
     }
 
     private var open by mutableStateOf(false)

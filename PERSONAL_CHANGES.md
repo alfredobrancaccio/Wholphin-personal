@@ -589,6 +589,8 @@ Richiesta del proprietario: icone, righe di larghezza uguale, sfumatura al posto
 
 *Rimozione*: con la nuova interfaccia.
 
+**Parte chiara attorno all'elemento con il menu aperto** (31 dicembre 2026). Prima: 3 dp di pagina non scurita attorno a tasti, linguette e righe. Ora la parte chiara segue la forma dell'elemento (`MenuBeside.kt`: `litShape`, `coverShaped`, `roundShaped`; `keyShaped()` aggiunto a brani, coda, programmi e canali TV; `MediaCard.kt`, `ProfileCircle.kt`). Scurimento, posizione dei menu e animazioni invariati. Test: `MenuBesideTest`. *Rimozione*: con la nuova interfaccia.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

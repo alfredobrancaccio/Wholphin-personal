@@ -109,6 +109,7 @@ fun MediaCard(
             modifier
                 .width(width)
                 .focusOutline(progress, height)
+                .coverShaped(height)
                 .inFrontWith(focused),
     ) {
         Column {

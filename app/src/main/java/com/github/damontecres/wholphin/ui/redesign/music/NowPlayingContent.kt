@@ -93,6 +93,7 @@ import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.NamedKey
 import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
+import com.github.damontecres.wholphin.ui.redesign.keyShaped
 import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
@@ -758,6 +759,7 @@ private fun QueueRow(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .keyShaped()
                     .focusRequester(card)
                     .onFocusChanged { focus.card = it.isFocused }
                     .onKeyEvent {
@@ -840,6 +842,7 @@ private fun QueueRow(
                         modifier =
                             Modifier
                                 .size(32.dp)
+                                .keyShaped()
                                 .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
                                 .onFocusChanged { if (it.isFocused) focus.keys = true }
                                 .onKeyEvent {
