@@ -3,6 +3,9 @@ package com.github.damontecres.wholphin.ui.redesign
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Looper
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -322,6 +325,7 @@ class MovieContentTest {
             CompositionLocalProvider(LocalImageUrlService provides imageUrlService) {
                 WholphinTheme(appThemeColors = theme) {
                     Page(shownMovie.id.toString().takeIf { withBackdrop }) {
+                        UnderThePage()
                         // As the app's navigation does: the page is removed and its state kept
                         val holder = rememberSaveableStateHolder()
                         if (visible) {
@@ -393,6 +397,43 @@ class MovieContentTest {
             .let { it.width / 2 to it.height / 2 }
 
     private fun focused(tag: String) = composeTestRule.onNodeWithTag(tag).assertIsFocused()
+
+    private lateinit var dispatcher: OnBackPressedDispatcher
+
+    /** What is under the page: it gets Back when the page leaves it */
+    @Composable
+    private fun UnderThePage() {
+        dispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+        BackHandler { calls += "left" }
+    }
+
+    private fun back() {
+        composeTestRule.runOnUiThread { dispatcher.onBackPressed() }
+        settle()
+    }
+
+    @Test
+    fun backFromARowReturnsToTheStartWithTheRowsAtTheirFirstCard() {
+        show()
+        press(listOf(Key.DirectionDown) + List(3) { Key.DirectionRight })
+        focused("card_chapters_3")
+        back()
+        focused("resume_button")
+        press(Key.DirectionDown)
+        focused("card_chapters_0")
+        press(listOf(Key.DirectionDown) + List(4) { Key.DirectionRight })
+        focused("card_similar_4")
+        back()
+        focused("resume_button")
+        assert("left" !in calls)
+        press(Key.DirectionDown)
+        focused("card_chapters_0")
+        press(Key.DirectionDown)
+        focused("card_similar_0")
+        back()
+        back()
+        assertEquals(listOf("left"), calls)
+    }
 
     private fun unstarted() = BaseItem(movie.data.copy(userData = movie.data.userData?.copy(playbackPositionTicks = 0)))
 

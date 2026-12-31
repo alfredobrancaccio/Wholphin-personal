@@ -86,10 +86,16 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Con «Mostra sfondo» acceso: tornando nella libreria c'è quello della locandina scelta, senza lampeggi
 - [ ] Scheda di un film: cast, extra, simili; scheda di Scopri: simili e persone
 
-## Menu nuovo (31 dicembre 2026)
+## Menu nuovo e Indietro nelle schede (31 dicembre 2026)
 
 - [ ] Menu dalla Home, da una libreria e da una pagina senza sfondo: la sfumatura si legge, senza righe dove finisce
 - [ ] Icone giuste (Anime, Documentari compresi); nomi lunghi con i puntini; con molte librerie la voce scelta resta in vista
+- [ ] Film: da Capitoli e da «Simili a questo» Indietro torna in cima su Riproduci, le righe ricominciano dall'inizio; un altro Indietro esce
+- [ ] Serie: lo stesso da stagioni, episodi (anche di un'altra stagione) e righe sotto
+- [ ] Il ritorno in cima è fluido; con un menu aperto Indietro chiude prima il menu
+- [ ] Serie aperta su un episodio: Indietro esce subito
+- [ ] Tornando da un video la posizione è quella di prima
+- [ ] Scheda di Scopri: Indietro dalle righe
 
 ## Prima di tutto
 

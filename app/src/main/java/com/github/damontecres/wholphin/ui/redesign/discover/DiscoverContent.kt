@@ -38,6 +38,7 @@ import com.github.damontecres.wholphin.ui.redesign.LiftLayout
 import com.github.damontecres.wholphin.ui.redesign.LiftPlaces
 import com.github.damontecres.wholphin.ui.redesign.LongKey
 import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PageStart
 import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
@@ -233,6 +234,7 @@ internal fun DiscoverDetailContent(
         // Left held after closing a panel must not move on the page under it
         modifier = modifier.pageVeil(PageVeil.Movie).onPreviewKeyEvent { it.key == towardsStart && left.isSpent(it) },
         backdrop = { backdrop() },
+        start = PageStart(toStart = { main.tryRequestFocus() }),
         story = { lifted, level ->
             if (lifted) {
                 RowStory(detail, memory.focused, showLogos, level)

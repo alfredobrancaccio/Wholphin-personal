@@ -1,8 +1,13 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import android.graphics.Bitmap
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +74,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.UUID
 import kotlin.random.Random
@@ -268,6 +274,7 @@ class SeriesContentTest {
                         }
                     }
                     Stage("series".takeIf { shots }) {
+                        UnderThePage()
                         SeriesContent(
                             series,
                             state,
@@ -641,6 +648,115 @@ class SeriesContentTest {
         state = state.copy(entry = SeriesEntry(2, 4, focus = true))
         settle()
         focused("episode_4")
+    }
+
+    private lateinit var dispatcher: OnBackPressedDispatcher
+
+    /** What is under the page: it gets Back when the page leaves it */
+    @Composable
+    private fun UnderThePage() {
+        dispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+        BackHandler { calls += "left" }
+    }
+
+    private fun back() {
+        composeTestRule.runOnUiThread { dispatcher.onBackPressed() }
+        settle()
+    }
+
+    private fun left() = calls.count { it == "left" }
+
+    @Test
+    fun backFromEveryRowReturnsToTheStartAndTheNextOneLeaves() {
+        state = state.copy(similar = List(9) { item("Serie ${it + 1}", BaseItemKind.SERIES) })
+        show()
+        val rows =
+            listOf(
+                listOf(Key.DirectionDown) to "season_0",
+                listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight) to "episode_3",
+                listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown) to "card_similar_0",
+            )
+        for ((keys, there) in rows) {
+            press(keys)
+            focused(there)
+            back()
+            focused("resume_button")
+            assertEquals(0, left())
+            // As when the page was opened: the season, then its next episode
+            press(listOf(Key.DirectionDown))
+            focused("season_0")
+            press(Key.DirectionDown)
+            focused("episode_1")
+            back()
+        }
+        // Far along the last row
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown) + List(5) { Key.DirectionRight })
+        focused("card_similar_5")
+        back()
+        focused("resume_button")
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+        focused("card_similar_0")
+        back()
+        // Twice in a row
+        back()
+        assertEquals(1, left())
+    }
+
+    @Test
+    fun backTakesTheOpeningSeasonBack() {
+        seasonsOpen = true
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionDown, Key.DirectionRight))
+        assertEquals(1, state.season)
+        back()
+        assertEquals(0, state.season)
+        focused("resume_button")
+        press(listOf(Key.DirectionDown))
+        focused("season_0")
+        press(Key.DirectionDown)
+        focused("episode_1")
+    }
+
+    @Test
+    fun openedOnAnEpisodeBackLeavesAtOnceUntilAKeyIsPressed() {
+        state = state.copy(entry = SeriesEntry(1, 2, focus = true))
+        show()
+        focused("episode_2")
+        back()
+        assertEquals(1, left())
+        press(Key.DirectionRight)
+        back()
+        assertEquals(1, left())
+        focused("resume_button")
+        back()
+        assertEquals(2, left())
+    }
+
+    @Test
+    fun withAMenuOpenBackClosesItAndThePageStaysWhereItIs() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        menu = menuOf(first[1], episode = true, extra = null)
+        settle()
+        composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        settle()
+        assertEquals(null, menu)
+        assertEquals(0, left())
+        focused("episode_1")
+    }
+
+    @Test
+    fun comingBackFromAVideoBackStillReturnsToTheStart() {
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent(page)
+        settle()
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
+        restoration.emulateSavedInstanceStateRestore()
+        settle()
+        focused("episode_3")
+        back()
+        assertEquals(0, left())
+        focused("resume_button")
     }
 
     @Test

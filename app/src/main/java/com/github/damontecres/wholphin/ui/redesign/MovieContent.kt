@@ -133,6 +133,7 @@ fun MovieContent(
         places = if (rows.isEmpty()) LiftPlaces.Movie.copy(lifted = null) else LiftPlaces.Movie,
         modifier = modifier.pageVeil(PageVeil.Movie),
         backdrop = { backdrop() },
+        start = PageStart(toStart = { resume.tryRequestFocus() }),
         story = { lifted, level ->
             if (lifted) {
                 RowStory(movie, state, collectionRows, memory.focused, showLogos, level)

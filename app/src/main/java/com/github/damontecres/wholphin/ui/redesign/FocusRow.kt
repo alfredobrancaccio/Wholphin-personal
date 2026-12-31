@@ -259,6 +259,7 @@ fun rememberRowScroll(
     val scroll = remember(state) { RowScroll(state, scrollMs, stepMs) }
     val focusManager = LocalFocusManager.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    RewindsWithPage(state)
     SideEffect {
         scroll.rtl = rtl
         scroll.step = { focusManager.moveFocus(if ((it > 0) != rtl) FocusDirection.Right else FocusDirection.Left) }

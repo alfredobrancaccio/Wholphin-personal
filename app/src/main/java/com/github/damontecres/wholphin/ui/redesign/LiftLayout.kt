@@ -1,11 +1,13 @@
 package com.github.damontecres.wholphin.ui.redesign
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,6 +23,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +42,9 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -43,6 +52,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.home.StoryToRow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 /** A row below the controls. [height] includes its title, cards and labels, see [mediaRowHeight] */
 data class LiftRow(
@@ -74,6 +88,8 @@ fun LiftLayout(
     modifier: Modifier = Modifier,
     places: LiftPlaces = LiftPlaces.Default,
     backdrop: @Composable BoxScope.() -> Unit = {},
+    /** For the page of a title: Back from a row goes back to how the page was when opened */
+    start: PageStart? = null,
 ) {
     var inRows by remember { mutableStateOf(false) }
     // Kept while another page is open: back from a title the rows are where they were
@@ -112,7 +128,43 @@ fun LiftLayout(
             placeAtOnce = false,
         )
     val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    // Back to the start: the rows are then built anew, so that each forgets where it was
+    var rewound by rememberSaveable { mutableIntStateOf(0) }
+    var rewinding by remember { mutableStateOf(false) }
+    val rowLists = remember { RowLists() }
+    val scope = rememberCoroutineScope()
+    val rowSizes = remember { mutableListOf<Int>() }
+    BackHandler(enabled = start != null && inRows && start.isOn()) {
+        val page = start ?: return@BackHandler
+        rewinding = true
+        page.toStart()
+        scope.launch {
+            try {
+                coroutineScope {
+                    // All together, one movement: the page goes up & what is in sight goes back
+                    launch {
+                        val above =
+                            rowSizes.take(listState.firstVisibleItemIndex).sum() +
+                                listState.firstVisibleItemScrollOffset
+                        listState.animateScrollBy(-above.toFloat(), tween(RedesignTokens.MOVE_MS))
+                        listState.scrollToItem(0)
+                    }
+                    rowLists.lists.toList().forEach { launch { it.animateScrollToItem(0) } }
+                    launch { page.rewind() }
+                }
+            } catch (ex: CancellationException) {
+                // A list put elsewhere by something else: the page is still here
+                currentCoroutineContext().ensureActive()
+            } finally {
+                rewound++
+                rewinding = false
+            }
+        }
+    }
+    // Only for that moment no key moves the focus into rows which are still on their way
+    val still =
+        Modifier.onPreviewKeyEvent { rewinding && it.key != Key.Back }
+    BoxWithConstraints(modifier.fillMaxSize().then(still)) {
         val screenHeight = maxHeight
         val tallest = rows.maxOfOrNull { it.height } ?: RedesignTokens.RowTitleHeight
         val metrics = liftMetrics(screenHeight, tallest, fontScale, places)
@@ -138,6 +190,11 @@ fun LiftLayout(
                 screenHeight,
                 listOf(metrics.rowTop, places.firstRowTop),
             )
+        val density = LocalDensity.current
+        SideEffect {
+            rowSizes.clear()
+            extents.forEach { rowSizes.add(with(density) { it.roundToPx() }) }
+        }
 
         backdrop()
 
@@ -210,7 +267,10 @@ fun LiftLayout(
                 itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row.contentType }) { index, row ->
                     Box(Modifier.readyAgain().height(extents[index]).testTag("lift_row_${row.key}")) {
                         // Rows scroll horizontally in the default way
-                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+                        CompositionLocalProvider(
+                            LocalBringIntoViewSpec provides defaultSpec,
+                            LocalRowLists provides rowLists,
+                        ) {
                             Box(
                                 Modifier.readyAgain().onFocusChanged {
                                     if (it.hasFocus) {
@@ -218,7 +278,7 @@ fun LiftLayout(
                                     }
                                 },
                             ) {
-                                row.content()
+                                key(rewound) { row.content() }
                             }
                         }
                     }

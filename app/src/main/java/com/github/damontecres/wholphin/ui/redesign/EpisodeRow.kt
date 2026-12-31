@@ -123,6 +123,35 @@ fun SeasonsAndEpisodes(
             )
         }
     val motion = rememberTabMotion(state.episodesSeason, state.season)
+    // These two lists go back to the opening season & episode, not to their start: see SeriesContent
+    CompositionLocalProvider(LocalRowLists provides null) {
+        SeasonsAndEpisodesRows(
+            state, memory, seasonList, episodeList, entryEpisode, target, chosenSeason, tabs, motion, onSeason,
+            onSeasonConfirm, onSeasonRested, onSeasonMenu, onEpisode, onEpisodeMenu, onEpisodeFocused,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun SeasonsAndEpisodesRows(
+    state: SeriesPageState,
+    memory: FocusMemory,
+    seasonList: LazyListState,
+    episodeList: LazyListState,
+    entryEpisode: Int,
+    target: FocusRequester,
+    chosenSeason: FocusRequester,
+    tabs: List<FocusTab>,
+    motion: TabMotion,
+    onSeason: (Int) -> Unit,
+    onSeasonConfirm: () -> Unit,
+    onSeasonRested: (Int) -> Unit,
+    onSeasonMenu: (BaseItem) -> Unit,
+    onEpisode: (BaseItem) -> Unit,
+    onEpisodeMenu: (BaseItem) -> Unit,
+    onEpisodeFocused: (Int) -> Unit,
+) {
     val scroll = rememberRowScroll(episodeList)
     val shown = remember { ShownEpisodes() }
     // Read before the row is laid out again: the cards of the previous season, where they are

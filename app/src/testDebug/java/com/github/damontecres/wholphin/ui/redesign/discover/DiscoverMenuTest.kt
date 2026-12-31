@@ -35,6 +35,7 @@ class DiscoverMenuTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private var person by mutableStateOf(false)
+    private var rows = false
 
     private fun show() {
         composeTestRule.setContent {
@@ -66,6 +67,7 @@ class DiscoverMenuTest {
                                     canCancel = true,
                                     canManageBlocklist = false,
                                     facts = listOf("2024"),
+                                    similar = if (rows) DiscoverFixture.similar else emptyList(),
                                 ),
                             showLogos = false,
                             actions = DiscoverActions({}, {}, {}, {}, {}, {}, {}),
@@ -102,6 +104,24 @@ class DiscoverMenuTest {
         press(Key.DirectionRight)
         assert(!open())
         focused(tag)
+    }
+
+    private fun back() {
+        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+    }
+
+    @Test
+    fun backFromARowOfADiscoverTitleReturnsToTheStart() {
+        rows = true
+        show()
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        focused("card_similar_1")
+        back()
+        focused("main_button")
+        press(Key.DirectionDown)
+        focused("card_similar_0")
     }
 
     @Test

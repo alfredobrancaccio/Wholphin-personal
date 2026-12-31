@@ -582,6 +582,12 @@ Richiesta del proprietario: icone, righe di larghezza uguale, sfumatura al posto
 
 *Rimozione*: con la nuova interfaccia.
 
+## 50. Indietro nelle schede torna all'inizio della scheda (31 dicembre 2026)
+
+**Prima**: da una riga in basso (per esempio «Simili a questo») Indietro usciva dalla scheda. **Ora** riporta la scheda com'era all'apertura; il successivo esce (`DESIGN_SYSTEM.md`, «Indietro nelle schede dei titoli»). File: `LiftLayout.kt` (parametro `start`), `PageRewind.kt` (nuovo), `FocusRow.kt`, `EpisodeRow.kt`, `MovieContent.kt`, `SeriesContent.kt`, `discover/DiscoverContent.kt`. Dopo il movimento le righe sono ricostruite, perché ciascuna dimentichi dove era (lista e `focusRestorer`); per i circa 280 ms del movimento gli altri tasti sono ignorati. Test: `SeriesContentTest`, `MovieContentTest`, `DiscoverMenuTest`. **Non provato** su TV, né la chiusura di un menu vero con Indietro (è una finestra a sé, che riceve il tasto per prima).
+
+*Rimozione*: con la nuova interfaccia.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

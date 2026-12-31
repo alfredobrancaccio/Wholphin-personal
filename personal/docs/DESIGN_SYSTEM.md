@@ -95,6 +95,10 @@ Aspetto rivisto il 31 dicembre 2026 (`menu/MainMenuPanel.kt`, `menu/MenuIcons.kt
 - **Gruppi**: profilo; In riproduzione, Cerca, Home, Scopri; librerie; Preferiti, altre voci e Impostazioni. 12 dp sotto il profilo, 10 tra gli altri.
 - **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Librerie per tipo; prima il nome: con «anime» la stella, con «documentar» il globo.
 
+## Indietro nelle schede dei titoli
+
+Film, serie, film e serie di Scopri (`LiftLayout`, `PageStart`): con il focus su una riga sotto i comandi (nella serie anche stagioni ed episodi), Indietro non esce. Con un solo movimento torna la scheda dell'apertura: in cima, focus su Riproduci/Riprendi, righe alla prima copertina, stagione ed episodio di partenza. Dai comandi e dalla trama Indietro esce. Menu e finestre si chiudono prima. Una serie aperta direttamente su un episodio, senza altri tasti premuti, si chiude subito. Home, persone e raccolte non cambiano.
+
 ## Menu di un titolo
 
 Si apre accanto alla scheda premuta (`MenuBeside.kt`): a destra se c'è spazio, altrimenti a sinistra; sotto o sopra per gli elementi larghi come la pagina. Larghezza secondo le voci, da 180 a 320 dp, a 12 dp dalla scheda e almeno 24 dal bordo; se è lungo scorre. Non copre la scheda né il testo in alto: ciò che va tenuto libero lo dichiara `keptClear()`. La scheda resta illuminata, il resto della pagina va sotto un nero al 60%. Entra in 160 ms dal lato della scheda. «Altro» si apre allo stesso modo accanto al suo tasto.

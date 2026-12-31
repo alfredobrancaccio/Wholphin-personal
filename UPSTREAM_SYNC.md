@@ -16,9 +16,9 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
-### 2026-12-31 — Aspetto del menu principale (nessuna nuova sync upstream)
+### 2026-12-31 — Menu principale e Indietro nelle schede (nessuna nuova sync upstream)
 
-`PERSONAL_CHANGES.md`, voce 49. Eseguiti solo i test delle parti toccate; non eseguiti suite completa, `ktlint`, lint e build release; non provato su TV.
+`PERSONAL_CHANGES.md`, voci 49 e 50. Eseguiti solo i test delle parti toccate; non eseguiti suite completa, `ktlint`, lint e build release; non provato su TV.
 
 ### 2026-12-31 — Episodio scelto in una collezione (nessuna nuova sync upstream)
 

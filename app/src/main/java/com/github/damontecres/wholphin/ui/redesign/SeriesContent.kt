@@ -102,6 +102,11 @@ fun SeriesContent(
     var presses by rememberSaveable { mutableIntStateOf(0) }
     val mainMenu = LocalMainMenu.current
     val entry = state.entry
+    // Where the page opened, for Back from the rows: -1 until the episodes are known
+    var openSeason by rememberSaveable { mutableIntStateOf(-1) }
+    var openEpisode by rememberSaveable { mutableIntStateOf(0) }
+    var openedOnEpisode by rememberSaveable { mutableStateOf(false) }
+    val untouched by remember { derivedStateOf { presses == 0 } }
     val entryEpisode =
         if (state.episodesLoading) 0 else lastEpisode.takeIf { it >= 0 } ?: entry?.episode ?: 0
 
@@ -122,6 +127,11 @@ fun SeriesContent(
         // A season opened by the focus is found as it was left, everything else says where to go
         val season = currentState.episodesSeason.toString()
         val index = if (entry.focus || first) entry.episode else visited[season] ?: entry.episode
+        if (first) {
+            openSeason = currentState.season
+            openEpisode = index
+            openedOnEpisode = entry.focus
+        }
         // The card which [target] is on: composed before the focus is asked
         lastEpisode = index
         if (index < currentState.episodes.size) episodeList.scrollToItem((index - 1).coerceAtLeast(0))
@@ -253,6 +263,29 @@ fun SeriesContent(
                 false
             },
         backdrop = { backdrop() },
+        start =
+            PageStart(
+                toStart = { resume.tryRequestFocus() },
+                rewind = {
+                    picked = null
+                    visited.clear()
+                    val season = openSeason
+                    if (season >= 0) {
+                        val first = (season - 1).coerceAtLeast(0)
+                        if (season != currentState.season) {
+                            // The season says where its row goes once shown: see entry
+                            currentState.seasons.getOrNull(season)?.let { visited[it.id.toString()] = openEpisode }
+                            actions.onSeason(season)
+                        } else if (openEpisode < currentState.episodes.size) {
+                            lastEpisode = openEpisode
+                            episodeList.animateScrollToItem((openEpisode - 1).coerceAtLeast(0))
+                        }
+                        seasonList.animateScrollToItem(first)
+                    }
+                },
+                // Opened on an episode & not touched yet: Back leaves at once
+                isOn = { !(untouched && openedOnEpisode) },
+            ),
         story = { lifted, level ->
             val onEpisodes = memory.focused.startsWith("episode:")
             if (lifted || onEpisodes) {
