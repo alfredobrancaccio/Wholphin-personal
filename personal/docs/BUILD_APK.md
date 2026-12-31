@@ -8,19 +8,24 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `0ba860f24ae26b8ebec0e1b57b4eb5cebf0b56af` |
+| Commit | `13f90030a303b7a08697ac7949f1833fbd4c8ef5` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat 0ba860f24ae26b8ebec0e1b57b4eb5cebf0b56af origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat 13f90030a303b7a08697ac7949f1833fbd4c8ef5 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli su questo commit** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voce 48):
+**Controlli su questo commit** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voci 49 e 50):
+
+- Test di menu, scheda di film e serie, Scopri, righe in salita e raccolte **passati**.
+- **Non eseguite** su questo commit: suite completa, `ktlint`, lint, build release e debug. Non provato su TV.
+
+**Controlli precedenti** (31 dicembre 2026, voce 48):
 
 - Test della scheda della serie, delle righe di Home e delle collezioni, di raccolte, playlist e menu **passati**; `ktlint` 1.8.0 sui file cambiati.
 - **Non eseguite** su questo commit: suite completa, lint, build release e debug. Non provato su TV.
