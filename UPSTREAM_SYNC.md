@@ -16,6 +16,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
+### 2026-12-31 — Focus sempre presente e crash al tasto durante il caricamento (nessuna nuova sync upstream)
+
+`PERSONAL_CHANGES.md`, voce 46. Toccato in più il file upstream `MainActivity.kt` (tre righe in `dispatchKeyEvent`). Test di menu, librerie, raccolte e playlist, Consigliati, righe di Home, contenuti in evidenza e linguette passati; `ktlint` pulito sui file cambiati. Non eseguiti suite completa, lint e build release; non provato su TV; crash non riprodotto. `PERSONAL_REVISION` invariata.
+
 ### 2026-12-31 — Finestre e guida TV (nessuna nuova sync upstream)
 
 `PERSONAL_CHANGES.md`, voce 45. Solo test mirati e `ktlint`; suite completa, lint e build release non eseguiti; non provato su TV. `PERSONAL_REVISION` invariata.

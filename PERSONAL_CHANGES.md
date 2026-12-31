@@ -28,6 +28,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 32 | Correzioni a rotella e popup | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 33 | In evidenza: lingue e «Ripristina tutto» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 34 | Testata delle librerie su due righe | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 46 | Una pagina aperta non resta mai senza focus; frecce e OK senza focus | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 37 | Il focus entrando in una pagina | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 36 | Sottotitoli tornando indietro solo per i salti brevi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 35 | Lo sfondo non fa più aspettare le pagine | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
@@ -523,6 +524,18 @@ Sul ramo `feature/app-ui-redesign`. Regole in [`personal/docs/DESIGN_SYSTEM.md`]
 - **Controlli**: passati i test di finestre, guida, accesso, Scopri e personalizzazione della Home; `ktlint` sui file cambiati. Non eseguiti suite completa, lint e build release. Non provata su TV; non provato il formato a 12 ore.
 
 *Rimozione*: se upstream rifà finestre o guida in modo equivalente.
+
+## 46. Una pagina aperta non resta mai senza focus (31 dicembre 2026)
+
+Difetti visti su Fire TV con la voce 37 già dentro: a volte una libreria restava senza focus finché non si premeva →; una volta l'app si è chiusa premendo un tasto mentre la libreria caricava (`IllegalStateException: Searching for active node in inactive hierarchy`, da `ViewRootImpl` → `View.requestFocus` → Compose). **Nessuno dei due è stato riprodotto: le cause sono dedotte dal codice.**
+
+- **Focus perso** (`ui/redesign/FocusOnEntry.kt`): la richiesta si fermava al primo successo e nessuno la ripeteva. In più la libreria contava come spostamento dell'utente anche il focus arrivato da solo: ora solo le frecce premute (`LibraryScaffold.kt`).
+- **Crash**: in Compose UI 1.13.1 (`TwoDimensionalFocusSearch.kt`) la ricerca direzionale scende nel gruppo col focus e, se non trova e intanto il focus ne è uscito, chiede comunque il suo elemento attivo. Quando la vista Android non ha il focus, quella ricerca parte da `View.requestFocus` al primo tasto. Quale richiamata sposti il focus nel passaggio Home → libreria non è accertato. Cercando il messaggio non si è trovata una segnalazione identica; librerie non aggiornate.
+- **Protezione** (`menu/MainMenuScaffold.kt`, `PageFocus.kt`): se la pagina in primo piano, senza menu né finestre sopra, resta 300 ms senza focus, lo ridà al contenuto: alle schede o righe (`LibraryBody.kt` allo stesso titolo, `StoryRows.kt`), altrimenti alla pagina. Riconosce anche il focus «fantasma» (la pagina dice di averlo, la vista no): prima svuota quello di Compose. Non sposta un focus presente e non agisce su pagine che stanno uscendo. Registro: `Page left without focus, given back: page=… tab=… phantom=…`, senza titoli.
+- **Tasti** (`FocusRescue.kt`, `MainActivity.dispatchKeyEvent`, file upstream): frecce e OK senza focus li prende l'app prima del sistema; la pressione serve solo a ridare il focus al contenuto, e ← non apre il menu. Vale per le pagine con il menu, non per quelle a schermo intero (player, accesso, presentazione foto).
+- **Test**: `MainMenuTest` (focus perso, contenuto ridisegnato, pagina non in primo piano, quattro frecce), `LibraryTest` (ritorno allo stesso titolo, titoli in ritardo, ritorno da un'altra pagina, tasti durante il caricamento, anche con il framework Android 7.1 di Robolectric). Non provati il focus «fantasma», un emulatore vero (manca KVM) e la TV.
+
+*Rimozione*: con la nuova interfaccia; la parte sul crash quando Compose lo corregge.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

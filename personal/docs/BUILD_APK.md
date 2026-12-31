@@ -8,23 +8,23 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `bb7999ac87daaf3ee12ec96e6bbe530738f68e09` |
+| Commit | `2507b36af4e085cf3dd30fbf584236101f834954` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat bb7999ac87daaf3ee12ec96e6bbe530738f68e09 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat 2507b36af4e085cf3dd30fbf584236101f834954 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli su questo commit** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voce 45):
+**Controlli su questo commit** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voce 46):
 
-- Passati: test di finestre, guida TV, accesso, Scopri e personalizzazione della Home; `ktlint` 1.8.0 sui file cambiati.
+- Passati: test di menu, librerie, raccolte e playlist, Consigliati, righe di Home, contenuti in evidenza e linguette; `ktlint` 1.8.0 sui file cambiati.
 - Non eseguiti: suite completa, `lintDefaultRelease`, `assembleDefaultRelease` e `assembleDefaultDebug`. L'ultima suite completa e l'ultimo lint sono della voce 44.
-- Niente è provato su una TV vera.
+- Niente è provato su una TV vera, e il crash della voce 46 non è stato riprodotto.
 
 ## Strumenti
 
