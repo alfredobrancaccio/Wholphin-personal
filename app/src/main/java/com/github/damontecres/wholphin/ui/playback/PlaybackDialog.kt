@@ -20,6 +20,9 @@ enum class PlaybackDialogType {
 
     /** Wholphin-Personal */
     SLEEP_TIMER,
+
+    /** Wholphin-Personal: who is in the group */
+    TOGETHER,
 }
 
 data class PlaybackSettings(

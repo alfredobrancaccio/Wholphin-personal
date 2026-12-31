@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import coil3.request.ErrorResult
 import com.github.damontecres.wholphin.data.model.BaseItem
+import com.github.damontecres.wholphin.services.personal.together.userSeekTo
 import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.data.RowColumnSaver
 import com.github.damontecres.wholphin.ui.playback.personal.jumpTo
@@ -259,7 +260,7 @@ fun Player.seekBack(amount: Duration) = jumpTo((currentPosition - amount.inWhole
 /**
  * Seek forward the current media item by a [Duration]
  */
-fun Player.seekForward(amount: Duration) = seekTo((currentPosition + amount.inWholeMilliseconds).coerceAtMost(duration))
+fun Player.seekForward(amount: Duration) = userSeekTo((currentPosition + amount.inWholeMilliseconds).coerceAtMost(duration))
 
 /**
  * Like [let] but only if the collection is not empty, otherwise returns null

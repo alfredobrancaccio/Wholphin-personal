@@ -67,6 +67,9 @@ import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
+import com.github.damontecres.wholphin.services.personal.together.userPause
+import com.github.damontecres.wholphin.services.personal.together.userPlay
+import com.github.damontecres.wholphin.services.personal.together.userSeekTo
 import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.playback.AnalyticsState
 import com.github.damontecres.wholphin.ui.playback.ControllerViewState
@@ -103,6 +106,8 @@ import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.Veil
 import com.github.damontecres.wholphin.ui.redesign.inWords
 import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
+import com.github.damontecres.wholphin.ui.redesign.together.GroupCount
+import com.github.damontecres.wholphin.ui.redesign.together.LocalTogether
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -390,7 +395,7 @@ internal fun PlaybackOverlay(
                     onClick = {
                         if (controllerViewState.controlsVisible) {
                             controllerViewState.pulseControls()
-                            player.seekTo(segment.endTicks.ticks.inWholeMilliseconds)
+                            player.userSeekTo(segment.endTicks.ticks.inWholeMilliseconds)
                             focus.play.tryRequestFocus()
                         } else {
                             onSkipPrompt()
@@ -487,6 +492,7 @@ private class OverlayFocus {
     val chapters = FocusRequester()
     val queue = FocusRequester()
     val settings = FocusRequester()
+    val together = FocusRequester()
 
     /** The key which opens [type] or its parent */
     fun forPanel(type: PlaybackDialogType) =
@@ -495,6 +501,7 @@ private class OverlayFocus {
             PlaybackDialogType.CAPTIONS -> subtitles
             PlaybackDialogType.CHAPTERS -> chapters
             PlaybackDialogType.QUEUE -> queue
+            PlaybackDialogType.TOGETHER -> together
             else -> settings
         }
 }
@@ -614,10 +621,10 @@ private fun ControllerContent(
             val play by rememberUpdatedState {
                 interact()
                 if (showPlay) {
-                    player.play()
+                    player.userPlay()
                     skipBackOnResume?.let { player.seekBackOnResume(it) }
                 } else {
-                    player.pause()
+                    player.userPause()
                 }
                 Unit
             }
@@ -876,6 +883,9 @@ private fun TitleInfo(
             endTime?.takeIf { live == null }?.let {
                 Text(text = stringResource(R.string.ends_at, it), color = secondary, fontSize = AppText.Note)
             }
+            LocalTogether.current?.state?.collectAsState()?.value?.group?.let {
+                GroupCount(it.members.size)
+            }
             if (showClock) {
                 val now by LocalClock.current.timeString
                 Text(text = now, color = secondary, fontSize = AppText.Note)
@@ -930,7 +940,17 @@ private fun panelKeys(
         open = openPanel != null && focus.forPanel(openPanel) === focus.forPanel(type),
         onClick = { openDialog(type) },
     )
+    // Wholphin-Personal: only while in a group
+    val inGroup =
+        LocalTogether.current
+            ?.state
+            ?.collectAsState()
+            ?.value
+            ?.group != null
     return buildList {
+        if (inGroup) {
+            add(control(PlaybackDialogType.TOGETHER, R.drawable.personal_ic_together, R.string.personal_together_short, "overlay_together"))
+        }
         if (currentMediaInfo.audioStreams.isNotEmpty()) {
             add(control(PlaybackDialogType.AUDIO, R.drawable.personal_ic_audio, R.string.audio, "overlay_audio"))
         }

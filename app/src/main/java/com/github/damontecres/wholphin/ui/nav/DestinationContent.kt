@@ -57,6 +57,7 @@ import com.github.damontecres.wholphin.ui.redesign.photos.PhotoSlideshow
 import com.github.damontecres.wholphin.ui.redesign.search.SearchRoute
 import com.github.damontecres.wholphin.ui.redesign.settings.LicenseRoute
 import com.github.damontecres.wholphin.ui.redesign.settings.SettingsRoute
+import com.github.damontecres.wholphin.ui.redesign.together.TogetherPage
 import com.github.damontecres.wholphin.ui.setup.InstallUpdatePage
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -92,6 +93,10 @@ private fun DestinationPage(
                 preferences = preferences,
                 modifier = modifier,
             )
+        }
+
+        Destination.Together -> {
+            TogetherPage(modifier)
         }
 
         is Destination.HomeSettings -> {

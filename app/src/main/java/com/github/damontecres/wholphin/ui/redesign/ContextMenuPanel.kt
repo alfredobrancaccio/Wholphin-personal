@@ -60,6 +60,7 @@ fun ContextMenuPopup(
     onDismissRequest: () -> Unit,
     dismissOnClick: Boolean,
     fromLongClick: Boolean,
+    initialIndex: Int = 0,
 ) {
     if (LocalContextMenuAsPanel.current) {
         val view = LocalView.current
@@ -71,7 +72,15 @@ fun ContextMenuPopup(
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             val menu = @Composable {
-                ContextMenuPanel(title, dialogItems, onDismissRequest, dismissOnClick, fromLongClick, width = width)
+                ContextMenuPanel(
+                    title,
+                    dialogItems,
+                    onDismissRequest,
+                    dismissOnClick,
+                    fromLongClick,
+                    width = width,
+                    initialIndex = initialIndex,
+                )
             }
             // Opened by a key, such as "More", & not by holding OK on a card
             PlacedMenu(pressed, width, overTexts = !fromLongClick, menu)
@@ -129,6 +138,7 @@ fun ContextMenuPanel(
     fromLongClick: Boolean,
     modifier: Modifier = Modifier,
     width: Dp = PanelWidth,
+    initialIndex: Int = 0,
 ) {
     val resources = LocalResources.current
     // Opened by holding OK: what is still being held must not act on the first entry
@@ -162,7 +172,7 @@ fun ContextMenuPanel(
                 !armed
             },
     ) {
-        PanelList(rows, initialIndex = 0)
+        PanelList(rows, initialIndex = initialIndex.coerceAtLeast(0))
     }
 }
 

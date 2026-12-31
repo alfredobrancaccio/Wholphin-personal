@@ -22,7 +22,6 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
@@ -74,7 +73,17 @@ import com.github.damontecres.wholphin.services.indexIn
 import com.github.damontecres.wholphin.services.isForcedOrSigns
 import com.github.damontecres.wholphin.services.isForcedSubtitle
 import com.github.damontecres.wholphin.services.isNumberedAs
+import com.github.damontecres.wholphin.services.personal.together.GroupHost
+import com.github.damontecres.wholphin.services.personal.together.GroupQueue
+import com.github.damontecres.wholphin.services.personal.together.PlayerCommands
+import com.github.damontecres.wholphin.services.personal.together.SyncPolicy
+import com.github.damontecres.wholphin.services.personal.together.TogetherService
+import com.github.damontecres.wholphin.services.personal.together.userPause
+import com.github.damontecres.wholphin.services.personal.together.userPlay
+import com.github.damontecres.wholphin.services.personal.together.userPlayPause
+import com.github.damontecres.wholphin.services.personal.together.userSeekTo
 import com.github.damontecres.wholphin.services.subtitlesShown
+import com.github.damontecres.wholphin.ui.QueueItemFields
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
@@ -210,10 +219,13 @@ class PlaybackViewModel
         private val musicService: MusicService,
         private val savedTracks: SavedTracks,
         private val favoriteWatchManager: FavoriteWatchManager,
+        /** Wholphin-Personal: "Watch together" */
+        internal val together: TogetherService,
         @Assisted private val destination: Destination,
     ) : ViewModel(),
         Player.Listener,
-        AnalyticsListener {
+        AnalyticsListener,
+        GroupHost {
         @AssistedFactory
         interface Factory {
             fun create(destination: Destination): PlaybackViewModel
@@ -272,6 +284,93 @@ class PlaybackViewModel
             }
         }
 
+        // Wholphin-Personal: "Watch together"
+
+        /** Whether this page plays for a group */
+        private val withGroup: Boolean
+            get() = together.sync.host === this && together.state.value.group != null
+
+        override val groupPlayer: Player? get() = if (this::player.isInitialized && !released) player else null
+
+        override var loadedItemId: UUID? = null
+            private set
+
+        /** With audio passthrough the speed cannot change */
+        override val canChangeSpeed: Boolean
+            get() =
+                state.value.currentPlayback?.let { it.backend == PlayerBackend.MPV || it.audioDecoder != null } == true
+
+        override fun openGroupItem(queue: GroupQueue): Boolean {
+            // Nobody answers, or this TV is to stop at the end: it stays where it is
+            if (state.value.askStillWatching || sleep.value.choice == SleepChoice.END_OF_ITEM) {
+                together.leave()
+                return false
+            }
+            val itemId = queue.itemId ?: return false
+            finishedEpisode = null
+            viewModelScope.launchDefault {
+                playlistMutex.withLock {
+                    val before =
+                        state.value.playlist.items
+                            .getOrNull(state.value.playlistIndex)
+                    // Going on past a watched one marks it, as leaving it here would
+                    if (queue.itemIds.indexOf(before?.id) in 0..<queue.index) watchedByNext()?.let { watchedOnStop = it }
+                    cancelUpNextEpisode()
+                    if (before?.id != watchedOnStop) refreshLeftItem(state.value)
+                    loadGroupQueue(queue)
+                    val item =
+                        state.value.playlist.items
+                            .firstOrNull { it.id == itemId }
+                    if (item == null) {
+                        together.leave()
+                        return@withLock
+                    }
+                    playlistJob?.cancel()
+                    playlistJob =
+                        viewModelScope.launchDefault {
+                            if (!play(item, queue.startPositionTicks / SyncPolicy.TICKS_PER_MS)) together.leave()
+                        }
+                }
+            }
+            return true
+        }
+
+        override fun onGroupQueue(queue: GroupQueue) {
+            viewModelScope.launchDefault {
+                playlistMutex.withLock { loadGroupQueue(queue) }
+            }
+        }
+
+        /** The queue shown is the group's */
+        private suspend fun loadGroupQueue(queue: GroupQueue) {
+            val known =
+                state.value.playlist.items
+                    .associateBy { it.id }
+            val missing = queue.itemIds.filterNot { it in known }
+            val read =
+                if (missing.isEmpty()) {
+                    emptyMap()
+                } else {
+                    try {
+                        api.libraryApi
+                            .getItems(
+                                userId = serverRepository.currentUser?.id,
+                                ids = missing,
+                                fields = QueueItemFields,
+                            ).content.items
+                            .associate { it.id to PlaylistItem.Media(BaseItem(it, false)) }
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Timber.w("The group's queue cannot be read: %s", ex.javaClass.simpleName)
+                        emptyMap()
+                    }
+                }
+            val items = queue.itemIds.mapNotNull { known[it] ?: read[it] }
+            val index = items.indexOfFirst { it.id == queue.itemId }
+            if (index >= 0) _state.update { it.copy(playlist = Playlist(items), playlistIndex = index) }
+        }
+
         fun addSleepTime() = sleepTimer.addMinutes(15)
 
         fun closeSleepWarning() = sleepTimer.closeWarning()
@@ -281,6 +380,8 @@ class PlaybackViewModel
             if (released) return
             if (state.value.nextUp != null) _state.update { it.copy(nextUpHeld = true) }
             if (playlistJob?.isActive == true || state.value.currentPlayback == null) pauseWhenStarted = true
+            // Only this TV stops: the group goes on
+            if (withGroup) together.leave()
             if (this::player.isInitialized) player.pause()
             if (state.value.nextUp == null) controllerViewState.showControls()
         }
@@ -468,6 +569,9 @@ class PlaybackViewModel
                     }
                 }
             this.itemId = itemId
+            // Wholphin-Personal: opened by the group, or else a group entered just before is left
+            val group = together.sync.queue?.takeIf { together.state.value.group != null && it.itemId == itemId }
+            if (group != null && !released) together.attach(this) else together.leave()
             // Wholphin-Personal: before the item is read, which may be from before the end was reported
             val leftAt = PlaybackReports.leftAt(itemId)
             val queriedItem = api.libraryApi.getItem(itemId).content
@@ -533,7 +637,7 @@ class PlaybackViewModel
 
             val intros =
                 // If not resuming playback & cinema mode is enabled, get potential intros
-                if (positionMs == 0L && preferences.appPreferences.playbackPreferences.cinemaMode) {
+                if (positionMs == 0L && preferences.appPreferences.playbackPreferences.cinemaMode && group == null) {
                     api.libraryApi
                         .getIntros(
                             itemId = playlistItem.id,
@@ -568,7 +672,9 @@ class PlaybackViewModel
                 playNextUp()
             }
 
-            if (!isPlaylist) {
+            if (group != null) {
+                together.sync.queue?.let { latest -> playlistMutex.withLock { loadGroupQueue(latest) } }
+            } else if (!isPlaylist) {
                 val result =
                     try {
                         playlistCreator.createFrom(
@@ -722,6 +828,7 @@ class PlaybackViewModel
                     )
                     return@withContext false
                 }
+                loadedItemId = null
                 this@PlaybackViewModel.currentItem = playlistItem
                 this@PlaybackViewModel.itemId = item.id
                 continuingSeries = !shuffled && followsEpisode(finishedEpisode, item.data)
@@ -874,9 +981,14 @@ class PlaybackViewModel
                     if (pauseWhenStarted) {
                         pauseWhenStarted = false
                         player.pause()
+                    } else if (withGroup) {
+                        // The group says when to start
+                        player.pause()
                     } else {
                         player.play()
                     }
+                    loadedItemId = item.id
+                    if (withGroup) together.sync.onItemLoaded(item.id)
                 }
                 listenForSegments(item.id)
                 updateMovieDetailsDestination(playlistItem)
@@ -938,6 +1050,12 @@ class PlaybackViewModel
                     maxBitrate,
                 )
                 _state.update { it.copy(maxBitrate = maxBitrate) }
+
+                val reloading =
+                    withGroup && state.value.currentPlayback
+                        ?.item
+                        ?.id == item.id
+                if (reloading) onMain { together.sync.reload() }
 
                 val response by
                     api.mediaInfoApi
@@ -1196,6 +1314,8 @@ class PlaybackViewModel
                             player.addListener(it)
                             this@PlaybackViewModel.trackChangeListener = it
                         }
+
+                        if (reloading) together.sync.reloaded()
 
                         if (subtitleIndex != null) {
                             viewModelScope.launchIO { loadSubtitleDelay() }
@@ -1704,6 +1824,7 @@ class PlaybackViewModel
             }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (withGroup) together.sync.onPlayerState(playbackState)
             if (playbackState == Player.STATE_ENDED) {
                 Timber.v("Playback state is STATE_ENDED")
                 // The one which ended is being replaced already
@@ -1872,7 +1993,7 @@ class PlaybackViewModel
                                         } else {
                                             prefs.skipOutros
                                         }
-                                    val behavior =
+                                    val chosen =
                                         when (currentSegment.type) {
                                             MediaSegmentType.COMMERCIAL -> prefs.skipCommercials
                                             MediaSegmentType.PREVIEW -> prefs.skipPreviews
@@ -1880,6 +2001,13 @@ class PlaybackViewModel
                                             MediaSegmentType.OUTRO -> outroBehavior
                                             MediaSegmentType.INTRO -> prefs.skipIntros
                                             MediaSegmentType.UNKNOWN -> SkipSegmentBehavior.IGNORE
+                                        }
+                                    // Wholphin-Personal: in a group a skip moves everyone, so it is asked
+                                    val behavior =
+                                        if (chosen == SkipSegmentBehavior.AUTO_SKIP && withGroup) {
+                                            SkipSegmentBehavior.ASK_TO_SKIP
+                                        } else {
+                                            chosen
                                         }
                                     withContext(WholphinDispatchers.Main) {
                                         val newSegment =
@@ -1925,7 +2053,7 @@ class PlaybackViewModel
                         _state.update { it.copy(currentSegment = it.currentSegment?.copy(interacted = true)) }
                     } else {
                         _state.update { it.copy(currentSegment = null) }
-                        onMain { player.seekTo(segment.endTicks.ticks.inWholeMilliseconds + 1) }
+                        onMain { player.userSeekTo(segment.endTicks.ticks.inWholeMilliseconds + 1) }
                     }
                 }
             }
@@ -2109,6 +2237,15 @@ class PlaybackViewModel
 
         fun playNextUp() {
             chosenByHand()
+            // Wholphin-Personal: the whole group moves, once
+            if (withGroup && PlayerCommands.of(player) != null) {
+                viewModelScope.launchDefault {
+                    val upcoming = state.value.upcomingItems.map { it.id }
+                    cancelUpNextEpisode()
+                    onMain { together.sync.next(upcoming) }
+                }
+                return
+            }
             advance(leaving = true)
         }
 
@@ -2146,6 +2283,12 @@ class PlaybackViewModel
             chosenByHand()
             // Wholphin-Personal: going elsewhere is not continuing the series
             finishedEpisode = null
+            if (withGroup && PlayerCommands.of(player) != null) {
+                val items = state.value.playlist.items
+                val from = (state.value.playlistIndex - 1).coerceAtLeast(0)
+                together.sync.previous(items.drop(from).map { it.id })
+                return
+            }
             viewModelScope.launchDefault {
                 playlistMutex.withLock {
                     val state = state.value
@@ -2180,6 +2323,15 @@ class PlaybackViewModel
             chosenByHand()
             // Wholphin-Personal: going elsewhere is not continuing the series
             finishedEpisode = null
+            if (withGroup && PlayerCommands.of(player) != null) {
+                val following =
+                    state.value.playlist.items
+                        .map { it.id }
+                        .dropWhile { it != item.id }
+                        .drop(1)
+                together.sync.select(item.id, following)
+                return
+            }
             viewModelScope.launchDefault {
                 playlistMutex.withLock {
                     val state = state.value
@@ -2481,6 +2633,7 @@ class PlaybackViewModel
         fun release() {
             Timber.v("release")
             released = true
+            together.detach(this)
             disconnectPlayer()
             activityListener = null
         }
@@ -2524,11 +2677,11 @@ class PlaybackViewModel
                     }
 
                     PlaystateCommand.PAUSE -> {
-                        player.pause()
+                        player.userPause()
                     }
 
                     PlaystateCommand.UNPAUSE -> {
-                        player.play()
+                        player.userPlay()
                     }
 
                     PlaystateCommand.NEXT_TRACK -> {
@@ -2558,7 +2711,7 @@ class PlaybackViewModel
                     }
 
                     PlaystateCommand.PLAY_PAUSE -> {
-                        Util.handlePlayPauseButtonAction(player)
+                        player.userPlayPause()
                     }
                 }
             }

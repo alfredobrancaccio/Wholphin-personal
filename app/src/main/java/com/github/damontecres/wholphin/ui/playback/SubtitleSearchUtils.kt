@@ -8,6 +8,7 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.data.model.TrackIndex
 import com.github.damontecres.wholphin.services.getPreferredLanguage
+import com.github.damontecres.wholphin.services.personal.together.groupRelease
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.onMain
@@ -214,7 +215,7 @@ fun PlaybackViewModel.downloadAndSwitchSubtitles(
                     }
                     subtitleSearchState.update { it.copy(status = SubtitleSearchStatus.Inactive) }
                     withContext(WholphinDispatchers.Main) {
-                        if (wasPlaying) {
+                        if (!player.groupRelease() && wasPlaying) {
                             player.play()
                         }
                     }

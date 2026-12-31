@@ -5,6 +5,8 @@ package com.github.damontecres.wholphin.ui.playback.personal
  */
 
 import androidx.media3.common.Player
+import com.github.damontecres.wholphin.services.personal.together.inGroup
+import com.github.damontecres.wholphin.services.personal.together.userSeekTo
 import com.github.damontecres.wholphin.ui.seekBack
 import kotlin.time.Duration
 
@@ -70,7 +72,10 @@ object ResumeStep {
     }
 }
 
-fun Player.seekBackOnResume(duration: Duration) = ResumeStep.run { seekBack(duration) }
+fun Player.seekBackOnResume(duration: Duration) {
+    // Not in a group: it would move everyone
+    if (!inGroup) ResumeStep.run { seekBack(duration) }
+}
 
 /**
  * The seeks asked by the app's own controls. MPV says nothing when the position jumps, unlike
@@ -91,6 +96,6 @@ object SeekCommands {
 /** A [Player.seekTo] which may go back */
 fun Player.jumpTo(positionMs: Long) {
     val from = currentPosition
-    seekTo(positionMs)
+    userSeekTo(positionMs)
     SeekCommands.made(this, from, positionMs)
 }

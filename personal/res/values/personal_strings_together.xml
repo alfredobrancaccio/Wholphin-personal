@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_together">Watch together</string>
+    <string name="personal_together_short">Together</string>
+    <string name="personal_together_create">Create a group</string>
+    <string name="personal_together_create_from">Create a group from %1$s</string>
+    <string name="personal_together_create_start">Create a group from the beginning</string>
+    <string name="personal_together_open_groups">Open groups</string>
+    <string name="personal_together_no_groups">No open groups</string>
+    <string name="personal_together_playing">playing</string>
+    <string name="personal_together_paused_state">paused</string>
+    <string name="personal_together_enter">Join</string>
+    <string name="personal_together_joining">Joining «%1$s»</string>
+    <string name="personal_together_joining_note">It starts when everyone is ready</string>
+    <string name="personal_together_you">%1$s (you)</string>
+    <string name="personal_together_leave">Leave the group</string>
+    <string name="personal_together_leave_note">The video goes on just for you</string>
+    <string name="personal_together_notice_paused">Paused for everyone</string>
+    <string name="personal_together_notice_seek">Jump to %1$s for everyone</string>
+    <string name="personal_together_notice_joined">%1$s is in the group</string>
+    <string name="personal_together_notice_left">%1$s left the group</string>
+    <string name="personal_together_notice_lost">Connection lost, trying again</string>
+    <string name="personal_together_notice_gone">The group no longer exists</string>
+    <string name="personal_together_create_failed">The group could not be created</string>
+    <string name="personal_together_join_failed">Could not join the group</string>
+    <string name="personal_together_library_denied">You cannot see what this group is watching</string>
+    <string name="personal_together_waiting">Waiting for everyone to be ready</string>
+    <string name="personal_together_lost_title">Connection with the group lost</string>
+    <string name="personal_together_lost_text">The video goes on. Still trying to reconnect.</string>
+    <string name="personal_together_retry">Try now</string>
+    <string name="personal_together_continue">Continue without the group</string>
+    <plurals name="personal_together_groups">
+        <item quantity="one">%d open group</item>
+        <item quantity="other">%d open groups</item>
+    </plurals>
+</resources>

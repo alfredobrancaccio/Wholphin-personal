@@ -110,6 +110,13 @@ import com.github.damontecres.wholphin.preferences.DpadSeekMode
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.preferences.skipBackOnResume
+import com.github.damontecres.wholphin.services.personal.together.groupHold
+import com.github.damontecres.wholphin.services.personal.together.groupRelease
+import com.github.damontecres.wholphin.services.personal.together.inGroup
+import com.github.damontecres.wholphin.services.personal.together.userPause
+import com.github.damontecres.wholphin.services.personal.together.userPlay
+import com.github.damontecres.wholphin.services.personal.together.userPlayPause
+import com.github.damontecres.wholphin.services.personal.together.userSeekTo
 import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.formatDuration
@@ -150,6 +157,8 @@ import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.calculateEdgeSize
 import com.github.damontecres.wholphin.ui.redesign.livetv.LocalLiveNow
 import com.github.damontecres.wholphin.ui.redesign.livetv.rememberLiveNow
+import com.github.damontecres.wholphin.ui.redesign.together.LocalTogether
+import com.github.damontecres.wholphin.ui.redesign.together.TogetherLayer
 import com.github.damontecres.wholphin.ui.seasonEpisode
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -221,7 +230,7 @@ fun PlaybackPage(
             val playerState by viewModel.currentPlayer.collectAsState()
             // Wholphin-Personal: on a live channel the player says what is on air
             val liveNow = rememberLiveNow(state.currentPlayback?.item)
-            CompositionLocalProvider(LocalLiveNow provides liveNow) {
+            CompositionLocalProvider(LocalLiveNow provides liveNow, LocalTogether provides viewModel.together) {
                 PlaybackPageContent(
                     playerInstance = playerState!!,
                     preferences = preferences,
@@ -271,6 +280,14 @@ fun PlaybackPageContent(
     }
     var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
     LaunchedEffect(playbackSpeed) { player.setPlaybackSpeed(playbackSpeed) }
+    // Wholphin-Personal: in a group the speed belongs to the synchronization
+    val withGroup =
+        LocalTogether.current
+            ?.state
+            ?.collectAsState()
+            ?.value
+            ?.group != null
+    LaunchedEffect(withGroup) { if (withGroup) playbackSpeed = 1f }
 
     LaunchedEffect(state.currentPlayback?.subtitleDelay) {
         (player as? MpvPlayer)?.subtitleDelay =
@@ -429,7 +446,8 @@ fun PlaybackPageContent(
         if (started) {
             // Its release goes to the scrubbing keys
             skipKey = null
-            player.pause()
+            // In a group the others go on while this TV chooses
+            if (!player.groupHold()) player.pause()
             skipIndicatorDuration = 0L
             cleanFrame = false
             controllerViewState.hideControls()
@@ -442,14 +460,14 @@ fun PlaybackPageContent(
         val target = scrubState.previewPositionMs
         scrubState.finish()
         player.jumpTo(target)
-        player.play()
+        player.userPlay()
         focusRequester.tryRequestFocus()
         Unit
     }
     val cancelScrub = {
         scrubCancels++
         scrubState.finish()
-        if (scrubState.wasPlaying) player.play()
+        if (!player.groupRelease() && scrubState.wasPlaying) player.play()
         if (scrubState.controlsWereVisible) controllerViewState.showControls()
         focusRequester.tryRequestFocus()
         Unit
@@ -460,8 +478,8 @@ fun PlaybackPageContent(
         val oneClickPause = preferences.appPreferences.playbackPreferences.oneClickPause
         if (loneKey.onScreen || oneClickPause) {
             val play = Util.shouldShowPlayButton(player)
-            Util.handlePlayPauseButtonAction(player)
-            if (play) {
+            player.userPlayPause()
+            if (play && !player.inGroup) {
                 preferences.appPreferences.playbackPreferences.skipBackOnResume
                     ?.let { player.seekBack(it) }
             }
@@ -470,7 +488,7 @@ fun PlaybackPageContent(
         } else {
             // Nothing to pause behind the loading screen
             if (!presentationState.coverSurface && !Util.shouldShowPlayButton(player)) {
-                player.pause()
+                player.userPause()
                 showPlay = true
             }
             controllerViewState.showControls()
@@ -591,7 +609,7 @@ fun PlaybackPageContent(
                 if (pos < player.maxSeekToPreviousPosition && state.hasPrevious) {
                     viewModel.playPrevious()
                 } else {
-                    player.seekToPrevious()
+                    if (player.inGroup) player.userSeekTo(0L) else player.seekToPrevious()
                 }
             }
 
@@ -624,7 +642,7 @@ fun PlaybackPageContent(
         if (upNext) {
             if (scrubState.isActive) {
                 scrubState.finish()
-                if (scrubState.wasPlaying) player.play()
+                if (!player.groupRelease() && scrubState.wasPlaying) player.play()
             }
             controllerViewState.hideControls()
             playbackDialog = null
@@ -998,8 +1016,11 @@ fun PlaybackPageContent(
                                             // TODO Passing through audio prevents changing playback speed
                                             // See https://github.com/damontecres/Wholphin/issues/164
                                             playbackSpeedEnabled =
-                                                playerBackend == PlayerBackend.MPV ||
-                                                    state.currentPlayback?.audioDecoder != null,
+                                                !withGroup &&
+                                                    (
+                                                        playerBackend == PlayerBackend.MPV ||
+                                                            state.currentPlayback?.audioDecoder != null
+                                                    ),
                                             maxBitrate = state.maxBitrate,
                                         ),
                                     enableSubtitleDelay = player is MpvPlayer,
@@ -1275,14 +1296,17 @@ fun PlaybackPageContent(
             )
         }
 
+        // Wholphin-Personal: what the group says, over the video
+        TogetherLayer(showCount = !controllerViewState.controlsVisible && !upNext, modifier = Modifier.matchParentSize())
+
         // Above everything else, in the place of the other panels
         if (subtitleSearchState.status != SubtitleSearchStatus.Inactive) {
             val wasPlaying = remember { player.isPlaying }
             LaunchedEffect(Unit) {
-                player.pause()
+                if (!player.groupHold()) player.pause()
             }
             val onDismissRequest = {
-                if (wasPlaying) {
+                if (!player.groupRelease() && wasPlaying) {
                     player.play()
                 }
                 viewModel.cancelSubtitleSearch()

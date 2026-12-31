@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -86,6 +87,9 @@ import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.PageFocus
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.together.LocalTogether
+import com.github.damontecres.wholphin.ui.redesign.together.TogetherEntering
+import com.github.damontecres.wholphin.ui.redesign.together.rememberTogether
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -98,6 +102,8 @@ internal const val SEARCH_INDEX = -2
 internal const val NOW_PLAYING_INDEX = -3
 
 internal const val PROFILE = "profile"
+
+private const val GROUPS_REFRESH_MS = 10_000L
 
 /**
  * The picture of the user, null until it is there & when there is none. Loaded once & small, after the
@@ -149,50 +155,58 @@ fun MainMenuPage(
     LaunchedEffect(Unit) { viewModel.updateSelectedIndex() }
     val serviceState by viewModel.serviceState.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    MainMenuScaffold(
-        destination = destination,
-        items = serviceState,
-        state = state,
-        userName = user.name ?: user.id.toString(),
-        userPicture = rememberUserPicture(user),
-        onProfile = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
-        onNowPlaying = {
-            viewModel.setIndex(NOW_PLAYING_INDEX)
-            viewModel.navigationManager.navigateTo(Destination.NowPlaying)
-        },
-        onSearch = {
-            viewModel.setIndex(SEARCH_INDEX)
-            viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
-        },
-        onHome = {
-            viewModel.setIndex(HOME_INDEX)
-            if (destination is Destination.Home) {
-                // Its image stays until the one of the new title is ready
-                viewModel.navigationManager.reloadHome()
-            } else {
-                viewModel.navigationManager.goToHome()
-            }
-        },
-        onItem = viewModel::onClickDrawerItem,
-        onSettings = {
-            // Already there: the menu closes, no second page
-            if (destination !is Destination.Settings) {
-                viewModel.navigationManager.navigateTo(
-                    Destination.Settings(PreferenceScreenOption.BASIC),
+    // Wholphin-Personal: "Watch together"
+    val together = rememberTogether()
+    TogetherEntering(together)
+    CompositionLocalProvider(LocalTogether provides together) {
+        MainMenuScaffold(
+            destination = destination,
+            onTogether = {
+                viewModel.navigationManager.navigateTo(Destination.Together)
+            },
+            items = serviceState,
+            state = state,
+            userName = user.name ?: user.id.toString(),
+            userPicture = rememberUserPicture(user),
+            onProfile = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
+            onNowPlaying = {
+                viewModel.setIndex(NOW_PLAYING_INDEX)
+                viewModel.navigationManager.navigateTo(Destination.NowPlaying)
+            },
+            onSearch = {
+                viewModel.setIndex(SEARCH_INDEX)
+                viewModel.navigationManager.navigateToFromDrawer(Destination.Search())
+            },
+            onHome = {
+                viewModel.setIndex(HOME_INDEX)
+                if (destination is Destination.Home) {
+                    // Its image stays until the one of the new title is ready
+                    viewModel.navigationManager.reloadHome()
+                } else {
+                    viewModel.navigationManager.goToHome()
+                }
+            },
+            onItem = viewModel::onClickDrawerItem,
+            onSettings = {
+                // Already there: the menu closes, no second page
+                if (destination !is Destination.Settings) {
+                    viewModel.navigationManager.navigateTo(
+                        Destination.Settings(PreferenceScreenOption.BASIC),
+                    )
+                }
+            },
+            showClock = preferences.appPreferences.interfacePreferences.showClock,
+            modifier = modifier,
+            onTop = { viewModel.navigationManager.backStack.lastOrNull() == destination },
+        ) { contentModifier ->
+            CompositionLocalProvider(LocalContextMenuAsPanel provides hasTitleMenus(destination)) {
+                DestinationContent(
+                    destination = destination,
+                    preferences = preferences,
+                    onClearBackdrop = onClearBackdrop,
+                    modifier = contentModifier,
                 )
             }
-        },
-        showClock = preferences.appPreferences.interfacePreferences.showClock,
-        modifier = modifier,
-        onTop = { viewModel.navigationManager.backStack.lastOrNull() == destination },
-    ) { contentModifier ->
-        CompositionLocalProvider(LocalContextMenuAsPanel provides hasTitleMenus(destination)) {
-            DestinationContent(
-                destination = destination,
-                preferences = preferences,
-                onClearBackdrop = onClearBackdrop,
-                modifier = contentModifier,
-            )
         }
     }
 }
@@ -338,6 +352,7 @@ internal fun MainMenuScaffold(
     userPicture: ImageBitmap? = null,
     menu: MainMenu = remember { MainMenu() },
     onTop: () -> Boolean = { true },
+    onTogether: () -> Unit = {},
     content: @Composable (Modifier) -> Unit,
 ) {
     val atHome = destination is Destination.Home
@@ -455,6 +470,22 @@ internal fun MainMenuScaffold(
             }
         }
 
+        // Wholphin-Personal: the groups there are, asked while the menu is open. The entry coming or going
+        // leaves the focus where it is
+        val together = LocalTogether.current
+        val togetherGroups =
+            together
+                ?.groups
+                ?.collectAsState()
+                ?.value
+                .orEmpty()
+        LaunchedEffect(together, menu.isOpen) {
+            while (together != null && menu.isOpen) {
+                together.refreshGroups()
+                delay(GROUPS_REFRESH_MS)
+            }
+        }
+
         // The last thing the menu showed, which is what leaves when it closes
         val shownLast = remember { arrayOfNulls<MenuContent>(1) }
         if (menu.isOpen) {
@@ -516,7 +547,19 @@ internal fun MainMenuScaffold(
                     // Discover, unless the user moved it to the rest
                     own.filter { it.second == NavDrawerItem.Discover }.forEach { add(entry(it.first, it.second)) }
                 }
-            val last = (favorites + others.filter { it.second != NavDrawerItem.Discover || it in rest }).map { entry(it.first, it.second) }
+            val last =
+                (favorites + others.filter { it.second != NavDrawerItem.Discover || it in rest }).map { entry(it.first, it.second) } +
+                    listOfNotNull(
+                        togetherGroups.takeIf { it.isNotEmpty() }?.let { groups ->
+                            MenuEntry(
+                                key = "together",
+                                label = stringResource(R.string.personal_together),
+                                subtitle = groups.size.toString(),
+                                current = destination == Destination.Together,
+                                onClick = { choose(onTogether) },
+                            )
+                        },
+                    )
             val settings =
                 listOf(
                     MenuEntry(

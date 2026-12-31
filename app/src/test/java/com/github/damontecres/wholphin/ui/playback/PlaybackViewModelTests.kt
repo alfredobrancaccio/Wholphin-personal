@@ -47,6 +47,8 @@ import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.SubtitlesBefore
 import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.services.UserPreferencesService
+import com.github.damontecres.wholphin.services.personal.together.TogetherService
+import com.github.damontecres.wholphin.services.personal.together.TogetherState
 import com.github.damontecres.wholphin.test.TestTracks
 import com.github.damontecres.wholphin.test.movie
 import com.github.damontecres.wholphin.test.playlist
@@ -77,6 +79,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -152,6 +155,11 @@ class PlaybackViewModelTests {
     private val mockVideosApi = mockk<VideoApi>()
     private val mockMediaSegmentsApi = mockk<MediaSegmentApi>()
     private val mockPlayer = mockk<Player>(relaxed = true)
+    private val mockTogether =
+        mockk<TogetherService>(relaxed = true) {
+            every { state } returns MutableStateFlow(TogetherState())
+            every { sync } returns mockk(relaxed = true)
+        }
 
     fun create(destination: Destination): PlaybackViewModel =
         PlaybackViewModel(
@@ -174,6 +182,7 @@ class PlaybackViewModelTests {
             musicService = mockMusicService,
             savedTracks = mockSavedTracks,
             favoriteWatchManager = mockFavoriteWatchManager,
+            together = mockTogether,
             destination = destination,
         )
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_together">Guarda insieme</string>
+    <string name="personal_together_short">Insieme</string>
+    <string name="personal_together_create">Crea un gruppo</string>
+    <string name="personal_together_create_from">Crea un gruppo da %1$s</string>
+    <string name="personal_together_create_start">Crea un gruppo dall\'inizio</string>
+    <string name="personal_together_open_groups">Gruppi aperti</string>
+    <string name="personal_together_no_groups">Nessun gruppo aperto</string>
+    <string name="personal_together_playing">in riproduzione</string>
+    <string name="personal_together_paused_state">in pausa</string>
+    <string name="personal_together_enter">Entra</string>
+    <string name="personal_together_joining">Ti stai unendo a «%1$s»</string>
+    <string name="personal_together_joining_note">Si parte quando tutti sono pronti</string>
+    <string name="personal_together_you">%1$s (tu)</string>
+    <string name="personal_together_leave">Esci dal gruppo</string>
+    <string name="personal_together_leave_note">Il video continua solo per te</string>
+    <string name="personal_together_notice_paused">In pausa per tutti</string>
+    <string name="personal_together_notice_seek">Salto a %1$s per tutti</string>
+    <string name="personal_together_notice_joined">%1$s è nel gruppo</string>
+    <string name="personal_together_notice_left">%1$s è uscito dal gruppo</string>
+    <string name="personal_together_notice_lost">Collegamento perso, riprovo</string>
+    <string name="personal_together_notice_gone">Il gruppo non c\'è più</string>
+    <string name="personal_together_create_failed">Non è stato possibile creare il gruppo</string>
+    <string name="personal_together_join_failed">Non è stato possibile entrare nel gruppo</string>
+    <string name="personal_together_library_denied">Non puoi vedere ciò che sta guardando il gruppo</string>
+    <string name="personal_together_waiting">In attesa che tutti siano pronti</string>
+    <string name="personal_together_lost_title">Collegamento con il gruppo perso</string>
+    <string name="personal_together_lost_text">Il video continua. Nuovo tentativo in corso.</string>
+    <string name="personal_together_retry">Riprova ora</string>
+    <string name="personal_together_continue">Continua senza gruppo</string>
+    <plurals name="personal_together_groups">
+        <item quantity="one">%d gruppo aperto</item>
+        <item quantity="other">%d gruppi aperti</item>
+    </plurals>
+</resources>

@@ -6,7 +6,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.media3.common.Player
-import androidx.media3.common.util.Util
+import com.github.damontecres.wholphin.services.personal.together.userPlayPause
 import com.github.damontecres.wholphin.ui.playback.personal.DirectionalPressDetector
 import com.github.damontecres.wholphin.ui.playback.personal.seekBackOnResume
 import com.github.damontecres.wholphin.ui.seekBack
@@ -74,7 +74,7 @@ class PlaybackKeyHandler(
                 } else if (oneClickPause && isEnterKey(it)) {
                     clearSkipIndicator.invoke()
                     val wasPlaying = player.isPlaying
-                    Util.handlePlayPauseButtonAction(player)
+                    player.userPlayPause()
                     if (!wasPlaying) {
                         skipBackOnResume?.let {
                             player.seekBackOnResume(it)

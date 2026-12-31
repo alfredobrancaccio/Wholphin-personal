@@ -40,6 +40,10 @@ sealed class Destination(
         val id: Long = 0L,
     ) : Destination()
 
+    /** Wholphin-Personal: the open groups of "Watch together" */
+    @Serializable
+    data object Together : Destination()
+
     @Serializable
     data object HomeSettings : Destination(true)
 

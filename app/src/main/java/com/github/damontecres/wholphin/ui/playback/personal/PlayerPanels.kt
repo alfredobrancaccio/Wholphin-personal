@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -45,6 +46,8 @@ import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
 import com.github.damontecres.wholphin.ui.playback.playbackScaleOptions
 import com.github.damontecres.wholphin.ui.playback.playbackSpeedOptions
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.together.LocalTogether
+import com.github.damontecres.wholphin.ui.redesign.together.TogetherIcon
 import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -247,6 +250,38 @@ fun PlayerPanelContent(
                         }
                     }
                 PanelList(rows, initialIndex = choices.indexOf(sleep.choice).coerceAtLeast(0))
+            }
+        }
+
+        PlaybackDialogType.TOGETHER -> {
+            val together = LocalTogether.current
+            val state = together?.state?.collectAsState()?.value
+            val group = state?.group
+            if (together != null && group != null) {
+                PlayerPanel(group.name, CompactWidth, close, modifier) {
+                    val me = together.userName
+                    val person: @Composable () -> Unit = { TogetherIcon(R.drawable.personal_ic_person) }
+                    val names =
+                        group.members.map {
+                            PanelRow(
+                                title = if (it == me) stringResource(R.string.personal_together_you, it) else it,
+                                image = person,
+                            ) {}
+                        }
+                    val leave =
+                        PanelRow(
+                            title = stringResource(R.string.personal_together_leave),
+                            secondary = stringResource(R.string.personal_together_leave_note),
+                            image = { TogetherIcon(R.drawable.personal_ic_exit) },
+                            testTag = "together_leave",
+                        ) {
+                            close()
+                            together.leave()
+                        }
+                    PanelList(names + leave, initialIndex = names.size)
+                }
+            } else {
+                LaunchedEffect(Unit) { close() }
             }
         }
 

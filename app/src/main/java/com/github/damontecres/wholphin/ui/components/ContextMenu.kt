@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ChosenStreams
 import com.github.damontecres.wholphin.data.model.AudioItem
@@ -29,6 +30,9 @@ import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.ui.letNotEmpty
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.ContextMenuPopup
+import com.github.damontecres.wholphin.ui.redesign.together.TogetherIcon
+import com.github.damontecres.wholphin.ui.redesign.together.TogetherMenu
+import com.github.damontecres.wholphin.ui.redesign.together.offersTogether
 import com.github.damontecres.wholphin.util.supportedPlayableTypes
 import com.github.damontecres.wholphin.util.supportedShufflableTypes
 import org.jellyfin.sdk.model.UUID
@@ -210,9 +214,12 @@ fun ContextMenu(
     var chooseVersion by remember { mutableStateOf<DialogParams?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showPlayWithDialog by remember { mutableStateOf(false) }
+    // Wholphin-Personal: "Watch together", whose panel takes the place of the menu
+    var showTogether by remember { mutableStateOf(false) }
+    val togetherOffered = offersTogether(item)
 
     val dialogItems =
-        remember(resources, item, chosenStreams) {
+        remember(resources, item, chosenStreams, togetherOffered) {
             buildContextMenuItems(
                 resources = resources,
                 item = item,
@@ -279,15 +286,35 @@ fun ContextMenu(
                 },
                 onClickDelete = { showDeleteDialog = true },
                 onClickPlayWith = { showPlayWithDialog = true },
+                onClickTogether = { showTogether = true }.takeIf { togetherOffered },
             )
         }
-    ContextMenuPopup(
-        title = item.title ?: "",
-        dialogItems = dialogItems,
-        onDismissRequest = onDismissRequest,
-        dismissOnClick = false,
-        fromLongClick = contextMenu.fromLongClick,
-    )
+    var fromTogether by remember { mutableStateOf(false) }
+    if (showTogether) {
+        TogetherMenu(
+            item = item,
+            onBack = {
+                fromTogether = true
+                showTogether = false
+            },
+            onDone = onDismissRequest,
+        )
+    } else {
+        ContextMenuPopup(
+            title = item.title ?: "",
+            dialogItems = dialogItems,
+            onDismissRequest = onDismissRequest,
+            dismissOnClick = false,
+            fromLongClick = contextMenu.fromLongClick && !fromTogether,
+            // Back on the entry it came from
+            initialIndex =
+                if (fromTogether) {
+                    dialogItems.filterIsInstance<DialogItem>().indexOfFirst { it.label == R.string.personal_together }
+                } else {
+                    0
+                },
+        )
+    }
     if (chooseVersion != null) {
         chooseVersion?.let { params ->
             DialogPopup(
@@ -358,6 +385,7 @@ internal fun buildContextMenuItems(
     onClickDelete: () -> Unit,
     onClickPlayWith: () -> Unit,
     onDismiss: () -> Unit,
+    onClickTogether: (() -> Unit)? = null,
 ): List<DialogItem> =
     buildList {
         addAll(contextMenu.firstItems)
@@ -420,6 +448,16 @@ internal fun buildContextMenuItems(
                     },
                 )
             }
+        }
+        onClickTogether?.let { open ->
+            add(
+                DialogItem(
+                    headlineContent = { Text(stringResource(R.string.personal_together)) },
+                    leadingContent = { TogetherIcon(R.drawable.personal_ic_together) },
+                    onClick = open,
+                    label = R.string.personal_together,
+                ),
+            )
         }
         if (item.type in supportedShufflableTypes && !contextMenu.onPage) {
             add(

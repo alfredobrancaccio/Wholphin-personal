@@ -23,6 +23,7 @@ class ContextMenuMusicPlayTest {
     private fun actionsFor(
         item: BaseItem,
         withPlayMusic: Boolean = true,
+        withTogether: Boolean = false,
     ): List<String> {
         val fired = mutableListOf<String>()
         val actions =
@@ -71,6 +72,7 @@ class ContextMenuMusicPlayTest {
                 onClickDelete = { fired += "delete" },
                 onClickPlayWith = { fired += "playWith" },
                 onDismiss = {},
+                onClickTogether = if (withTogether) ({ fired += "together" }) else null,
             )
         return entries.map { entry ->
             fired.clear()
@@ -110,5 +112,15 @@ class ContextMenuMusicPlayTest {
         val entries = actionsFor(BaseItem(item(BaseItemKind.MOVIE), false))
         assertFalse(entries.contains("playMusic"))
         assertFalse(entries.contains("addToQueue"))
+    }
+
+    /** Wholphin-Personal: "Watch together" is one entry more, the others stay as they are */
+    @Test
+    fun watchTogether_addsOneEntryAfterPlay() {
+        val movie = BaseItem(item(BaseItemKind.MOVIE), false)
+        val without = actionsFor(movie)
+        val with = actionsFor(movie, withTogether = true)
+        assertEquals(without, with - "together")
+        assertEquals("navigate", with[with.indexOf("together") - 1])
     }
 }
