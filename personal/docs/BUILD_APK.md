@@ -8,22 +8,27 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `5587183dddffa58384b47b287732c97550a0ea4b` |
+| Commit | `3a66c38270901e4984f01f6a73cc98928523014c` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat 5587183dddffa58384b47b287732c97550a0ea4b origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat 3a66c38270901e4984f01f6a73cc98928523014c origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voce 47):
+**Controlli su questo commit** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voce 48):
+
+- Test della scheda della serie, delle righe di Home e delle collezioni, di raccolte, playlist e menu **passati**; `ktlint` 1.8.0 sui file cambiati.
+- **Non eseguite** su questo commit: suite completa, lint, build release e debug. Non provato su TV.
+
+**Controlli precedenti** (31 dicembre 2026, voce 47):
 
 - Suite completa `testDefaultDebugUnitTest` **passata**: 1623 test, 27 saltati, 0 falliti (`maxHeapSize = "4g"`, `forkEvery = 25`, con uno script esterno al repository). Eseguita sul codice di `03085bd1`; dopo è cambiata solo la lettura dei gruppi in `TogetherMenu.kt`, con i test di menu e di Guarda insieme ripetuti.
-- `lintDefaultRelease` sul commit da compilare: **252 errori** (il limite), 152 avvisi, 3 suggerimenti; nessun errore nei file di Guarda insieme, del focus o personali. Il comando termina con errore per i 252 già presenti.
+- `lintDefaultRelease` sul commit di allora: **252 errori** (il limite), 152 avvisi, 3 suggerimenti; nessun errore nei file di Guarda insieme, del focus o personali. Il comando termina con errore per i 252 già presenti.
 - `ktlint` 1.8.0 sui file cambiati.
 - Dopo suite e lint: corretto il numero delle persone quando esce un altro dispositivo dello stesso utente e aggiunte due citazioni di Tally. Ripetuti solo i test di Guarda insieme e del menu dei titoli (27 passati) e `ktlint`; suite completa e lint non ripetuti.
 - **Non eseguite**: `assembleDefaultRelease` (la fa chi prepara l'APK) e `assembleDefaultDebug`.

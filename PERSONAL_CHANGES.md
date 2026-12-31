@@ -29,6 +29,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 | 33 | In evidenza: lingue e «Ripristina tutto» | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 34 | Testata delle librerie su due righe | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 46 | Una pagina aperta non resta mai senza focus; frecce e OK senza focus | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
+| 48 | Un episodio scelto apre la serie su quell'episodio | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 37 | Il focus entrando in una pagina | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 36 | Sottotitoli tornando indietro solo per i salti brevi | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
 | 35 | Lo sfondo non fa più aspettare le pagine | `feature/app-ui-redesign` | sul ramo (non unito a `main`) | nessuno |
@@ -554,6 +555,24 @@ Play, pausa, salti ed episodio successivo valgono per tutto il gruppo, anche con
 - **Limiti**: la voce è su film, episodi e video, non sulla scheda di una serie intera.
 
 *Rimozione*: se upstream aggiunge SyncPlay in modo equivalente.
+
+## 48. Un episodio scelto apre la serie su quell'episodio (31 dicembre 2026)
+
+**Difetto**: un episodio messo in una collezione, scelto, apriva la serie sul primo episodio o sul prossimo da guardare.
+
+**Cause** (lette nel codice):
+- nella riga di Home di una collezione, `SeriesGrouping` sostituiva l'episodio con la sua serie (le playlist erano già escluse);
+- nella scheda della serie il focus sull'episodio veniva tentato per 600 ms, poi l'ingresso risultava concluso anche se fallito; era saltato anche se il focus si era spostato senza un tasto premuto.
+
+**Correzione**:
+- `HomeDataService.kt`: la riga di una collezione, e il suo «Vedi altro», tiene i titoli come sono. Eccezione: una riga «ricorsiva», che legge anche dentro le serie della collezione, continua a raggrupparli. Le altre righe non cambiano.
+- `SeriesContent.kt`: il focus insiste fino all'arrivo sull'episodio (circa 10 s) e si ferma solo per un tasto premuto sulla pagina (o il menu aperto). La pagina dichiara l'episodio alla protezione del focus (`PageFocusTarget`, voce 46).
+- `SeriesPageViewModel.kt`: l'episodio si cerca per identificativo; un altro con lo stesso numero non lo sostituisce.
+- **Altri ingressi**, controllati leggendo il codice: collezione a griglia e a righe, playlist, preferiti e ricerca aprono già l'episodio scelto (`BaseItem.destination()`).
+
+**Test**: `CollectionHomeRowTest` (nuovo), `SeriesContentTest` (episodio lento, focus spostato senza tasto, tasto durante il caricamento), `SeriesPageViewModelTest` (stagione successiva alla prima con numeri mancanti); il ritorno indietro è in `comingBackFindsTheSameEpisode`, già presente. **Non provato** su TV; l'intervento della protezione durante il caricamento non ha un test proprio.
+
+*Rimozione*: con la nuova interfaccia.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

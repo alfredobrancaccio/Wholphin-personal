@@ -56,7 +56,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 #### Movies, series and people
 
 - A series and its episodes share one page, with seasons as tabs; single episode and season pages are gone.
-- Home and library rows show the series, never loose episodes or seasons.
+- Home and library rows show the series in place of loose episodes or seasons; playlists and collections keep the episodes you put in them, and choosing one opens its series on that episode. †
 - A movie page has one row for each collection the movie is in.
 - Cast is in the More menu, and each episode has its own cast.
 - Search and person pages show the series in place of single episodes.
