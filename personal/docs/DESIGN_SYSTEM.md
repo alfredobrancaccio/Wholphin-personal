@@ -95,7 +95,8 @@ Aspetto rivisto il 31 dicembre 2026 (`menu/MainMenuPanel.kt`, `menu/MenuIcons.kt
 - **Colori**: a riposo bianco al 70%; la sezione corrente bianca piena e semigrassetto, anche con il focus altrove; con il focus scuro su bianco.
 - **Profilo**: foto tonda di 24 dp centrata sulla colonna delle icone (senza foto, `personal_ic_person`), nome al bianco 85%. Il focus iniziale non è mai lì, ma sulla sezione corrente.
 - **Gruppi**: profilo; In riproduzione, Cerca, Home, Scopri; librerie; Preferiti, altre voci e Impostazioni. 12 dp sotto il profilo, 10 tra gli altri.
-- **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Scopri: la bussola (`personal_ic_compass`), solo qui. Librerie per tipo; prima il nome: con «anime» la stella, con «documentar» il globo.
+- **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Scopri: la bussola (`personal_ic_compass`), solo qui. Librerie per tipo; prima il nome: con «anime» la stella, con «documentar» il globo; poi l'animazione, poi il tipo.
+- **Librerie di animazione** (`menu/AnimationLibraries.kt`): una libreria di film o serie con almeno 5 titoli, di cui l'80% o più con genere «Animazione», «Animation» o «Anime», ha la stella. Al server si chiedono solo due numeri (film o serie, mai episodi; un titolo con più generi conta una volta), 3 secondi dopo che la Home è pronta, al massimo un tentativo al giorno per libreria. Il risultato resta sul dispositivo, per server e utente; se il server non risponde vale l'ultimo, altrimenti l'icona del tipo. Il menu non aspetta mai e le icone non cambiano mentre è aperto. Nei log nessun nome, titolo o indirizzo.
 
 ## Indietro nelle schede dei titoli
 

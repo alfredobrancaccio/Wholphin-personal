@@ -96,6 +96,7 @@ import kotlinx.coroutines.flow.collectLatest
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import timber.log.Timber
+import java.util.UUID
 
 // The indexes NavDrawerViewModel gives to the entries which are not in its lists
 internal const val HOME_INDEX = -1
@@ -159,6 +160,10 @@ fun MainMenuPage(
     // Wholphin-Personal: "Watch together"
     val together = rememberTogether()
     TogetherEntering(together)
+    val animation by
+        hiltViewModel<AnimationLibrariesViewModel>()
+            .animation.libraries
+            .collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalTogether provides together) {
         MainMenuScaffold(
             destination = destination,
@@ -167,6 +172,7 @@ fun MainMenuPage(
             },
             items = serviceState,
             state = state,
+            animation = animation,
             userName = user.name ?: user.id.toString(),
             userPicture = rememberUserPicture(user),
             onProfile = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
@@ -354,6 +360,8 @@ internal fun MainMenuScaffold(
     menu: MainMenu = remember { MainMenu() },
     onTop: () -> Boolean = { true },
     onTogether: () -> Unit = {},
+    /** The libraries made mostly of animation, which have the star */
+    animation: Set<UUID> = emptySet(),
     content: @Composable (Modifier) -> Unit,
 ) {
     val atHome = destination is Destination.Home
@@ -486,6 +494,9 @@ internal fun MainMenuScaffold(
             }
         }
 
+        // As they were when it opened: no icon changes under the eyes
+        val animationShown = remember(menu.isOpen) { animation }
+
         // The last thing the menu showed, which is what leaves when it closes
         val shownLast = remember { arrayOfNulls<MenuContent>(1) }
         if (menu.isOpen) {
@@ -503,7 +514,7 @@ internal fun MainMenuScaffold(
             ) = MenuEntry(
                 key = item.id,
                 label = item.name(context),
-                icon = menuIcon(item),
+                icon = menuIcon(item, animationShown),
                 current = selected == index,
                 onClick = { choose { onItem(index, item) } },
             )

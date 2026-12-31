@@ -31,6 +31,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - A new look for Home, movies, series, libraries, collections, playlists, Discover, search, people, settings, sign-in and dialogs, with full-screen artwork and buttons that always show their name.
 - A main menu that opens as a panel over the page, in place of the icon column; Back on Home opens it and never closes the app.
 - The main menu shows an icon beside every entry, with equal-width rows and a soft shade that leaves the page visible. †
+- Film and TV libraries that are at least 80% animation get a star icon in the main menu. †
 - On a film or series page, Back from a lower row returns to the top of the page as it opened; a second Back leaves. †
 - The ☰ button opens and closes the main menu from anywhere you browse, except on the episodes of a series page, where it opens the episode's menu. †
 - A title's menu opens next to the card you pressed.

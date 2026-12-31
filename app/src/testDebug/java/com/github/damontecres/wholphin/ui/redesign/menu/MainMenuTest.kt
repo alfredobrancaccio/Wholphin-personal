@@ -70,6 +70,7 @@ class MainMenuTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private var destination by mutableStateOf<Destination>(Destination.Home())
+    private var animation by mutableStateOf(emptySet<UUID>())
     private var items by mutableStateOf(NavDrawerItemState(items = libraries(2)))
     private var state by mutableStateOf(NavDrawerState())
     private var userName by mutableStateOf("Anna")
@@ -106,6 +107,7 @@ class MainMenuTest {
                     onSettings = { calls += "settings" },
                     showClock = false,
                     onTop = { onTop },
+                    animation = animation,
                 ) { modifier ->
                     focusManager = LocalFocusManager.current
                     Column(modifier) {
@@ -170,6 +172,31 @@ class MainMenuTest {
     private fun oneFocused() = composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
 
     private fun nothingFocused() = composeTestRule.onAllNodes(isFocused()).assertCountEquals(0)
+
+    private fun library(id: UUID) =
+        ServerNavDrawerItem(id, "Bambini", Destination.MediaItem(id, BaseItemKind.FOLDER), CollectionType.MOVIES)
+
+    /** The entry as seen: the page's window draws it, the menu's one only takes the keys */
+    private fun drawn(id: UUID): Bitmap {
+        val at = composeTestRule.onNodeWithTag("menu_${library(id).id}").fetchSemanticsNode().boundsInRoot
+        val screen = composeTestRule.onAllNodes(isRoot())[0].captureToImage().asAndroidBitmap()
+        return Bitmap.createBitmap(screen, at.left.toInt(), at.top.toInt(), at.width.toInt(), at.height.toInt())
+    }
+
+    @Test
+    fun anIconDoesNotChangeWhileTheMenuIsOpen() {
+        val id = UUID.randomUUID()
+        items = NavDrawerItemState(items = listOf(library(id)))
+        show()
+        press(Key.DirectionLeft)
+        val before = drawn(id)
+        animation = setOf(id)
+        settle()
+        assert(before.sameAs(drawn(id)))
+        backInMenu()
+        press(Key.DirectionLeft)
+        assert(!before.sameAs(drawn(id)))
+    }
 
     @Test
     fun aFocusTakenAndThenLostIsGivenBack() {

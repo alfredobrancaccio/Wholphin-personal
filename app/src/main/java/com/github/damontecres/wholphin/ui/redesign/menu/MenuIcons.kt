@@ -9,21 +9,31 @@ import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.nav.NavDrawerItem
 import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import org.jellyfin.sdk.model.api.CollectionType
+import java.util.UUID
 
-/** A library's name says more than its type: anime & documentaries are types of no server */
+/**
+ * A library's name says more than what it holds, which says more than its type: anime &
+ * documentaries are types of no server
+ *
+ * @param animation the libraries made mostly of animation, see [AnimationLibraries]
+ */
 @DrawableRes
-internal fun menuIcon(item: NavDrawerItem): Int =
+internal fun menuIcon(
+    item: NavDrawerItem,
+    animation: Set<UUID> = emptySet(),
+): Int =
     when (item) {
         NavDrawerItem.Favorites -> R.drawable.personal_ic_favorite
         NavDrawerItem.Discover -> R.drawable.personal_ic_compass
         NavDrawerItem.More -> R.drawable.personal_ic_more
-        is ServerNavDrawerItem -> libraryIcon(item.name, item.type)
+        is ServerNavDrawerItem -> libraryIcon(item.name, item.type, item.itemId in animation)
     }
 
 @DrawableRes
 private fun libraryIcon(
     name: String,
     type: CollectionType,
+    mostlyAnimation: Boolean,
 ): Int =
     when {
         name.contains("anime", ignoreCase = true) -> {
@@ -32,6 +42,10 @@ private fun libraryIcon(
 
         name.contains("documentar", ignoreCase = true) -> {
             R.drawable.personal_ic_globe
+        }
+
+        mostlyAnimation -> {
+            R.drawable.personal_ic_star
         }
 
         else -> {

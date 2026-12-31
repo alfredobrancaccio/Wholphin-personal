@@ -37,6 +37,7 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.SectionName
+import com.github.damontecres.wholphin.ui.redesign.menu.AnimationLibrariesViewModel
 import com.github.damontecres.wholphin.ui.redesign.pageVeil
 import com.github.damontecres.wholphin.ui.rememberPosition
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
@@ -63,6 +64,11 @@ fun HomeScreen(
         onStopOrDispose { }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Wholphin-Personal: the icons of the main menu are worked out once the Home is there
+    val animationLibraries = hiltViewModel<AnimationLibrariesViewModel>().animation
+    if (state.loadingState == LoadingState.Success) {
+        LaunchedEffect(Unit) { animationLibraries.homeReady() }
+    }
     val homeRows = state.homeRows
     val featuredOn = !preferences.appPreferences.interfacePreferences.homeFeaturedHidden
     // Without "Recently added" rows they are asked for, & the page waits: nothing jumps after

@@ -102,6 +102,8 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] ☰ tenuto premuto: il menu si apre una volta e resta aperto; in un menu o finestra non apre il menu principale
 - [ ] OK tenuto premuto fa come prima
 - [ ] Menu principale: «Scopri» ha la bussola
+- [ ] Una libreria quasi tutta di animazione (nome senza «anime») ha la stella: apri la Home, aspetta qualche secondo, poi apri il menu; una libreria mista tiene l'icona del tipo
+- [ ] Dopo aver riavviato l'app la stella c'è subito; la Home scorre come prima
 
 ## Prima di tutto
 
