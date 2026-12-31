@@ -119,7 +119,7 @@ Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPa
 
 ## Guarda insieme
 
-Stessi pannelli, righe e colori del resto; nessun colore d'accento. Voce del menu principale senza icona, con il numero dei gruppi. Nei menu dei titoli una sola voce in più; il suo pannello si apre accanto al tasto premuto e Indietro torna al menu. Nel player: numero delle persone vicino all'ora (in alto a destra a comandi nascosti), avvisi in alto al centro, mai sopra i sottotitoli in basso. Persone con l'icona di una sola persona; salto con freccia avanti o indietro. La finestra di connessione persa sta in alto e non scurisce il video.
+Stessi pannelli, righe e colori del resto; nessun colore d'accento. Voce del menu principale senza icona, con il numero dei gruppi. Nei menu dei titoli una sola voce in più; il suo pannello si apre accanto al tasto premuto e Indietro torna al menu. Nel player: numero delle persone vicino all'ora (a comandi nascosti in alto a destra, solo per 3 secondi quando si entra o qualcuno entra o esce, poi sfuma), avvisi in alto al centro, mai sopra i sottotitoli in basso. Persone con l'icona di una sola persona; salto con freccia avanti o indietro. La finestra di connessione persa sta in alto e non scurisce il video.
 
 ## Guida TV
 

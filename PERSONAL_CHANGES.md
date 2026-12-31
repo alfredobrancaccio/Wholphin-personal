@@ -548,7 +548,8 @@ Play, pausa, salti ed episodio successivo valgono per tutto il gruppo, anche con
 - **Regola**: al gruppo arrivano solo i comandi di `PlayerCommands` (telecomando, tasti multimediali, dispositivo che controlla la TV). Le pause del sistema restano locali. Fuori da un gruppo le stesse funzioni chiamano il player come prima.
 - **Soglie**: nulla sotto 80 ms; fino a 2 s si corregge con velocità 0,9 o 1,1; oltre si salta. Senza velocità modificabile (passthrough con ExoPlayer) solo salti, da 1 s. Al massimo 4 salti di fila, a 3 s l'uno dall'altro; poi il player non viene più forzato fino al prossimo play.
 - **Test**: `GroupSyncTest`, `SyncPolicyTest`, `TogetherUiTest`, `TogetherMenuFocusTest`, `ContextMenuMusicPlayTest`, con `PlayerPanelsTest`, `PlaybackViewModelTests` e `RewindSubtitlesTest` (169 passati, dati inventati); `ktlint` sui file cambiati.
-- **Non provato**: server vero, TV vera, MPV (in questo ambiente c'è solo il suo segnaposto). Schermate nuove non confrontate a vista con i disegni. Non eseguiti suite completa, lint e build release.
+- **Non provato**: server vero, TV vera, MPV (in questo ambiente c'è solo il suo segnaposto). Schermate nuove non confrontate a vista con i disegni. 
+- **Controlli completi** (31 dicembre 2026): suite 1623 test, 27 saltati, 0 falliti; `lintDefaultRelease` 252 errori (limite 252), 152 avvisi, 3 suggerimenti. Il lint aveva trovato un errore in `TogetherMenu.kt` (`StateFlow.value` in composizione), corretto. Build release e debug non eseguite.
 - **Limiti**: la voce è su film, episodi e video, non sulla scheda di una serie intera.
 
 *Rimozione*: se upstream aggiunge SyncPlay in modo equivalente.

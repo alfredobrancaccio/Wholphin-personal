@@ -8,22 +8,24 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `b50488970cead3d689c2fb7ae0e33d4f78c28c33` |
+| Commit | `a84e27fe0ea98fb61344043fedab4614aa7d1b08` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat b50488970cead3d689c2fb7ae0e33d4f78c28c33 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat a84e27fe0ea98fb61344043fedab4614aa7d1b08 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli su questo commit** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voce 47):
+**Controlli** (31 dicembre 2026, `PERSONAL_CHANGES.md`, voce 47):
 
-- Passati: 169 test di Guarda insieme, pannelli del player, riproduzione, sottotitoli tornando indietro e menu dei titoli; `ktlint` 1.8.0 sui file cambiati.
-- Non eseguiti: suite completa, `lintDefaultRelease`, `assembleDefaultRelease` e `assembleDefaultDebug`. L'ultima suite completa e l'ultimo lint sono della voce 44.
+- Suite completa `testDefaultDebugUnitTest` **passata**: 1623 test, 27 saltati, 0 falliti (`maxHeapSize = "4g"`, `forkEvery = 25`, con uno script esterno al repository). Eseguita sul codice di `03085bd1`; dopo è cambiata solo la lettura dei gruppi in `TogetherMenu.kt`, con i test di menu e di Guarda insieme ripetuti.
+- `lintDefaultRelease` sul commit da compilare: **252 errori** (il limite), 152 avvisi, 3 suggerimenti; nessun errore nei file di Guarda insieme, del focus o personali. Il comando termina con errore per i 252 già presenti.
+- `ktlint` 1.8.0 sui file cambiati.
+- **Non eseguite**: `assembleDefaultRelease` (la fa chi prepara l'APK) e `assembleDefaultDebug`.
 - Niente è provato su una TV vera, con un server o con MPV.
 
 ## Strumenti

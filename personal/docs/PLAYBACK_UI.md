@@ -153,6 +153,7 @@ Compare solo se server e utente lo permettono, e mai con il player esterno. Rest
 - **Nel gruppo**: play, pausa e salti (tasti, barra, capitoli, «Salta», dispositivo remoto) si chiedono al gruppo. Durante lo scorrimento veloce o la ricerca dei sottotitoli gli altri proseguono; alla conferma si salta tutti. Le pause del sistema restano solo su questa TV. Tasti e barra come sempre, più il tasto «Insieme» (persone ed «Esci dal gruppo»).
 - **Episodio successivo**: si muove tutto il gruppo, una volta sola. «Stai ancora guardando?» si vede solo a te: se il gruppo va avanti senza risposta, esci. Il timer di spegnimento ti fa uscire e mette in pausa solo la tua TV.
 - **Restano tuoi**: visto e punto, audio, sottotitoli, qualità (mentre la TV ricarica gli altri non aspettano), niente spoiler. I salti automatici diventano il tasto «Salta». I sottotitoli tornando indietro compaiono solo se torni indietro tu. Velocità nascosta, ripresa senza passo indietro, niente intro del cinema.
+- **Numero delle persone**: con i comandi è accanto all'ora; a comandi nascosti compare per 3 s quando entri e quando qualcuno entra o esce, poi sfuma.
 - **Avvisi**: uno alla volta in alto al centro (pausa, salto con freccia, chi entra e chi esce). L'attesa è al centro con il cerchio. Il server non dice chi ha messo in pausa o saltato.
 - **Rete caduta**: il video continua con un avviso breve; dopo 15 s una finestra in alto con «Riprova ora» e «Continua senza gruppo», che si chiude da sola al ritorno.
 - **Uscire** dal player è uscire dal gruppo, senza fermare gli altri.

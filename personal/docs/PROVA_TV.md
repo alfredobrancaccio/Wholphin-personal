@@ -202,7 +202,7 @@ adb logcat -d | grep -i "backdrop"
 Serve: la TV, un computer con Jellyfin nel browser con un **secondo utente**, entrambi con il permesso SyncPlay (Dashboard → Utenti → accesso SyncPlay).
 
 - [ ] TV: su un film, Altro → Guarda insieme → Crea un gruppo. Il film parte
-- [ ] Browser: icona dei gruppi in alto → entra nel gruppo. Sulla TV compare «… è nel gruppo» e il numero 2
+- [ ] Browser: icona dei gruppi in alto → entra nel gruppo. Sulla TV compare «… è nel gruppo» e il numero 2, che dopo circa 3 secondi sfuma (con i comandi resta)
 - [ ] Pausa e play dalla TV e dal browser: valgono per entrambi
 - [ ] Salti dalla TV (breve, scorrimento veloce, capitoli) e dal browser: stesso punto, con al più mezzo secondo di differenza
 - [ ] Dieci minuti di visione: restano allineati, senza salti ripetuti. **Ripetere con MPV** e con l'audio in passthrough

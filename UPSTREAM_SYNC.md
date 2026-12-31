@@ -18,7 +18,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ### 2026-12-31 — «Guarda insieme» (SyncPlay) (nessuna nuova sync upstream)
 
-`PERSONAL_CHANGES.md`, voce 47. Punti di attrito nuovi alla prossima sync: `PlaybackViewModel.kt`, `PlaybackPage.kt`, `ContextMenu.kt`, `Destination.kt`, `MediaSessionPlayer.kt`. Ogni nuovo comando di riproduzione dell'upstream deve passare da `PlayerCommands`. Solo test mirati (169) e `ktlint`; suite completa, lint e build release non eseguiti; non provato con un server, su TV o con MPV. `PERSONAL_REVISION` invariata.
+`PERSONAL_CHANGES.md`, voce 47. Punti di attrito nuovi alla prossima sync: `PlaybackViewModel.kt`, `PlaybackPage.kt`, `ContextMenu.kt`, `Destination.kt`, `MediaSessionPlayer.kt`. Ogni nuovo comando di riproduzione dell'upstream deve passare da `PlayerCommands`. Poi suite completa (1623 test, 27 saltati, 0 falliti) e `lintDefaultRelease` (252 errori, 152 avvisi, 3 suggerimenti); build release e debug non eseguite; non provato con un server, su TV o con MPV. `PERSONAL_REVISION` invariata.
 
 ### 2026-12-31 — Focus sempre presente e crash al tasto durante il caricamento (nessuna nuova sync upstream)
 
