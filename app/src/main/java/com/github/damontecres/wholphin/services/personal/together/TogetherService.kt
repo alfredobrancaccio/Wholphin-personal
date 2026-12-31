@@ -104,6 +104,8 @@ class TogetherService
         private var joinJob: Job? = null
         private var linkJob: Job? = null
         private var waitingJob: Job? = null
+        private var membersJob: Job? = null
+        private var lastLeft: String? = null
 
         /** The player page has been asked for, & is not there yet */
         private var openingPlayer = false
@@ -301,14 +303,13 @@ class TogetherService
                         )
                     }
                     say(TogetherNotice.Joined(name))
+                    // A list being read may be from before they came
+                    if (membersJob?.isActive == true) lastLeft?.let { readMembers(it) }
                 }
 
                 is SyncPlayUserLeftUpdate -> {
-                    val name = update.data
-                    _state.update { state ->
-                        state.copy(group = state.group?.let { it.copy(members = it.members - name) })
-                    }
-                    say(TogetherNotice.Left(name))
+                    say(TogetherNotice.Left(update.data))
+                    readMembers(update.data)
                 }
 
                 is SyncPlayStateUpdate -> {
@@ -349,6 +350,36 @@ class TogetherService
 
                 else -> {}
             }
+        }
+
+        /**
+         * Who is left after [left] went. The server names each user once, however many devices they have,
+         * so the name alone does not say whether it is still there: the list is read again
+         */
+        private fun readMembers(left: String) {
+            val id = _state.value.group?.id ?: return
+            lastLeft = left
+            membersJob?.cancel()
+            membersJob =
+                scope.launch {
+                    val read =
+                        try {
+                            listGroups().firstOrNull { it.id == id }?.members
+                        } catch (ex: CancellationException) {
+                            throw ex
+                        } catch (ex: Exception) {
+                            Timber.w("Reading who is in the group failed: %s", ex.javaClass.simpleName)
+                            null
+                        }
+                    val me = userName
+                    _state.update { state ->
+                        val group = state.group?.takeIf { it.id == id } ?: return@update state
+                        val members = read ?: group.members.filterNot { it == left }
+                        // This TV is in the group, so there is always somebody
+                        val withMe = (members + listOfNotNull(me)).distinct()
+                        state.copy(group = group.copy(members = withMe.ifEmpty { group.members }))
+                    }
+                }
         }
 
         private fun onJoined(update: SyncPlayGroupJoinedUpdate) {
@@ -456,6 +487,7 @@ class TogetherService
             joinJob?.cancel()
             linkJob?.cancel()
             waitingJob?.cancel()
+            membersJob?.cancel()
             jobs.forEach { it.cancel() }
             jobs.clear()
             toPlay = null
