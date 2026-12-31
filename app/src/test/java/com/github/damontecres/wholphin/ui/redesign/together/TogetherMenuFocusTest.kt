@@ -29,7 +29,16 @@ class TogetherMenuFocusTest {
     val rule = createComposeRule()
 
     private fun content(vararg keys: String) =
-        MenuContent(listOf(MenuGroup("main", keys.map { key -> MenuEntry(key = key, label = key, icon = R.drawable.personal_ic_home, onClick = {}) })))
+        MenuContent(
+            listOf(
+                MenuGroup(
+                    "main",
+                    keys.map { key ->
+                        MenuEntry(key = key, label = key, icon = R.drawable.personal_ic_home, onClick = {})
+                    },
+                ),
+            ),
+        )
 
     @Test
     fun theFocusDoesNotMove() {

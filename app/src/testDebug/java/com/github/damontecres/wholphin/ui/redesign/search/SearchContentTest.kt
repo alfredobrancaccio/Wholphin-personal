@@ -10,6 +10,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.LocalContentColor
@@ -54,6 +56,9 @@ import com.github.damontecres.wholphin.data.model.SeerrItemType
 import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.services.ImageUrlService
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
+import com.github.damontecres.wholphin.ui.redesign.menu.UnderTheMainMenu
+import com.github.damontecres.wholphin.ui.redesign.menu.mainMenuOpen
+import com.github.damontecres.wholphin.ui.redesign.menu.pressMenuKey
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.mockk
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -229,6 +234,8 @@ class SearchContentTest {
             onDiscover = { calls += "discover type" },
         )
 
+    private var underMenu = false
+
     private fun show(voice: Boolean = false) {
         composeTestRule.setContent {
             WholphinTheme(true, AppThemeColors.PURPLE) {
@@ -241,28 +248,31 @@ class SearchContentTest {
                     val holder = rememberSaveableStateHolder()
                     // The whole screen, as under the app's menu: see pagePadding()
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        if (visible) {
-                            holder.SaveableStateProvider("search") {
-                                SearchContent(
-                                    query = query,
-                                    searches = searches,
-                                    body = body,
-                                    options = options,
-                                    optionsActions = optionsActions,
-                                    actions = actions,
-                                    voiceKey =
-                                        if (voice) {
-                                            { modifier ->
-                                                androidx.tv.material3.Surface(onClick = {}, modifier = modifier) {
-                                                    Text("mic")
+                        val content: @Composable () -> Unit = {
+                            if (visible) {
+                                holder.SaveableStateProvider("search") {
+                                    SearchContent(
+                                        query = query,
+                                        searches = searches,
+                                        body = body,
+                                        options = options,
+                                        optionsActions = optionsActions,
+                                        actions = actions,
+                                        voiceKey =
+                                            if (voice) {
+                                                { modifier ->
+                                                    androidx.tv.material3.Surface(onClick = {}, modifier = modifier) {
+                                                        Text("mic")
+                                                    }
                                                 }
-                                            }
-                                        } else {
-                                            null
-                                        },
-                                )
+                                            } else {
+                                                null
+                                            },
+                                    )
+                                }
                             }
                         }
+                        if (underMenu) UnderTheMainMenu { content() } else content()
                     }
                 }
             }
@@ -547,5 +557,38 @@ class SearchContentTest {
             val count = composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().size
             assertTrue("No focus after press $number", count > 0)
         }
+    }
+
+    @Test
+    fun theMenuKeyOpensTheMainMenuFromACoverAndAnEpisodeAndGivesTheFocusBack() {
+        underMenu = true
+        query.value = "a"
+        body = SearchBody(combined = Found.Items(movies + Grouped(episode("Ozymandias"))))
+        show()
+        for (moves in listOf(3, 5)) {
+            composeTestRule.onNodeWithTag("search_field").requestFocus()
+            settle()
+            press(Key.DirectionDown)
+            press(Key.DirectionRight, moves)
+            val here =
+                composeTestRule
+                    .onAllNodes(isFocused())
+                    .fetchSemanticsNodes()
+                    .single()
+                    .id
+            composeTestRule.pressMenuKey()
+            assertTrue(composeTestRule.mainMenuOpen())
+            composeTestRule.pressMenuKey()
+            assertTrue(!composeTestRule.mainMenuOpen())
+            assertEquals(
+                here,
+                composeTestRule
+                    .onAllNodes(isFocused())
+                    .fetchSemanticsNodes()
+                    .single()
+                    .id,
+            )
+        }
+        assertEquals(emptyList<String>(), calls.filter { it.startsWith("menu") })
     }
 }

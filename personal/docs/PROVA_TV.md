@@ -96,6 +96,12 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Serie aperta su un episodio: Indietro esce subito
 - [ ] Tornando da un video la posizione è quella di prima
 - [ ] Scheda di Scopri: Indietro dalle righe
+- [ ] ☰ su una copertina (scheda, libreria scorsa in basso, ricerca, riga scorsa a destra): menu principale; chiudendolo il focus è sulla stessa copertina
+- [ ] ☰ su stagioni, Ordina, Filtra e comandi: menu principale, senza cambiare ordine o filtri
+- [ ] ☰ su un episodio nella scheda della serie: menu dell'episodio; su un episodio altrove: menu principale
+- [ ] ☰ tenuto premuto: il menu si apre una volta e resta aperto; in un menu o finestra non apre il menu principale
+- [ ] OK tenuto premuto fa come prima
+- [ ] Menu principale: «Scopri» ha la bussola
 
 ## Prima di tutto
 
@@ -159,7 +165,7 @@ adb logcat -d | grep -i "backdrop"
 - [ ] Guarda un minuto, torna: la Home non si svuota e il focus è al suo posto
 - [ ] Aggiunti di recente: serie, non episodi
 - [ ] Menu principale con ←, Indietro e ☰; chiudendolo si torna dov'eri
-- [ ] ☰ in altre pagine fa ciò che fa OK tenuto premuto
+- [ ] ☰ apre il menu principale dalle altre pagine (tranne sugli episodi nella scheda di una serie)
 - [ ] Il tasto Home con un pannello aperto, poi il ritorno nell'app
 - [ ] Album o brano: OK tenuto → «Riproduci», in Home, Consigliati e playlist
 

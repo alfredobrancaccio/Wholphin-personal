@@ -148,7 +148,13 @@ private fun rememberWidths(entries: List<MenuEntry>): MenuWidths {
         fun width(
             text: String,
             of: TextStyle,
-        ): Dp = with(density) { measurer.measure(text, of, maxLines = 1, softWrap = false).size.width.toDp() } + 1.dp
+        ): Dp =
+            with(density) {
+                measurer
+                    .measure(text, of, maxLines = 1, softWrap = false)
+                    .size.width
+                    .toDp()
+            } + 1.dp
 
         // The names are all at the same place
         val nameStart = RowPadding + IconSize + IconGap

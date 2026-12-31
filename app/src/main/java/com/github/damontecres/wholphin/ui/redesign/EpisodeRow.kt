@@ -126,8 +126,22 @@ fun SeasonsAndEpisodes(
     // These two lists go back to the opening season & episode, not to their start: see SeriesContent
     CompositionLocalProvider(LocalRowLists provides null) {
         SeasonsAndEpisodesRows(
-            state, memory, seasonList, episodeList, entryEpisode, target, chosenSeason, tabs, motion, onSeason,
-            onSeasonConfirm, onSeasonRested, onSeasonMenu, onEpisode, onEpisodeMenu, onEpisodeFocused,
+            state,
+            memory,
+            seasonList,
+            episodeList,
+            entryEpisode,
+            target,
+            chosenSeason,
+            tabs,
+            motion,
+            onSeason,
+            onSeasonConfirm,
+            onSeasonRested,
+            onSeasonMenu,
+            onEpisode,
+            onEpisodeMenu,
+            onEpisodeFocused,
         )
     }
 }
@@ -249,6 +263,8 @@ private fun SeasonsAndEpisodesRows(
                                         .then(motion.enter { index - episodeList.firstVisibleItemIndex })
                                         .then(if (index == entryEpisode) Modifier.focusRequester(target) else Modifier)
                                         .then(memory.element("episode:$index"))
+                                        // Wholphin-Personal: ☰ stays the episode's menu, not the main one
+                                        .keepsMenuKeyForItsMenu()
                                         .then(
                                             Modifier.onKeyEvent {
                                                 if (episode != null && isPlayKeyUp(it)) {

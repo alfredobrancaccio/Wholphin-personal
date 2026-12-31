@@ -80,9 +80,11 @@ Muovendosi lungo una riga niente si sposta in verticale, nemmeno di un pixel. La
 
 ## Tasto ☰
 
-Nella Home e nelle pagine delle impostazioni apre e chiude il menu principale, qualunque elemento abbia il focus; chiudendolo il focus torna dov'era. Con un pannello aperto vale prima quello. Nelle impostazioni è l'unico modo di aprirlo: Indietro va dalle voci alle sezioni e poi alla pagina precedente, ← si ferma alle sezioni, il titolo è solo testo.
+Regola del 31 dicembre 2026: ☰ **apre sempre il menu principale**, qualunque elemento abbia il focus (copertine, stagioni, Ordina e Filtra, comandi, trama, righe di playlist e musica, capitoli, persone, canali); premuto di nuovo lo chiude e il focus torna sull'elemento di partenza. Unica eccezione: **gli episodi nella scheda di una serie**, dove apre il menu dell'episodio. Tenuto premuto agisce una volta sola.
 
-Nelle altre pagine fa ciò che fa OK tenuto premuto sull'elemento con il focus, subito e una volta sola; se non c'è un'azione non fa niente. A menu aperto lo chiude. Non vale nel player, nelle foto a tutto schermo e nei campi di testo; un comando della pagina per ☰ avrebbe la precedenza. È in un punto solo (`ui/redesign/MenuKey.kt`), che legge l'azione lunga dichiarata dall'elemento: **ogni nuovo elemento con OK tenuto premuto deve dichiararla** (`onLongClick`, o `onHoldOk`), e ogni nuova finestra deve usare `PlayerPanel`, `CenterPanel` o `Modifier.menuKey()`.
+Restano come prima: player, foto a tutto schermo e «In riproduzione» della musica (pagine senza menu principale), campi di testo, menu e finestre aperte (Cast compreso), scelta del server e del profilo. Lì ☰ fa ciò che fa OK tenuto premuto, o chiude il menu aperto. Nelle impostazioni è l'unico modo di aprire il menu principale.
+
+La regola è in un punto solo (`ui/redesign/MenuKey.kt`): `mainMenuKey` sulle pagine con il menu principale, `menuKey` su finestre e pagine senza. Un elemento che deve tenere ☰ per il proprio menu si dichiara con `keepsMenuKeyForItsMenu()`. OK tenuto premuto non cambia: **ogni azione deve restare raggiungibile così** (`onLongClick` o `onHoldOk`).
 
 ## Menu principale
 
@@ -93,7 +95,7 @@ Aspetto rivisto il 31 dicembre 2026 (`menu/MainMenuPanel.kt`, `menu/MenuIcons.kt
 - **Colori**: a riposo bianco al 70%; la sezione corrente bianca piena e semigrassetto, anche con il focus altrove; con il focus scuro su bianco.
 - **Profilo**: foto tonda di 24 dp centrata sulla colonna delle icone (senza foto, `personal_ic_person`), nome al bianco 85%. Il focus iniziale non è mai lì, ma sulla sezione corrente.
 - **Gruppi**: profilo; In riproduzione, Cerca, Home, Scopri; librerie; Preferiti, altre voci e Impostazioni. 12 dp sotto il profilo, 10 tra gli altri.
-- **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Librerie per tipo; prima il nome: con «anime» la stella, con «documentar» il globo.
+- **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Scopri: la bussola (`personal_ic_compass`), solo qui. Librerie per tipo; prima il nome: con «anime» la stella, con «documentar» il globo.
 
 ## Indietro nelle schede dei titoli
 

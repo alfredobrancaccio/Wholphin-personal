@@ -84,10 +84,13 @@ import com.github.damontecres.wholphin.ui.nav.NavDrawerState
 import com.github.damontecres.wholphin.ui.redesign.FocusRescue
 import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.LocalMenuKey
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuScaffold
+import com.github.damontecres.wholphin.ui.redesign.menu.mainMenuOpen
+import com.github.damontecres.wholphin.ui.redesign.menu.pressMenuKey
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.StringStringProvider
@@ -273,7 +276,10 @@ class LibraryTest {
     private fun showFromHome() {
         val preferences = UserPreferences(AppPreferences.getDefaultInstance(), null)
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true)) {
+            CompositionLocalProvider(
+                LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true),
+                LocalMenuKey provides true,
+            ) {
                 WholphinTheme {
                     focusManager = LocalFocusManager.current
                     appView = LocalView.current
@@ -385,6 +391,45 @@ class LibraryTest {
         focused("card_0")
         press("right")
         focused("card_1")
+    }
+
+    @Test
+    fun theMenuKeyOpensTheMainMenuFromACoverFurtherDownAndFromSortAndFilter() {
+        showFromHome()
+        openLibraryFromTheMenu()
+        press("down", "down", "down", "right", "right")
+        val cover =
+            composeTestRule
+                .onAllNodes(isFocused())
+                .fetchSemanticsNodes()
+                .single()
+                .id
+        val before = calls.toList()
+
+        fun openAndClose() {
+            composeTestRule.pressMenuKey()
+            assertTrue(composeTestRule.mainMenuOpen())
+            composeTestRule.pressMenuKey()
+            assertTrue(!composeTestRule.mainMenuOpen())
+        }
+        openAndClose()
+        assertEquals(
+            cover,
+            composeTestRule
+                .onAllNodes(isFocused())
+                .fetchSemanticsNodes()
+                .single()
+                .id,
+        )
+        repeat(4) { press("up") }
+        for (key in listOf("key_sort", "key_filter")) {
+            composeTestRule.onNodeWithTag(key).requestFocus()
+            settle()
+            openAndClose()
+            focused(key)
+        }
+        // Neither the order flipped nor the filters cleared
+        assertEquals(before, calls)
     }
 
     @Test

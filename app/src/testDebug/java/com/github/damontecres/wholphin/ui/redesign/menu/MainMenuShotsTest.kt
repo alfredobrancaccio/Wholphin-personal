@@ -174,8 +174,7 @@ class MainMenuShotsTest {
         )
 
     @Test
-    fun withoutAnImageBehind() =
-        shoot("menu_senza_sfondo", owners, "Alfredo", false, destination = Destination.Favorites, backdrop = null)
+    fun withoutAnImageBehind() = shoot("menu_senza_sfondo", owners, "Alfredo", false, destination = Destination.Favorites, backdrop = null)
 
     @Test
     fun fifteenLibraries() =

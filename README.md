@@ -32,7 +32,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - A main menu that opens as a panel over the page, in place of the icon column; Back on Home opens it and never closes the app.
 - The main menu shows an icon beside every entry, with equal-width rows and a soft shade that leaves the page visible. †
 - On a film or series page, Back from a lower row returns to the top of the page as it opened; a second Back leaves. †
-- The ☰ button opens and closes the menu on Home and in settings, and elsewhere does what holding OK does.
+- The ☰ button opens and closes the main menu from anywhere you browse, except on the episodes of a series page, where it opens the episode's menu. †
 - A title's menu opens next to the card you pressed.
 - Choose an app theme for the page background, separately from the secondary color.
 - Very long titles of featured films and series stay within the width of the plot. †

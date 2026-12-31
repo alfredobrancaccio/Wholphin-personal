@@ -141,7 +141,7 @@ internal fun Modifier.onHoldOk(
     onLongPress: () -> Unit,
 ): Modifier =
     semantics {
-        // Told as any long press, for ☰
+        // Told as any long press, for the windows & what else looks for it
         onLongClick {
             onLongPress()
             true

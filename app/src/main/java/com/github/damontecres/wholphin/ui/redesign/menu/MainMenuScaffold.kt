@@ -87,6 +87,7 @@ import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.PageFocus
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
+import com.github.damontecres.wholphin.ui.redesign.mainMenuKey
 import com.github.damontecres.wholphin.ui.redesign.together.LocalTogether
 import com.github.damontecres.wholphin.ui.redesign.together.TogetherEntering
 import com.github.damontecres.wholphin.ui.redesign.together.rememberTogether
@@ -326,8 +327,8 @@ private fun isLibraryPage(destination: Destination): Boolean =
 
 /**
  * The page at full width, the menu over it, and what opens the menu: the key towards the start from
- * the page's edge (a new press, never a held one), Back & ☰ on Home, or the name of the section. In the
- * settings only ☰ does
+ * the page's edge (a new press, never a held one), Back on Home, the name of the section, or ☰ (see
+ * [mainMenuKey]). In the settings only ☰ does
  *
  * The page is never left without the focus: see [PageFocus]
  *
@@ -413,14 +414,13 @@ internal fun MainMenuScaffold(
     Box(modifier) {
         Box(
             modifier =
-                Modifier.fillMaxSize().onPreviewKeyEvent {
-                    // A held key stops on the first element
-                    if (it.key == towardsStart && it.type == KeyEventType.KeyDown) menu.held = it.nativeKeyEvent.repeatCount > 0
-                    // Before any element of the page
-                    val opens = (inSettings || atHome) && it.key == Key.Menu
-                    if (opens && it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) menu.open()
-                    opens
-                },
+                Modifier
+                    .fillMaxSize()
+                    .onPreviewKeyEvent {
+                        // A held key stops on the first element
+                        if (it.key == towardsStart && it.type == KeyEventType.KeyDown) menu.held = it.nativeKeyEvent.repeatCount > 0
+                        false
+                    }.mainMenuKey(menu::open),
         ) {
             // The focus finds this when nothing else is towards the start. It never takes it: it opens the
             // menu, and what had the focus keeps it
@@ -574,12 +574,14 @@ internal fun MainMenuScaffold(
                         onClick = { choose(onSettings) },
                     ),
                 )
-            val profile = MenuEntry(
+            val profile =
+                MenuEntry(
                     key = PROFILE,
                     label = userName,
                     icon = R.drawable.personal_ic_person,
                     picture = userPicture,
-                    onClick = { choose(onProfile) })
+                    onClick = { choose(onProfile) },
+                )
             val groups =
                 listOf(
                     MenuGroup(PROFILE, listOf(profile)),

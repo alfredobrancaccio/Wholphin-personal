@@ -15,7 +15,7 @@ import org.jellyfin.sdk.model.api.CollectionType
 internal fun menuIcon(item: NavDrawerItem): Int =
     when (item) {
         NavDrawerItem.Favorites -> R.drawable.personal_ic_favorite
-        NavDrawerItem.Discover -> R.drawable.personal_ic_discover
+        NavDrawerItem.Discover -> R.drawable.personal_ic_compass
         NavDrawerItem.More -> R.drawable.personal_ic_more
         is ServerNavDrawerItem -> libraryIcon(item.name, item.type)
     }

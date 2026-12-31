@@ -37,7 +37,7 @@ Il nome di un tasto del player sta su una riga: dev'essere corto anche in italia
 ## Focus, telecomando, testi, fluidità
 
 - **Focus**: PLAYBACK_UI «Focus» e «Pannelli». Il primo tasto della riga ha `left = FocusRequester.Cancel`, tutti hanno `up = focus.play`. Un pannello si apre sulla voce in uso e, chiudendosi, rende il focus al suo tasto. Non togliere mai dallo schermo l'elemento che ha il focus.
-- **Telecomando**: PLAYBACK_UI «Telecomando a controlli nascosti»; DESIGN_SYSTEM «Tasto ☰». Se una voce ha un'azione con OK tenuto, dichiararla con `onLongClick`: ☰ la usa da sola.
+- **Telecomando**: PLAYBACK_UI «Telecomando a controlli nascosti»; DESIGN_SYSTEM «Tasto ☰». ☰ apre il menu principale ovunque, tranne sugli episodi della scheda di una serie: non usarlo per altro. Ogni azione secondaria va su OK tenuto (`onLongClick` o `onHoldOk`); le finestre usano `PlayerPanel`, `CenterPanel` o `Modifier.menuKey()`.
 - **Testi interi**: nelle impostazioni nessun `maxLines` e nessun «…». Li controlla `WholeTextsTest.kt`, in italiano e in inglese.
 - **Spiegazione o stato**: in `SettingRow` la spiegazione va in `description` (si vede solo con il focus); valori, stato e avvisi vanno in `state` o a destra, sempre in vista.
 - **Fluidità**: la Fire TV ha poca memoria. Niente letture dal server o dal disco mentre si disegna o si sposta il focus, niente immagini grandi tenute in memoria, nessuna animazione nuova. DESIGN_SYSTEM «Righe e posizione verticale» e «Animazioni».

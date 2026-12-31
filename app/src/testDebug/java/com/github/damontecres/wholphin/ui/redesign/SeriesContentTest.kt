@@ -52,6 +52,9 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
 import com.github.damontecres.wholphin.ui.components.DialogItem
+import com.github.damontecres.wholphin.ui.redesign.menu.UnderTheMainMenu
+import com.github.damontecres.wholphin.ui.redesign.menu.mainMenuOpen
+import com.github.damontecres.wholphin.ui.redesign.menu.pressMenuKey
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import com.github.damontecres.wholphin.ui.util.Spoilers
@@ -95,6 +98,7 @@ class SeriesContentTest {
     private var spoilers = Spoilers()
     private var seasonsOpen = false
     private var slow = false
+    private var underMenu = false
 
     private fun arrived(
         season: Int,
@@ -273,15 +277,18 @@ class SeriesContentTest {
                             )
                         }
                     }
-                    Stage("series".takeIf { shots }) {
-                        UnderThePage()
-                        SeriesContent(
-                            series,
-                            state,
-                            showLogos = false,
-                            actions,
-                        )
+                    val content: @androidx.compose.runtime.Composable () -> Unit = {
+                        Stage("series".takeIf { shots }) {
+                            UnderThePage()
+                            SeriesContent(
+                                series,
+                                state,
+                                showLogos = false,
+                                actions,
+                            )
+                        }
                     }
+                    if (underMenu) UnderTheMainMenu { content() } else content()
                 }
             }
         }
@@ -730,6 +737,53 @@ class SeriesContentTest {
         focused("resume_button")
         back()
         assertEquals(2, left())
+    }
+
+    private fun menuKeyOpensTheMainMenuAndGivesTheFocusBack(tag: String) {
+        composeTestRule.pressMenuKey()
+        assert(composeTestRule.mainMenuOpen()) { tag }
+        composeTestRule.pressMenuKey()
+        assert(!composeTestRule.mainMenuOpen()) { tag }
+        focused(tag)
+        assertEquals(emptyList<String>(), calls.filter { it.startsWith("menu") })
+    }
+
+    @Test
+    fun theMenuKeyOpensTheMainMenuFromACommandASeasonAndACoverFurtherAlongItsRow() {
+        underMenu = true
+        state = state.copy(similar = listOf("Le isole", "Il porto").map { item(it, BaseItemKind.SERIES) })
+        show()
+        menuKeyOpensTheMainMenuAndGivesTheFocusBack("resume_button")
+        press(Key.DirectionDown)
+        menuKeyOpensTheMainMenuAndGivesTheFocusBack("season_0")
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight))
+        menuKeyOpensTheMainMenuAndGivesTheFocusBack("card_similar_1")
+    }
+
+    @Test
+    fun theMenuKeyStaysTheEpisodesMenuInTheSeriesPageAlsoHeld() {
+        underMenu = true
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.Menu)
+            advanceEventTime(3000)
+            keyUp(Key.Menu)
+        }
+        settle()
+        assertEquals(listOf("menu Episodio 1-2"), calls)
+        assert(!composeTestRule.mainMenuOpen())
+    }
+
+    @Test
+    fun theMenuKeyInAnOpenWindowDoesNotOpenTheMainMenu() {
+        underMenu = true
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        menu = menuOf(first[1], episode = true, extra = null)
+        settle()
+        composeTestRule.pressMenuKey()
+        assert(!composeTestRule.mainMenuOpen())
     }
 
     @Test

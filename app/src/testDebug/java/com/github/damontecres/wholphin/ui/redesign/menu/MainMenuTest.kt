@@ -321,12 +321,12 @@ class MainMenuTest {
             assert(!open())
             focused(tag)
         }
-        // A panel over the page comes first, and elsewhere the key is for the focused element
         assert(calls.isEmpty())
+        // The other pages with the menu too
         destination = Destination.Favorites
         settle()
         press(Key.Menu)
-        assert(!open())
+        assert(open())
     }
 
     @Test
@@ -436,8 +436,7 @@ class MainMenuTest {
         assert(last.bottom <= panel.bottom && last.bottom - last.top == 36.dp) { "$last in $panel" }
     }
 
-    private fun width(tag: String) =
-        composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().let { it.right - it.left }
+    private fun width(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().let { it.right - it.left }
 
     @Test
     fun everyRowIsAsWideAsTheLongestUpToALimitAndKeepsItWhileOpen() {
@@ -481,7 +480,7 @@ class MainMenuTest {
             type: CollectionType,
         ) = menuIcon(ServerNavDrawerItem(UUID.randomUUID(), name, Destination.Favorites, type))
         assertEquals(R.drawable.personal_ic_favorite, menuIcon(NavDrawerItem.Favorites))
-        assertEquals(R.drawable.personal_ic_discover, menuIcon(NavDrawerItem.Discover))
+        assertEquals(R.drawable.personal_ic_compass, menuIcon(NavDrawerItem.Discover))
         assertEquals(R.drawable.personal_ic_movies, icon("Film", CollectionType.MOVIES))
         assertEquals(R.drawable.personal_ic_tv, icon("Serie", CollectionType.TVSHOWS))
         assertEquals(R.drawable.personal_ic_music, icon("Musica", CollectionType.MUSIC))
