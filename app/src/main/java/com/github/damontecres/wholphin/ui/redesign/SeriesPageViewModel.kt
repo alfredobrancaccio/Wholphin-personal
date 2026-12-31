@@ -314,17 +314,29 @@ class SeriesPageViewModel
             }.coerceIn(0, seasons.lastIndex)
         }
 
+        /**
+         * The episode with [id], else the one numbered [number]. Another may have the same number, so
+         * the one found by it is checked
+         */
         private suspend fun indexOfEpisode(
             episodes: List<BaseItem?>,
             id: UUID?,
             number: Int?,
             season: BaseItem?,
-        ): Int =
-            if (episodes is ApiRequestPager<*>) {
-                findIndexByNumberOrIdFast(number, id, episodes, season?.id, season?.indexNumber)
-            } else {
-                episodes.indexOfFirst { it?.id == id || (number != null && it?.indexNumber == number) }
-            }.coerceIn(0, (episodes.size - 1).coerceAtLeast(0))
+        ): Int {
+            val found =
+                if (episodes is ApiRequestPager<*>) {
+                    findIndexByNumberOrIdFast(number, id, episodes, season?.id, season?.indexNumber)
+                } else {
+                    episodes.indexOfFirst { it?.id == id || (number != null && it?.indexNumber == number) }
+                }.coerceIn(0, (episodes.size - 1).coerceAtLeast(0))
+            if (id == null) return found
+            if (episodes !is ApiRequestPager<*>) {
+                return episodes.indexOfFirst { it?.id == id }.takeIf { it >= 0 } ?: found
+            }
+            if (episodes.isEmpty() || episodes.getBlocking(found)?.id == id) return found
+            return episodes.indexOfBlocking { it?.id == id }.takeIf { it >= 0 } ?: found
+        }
 
         private suspend fun firstUnwatched(episodes: List<BaseItem?>): Int {
             val index =

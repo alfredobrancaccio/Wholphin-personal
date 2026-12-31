@@ -800,13 +800,18 @@ class HomeDataService
                                     fields = library.itemFields,
                                 ),
                             )
-                        // What is in a playlist, and in which order, is the user's choice
+                        // What is in a playlist or in a collection is the user's choice: an episode put
+                        // there stays one. Not the row which also reads what is inside a collection's
+                        // series: its episodes were not put there
                         val grouping =
                             seriesGrouping(userDto.id, row.viewOptions.useSeries)
                                 ?.takeUnless {
-                                    api.libraryApi
-                                        .getItem(userId = userDto.id, itemId = row.parentId)
-                                        .content.type == BaseItemKind.PLAYLIST
+                                    val parent =
+                                        api.libraryApi
+                                            .getItem(userId = userDto.id, itemId = row.parentId)
+                                            .content.type
+                                    parent == BaseItemKind.PLAYLIST ||
+                                        (parent == BaseItemKind.BOX_SET && !row.recursive)
                                 }
                         when {
                             grouping != null && usePaging -> {

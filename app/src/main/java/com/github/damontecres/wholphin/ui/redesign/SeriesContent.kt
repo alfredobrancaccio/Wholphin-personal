@@ -17,6 +17,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.github.damontecres.wholphin.R
@@ -93,6 +98,9 @@ fun SeriesContent(
     // The last episode which had the focus at all: its tracks are told
     var picked by remember { mutableStateOf<BaseItem?>(null) }
     var appliedEntry by rememberSaveable { mutableIntStateOf(0) }
+    // Keys really pressed on the page: the focus may move by itself
+    var presses by rememberSaveable { mutableIntStateOf(0) }
+    val mainMenu = LocalMainMenu.current
     val entry = state.entry
     val entryEpisode =
         if (state.episodesLoading) 0 else lastEpisode.takeIf { it >= 0 } ?: entry?.episode ?: 0
@@ -120,19 +128,35 @@ fun SeriesContent(
         if ((entry.focus || first) && currentState.season < currentState.seasons.size) {
             seasonList.scrollToItem((currentState.season - 1).coerceAtLeast(0))
         }
-        // Nothing is taken from where the user has gone in the meantime
+        // Nothing is taken from where the user has gone in the meantime. Opening the page on an
+        // episode, only a key says so: the focus may be elsewhere without the user
         val focused = memory.focused
         val wanted =
             focused.startsWith("episode:") ||
-                (entry.focus && (focused.startsWith("season:") || (first && focused == RESUME)))
+                (entry.focus && if (first) presses == 0 else focused.startsWith("season:"))
         if (wanted) {
-            withFrameNanos {}
-            for (attempt in 0 until FOCUS_ATTEMPTS) {
-                if (target.tryRequestFocus()) break
-                delay(FOCUS_RETRY_MS)
-            }
+            val before = presses
+            var frames = 0
+            // Until it is really there: its card may be drawn late, and a row entered may send it elsewhere
+            do {
+                // The card stays the one asked for, also if the focus passed on another
+                lastEpisode = index
+                withFrameNanos {}
+                target.take()
+            } while (
+                memory.focused != "episode:$index" &&
+                presses == before &&
+                mainMenu?.isOpen != true &&
+                ++frames < FOCUS_FRAMES
+            )
         }
         appliedEntry = entry.id
+    }
+
+    // Wholphin-Personal: a focus given back goes to the episode, also while it is still on its way
+    PageFocusTarget(FocusLevel.CARDS) {
+        val opening = currentState.entry?.focus == true && presses == 0
+        target.takeIf { opening || memory.focused.startsWith("episode:") }
     }
 
     // The chosen episode: the last focused one, else the one "Resume" would play
@@ -223,7 +247,11 @@ fun SeriesContent(
     LiftLayout(
         rows = rows,
         places = LiftPlaces.Series,
-        modifier = modifier.pageVeil(PageVeil.Series),
+        modifier =
+            modifier.pageVeil(PageVeil.Series).onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown && it.key != Key.Back) presses++
+                false
+            },
         backdrop = { backdrop() },
         story = { lifted, level ->
             val onEpisodes = memory.focused.startsWith("episode:")
@@ -356,8 +384,9 @@ fun SeriesContent(
 }
 
 private const val PLOT_LINES = 2
-private const val FOCUS_ATTEMPTS = 20
-private const val FOCUS_RETRY_MS = 30L
+
+/** Some ten seconds, as [requestFocusUntilTaken] */
+private const val FOCUS_FRAMES = 600
 
 /**
  * The story while a row has the focus: only an episode or another title change it

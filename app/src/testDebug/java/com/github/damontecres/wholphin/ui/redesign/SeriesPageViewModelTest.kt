@@ -67,6 +67,13 @@ class SeriesPageViewModelTest {
     }
 
     @Test
+    fun anEpisodeOfALaterSeasonWithNumbersMissing() {
+        fixture.numbers = listOf(2, 5, 9)
+        val viewModel = viewModel(SeasonEpisodeIds(uuid("S2"), 2, uuid("S2E5"), 5))
+        assertEquals(Triple(1, 1, true), viewModel.shown())
+    }
+
+    @Test
     fun fromASeasonItsFirstUnwatchedEpisode() {
         val viewModel = viewModel(SeasonEpisodeIds(uuid("S2"), 2, null, null))
         assertEquals(Triple(1, 1, true), viewModel.shown())

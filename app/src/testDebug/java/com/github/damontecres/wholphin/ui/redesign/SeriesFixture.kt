@@ -61,9 +61,12 @@ class SeriesFixture {
     var seasonCount = 2
     private val seasons by lazy { (1..seasonCount).map { dto("S$it", BaseItemKind.SEASON, number = it) } }
 
-    fun episodes(season: Int) = (1..3).map { dto("S${season}E$it", BaseItemKind.EPISODE, it, season, played = it == 1) }
+    /** The numbers of the episodes of each season: some may be missing */
+    var numbers = listOf(1, 2, 3)
 
-    var next = episodes(2)[1]
+    fun episodes(season: Int) = numbers.map { dto("S${season}E$it", BaseItemKind.EPISODE, it, season, played = it == 1) }
+
+    var next = dto("S2E2", BaseItemKind.EPISODE, 2, 2)
     var failing: UUID? = null
     var empty = false
 

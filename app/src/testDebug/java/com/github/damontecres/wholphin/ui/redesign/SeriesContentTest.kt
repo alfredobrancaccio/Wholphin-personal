@@ -481,6 +481,50 @@ class SeriesContentTest {
         focused("episode_3")
     }
 
+    /** The page opened on an episode whose season has not answered yet */
+    private fun stillLoading() {
+        state = state.copy(season = 1, episodes = EpisodePlaces, episodesSeason = seasons[1].id, episodesLoading = true, entry = null)
+    }
+
+    private fun episodeArrives() {
+        state = arrived(1).copy(entry = SeriesEntry(1, 3, focus = true))
+        settle()
+    }
+
+    private fun focusByItself(tag: String) {
+        composeTestRule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.RequestFocus)
+        settle()
+        focused(tag)
+    }
+
+    @Test
+    fun aSlowEpisodeStillTakesTheFocus() {
+        stillLoading()
+        show()
+        composeTestRule.mainClock.advanceTimeBy(5_000)
+        episodeArrives()
+        focused("episode_3")
+    }
+
+    @Test
+    fun aFocusMovedWithoutAKeyStillGoesToTheEpisode() {
+        stillLoading()
+        show()
+        focusByItself("season_1")
+        episodeArrives()
+        focused("episode_3")
+    }
+
+    @Test
+    fun aKeyPressedWhileLoadingKeepsTheFocusThere() {
+        stillLoading()
+        show()
+        press(Key.DirectionRight)
+        val there = composeTestRule.onNode(isFocused()).fetchSemanticsNode().id
+        episodeArrives()
+        assertEquals(there, composeTestRule.onNode(isFocused()).fetchSemanticsNode().id)
+    }
+
     @Test
     fun aSlowSeasonShowsNoOldEpisode() {
         seasonsOpen = true
