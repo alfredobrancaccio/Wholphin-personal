@@ -2,7 +2,7 @@
 
 Aggiornato il 28 dicembre 2026: stile approvato dal proprietario il 26 ([`app-ui/nuovo-stile.md`](app-ui/nuovo-stile.md)) e correzioni dopo la prova su Fire TV ([`app-ui/nuovo-stile-correzioni.md`](app-ui/nuovo-stile-correzioni.md), [`app-ui/perfezionamenti.md`](app-ui/perfezionamenti.md)). I valori stanno in `ui/redesign/NewLook.kt`, `RedesignTokens.kt`, `Motion.kt`, `NamedKeys.kt`, `PageBackdrop.kt` e `ui/playback/personal/PlayerTheme.kt`. Il comportamento del player è in [`PLAYBACK_UI.md`](PLAYBACK_UI.md).
 
-Vale per tutta l'app: dal 30 dicembre 2026 la nuova interfaccia è l'unica. Tutte le pagine nuove hanno lo stesso stile, comprese librerie, raccolte, playlist, Scopri, ricerca, persone e finestre ([`app-ui/stile-altre-pagine.md`](app-ui/stile-altre-pagine.md)). La personalizzazione della Home e la finestra del programma TV non sono riviste. Musica, Live TV e foto restano con l'aspetto originale (`OriginalLook`).
+Vale per tutta l'app: dal 30 dicembre 2026 la nuova interfaccia è l'unica. Tutte le pagine nuove hanno lo stesso stile, comprese librerie, raccolte, playlist, Scopri, ricerca, persone e finestre ([`app-ui/stile-altre-pagine.md`](app-ui/stile-altre-pagine.md)). La finestra del programma TV non è rivista. La guida TV è descritta più sotto.
 
 ## Caratteri
 
@@ -113,7 +113,24 @@ Un solo segno bianco per scheda: disponibile, disponibile in parte, richiesto o 
 
 ## Finestre
 
-Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPanel`. Nessun bordo; tasti `PanelButton`. Chi scrive in una finestra comune con gli stili del tema ha le misure di questa pagina (`WindowText`).
+Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPanel`. Nessun bordo; tasti `PanelButton`.
+
+**I tasti delle finestre non hanno fondo a riposo**: solo il testo; con il focus il fondo è bianco. Un tasto non disponibile ha il testo più tenue, senza fondo. Vale anche per «Invia» della richiesta in Scopri e per l'accesso con il server nella finestra del PIN. Restano con il loro fondo i campi di testo. Chi scrive in una finestra comune con gli stili del tema ha le misure di questa pagina (`WindowText`).
+
+## Guida TV
+
+Nessuna riga verticale sull'ora attuale (`livetv/GuideContent.kt`, `livetv/GuideNow.kt`).
+
+| Casella | Fondo |
+|---|---|
+| In onda, parte trascorsa | bianco al 24% |
+| In onda, parte da vedere | bianco all'11% |
+| Non in onda | bianco al 7% («Nessun dato»: 3%) |
+| Con il focus | trascorso `#D6D7DB`, resto bianco |
+
+Il confine è netto, allo stesso punto in tutte le righe. La parte chiara segue la forma della casella e sta dietro a testi, filetto e segni di registrazione.
+
+**Ora attuale**: nella riga delle ore, un'etichetta bianca con testo scuro, forma dei tasti, senza focus, formato 12 o 24 ore del dispositivo, centrata sul confine. Non esce dalla griglia (non copre «Oggi» né i canali) e sparisce quando l'ora attuale non è sullo schermo. Un'ora che la toccherebbe, con 8 dp per lato, scompare; le ore non si spostano. Tutto avanza una volta al minuto.
 
 ## Impostazioni
 

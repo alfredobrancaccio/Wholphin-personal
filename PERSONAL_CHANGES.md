@@ -514,6 +514,16 @@ Residui innocui: in `LiveTvRoutes`, `PhotoPage`, `PhotoAlbumPage` restano rami e
 
 **Controlli** (30 dicembre 2026): suite completa `testDefaultDebugUnitTest` passata; `ktlint` 1.8.0 sui file cambiati senza errori; `lintDefaultRelease` 252 errori e 155 avvisi (limite 252, nessun errore nei file personali). Non eseguiti sull'ultimo commit: `assembleDefaultRelease` e `assembleDefaultDebug` (la release è compilata prima delle ultime correzioni di stile e della durata); i test non sono stati ripetuti dopo la correzione della durata. La suite completa non sta nella memoria di test predefinita: qui è stata lanciata con `maxHeapSize = "4g"` e `forkEvery = 25`, solo sulla macchina.
 
+## 45. Tasti delle finestre senza fondo e ora attuale nella guida TV (31 dicembre 2026)
+
+Sul ramo `feature/app-ui-redesign`. Regole in [`personal/docs/DESIGN_SYSTEM.md`](personal/docs/DESIGN_SYSTEM.md). Solo aspetto, nessuna preferenza.
+
+- **Finestre**: `PanelButton`, «Invia» della richiesta (`DiscoverPanels.kt`) e accesso con il server (`PinPanels.kt`) hanno il fondo solo con il focus. Non cambiati: «Guarda diretta» della finestra del programma (tasto lungo, come Riproduci) e i tasti dei popup Generi e Anno.
+- **Guida TV**: tolta la riga verticale; parte trascorsa più chiara ed etichetta con l'ora tra le ore (`GuideNow.kt`, nuovo; `GuideContent.kt`). Test: `LiveTvShotsTest` (21:14, 21:29, 21:31, 21:50; etichetta a inizio guida e fuori schermo).
+- **Controlli**: passati i test di finestre, guida, accesso, Scopri e personalizzazione della Home; `ktlint` sui file cambiati. Non eseguiti suite completa, lint e build release. Non provata su TV; non provato il formato a 12 ore.
+
+*Rimozione*: se upstream rifà finestre o guida in modo equivalente.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.
