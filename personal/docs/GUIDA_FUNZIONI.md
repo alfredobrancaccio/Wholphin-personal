@@ -43,6 +43,13 @@ Il nome di un tasto del player sta su una riga: dev'essere corto anche in italia
 - **Fluidità**: la Fire TV ha poca memoria. Niente letture dal server o dal disco mentre si disegna o si sposta il focus, niente immagini grandi tenute in memoria, nessuna animazione nuova. DESIGN_SYSTEM «Righe e posizione verticale» e «Animazioni».
 - **Caricamento**: finché il video non parte i tasti di salto sono fermi (`personal/SeekGate.kt`). Non aggirarlo.
 
+## Guarda insieme: cosa rispettare
+
+- Un comando dato dall'utente al player passa da `userPlay`, `userPause`, `userPlayPause`, `userSeekTo`, `jumpTo`, `seekForward`/`seekBack` (`services/personal/together/PlayerCommands.kt`), mai da `play()`, `pause()`, `seekTo()` diretti. Le pause del sistema restano dirette.
+- Chi cambia video in un gruppo passa dalla coda del gruppo (`PlaybackViewModel.openGroupItem`), senza chiudere il player: chiuderlo significa uscire.
+- Una lista (`PanelList`) dentro `CenterPanel`, che scorre, ha bisogno di un'altezza massima, o l'app si chiude.
+- Nei registri mai nomi di utenti, di gruppi o indirizzi.
+
 ## Errori da evitare
 
 - **Applicare una PR con `merge` o `cherry-pick`.** Leggerla e riscrivere la parte che serve. Le PR si scaricano in sola lettura:

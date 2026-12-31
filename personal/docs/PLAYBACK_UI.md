@@ -132,6 +132,7 @@ Si aprono sopra i controlli, a destra. Il D-pad non ne esce; Back li chiude (le 
 | Velocità di riproduzione | Impostazioni | disattivata con il passthrough audio (salvo MPV) |
 | Adattamento video | Impostazioni | non con MPV |
 | Ritardo sottotitoli | Impostazioni | solo con MPV; durante la regolazione si vede solo il suo pannello |
+| Guarda insieme: persone del gruppo, «Esci dal gruppo» | tasto «Insieme» | solo in un gruppo |
 | Bitrate massimo | Impostazioni | sempre |
 | Informazioni di debug | Impostazioni | sempre |
 | Timer di spegnimento: Spento, 15, 30, 45, 60, 90 minuti, Fine episodio o film | Impostazioni (tempo rimasto anche accanto all'orologio) | sempre; non salvato, vale fino all'uscita dal player. A un minuto dalla fine un avviso con «Altri 15 minuti», al posto del pulsante Salta (sopra, se c'è); scaduto, pausa |
@@ -143,6 +144,18 @@ Cambiando l'audio verso un'altra lingua, i sottotitoli si adeguano secondo l'imp
 Con «Sottotitoli tornando indietro» acceso (Impostazioni, Audio e sottotitoli), un salto indietro a sottotitoli spenti li mostra fino al punto lasciato; per l'app restano spenti (la pressione lunga su «Sottotitoli» li accende davvero). Solo entro «Salto massimo» (riga sotto, visibile con l'interruttore acceso; 1:00 di partenza): conta la distanza dal punto lasciato più avanzato, anche con più pressioni.
 
 Durante la ricerca dei sottotitoli la riproduzione è in pausa e riprende all'uscita se era attiva.
+
+## Guarda insieme (SyncPlay)
+
+Compare solo se server e utente lo permettono, e mai con il player esterno. Restano fuori musica, Live TV e foto. Fuori da un gruppo il player è identico a prima.
+
+- **Entrare**: «Guarda insieme» nel menu di un film, episodio o video (dopo «Riproduci»), con «Crea un gruppo» (se già iniziato: «da …» o «dall'inizio») e i gruppi aperti; oppure dalla voce del menu principale, che c'è solo se esiste un gruppo. Con il solo permesso di entrare non si crea. Il nome del gruppo è il film o la serie, mai l'episodio.
+- **Nel gruppo**: play, pausa e salti (tasti, barra, capitoli, «Salta», dispositivo remoto) si chiedono al gruppo. Durante lo scorrimento veloce o la ricerca dei sottotitoli gli altri proseguono; alla conferma si salta tutti. Le pause del sistema restano solo su questa TV. Tasti e barra come sempre, più il tasto «Insieme» (persone ed «Esci dal gruppo»).
+- **Episodio successivo**: si muove tutto il gruppo, una volta sola. «Stai ancora guardando?» si vede solo a te: se il gruppo va avanti senza risposta, esci. Il timer di spegnimento ti fa uscire e mette in pausa solo la tua TV.
+- **Restano tuoi**: visto e punto, audio, sottotitoli, qualità (mentre la TV ricarica gli altri non aspettano), niente spoiler. I salti automatici diventano il tasto «Salta». I sottotitoli tornando indietro compaiono solo se torni indietro tu. Velocità nascosta, ripresa senza passo indietro, niente intro del cinema.
+- **Avvisi**: uno alla volta in alto al centro (pausa, salto con freccia, chi entra e chi esce). L'attesa è al centro con il cerchio. Il server non dice chi ha messo in pausa o saltato.
+- **Rete caduta**: il video continua con un avviso breve; dopo 15 s una finestra in alto con «Riprova ora» e «Continua senza gruppo», che si chiude da sola al ritorno.
+- **Uscire** dal player è uscire dal gruppo, senza fermare gli altri.
 
 ## Up Next
 

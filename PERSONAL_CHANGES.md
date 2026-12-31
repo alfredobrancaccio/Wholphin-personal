@@ -537,6 +537,22 @@ Difetti visti su Fire TV con la voce 37 già dentro: a volte una libreria restav
 
 *Rimozione*: con la nuova interfaccia; la parte sul crash quando Compose lo corregge.
 
+## 47. «Guarda insieme»: SyncPlay di Jellyfin (31 dicembre 2026)
+
+Play, pausa, salti ed episodio successivo valgono per tutto il gruppo, anche con chi usa Jellyfin da browser o telefono. Comportamento in [`personal/docs/PLAYBACK_UI.md`](personal/docs/PLAYBACK_UI.md), «Guarda insieme».
+
+**Origine**: calcoli della sincronizzazione, orologio del server, ingresso, rientro e sequenza «in attesa / pronto» adattati da [Tally](https://github.com/Scdouglas1999/Tally) di **Scdouglas1999**, GPL-2.0 (citato in testa ai file che lo riusano). Grafica non copiata. A differenza di Tally: messaggi tipizzati dell'SDK 1.9.4 (nessuna lettura grezza del socket) e comandi dell'utente intercettati dove partono, non ascoltando il player.
+
+- **Nuovi**: `services/personal/together/` (modelli, `SyncPolicy`, `ServerClock`, `TogetherService`, `GroupSync`, `GroupServer`, `PlayerCommands`), `ui/redesign/together/` (menu, pagina, attesa, avvisi), icone `personal_ic_together|person|jump_forward|jump_back`, `personal_strings_together.xml` (en, it).
+- **File upstream toccati**: `PlaybackViewModel.kt` (coda del gruppo, prossimo, segmenti, ricarica, timer, telecomando remoto), `PlaybackPage.kt`, `PlaybackKeyHandler.kt`, `PlaybackOverlay.kt`, `MediaSessionPlayer.kt`, `SubtitleSearchUtils.kt`, `PlaybackDialog.kt`, `Extensions.kt`, `ContextMenu.kt`, `Destination.kt`, `DestinationContent.kt`. Nostri: `PlayerPanels.kt`, `RewindSubtitles.kt`, `ContextMenuPanel.kt`, `MainMenuScaffold.kt` (senza toccare il recupero del focus, voce 46).
+- **Regola**: al gruppo arrivano solo i comandi di `PlayerCommands` (telecomando, tasti multimediali, dispositivo che controlla la TV). Le pause del sistema restano locali. Fuori da un gruppo le stesse funzioni chiamano il player come prima.
+- **Soglie**: nulla sotto 80 ms; fino a 2 s si corregge con velocità 0,9 o 1,1; oltre si salta. Senza velocità modificabile (passthrough con ExoPlayer) solo salti, da 1 s. Al massimo 4 salti di fila, a 3 s l'uno dall'altro; poi il player non viene più forzato fino al prossimo play.
+- **Test**: `GroupSyncTest`, `SyncPolicyTest`, `TogetherUiTest`, `TogetherMenuFocusTest`, `ContextMenuMusicPlayTest`, con `PlayerPanelsTest`, `PlaybackViewModelTests` e `RewindSubtitlesTest` (169 passati, dati inventati); `ktlint` sui file cambiati.
+- **Non provato**: server vero, TV vera, MPV (in questo ambiente c'è solo il suo segnaposto). Schermate nuove non confrontate a vista con i disegni. Non eseguiti suite completa, lint e build release.
+- **Limiti**: la voce è su film, episodi e video, non sulla scheda di una serie intera.
+
+*Rimozione*: se upstream aggiunge SyncPlay in modo equivalente.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

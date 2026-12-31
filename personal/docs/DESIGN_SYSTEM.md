@@ -117,6 +117,10 @@ Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPa
 
 **I tasti delle finestre non hanno fondo a riposo**: solo il testo; con il focus il fondo è bianco. Un tasto non disponibile ha il testo più tenue, senza fondo. Vale anche per «Invia» della richiesta in Scopri e per l'accesso con il server nella finestra del PIN. Restano con il loro fondo i campi di testo. Chi scrive in una finestra comune con gli stili del tema ha le misure di questa pagina (`WindowText`).
 
+## Guarda insieme
+
+Stessi pannelli, righe e colori del resto; nessun colore d'accento. Voce del menu principale senza icona, con il numero dei gruppi. Nei menu dei titoli una sola voce in più; il suo pannello si apre accanto al tasto premuto e Indietro torna al menu. Nel player: numero delle persone vicino all'ora (in alto a destra a comandi nascosti), avvisi in alto al centro, mai sopra i sottotitoli in basso. Persone con l'icona di una sola persona; salto con freccia avanti o indietro. La finestra di connessione persa sta in alto e non scurisce il video.
+
 ## Guida TV
 
 Nessuna riga verticale sull'ora attuale (`livetv/GuideContent.kt`, `livetv/GuideNow.kt`).

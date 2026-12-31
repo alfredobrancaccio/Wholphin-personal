@@ -197,6 +197,23 @@ adb logcat -d | grep -i "backdrop"
 - Cambiare qualcosa, scegliere un'altra pagina da ☰: chiede se salvare.
 - Salvare sul server e ricaricare.
 
+## Guarda insieme (mai provato con un server né su TV)
+
+Serve: la TV, un computer con Jellyfin nel browser con un **secondo utente**, entrambi con il permesso SyncPlay (Dashboard → Utenti → accesso SyncPlay).
+
+- [ ] TV: su un film, Altro → Guarda insieme → Crea un gruppo. Il film parte
+- [ ] Browser: icona dei gruppi in alto → entra nel gruppo. Sulla TV compare «… è nel gruppo» e il numero 2
+- [ ] Pausa e play dalla TV e dal browser: valgono per entrambi
+- [ ] Salti dalla TV (breve, scorrimento veloce, capitoli) e dal browser: stesso punto, con al più mezzo secondo di differenza
+- [ ] Dieci minuti di visione: restano allineati, senza salti ripetuti. **Ripetere con MPV** e con l'audio in passthrough
+- [ ] Serie: a fine episodio si passa al successivo una volta sola
+- [ ] Cambiare audio, sottotitoli e qualità sulla TV: il browser non si ferma, poi la TV si riallinea
+- [ ] Gruppo creato dal browser: sulla TV compare la voce nel menu; entrando si apre il video
+- [ ] Uscire dal player con Indietro: il browser continua
+- [ ] Staccare la rete alla TV: avviso, il video continua, dopo 15 s la finestra; riattaccare: si chiude e si riallinea
+- [ ] Permesso tolto all'utente della TV: nessuna voce; con «solo entrare»: niente «Crea un gruppo»
+- [ ] Senza gruppo: player come prima
+
 ## Musica (mai provata su TV)
 
 - Libreria e le sue schede; artista e album; Indietro dopo alcuni brani.

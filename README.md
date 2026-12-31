@@ -91,6 +91,12 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - Preview images are downloaded ahead to the disk cache.
 - Sleep timer: a number of minutes, or the end of the episode or movie. †
 
+#### Watch together
+
+- Jellyfin SyncPlay as "Watch together": create a group from a film or episode, or join one from the main menu; play, pause, seeking and the next episode apply to everyone, including people in a browser or on a phone. †
+- In a group, automatic skips become a button, playback speed is hidden, and leaving the player leaves the group without stopping the others. †
+- If the connection drops the video goes on, and you can reconnect or continue without the group. †
+
 #### Audio and subtitles
 
 - Hold OK (or press ☰) on the Subtitles button to turn full subtitles off and on. †
