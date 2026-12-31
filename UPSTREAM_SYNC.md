@@ -5,7 +5,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Sincronizzazione corrente — 2026-12-28 (sul ramo `feature/app-ui-redesign`, `main` non toccato)
 
 - **Upstream integrato**: `main` @ `993188ddde026df7a4e5338cf82d2f57d78a48fe` (`v1.1.2-77`). **È l'hash di partenza della prossima sincronizzazione.** Tag `v*`/`p*`: 63.
-- **Commit da compilare**: `13f90030a303b7a08697ac7949f1833fbd4c8ef5` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
+- **Commit da compilare**: `bc92fcacf03d46246b61e5bf243660a4c399be79` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
 - **Novità**: `33b7acc9` credenziali cifrate nel database e nelle preferenze; `f048c368` «Riproduci» nel menu di album e brani; `993188dd` limite di canali audio anche nella transcodifica. Nessun altro commit.
 - **Conflitti**: nessuno nel testo. Adattati a mano: test di accesso (`accessToken` è un `EncryptedString`), `ContextMenuMusicPlayTest` (il nostro menu ha `onDismiss`), menu della nuova interfaccia per la musica.
 - **Difetti trovati nell'aggiornamento e corretti**: password vuota inviata a Seerr, doppia chiave al primo avvio, chiave illeggibile (`PERSONAL_CHANGES.md`, voce 16).
@@ -15,6 +15,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - **Non provato su TV**: elenco in [`personal/docs/PROVA_TV.md`](personal/docs/PROVA_TV.md).
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
+
+### 2026-12-31 — Tasto ☰, bussola e stella per l'animazione (nessuna nuova sync upstream)
+
+- ☰ apre il menu principale, tranne sugli episodi nella scheda di una serie; bussola per «Scopri»; stella per le librerie di animazione (`PERSONAL_CHANGES.md`).
+- Eseguiti solo i test delle parti toccate e `ktlint` sui file cambiati; non eseguiti suite completa, lint, build di rilascio; niente provato su TV.
 
 ### 2026-12-31 — Menu principale e Indietro nelle schede (nessuna nuova sync upstream)
 
