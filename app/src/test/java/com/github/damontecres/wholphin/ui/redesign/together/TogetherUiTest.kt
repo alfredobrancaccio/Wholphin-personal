@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import com.github.damontecres.wholphin.services.personal.together.GroupLink
 import com.github.damontecres.wholphin.services.personal.together.TogetherGroup
@@ -67,6 +68,24 @@ class TogetherUiTest {
         show()
         rule.onNodeWithText("Try now").assertIsDisplayed()
         rule.onNodeWithText("Continue without the group").assertIsDisplayed()
+    }
+
+    @Test
+    fun theNumberShowsForAMomentThenGoes() {
+        state.value = TogetherState(group = group, inPlayer = true)
+        rule.mainClock.autoAdvance = false
+        show()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("together_count").assertIsDisplayed()
+        rule.mainClock.advanceTimeBy(4_000)
+        rule.onNodeWithTag("together_count").assertDoesNotExist()
+
+        // Somebody leaves: there again, for as long
+        state.value = state.value.copy(group = group.copy(members = listOf("Anna")))
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("together_count").assertIsDisplayed()
+        rule.mainClock.advanceTimeBy(4_000)
+        rule.onNodeWithTag("together_count").assertDoesNotExist()
     }
 
     @Test

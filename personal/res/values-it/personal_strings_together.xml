@@ -18,7 +18,7 @@
     <string name="personal_together_notice_paused">In pausa per tutti</string>
     <string name="personal_together_notice_seek">Salto a %1$s per tutti</string>
     <string name="personal_together_notice_joined">%1$s è nel gruppo</string>
-    <string name="personal_together_notice_left">%1$s è uscito dal gruppo</string>
+    <string name="personal_together_notice_left">%1$s ha lasciato il gruppo</string>
     <string name="personal_together_notice_lost">Collegamento perso, riprovo</string>
     <string name="personal_together_notice_gone">Il gruppo non c\'è più</string>
     <string name="personal_together_create_failed">Non è stato possibile creare il gruppo</string>

@@ -8,6 +8,9 @@ package com.github.damontecres.wholphin.ui.redesign.together
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +27,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -289,7 +293,8 @@ private fun Notice(
  * Over the video: how many are in the group, the short notices (at the top, one at a time, so subtitles
  * stay in sight), the wait & the connection gone
  *
- * @param showCount false while the controls show it
+ * @param showCount false while the controls show it. Without them the number is there only for a moment,
+ * on entering & when somebody comes or goes
  */
 @Composable
 fun TogetherLayer(
@@ -300,8 +305,17 @@ fun TogetherLayer(
     val state by together.state.collectAsState()
     val resources = LocalResources.current
     var notice by remember { mutableStateOf<TogetherNotice?>(null) }
+    // Also when the names stay the same, such as one user with a second device
+    var movements by remember { mutableIntStateOf(0) }
+    var countShown by remember { mutableStateOf(false) }
+    LaunchedEffect(state.group?.id, state.group?.members, movements) {
+        countShown = state.group != null
+        delay(COUNT_MS)
+        countShown = false
+    }
     LaunchedEffect(together) {
         together.notices.collectLatest {
+            if (it is TogetherNotice.Joined || it is TogetherNotice.Left) movements++
             notice = it
             delay(NOTICE_MS)
             notice = null
@@ -312,11 +326,16 @@ fun TogetherLayer(
     LaunchedEffect(state.link) { if (state.link != GroupLink.LOST) closed = false }
 
     Box(modifier.fillMaxSize()) {
-        if (showCount && state.group != null && state.link == GroupLink.OK) {
-            GroupCount(
-                state.group!!.members.size,
-                Modifier.align(Alignment.TopEnd).padding(vertical = 16.dp, horizontal = 24.dp),
-            )
+        // With the controls on screen they have it: gone at once, not faded
+        if (showCount) {
+            AnimatedVisibility(
+                visible = countShown && state.group != null && state.link == GroupLink.OK,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopEnd).padding(vertical = 16.dp, horizontal = 24.dp),
+            ) {
+                GroupCount(state.group?.members?.size ?: 0)
+            }
         }
         notice?.let {
             val icon =
@@ -394,4 +413,5 @@ internal fun GroupCount(
 
 private val ButtonsHeight = 160.dp
 private const val NOTICE_MS = 3_000L
+private const val COUNT_MS = 3_000L
 private const val REFRESH_MS = 5_000L
