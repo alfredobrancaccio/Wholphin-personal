@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -53,7 +54,6 @@ import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
-import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.library.LeftPress
 import com.github.damontecres.wholphin.ui.redesign.library.PanelWindow
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -454,13 +454,13 @@ private fun ColumnScope.SendButton(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = LongKeySurface,
+                containerColor = Color.Transparent,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = PlayerTheme.FocusContainer,
                 focusedContentColor = PlayerTheme.FocusContent,
                 pressedContainerColor = PlayerTheme.FocusContainer,
                 pressedContentColor = PlayerTheme.FocusContent,
-                disabledContainerColor = LongKeySurface.copy(alpha = .05f),
+                disabledContainerColor = Color.Transparent,
                 disabledContentColor = PlayerTheme.Content.copy(alpha = .35f),
             ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),

@@ -57,7 +57,6 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.StringInput
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.FormField
-import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.dialogs.ConfirmPanel
 import com.github.damontecres.wholphin.ui.tryRequestFocus
 
@@ -199,7 +198,7 @@ internal fun MultiChoicePanel(
     }
 }
 
-/** A key of a panel, such as Save */
+/** A key of a panel, such as Save: only its text until it has the focus */
 @Composable
 internal fun PanelButton(
     text: String,
@@ -213,7 +212,7 @@ internal fun PanelButton(
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors =
             ClickableSurfaceDefaults.colors(
-                containerColor = LongKeySurface,
+                containerColor = Color.Transparent,
                 contentColor = PlayerTheme.Content,
                 focusedContainerColor = PlayerTheme.FocusContainer,
                 focusedContentColor = PlayerTheme.FocusContent,

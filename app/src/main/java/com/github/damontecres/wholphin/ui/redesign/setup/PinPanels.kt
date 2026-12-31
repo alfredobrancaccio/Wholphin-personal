@@ -44,7 +44,6 @@ import com.github.damontecres.wholphin.ui.playback.personal.LocalWholeTexts
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PinFlowState
 import com.github.damontecres.wholphin.ui.redesign.AppText
-import com.github.damontecres.wholphin.ui.redesign.LongKeySurface
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
 import com.github.damontecres.wholphin.ui.setup.rememberPinCheck
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -176,7 +175,7 @@ internal fun PinEntryPanel(
             shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
             colors =
                 ClickableSurfaceDefaults.colors(
-                    containerColor = LongKeySurface,
+                    containerColor = Color.Transparent,
                     contentColor = PlayerTheme.Content,
                     focusedContainerColor = PlayerTheme.FocusContainer,
                     focusedContentColor = PlayerTheme.FocusContent,
