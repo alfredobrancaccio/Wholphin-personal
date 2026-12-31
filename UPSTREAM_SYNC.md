@@ -16,6 +16,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
+### 2026-12-31 — Parte chiara attorno all'elemento con il menu aperto (nessuna nuova sync upstream)
+
+- La parte non scurita segue la forma dell'elemento premuto (`PERSONAL_CHANGES.md`).
+- Eseguiti solo i test della parte toccata e `ktlint` sui file cambiati; non eseguiti suite completa, lint, build di rilascio; niente provato su TV.
+
 ### 2026-12-31 — Tasto ☰, bussola e stella per l'animazione (nessuna nuova sync upstream)
 
 - ☰ apre il menu principale, tranne sugli episodi nella scheda di una serie; bussola per «Scopri»; stella per le librerie di animazione (`PERSONAL_CHANGES.md`).
