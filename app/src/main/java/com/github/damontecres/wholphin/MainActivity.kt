@@ -59,6 +59,7 @@ import com.github.damontecres.wholphin.ui.collectLatestIn
 import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.PlayExternalViewModel
+import com.github.damontecres.wholphin.ui.redesign.FocusRescue
 import com.github.damontecres.wholphin.ui.redesign.StartLoading
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedVisits
 import com.github.damontecres.wholphin.ui.showToast
@@ -299,6 +300,8 @@ class MainActivity : AppCompatActivity() {
             return true
         } else {
             screensaverService.pulse()
+            // Wholphin-Personal: with nothing focused Android does not get to look for it
+            if (FocusRescue.onKey(event)) return true
             return super.dispatchKeyEvent(event)
         }
     }

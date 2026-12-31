@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -27,6 +28,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -41,8 +43,10 @@ import com.github.damontecres.wholphin.ui.components.ViewOptionsType
 import com.github.damontecres.wholphin.ui.components.rememberContextMenu
 import com.github.damontecres.wholphin.ui.detail.GridItemDetails
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.redesign.FocusLevel
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.PageFocusTarget
 import com.github.damontecres.wholphin.ui.redesign.Story
 import com.github.damontecres.wholphin.ui.redesign.StoryLevel
 import com.github.damontecres.wholphin.ui.redesign.TitleData
@@ -144,6 +148,9 @@ internal fun LibraryBody(
     val contextMenu = rememberContextMenu(preferences, model.provider)
     var position by rememberSaveable { mutableIntStateOf(model.savedPosition) }
     val gridFocus = remember { FocusRequester() }
+    // Wholphin-Personal: the grid's requester stays on the card it started on, so each card on screen
+    // has its own: a focus given back goes to the one it was on
+    val cards = remember { mutableMapOf<Int, FocusRequester>() }
     // The grid already there stays until the new one arrives
     var shown by remember { mutableStateOf<List<BaseItem?>?>(null) }
     val focus = remember { FocusHolder() }
@@ -183,6 +190,13 @@ internal fun LibraryBody(
         val target = surpriseFocus ?: if (broken || items.isNullOrEmpty()) emptyFocus else gridFocus
         onSurpriseFocused()
         requestFocusUntilTaken(left = userLeft) { target }
+    }
+
+    PageFocusTarget(FocusLevel.CARDS) {
+        when {
+            broken || items.isNullOrEmpty() -> emptyFocus.takeIf { broken || items != null }
+            else -> cards[position] ?: gridFocus
+        }
     }
 
     Box(modifier.onFocusChanged { focus.inside = it.hasFocus }) {
@@ -232,6 +246,11 @@ internal fun LibraryBody(
                         val card: @Composable (GridItemDetails<BaseItem>, CellSize) -> Unit =
                             remember(viewOptions) {
                                 { details, cell ->
+                                    val own = remember { FocusRequester() }
+                                    DisposableEffect(details.index) {
+                                        cards[details.index] = own
+                                        onDispose { cards.remove(details.index, own) }
+                                    }
                                     LibraryCard(
                                         item = details.item,
                                         width = cell.width,
@@ -241,7 +260,7 @@ internal fun LibraryBody(
                                         showTitle = viewOptions.showTitles,
                                         onClick = details.onClick,
                                         onLongClick = details.onLongClick,
-                                        modifier = details.mod.testTag("card_${details.index}"),
+                                        modifier = details.mod.focusRequester(own).testTag("card_${details.index}"),
                                     )
                                 }
                             }

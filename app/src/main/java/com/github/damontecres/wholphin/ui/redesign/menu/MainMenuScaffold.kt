@@ -18,15 +18,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
@@ -36,8 +44,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -67,15 +77,20 @@ import com.github.damontecres.wholphin.ui.nav.NavDrawerViewModel
 import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
+import com.github.damontecres.wholphin.ui.redesign.FocusRescue
 import com.github.damontecres.wholphin.ui.redesign.ImageQueue
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
+import com.github.damontecres.wholphin.ui.redesign.LocalPageFocus
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
+import com.github.damontecres.wholphin.ui.redesign.PageFocus
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
+import timber.log.Timber
 
 // The indexes NavDrawerViewModel gives to the entries which are not in its lists
 internal const val HOME_INDEX = -1
@@ -169,6 +184,7 @@ fun MainMenuPage(
         },
         showClock = preferences.appPreferences.interfacePreferences.showClock,
         modifier = modifier,
+        onTop = { viewModel.navigationManager.backStack.lastOrNull() == destination },
     ) { contentModifier ->
         CompositionLocalProvider(LocalContextMenuAsPanel provides hasTitleMenus(destination)) {
             DestinationContent(
@@ -255,6 +271,16 @@ internal fun isDetailsPage(destination: Destination): Boolean =
 /** Pages not redesigned yet whose menus open beside the title as in the others, which say it themselves */
 private fun hasTitleMenus(destination: Destination): Boolean = destination is Destination.DiscoveredItem
 
+/** A page has asked for the focus by then: only what is left without it after this is helped */
+internal const val NO_FOCUS_WAIT_MS = 300L
+
+/** While there is nothing to take it yet, such as a page loading */
+private const val NO_FOCUS_RETRY_MS = 100L
+
+/** The kind of page only: nothing about its titles */
+private fun kindOf(destination: Destination): String =
+    listOfNotNull(destination::class.simpleName, (destination as? Destination.MediaItem)?.type?.name).joinToString("/")
+
 /** Left & Back have their own way there: from the lines to the sections, then to the page before */
 internal fun isSettingsPage(destination: Destination): Boolean =
     destination == Destination.HomeSettings ||
@@ -289,7 +315,10 @@ private fun isLibraryPage(destination: Destination): Boolean =
  * the page's edge (a new press, never a held one), Back & ☰ on Home, or the name of the section. In the
  * settings only ☰ does
  *
+ * The page is never left without the focus: see [PageFocus]
+ *
  * @param userPicture beside the name, null when there is none
+ * @param onTop whether this is the page in front, not one leaving under or over it
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -308,6 +337,7 @@ internal fun MainMenuScaffold(
     modifier: Modifier = Modifier,
     userPicture: ImageBitmap? = null,
     menu: MainMenu = remember { MainMenu() },
+    onTop: () -> Boolean = { true },
     content: @Composable (Modifier) -> Unit,
 ) {
     val atHome = destination is Destination.Home
@@ -317,6 +347,53 @@ internal fun MainMenuScaffold(
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val towardsStart = if (rtl) Key.DirectionRight else Key.DirectionLeft
+    val pageFocus = remember { PageFocus() }
+    val page = remember { FocusRequester() }
+    var inPage by remember { mutableStateOf(false) }
+    // An arrow with nothing to start from: no wait
+    var arrow by remember { mutableStateOf(false) }
+    val window = LocalWindowInfo.current
+    val currentDestination by rememberUpdatedState(destination)
+    val currentOnTop by rememberUpdatedState(onTop)
+    val view = LocalView.current
+    val focusManager = LocalFocusManager.current
+
+    // Under a window or a panel of its own the page's window is not the focused one. A page may also
+    // say it has the focus while its view has none: nothing is then really focused
+    fun lost() = !menu.isOpen && window.isWindowFocused && currentOnTop() && (!inPage || !view.hasFocus())
+
+    fun giveBack(): Boolean {
+        val phantom = inPage && !view.hasFocus()
+        // Compose's focus is emptied first, so that its search does not start from what is not there
+        if (phantom) focusManager.clearFocus(force = true)
+        return pageFocus.take(page).also {
+            if (it) {
+                Timber.w(
+                    "Page left without focus, given back: page=%s tab=%s phantom=%s",
+                    kindOf(currentDestination),
+                    pageFocus.tab,
+                    phantom,
+                )
+            }
+        }
+    }
+    DisposableEffect(menu) {
+        val remove =
+            FocusRescue.add {
+                lost().also {
+                    if (it && !giveBack()) arrow = true
+                }
+            }
+        onDispose { remove() }
+    }
+    LaunchedEffect(menu) {
+        snapshotFlow { lost() to arrow }.collectLatest { (isLost, pressed) ->
+            if (!isLost) return@collectLatest
+            if (!pressed) delay(NO_FOCUS_WAIT_MS)
+            while (lost() && !giveBack()) delay(NO_FOCUS_RETRY_MS)
+            arrow = false
+        }
+    }
     // The menu, open or leaving, is over everything of the page
     Box(modifier) {
         Box(
@@ -345,19 +422,33 @@ internal fun MainMenuScaffold(
                                 val towards =
                                     requestedFocusDirection == if (rtl) FocusDirection.Right else FocusDirection.Left
                                 cancelFocusChange()
-                                if (towards && !menu.held && !inSettings) menu.open()
+                                // Nothing had it: whatever the arrow, it goes into the page
+                                if (!inPage) {
+                                    arrow = true
+                                } else if (towards && !menu.held && !inSettings) {
+                                    menu.open()
+                                }
                             }
                         }.focusGroup()
                         .testTag("menu_edge"),
             ) {
                 Box(Modifier.fillMaxSize().focusable())
             }
-            CompositionLocalProvider(LocalMainMenu provides menu) {
+            CompositionLocalProvider(LocalMainMenu provides menu, LocalPageFocus provides pageFocus) {
                 val padding = pagePadding(destination)
                 val pageModifier = Modifier.fillMaxSize().padding(padding)
                 // One place for both kinds of page, so that changing kind does not build the page anew
                 val margin = if (isWholeScreen(destination)) PlayerTheme.ScreenPadding else LocalStartMargin.current
-                CompositionLocalProvider(LocalStartMargin provides margin) { content(pageModifier) }
+                Box(
+                    Modifier
+                        .focusRequester(page)
+                        .onFocusChanged {
+                            inPage = it.hasFocus
+                            if (it.hasFocus) arrow = false
+                        }.focusGroup(),
+                ) {
+                    CompositionLocalProvider(LocalStartMargin provides margin) { content(pageModifier) }
+                }
             }
             if (showClock) {
                 TimeDisplay()

@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -98,6 +99,8 @@ fun FocusTabs(
     val scroll = rememberRowScroll(state, Motion.TAB_SCROLL_MS, Motion.TAB_REPEAT_MS)
     val currentRest by rememberUpdatedState(onRest)
     val held = scroll.held
+    val page = LocalPageFocus.current
+    SideEffect { page?.tab = chosen }
     LaunchedEffect(chosen, held, restKey, tabs.isEmpty()) {
         if (!held && chosen in tabs.indices) {
             delay(Motion.TAB_WAIT_MS)

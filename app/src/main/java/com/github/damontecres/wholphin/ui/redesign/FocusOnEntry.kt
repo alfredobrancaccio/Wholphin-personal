@@ -19,7 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 private const val MOST_FRAMES = 600
 
 /** Whether it was taken */
-private fun FocusRequester.take(): Boolean =
+internal fun FocusRequester.take(): Boolean =
     try {
         requestFocus(FocusDirection.Enter)
     } catch (_: IllegalStateException) {

@@ -56,9 +56,11 @@ import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.services.personal.seriesKey
 import com.github.damontecres.wholphin.ui.components.CircularProgress
 import com.github.damontecres.wholphin.ui.data.RowColumn
+import com.github.damontecres.wholphin.ui.redesign.FocusLevel
 import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
 import com.github.damontecres.wholphin.ui.redesign.Motion
+import com.github.damontecres.wholphin.ui.redesign.PageFocusTarget
 import com.github.damontecres.wholphin.ui.redesign.RedesignTokens
 import com.github.damontecres.wholphin.ui.redesign.SectionNamePadding
 import com.github.damontecres.wholphin.ui.redesign.StayingSpec
@@ -297,6 +299,11 @@ internal fun StoryRows(
                 }
             },
         )
+
+    // Wholphin-Personal: where the focus is given back if it is lost
+    PageFocusTarget(FocusLevel.CARDS) {
+        if (hasBand && onBand) bandRequester else active.takeIf { it in shown }?.let(focus::entry)
+    }
 
     // Read before the rows change: a card which goes takes the focus with it
     val hadFocus = remember(homeRows) { Snapshot.withoutReadObservation { focus.inRows } }

@@ -71,9 +71,11 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
+import com.github.damontecres.wholphin.ui.redesign.FocusLevel
 import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.NamedKeys
+import com.github.damontecres.wholphin.ui.redesign.PageFocusTarget
 import com.github.damontecres.wholphin.ui.redesign.PageVeil
 import com.github.damontecres.wholphin.ui.redesign.PlayerKeyHeight
 import com.github.damontecres.wholphin.ui.redesign.PlayerKeyWidth
@@ -169,9 +171,9 @@ internal fun Modifier.onHoldOk(
 
 private val ArrowKeys = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
 
+/** Only keys really pressed: the focus may come by itself */
 private class UserMoves {
     var pressed = false
-    var hadFocus: Boolean? = null
 }
 
 /**
@@ -265,6 +267,8 @@ internal fun LibraryScaffold(
         LaunchedEffect(model?.key) { clearBackdrop() }
     }
 
+    PageFocusTarget(FocusLevel.CONTENT) { focus.content }
+
     Column(
         modifier
             .fillMaxSize()
@@ -273,11 +277,6 @@ internal fun LibraryScaffold(
             .onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyDown && it.key in ArrowKeys) moves.pressed = true
                 it.key == towardsStart && left.isSpent(it)
-            }
-            // With no focus anywhere the first arrow does not reach the page: the focus coming does
-            .onFocusChanged {
-                if (it.hasFocus && moves.hadFocus == false) moves.pressed = true
-                if (moves.hadFocus == null) moves.hadFocus = it.hasFocus
             },
     ) {
         AnimatedVisibility(showHeader, enter = expandVertically(), exit = shrinkVertically()) {

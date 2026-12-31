@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign.library
 
 import android.content.Context
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -18,14 +19,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
@@ -76,6 +81,7 @@ import com.github.damontecres.wholphin.ui.data.MovieSortOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.nav.NavDrawerState
+import com.github.damontecres.wholphin.ui.redesign.FocusRescue
 import com.github.damontecres.wholphin.ui.redesign.LocalClearBackdrop
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
@@ -269,7 +275,10 @@ class LibraryTest {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalImageUrlService provides mockk<ImageUrlService>(relaxed = true)) {
                 WholphinTheme {
+                    focusManager = LocalFocusManager.current
+                    appView = LocalView.current
                     val pages = remember { mutableStateListOf("home") }
+                    appPages = pages
                     NavDisplay(
                         backStack = pages,
                         onBack = { pages.removeLastOrNull() },
@@ -298,6 +307,7 @@ class LibraryTest {
                                     onSettings = {},
                                     showClock = false,
                                     menu = menu,
+                                    onTop = { pages.last() == page },
                                 ) { modifier ->
                                     if (page == "home") {
                                         val first = remember { FocusRequester() }
@@ -351,6 +361,14 @@ class LibraryTest {
     private var lateList: (@Composable (LibraryListContent) -> Unit)? = null
 
     private lateinit var homeMenu: MainMenu
+    private lateinit var focusManager: FocusManager
+    private lateinit var appView: View
+    private lateinit var appPages: MutableList<String>
+
+    private fun loseTheFocus() {
+        composeTestRule.runOnUiThread { focusManager.clearFocus(force = true) }
+        settle()
+    }
 
     private fun openLibraryFromTheMenu() {
         composeTestRule.runOnUiThread { homeMenu.open() }
@@ -416,9 +434,98 @@ class LibraryTest {
         openLibraryFromTheMenu()
         composeTestRule.onNodeWithTag("key_sort").requestFocus()
         settle()
+        // A key really pressed
+        press("left")
+        press("right")
         draw = true
         settle()
         focused("key_sort")
+    }
+
+    @Test
+    fun aFocusTakenAndThenLostGoesBackToTheSameTitle() {
+        showFromHome()
+        openLibraryFromTheMenu()
+        press("right")
+        focused("card_1")
+        loseTheFocus()
+        focused("card_1")
+    }
+
+    /** A focus which came by itself is not a move of the user */
+    @Test
+    fun theTitlesWhichComeLaterHaveTheFocusAlsoAfterItWasGivenToAKey() {
+        state = state.copy(items = DataLoadingState.Loading)
+        showFromHome()
+        openLibraryFromTheMenu()
+        composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
+        loseTheFocus()
+        composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
+        state = state.copy(items = DataLoadingState.Success(movies))
+        settle()
+        focused("card_0")
+    }
+
+    /** As the remote's key reaches the app: MainActivity asks before Android does */
+    private fun remote(code: Int) {
+        composeTestRule.runOnUiThread {
+            for (action in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP)) {
+                val event = android.view.KeyEvent(action, code)
+                if (!FocusRescue.onKey(event)) appView.rootView.dispatchKeyEvent(event)
+            }
+        }
+        repeat(3) { composeTestRule.mainClock.advanceTimeByFrame() }
+    }
+
+    /** Android 7.1, as on the TV which closed the app */
+    @Config(sdk = [25])
+    @Test
+    fun onAndroid7KeysPressedWhileTheLibraryLoadsNeverFindItWithoutFocus() =
+        keysPressedWhileTheLibraryLoadsFromTheMenuNeverFindItWithoutFocus()
+
+    @Test
+    fun keysPressedWhileTheLibraryLoadsFromTheMenuNeverFindItWithoutFocus() {
+        showFromHome()
+        val pressed =
+            listOf(
+                android.view.KeyEvent.KEYCODE_DPAD_UP,
+                android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+            )
+        for (key in pressed) {
+            state = state.copy(items = DataLoadingState.Loading)
+            openLibraryFromTheMenu()
+            composeTestRule.mainClock.autoAdvance = false
+            // Right away, then with the focus lost again
+            remote(key)
+            composeTestRule.runOnUiThread { focusManager.clearFocus(force = true) }
+            remote(key)
+            composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
+            composeTestRule.mainClock.autoAdvance = true
+            state = state.copy(items = DataLoadingState.Success(movies))
+            settle()
+            composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
+            composeTestRule.runOnUiThread {
+                homeMenu.close()
+                while (appPages.size > 1) appPages.removeAt(appPages.lastIndex)
+            }
+            settle()
+        }
+    }
+
+    @Test
+    fun comingBackFromATitleTheFocusIsOnIt() {
+        showFromHome()
+        openLibraryFromTheMenu()
+        press("right", "right")
+        focused("card_2")
+        composeTestRule.runOnUiThread { appPages.add("home") }
+        settle()
+        composeTestRule.runOnUiThread { appPages.removeAt(appPages.lastIndex) }
+        settle()
+        focused("card_2")
     }
 
     @Test

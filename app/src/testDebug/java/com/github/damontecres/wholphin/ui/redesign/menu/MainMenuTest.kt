@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -68,6 +72,11 @@ class MainMenuTest {
     private var userName by mutableStateOf("Anna")
     private var picture by mutableStateOf<ImageBitmap?>(null)
     private val calls = mutableListOf<String>()
+    private lateinit var focusManager: FocusManager
+
+    /** Another one is the same page drawn anew */
+    private var drawing by mutableStateOf(0)
+    private var onTop by mutableStateOf(true)
 
     private fun libraries(count: Int) =
         List(count) {
@@ -93,12 +102,16 @@ class MainMenuTest {
                     },
                     onSettings = { calls += "settings" },
                     showClock = false,
+                    onTop = { onTop },
                 ) { modifier ->
+                    focusManager = LocalFocusManager.current
                     Column(modifier) {
                         SectionName("Home", Modifier.testTag("section"))
-                        Row {
-                            repeat(3) {
-                                Surface(onClick = {}, modifier = Modifier.size(100.dp).testTag("card_$it")) {}
+                        key(drawing) {
+                            Row {
+                                repeat(3) {
+                                    Surface(onClick = {}, modifier = Modifier.size(100.dp).testTag("card_$it")) {}
+                                }
                             }
                         }
                     }
@@ -145,6 +158,68 @@ class MainMenuTest {
         composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
         settle()
     }
+
+    private fun loseTheFocus() {
+        composeTestRule.runOnUiThread { focusManager.clearFocus(force = true) }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun oneFocused() = composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
+
+    private fun nothingFocused() = composeTestRule.onAllNodes(isFocused()).assertCountEquals(0)
+
+    @Test
+    fun aFocusTakenAndThenLostIsGivenBack() {
+        show()
+        loseTheFocus()
+        settle()
+        oneFocused()
+    }
+
+    @Test
+    fun aContentDrawnAnewHasTheFocusAgain() {
+        show()
+        composeTestRule.onNodeWithTag("card_2").requestFocus()
+        drawing++
+        settle()
+        composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
+        assert(!open())
+    }
+
+    @Test
+    fun aPageWhichIsLeavingDoesNotTakeTheFocus() {
+        show()
+        onTop = false
+        loseTheFocus()
+        settle()
+        nothingFocused()
+        onTop = true
+        settle()
+        oneFocused()
+    }
+
+    /** Well before the page is helped by itself */
+    private fun arrowWithoutFocus(key: Key) {
+        show()
+        composeTestRule.mainClock.autoAdvance = false
+        loseTheFocus()
+        composeTestRule.onAllNodes(isRoot())[0].performKeyInput { pressKey(key) }
+        repeat(4) { elapse(16) }
+        composeTestRule.onAllNodes(isFocused()).assertCountEquals(1)
+        assert(!open())
+    }
+
+    @Test
+    fun leftWithoutFocusGoesIntoThePage() = arrowWithoutFocus(Key.DirectionLeft)
+
+    @Test
+    fun rightWithoutFocusGoesIntoThePage() = arrowWithoutFocus(Key.DirectionRight)
+
+    @Test
+    fun upWithoutFocusGoesIntoThePage() = arrowWithoutFocus(Key.DirectionUp)
+
+    @Test
+    fun downWithoutFocusGoesIntoThePage() = arrowWithoutFocus(Key.DirectionDown)
 
     @Test
     fun leftFromTheEdgeOpensOnTheSectionAndRightGoesBack() {
