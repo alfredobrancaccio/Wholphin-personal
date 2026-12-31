@@ -201,6 +201,8 @@ adb logcat -d | grep -i "backdrop"
 
 Serve: la TV, un computer con Jellyfin nel browser con un **secondo utente**, entrambi con il permesso SyncPlay (Dashboard → Utenti → accesso SyncPlay).
 
+La prova si può fare anche con **un solo utente** su TV e browser: il server lo elenca una volta, quindi il numero resta 1 (anche quando il browser esce) e al posto del secondo nome compare il tuo.
+
 - [ ] TV: su un film, Altro → Guarda insieme → Crea un gruppo. Il film parte
 - [ ] Browser: icona dei gruppi in alto → entra nel gruppo. Sulla TV compare «… è nel gruppo» e il numero 2, che dopo circa 3 secondi sfuma (con i comandi resta)
 - [ ] Pausa e play dalla TV e dal browser: valgono per entrambi

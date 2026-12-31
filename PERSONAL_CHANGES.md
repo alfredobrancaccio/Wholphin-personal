@@ -550,6 +550,7 @@ Play, pausa, salti ed episodio successivo valgono per tutto il gruppo, anche con
 - **Test**: `GroupSyncTest`, `SyncPolicyTest`, `TogetherUiTest`, `TogetherMenuFocusTest`, `ContextMenuMusicPlayTest`, con `PlayerPanelsTest`, `PlaybackViewModelTests` e `RewindSubtitlesTest` (169 passati, dati inventati); `ktlint` sui file cambiati.
 - **Non provato**: server vero, TV vera, MPV (in questo ambiente c'è solo il suo segnaposto). Schermate nuove non confrontate a vista con i disegni. 
 - **Controlli completi** (31 dicembre 2026): suite 1623 test, 27 saltati, 0 falliti; `lintDefaultRelease` 252 errori (limite 252), 152 avvisi, 3 suggerimenti. Il lint aveva trovato un errore in `TogetherMenu.kt` (`StateFlow.value` in composizione), corretto. Build release e debug non eseguite.
+- **Stesso utente su due dispositivi** (31 dicembre 2026): il server elenca ogni nome una volta, quindi quando qualcuno esce i partecipanti si rileggono dal server invece di togliere il nome; se la lettura fallisce, il proprio nome resta. Test `TogetherMembersTest`.
 - **Limiti**: la voce è su film, episodi e video, non sulla scheda di una serie intera.
 
 *Rimozione*: se upstream aggiunge SyncPlay in modo equivalente.
