@@ -209,6 +209,12 @@ La prova si può fare anche con **un solo utente** su TV e browser: il server lo
 - [ ] Salti dalla TV (breve, scorrimento veloce, capitoli) e dal browser: stesso punto, con al più mezzo secondo di differenza
 - [ ] Dieci minuti di visione: restano allineati, senza salti ripetuti. **Ripetere con MPV** e con l'audio in passthrough
 - [ ] Serie: a fine episodio si passa al successivo una volta sola
+- [ ] TV in scorrimento veloce, salto dal browser: il browser riparte senza aspettare. Poi annullare sulla TV: raggiunge il browser. Ripetere confermando: saltano entrambi al punto della TV
+- [ ] Lo stesso con la ricerca dei sottotitoli sulla TV (chiudendo, e scaricandone uno)
+- [ ] Serie con titoli di coda riconosciuti e avvio automatico: nei titoli la scheda non conta; il conto parte a video finito; OK sulla scheda durante i titoli porta avanti anche il browser
+- [ ] «Mostra prossimo» su Mai, avvio automatico spento: a fine episodio la TV resta nel player; il «successivo» dal browser la porta avanti. All'ultimo episodio esce come sempre
+- [ ] Con i sottotitoli «tornando indietro» accesi: indietro dal browser, non compaiono; indietro dalla TV, compaiono
+- **Limite, versioni diverse**: se il titolo ha più versioni (per esempio cinematografica ed estesa), ogni dispositivo sceglie la sua e si allineano i minuti, non le scene. Con durate diverse anche la fine arriva in momenti diversi. Per la prova usare la stessa versione su tutti
 - [ ] Cambiare audio, sottotitoli e qualità sulla TV: il browser non si ferma, poi la TV si riallinea
 - [ ] Gruppo creato dal browser: sulla TV compare la voce nel menu; entrando si apre il video
 - [ ] Uscire dal player con Indietro: il browser continua

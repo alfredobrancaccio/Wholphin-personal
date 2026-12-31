@@ -8,14 +8,14 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `3a66c38270901e4984f01f6a73cc98928523014c` |
+| Commit | `7535e8a5409b0418713c39111449f4034650e186` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat 3a66c38270901e4984f01f6a73cc98928523014c origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat 7535e8a5409b0418713c39111449f4034650e186 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
@@ -31,6 +31,7 @@ Se stampa qualcosa, chiedere al proprietario quale commit usare.
 - `lintDefaultRelease` sul commit di allora: **252 errori** (il limite), 152 avvisi, 3 suggerimenti; nessun errore nei file di Guarda insieme, del focus o personali. Il comando termina con errore per i 252 già presenti.
 - `ktlint` 1.8.0 sui file cambiati.
 - Dopo suite e lint: corretto il numero delle persone quando esce un altro dispositivo dello stesso utente e aggiunte due citazioni di Tally. Ripetuti solo i test di Guarda insieme e del menu dei titoli (27 passati) e `ktlint`; suite completa e lint non ripetuti.
+- Dopo ancora: tre correzioni a Guarda insieme (attesa durante le ricerche, prossimo episodio, «Mai»). Ripetuti solo i test di Guarda insieme e del player (158 passati) e `ktlint`; suite completa e lint non ripetuti.
 - **Non eseguite**: `assembleDefaultRelease` (la fa chi prepara l'APK) e `assembleDefaultDebug`.
 - Niente è provato su una TV vera, con un server o con MPV.
 

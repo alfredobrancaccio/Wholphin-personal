@@ -552,7 +552,8 @@ Play, pausa, salti ed episodio successivo valgono per tutto il gruppo, anche con
 - **Non provato**: server vero, TV vera, MPV (in questo ambiente c'è solo il suo segnaposto). Schermate nuove non confrontate a vista con i disegni. 
 - **Controlli completi** (31 dicembre 2026): suite 1623 test, 27 saltati, 0 falliti; `lintDefaultRelease` 252 errori (limite 252), 152 avvisi, 3 suggerimenti. Il lint aveva trovato un errore in `TogetherMenu.kt` (`StateFlow.value` in composizione), corretto. Build release e debug non eseguite.
 - **Stesso utente su due dispositivi** (31 dicembre 2026): il server elenca ogni nome una volta, quindi quando qualcuno esce i partecipanti si rileggono dal server invece di togliere il nome; se la lettura fallisce, il proprio nome resta. Test `TogetherMembersTest`.
-- **Limiti**: la voce è su film, episodi e video, non sulla scheda di una serie intera.
+- **Attesa, prossimo e «Mai»** (31 dicembre 2026): mentre la TV cerca (scorrimento, sottotitoli) o ricarica, il server è avvisato di non aspettarla (`ignoreWait`), e la richiesta si annulla alla fine, al cambio di video e al rientro dopo la rete caduta; le richieste partono nell'ordine dato. In un gruppo il conto del prossimo aspetta la fine del video (`PlaybackState.nextUpBeforeEnd`) e, con «Mai» senza avvio automatico, la TV non esce finché la coda continua. Test in `GroupSyncTest` e `PlaybackViewModelTests`.
+- **Limiti**: la voce è su film, episodi e video, non sulla scheda di una serie intera. Con più versioni dello stesso titolo ogni dispositivo sceglie la sua: si allineano i minuti, non le scene.
 
 *Rimozione*: se upstream aggiunge SyncPlay in modo equivalente.
 
