@@ -25,6 +25,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -36,6 +38,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Surface
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.nav.NavDrawerItem
@@ -342,8 +345,8 @@ class MainMenuTest {
         val row = composeTestRule.onNodeWithTag("menu_profile").getUnclippedBoundsInRoot()
         val shown = composeTestRule.onAllNodesWithTag("menu_picture", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         assertEquals(24.dp, shown.right - shown.left)
-        assertEquals(5.dp, shown.top - row.top)
-        assertEquals(34.dp, row.bottom - row.top)
+        assertEquals(6.dp, shown.top - row.top)
+        assertEquals(36.dp, row.bottom - row.top)
     }
 
     /** The remote's key held down: one press, however long */
@@ -384,9 +387,12 @@ class MainMenuTest {
         val tops = order.map { top("menu_$it") }
         assertEquals(tops.sortedBy { it.value }, tops)
         // Room between the groups, and each row keeps its index
-        assertEquals(34.dp, tops[2] - tops[1])
-        assertEquals(50.dp, tops[4] - tops[3])
-        assertEquals(50.dp, tops[1] - tops[0])
+        assertEquals(36.dp, tops[2] - tops[1])
+        assertEquals(46.dp, tops[4] - tops[3])
+        assertEquals(48.dp, tops[1] - tops[0])
+        // Favorites, what was put aside & the settings are one group
+        assertEquals(36.dp, tops[7] - tops[6])
+        assertEquals(36.dp, tops[9] - tops[8])
         press(Key.DirectionDown, Key.DirectionDown)
         focused("menu_${libraries(2)[0].id}")
         press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
@@ -405,8 +411,7 @@ class MainMenuTest {
         show()
         press(Key.DirectionLeft)
         composeTestRule.onNodeWithTag("menu_group_libraries").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("menu_group_more").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("menu_group_settings").assertExists()
+        composeTestRule.onNodeWithTag("menu_group_more").assertExists()
     }
 
     /** The proportions chosen by the owner */
@@ -420,15 +425,75 @@ class MainMenuTest {
         assertEquals(REST, panel.left)
         assertEquals(0.dp, panel.top)
         assertEquals(window.bottom, panel.bottom)
-        // The white base is as wide as the name
+        // The white base is as wide for all
         val row = composeTestRule.onNodeWithTag("menu_home").getUnclippedBoundsInRoot()
-        assertEquals(34.dp, row.bottom - row.top)
-        assert(row.right - row.left < 100.dp) { "$row" }
+        assertEquals(36.dp, row.bottom - row.top)
+        assertEquals(220.dp, row.right - row.left)
         // Only what is inside scrolls, and the focused row is all there
         press(List(40) { Key.DirectionDown })
         focused("menu_settings")
         val last = composeTestRule.onNodeWithTag("menu_settings").getUnclippedBoundsInRoot()
-        assert(last.bottom <= panel.bottom && last.bottom - last.top == 34.dp) { "$last in $panel" }
+        assert(last.bottom <= panel.bottom && last.bottom - last.top == 36.dp) { "$last in $panel" }
+    }
+
+    private fun width(tag: String) =
+        composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot().let { it.right - it.left }
+
+    @Test
+    fun everyRowIsAsWideAsTheLongestUpToALimitAndKeepsItWhileOpen() {
+        val long = libraries(1)[0].copy(name = "Una libreria dal nome lungo")
+        items = NavDrawerItemState(items = listOf(long))
+        show()
+        press(Key.DirectionLeft)
+        val wide = width("menu_home")
+        assert(wide > 220.dp && wide <= 340.dp) { "$wide" }
+        listOf("menu_profile", "menu_search", "menu_${long.id}", "menu_settings").forEach {
+            assertEquals(wide, width(it))
+        }
+        press(Key.DirectionDown)
+        assertEquals(wide, width("menu_home"))
+        press(Key.DirectionRight)
+        items = NavDrawerItemState(items = listOf(long.copy(name = "Una libreria con un nome davvero troppo lungo per il menu")))
+        settle()
+        press(Key.DirectionLeft)
+        assertEquals(340.dp, width("menu_home"))
+    }
+
+    @Test
+    fun theSectionOfThePageTakesTheFocusAndStaysInSightWhileScrolling() {
+        items = NavDrawerItemState(items = libraries(15))
+        state = NavDrawerState(selectedIndex = 13)
+        destination = Destination.Favorites
+        show()
+        press(Key.DirectionLeft)
+        val panel = composeTestRule.onNodeWithTag("main_menu").getUnclippedBoundsInRoot()
+        repeat(20) {
+            val focusedRow = composeTestRule.onNode(isFocused() and hasAnyAncestor(hasTestTag("main_menu"))).getUnclippedBoundsInRoot()
+            assert(focusedRow.top >= panel.top && focusedRow.bottom <= panel.bottom) { "$focusedRow" }
+            press(if (it < 3) Key.DirectionDown else Key.DirectionUp)
+        }
+    }
+
+    @Test
+    fun theIconFollowsTheNameAndThenTheType() {
+        fun icon(
+            name: String,
+            type: CollectionType,
+        ) = menuIcon(ServerNavDrawerItem(UUID.randomUUID(), name, Destination.Favorites, type))
+        assertEquals(R.drawable.personal_ic_favorite, menuIcon(NavDrawerItem.Favorites))
+        assertEquals(R.drawable.personal_ic_discover, menuIcon(NavDrawerItem.Discover))
+        assertEquals(R.drawable.personal_ic_movies, icon("Film", CollectionType.MOVIES))
+        assertEquals(R.drawable.personal_ic_tv, icon("Serie", CollectionType.TVSHOWS))
+        assertEquals(R.drawable.personal_ic_music, icon("Musica", CollectionType.MUSIC))
+        assertEquals(R.drawable.personal_ic_live_tv, icon("TV", CollectionType.LIVETV))
+        assertEquals(R.drawable.personal_ic_collections, icon("Saghe", CollectionType.BOXSETS))
+        assertEquals(R.drawable.personal_ic_playlists, icon("Liste", CollectionType.PLAYLISTS))
+        assertEquals(R.drawable.personal_ic_video, icon("Casa", CollectionType.HOMEVIDEOS))
+        assertEquals(R.drawable.personal_ic_video, icon("Clip", CollectionType.MUSICVIDEOS))
+        assertEquals(R.drawable.personal_ic_collections, icon("Altro", CollectionType.UNKNOWN))
+        assertEquals(R.drawable.personal_ic_star, icon("ANIME", CollectionType.TVSHOWS))
+        assertEquals(R.drawable.personal_ic_globe, icon("Documentaries", CollectionType.MOVIES))
+        assertEquals(R.drawable.personal_ic_globe, icon("documentari", CollectionType.TVSHOWS))
     }
 
     @Test
@@ -611,7 +676,8 @@ class MainMenuTest {
         assertTrue("$opening", settled.first() - settled.last() <= 6)
         val label = composeTestRule.onNodeWithTag("menu_search").getUnclippedBoundsInRoot()
         val lights = List(40) { light((label.left.value + 14 + it).toInt(), ((label.top + label.bottom) / 2).value.toInt()) }
-        assertTrue("$lights", lights.max() in 145..175)
+        // An icon at 70% white over the almost full shade
+        assertTrue("$lights", lights.min() < 30 && lights.max() in 170..195)
         hit(Key.DirectionRight)
         val closing = List(20) { light(x, y).also { elapse(16) } }
         assertTrue("$closing after $opening", closing.first() - opening.last() <= 12)

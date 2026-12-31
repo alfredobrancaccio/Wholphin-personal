@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
+import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.redesign.menu.MainMenuPanel
 import com.github.damontecres.wholphin.ui.redesign.menu.MenuContent
 import com.github.damontecres.wholphin.ui.redesign.menu.MenuEntry
@@ -28,7 +29,7 @@ class TogetherMenuFocusTest {
     val rule = createComposeRule()
 
     private fun content(vararg keys: String) =
-        MenuContent(listOf(MenuGroup("main", keys.map { key -> MenuEntry(key = key, label = key, onClick = {}) })))
+        MenuContent(listOf(MenuGroup("main", keys.map { key -> MenuEntry(key = key, label = key, icon = R.drawable.personal_ic_home, onClick = {}) })))
 
     @Test
     fun theFocusDoesNotMove() {

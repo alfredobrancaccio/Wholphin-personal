@@ -86,7 +86,14 @@ Nelle altre pagine fa ciò che fa OK tenuto premuto sull'elemento con il focus, 
 
 ## Menu principale
 
-In alto il profilo, con la foto tonda di 24 dp se esiste; il focus iniziale non è mai lì, ma sulla sezione corrente. A riposo le voci hanno trasparenza .64; la sezione corrente è bianca piena e semi grassetto, anche con il focus altrove.
+Aspetto rivisto il 31 dicembre 2026 (`menu/MainMenuPanel.kt`, `menu/MenuIcons.kt`).
+
+- **Sfondo**: la pagina dietro è scurita del 12%. Sopra, dal bordo iniziale, una sfumatura del colore `veil` della pagina, uguale a ogni altezza: 98% fino a 215 dp (o fino alla fine del nome più lungo, se è oltre), poi 1 - t²(3 - 2t) fino a 0 a 650 dp, in 16 passaggi. Si prepara una volta sola.
+- **Righe**: icona di 22 dp a 48 dp dal bordo, nome a 83 dp, 17 sp; alte almeno 36 dp; 22 dp sopra il profilo. Fondo bianco da 34 dp, forma dei tasti, largo 220 dp per tutte, fino a 340 se una voce è più lunga, poi puntini. La larghezza cambia solo se una voce compare o sparisce.
+- **Colori**: a riposo bianco al 70%; la sezione corrente bianca piena e semigrassetto, anche con il focus altrove; con il focus scuro su bianco.
+- **Profilo**: foto tonda di 24 dp centrata sulla colonna delle icone (senza foto, `personal_ic_person`), nome al bianco 85%. Il focus iniziale non è mai lì, ma sulla sezione corrente.
+- **Gruppi**: profilo; In riproduzione, Cerca, Home, Scopri; librerie; Preferiti, altre voci e Impostazioni. 12 dp sotto il profilo, 10 tra gli altri.
+- **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Librerie per tipo; prima il nome: con «anime» la stella, con «documentar» il globo.
 
 ## Menu di un titolo
 
@@ -119,7 +126,7 @@ Domande e testi in `CenterPanel` e `PanelScrollableDialog`, elenchi in `PlayerPa
 
 ## Guarda insieme
 
-Stessi pannelli, righe e colori del resto; nessun colore d'accento. Voce del menu principale senza icona, con il numero dei gruppi. Nei menu dei titoli una sola voce in più; il suo pannello si apre accanto al tasto premuto e Indietro torna al menu. Nel player: numero delle persone vicino all'ora (a comandi nascosti in alto a destra, solo per 3 secondi quando si entra o qualcuno entra o esce, poi sfuma), avvisi in alto al centro, mai sopra i sottotitoli in basso. Persone con l'icona di una sola persona; salto con freccia avanti o indietro. La finestra di connessione persa sta in alto e non scurisce il video.
+Stessi pannelli, righe e colori del resto; nessun colore d'accento. Voce del menu principale con la sua icona, come tutte le altre, e il numero dei gruppi. Nei menu dei titoli una sola voce in più; il suo pannello si apre accanto al tasto premuto e Indietro torna al menu. Nel player: numero delle persone vicino all'ora (a comandi nascosti in alto a destra, solo per 3 secondi quando si entra o qualcuno entra o esce, poi sfuma), avvisi in alto al centro, mai sopra i sottotitoli in basso. Persone con l'icona di una sola persona; salto con freccia avanti o indietro. La finestra di connessione persa sta in alto e non scurisce il video.
 
 ## Guida TV
 

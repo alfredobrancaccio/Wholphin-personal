@@ -503,6 +503,7 @@ internal fun MainMenuScaffold(
             ) = MenuEntry(
                 key = item.id,
                 label = item.name(context),
+                icon = menuIcon(item),
                 current = selected == index,
                 onClick = { choose { onItem(index, item) } },
             )
@@ -521,6 +522,7 @@ internal fun MainMenuScaffold(
                         add(
                             MenuEntry(
                                 key = "now_playing",
+                                icon = R.drawable.personal_ic_now_playing,
                                 label = stringResource(R.string.now_playing),
                                 subtitle = items.nowPlayingTitle,
                                 current = selected == NOW_PLAYING_INDEX,
@@ -531,6 +533,7 @@ internal fun MainMenuScaffold(
                     add(
                         MenuEntry(
                             key = "search",
+                            icon = R.drawable.personal_ic_search,
                             label = stringResource(R.string.search),
                             current = selected == SEARCH_INDEX,
                             onClick = { choose(onSearch) },
@@ -539,6 +542,7 @@ internal fun MainMenuScaffold(
                     add(
                         MenuEntry(
                             key = "home",
+                            icon = R.drawable.personal_ic_home,
                             label = stringResource(R.string.home),
                             current = selected == HOME_INDEX,
                             onClick = { choose(onHome) },
@@ -553,6 +557,7 @@ internal fun MainMenuScaffold(
                         togetherGroups.takeIf { it.isNotEmpty() }?.let { groups ->
                             MenuEntry(
                                 key = "together",
+                                icon = R.drawable.personal_ic_together,
                                 label = stringResource(R.string.personal_together),
                                 subtitle = groups.size.toString(),
                                 current = destination == Destination.Together,
@@ -564,18 +569,24 @@ internal fun MainMenuScaffold(
                 listOf(
                     MenuEntry(
                         key = "settings",
+                        icon = R.drawable.personal_ic_settings,
                         label = stringResource(R.string.settings),
                         onClick = { choose(onSettings) },
                     ),
                 )
-            val profile = MenuEntry(key = PROFILE, label = userName, picture = userPicture, onClick = { choose(onProfile) })
+            val profile = MenuEntry(
+                    key = PROFILE,
+                    label = userName,
+                    icon = R.drawable.personal_ic_person,
+                    picture = userPicture,
+                    onClick = { choose(onProfile) })
             val groups =
                 listOf(
                     MenuGroup(PROFILE, listOf(profile)),
                     MenuGroup("main", first),
                     MenuGroup("libraries", libraries.map { entry(it.first, it.second) }),
-                    MenuGroup("more", last),
-                    MenuGroup("settings", settings),
+                    // Favorites, what the user put aside & the settings
+                    MenuGroup("more", last + settings),
                 )
             shownLast[0] = MenuContent(groups)
         }

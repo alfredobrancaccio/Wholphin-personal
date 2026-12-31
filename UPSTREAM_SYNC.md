@@ -16,6 +16,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
+### 2026-12-31 — Aspetto del menu principale (nessuna nuova sync upstream)
+
+`PERSONAL_CHANGES.md`, voce 49. Eseguiti solo i test delle parti toccate; non eseguiti suite completa, `ktlint`, lint e build release; non provato su TV.
+
 ### 2026-12-31 — Episodio scelto in una collezione (nessuna nuova sync upstream)
 
 `PERSONAL_CHANGES.md`, voce 48. Nessun file upstream in più (`HomeDataService.kt` era già personalizzato). Test della scheda della serie, delle righe di Home e delle collezioni, di raccolte, playlist e menu passati; `ktlint` sui file cambiati. Non eseguiti suite completa, lint e build release; non provato su TV. `PERSONAL_REVISION` invariata.

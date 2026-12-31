@@ -86,6 +86,11 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 - [ ] Con «Mostra sfondo» acceso: tornando nella libreria c'è quello della locandina scelta, senza lampeggi
 - [ ] Scheda di un film: cast, extra, simili; scheda di Scopri: simili e persone
 
+## Menu nuovo (31 dicembre 2026)
+
+- [ ] Menu dalla Home, da una libreria e da una pagina senza sfondo: la sfumatura si legge, senza righe dove finisce
+- [ ] Icone giuste (Anime, Documentari compresi); nomi lunghi con i puntini; con molte librerie la voce scelta resta in vista
+
 ## Prima di tutto
 
 - [ ] **Aggiornamento**: l'app si apre già collegata, con lo stesso profilo; PIN e impostazioni sono rimasti

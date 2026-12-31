@@ -55,7 +55,14 @@ class MainMenuShotsTest {
     private fun libraries(names: List<String>) =
         names.mapIndexed { index, name ->
             val id = UUID(0, index.toLong())
-            ServerNavDrawerItem(id, name, Destination.MediaItem(id, BaseItemKind.FOLDER), CollectionType.MOVIES)
+            val type =
+                when (name) {
+                    "Serie TV", "Anime" -> CollectionType.TVSHOWS
+                    "Musica" -> CollectionType.MUSIC
+                    "Raccolte" -> CollectionType.BOXSETS
+                    else -> CollectionType.MOVIES
+                }
+            ServerNavDrawerItem(id, name, Destination.MediaItem(id, BaseItemKind.FOLDER), type)
         }
 
     private fun shoot(
@@ -65,15 +72,18 @@ class MainMenuShotsTest {
         picture: Boolean,
         selected: Int = HOME_INDEX,
         keys: List<Key> = emptyList(),
+        destination: Destination = Destination.Home(),
+        backdrop: String? = "Il faro",
+        cards: Boolean = true,
     ) {
         val dir = System.getenv("REDESIGN_SHOTS")
         assumeTrue(dir != null)
         val menu = MainMenu()
         composeTestRule.setContent {
             WholphinTheme {
-                Stage("Il faro") {
+                Stage(backdrop) {
                     MainMenuScaffold(
-                        destination = Destination.Home(),
+                        destination = destination,
                         items = NavDrawerItemState(items = items, nowPlayingEnabled = false),
                         state = NavDrawerState(selectedIndex = selected),
                         userName = user,
@@ -88,7 +98,7 @@ class MainMenuShotsTest {
                         menu = menu,
                     ) {
                         Row(Modifier.absoluteOffset(48.dp, 330.dp), Arrangement.spacedBy(20.dp)) {
-                            repeat(7) {
+                            repeat(if (cards) 7 else 1) {
                                 MediaCard(116.dp, 174.dp, {}, {}, Modifier.testTag("card_$it"), "Titolo ${it + 1}", "2024") {
                                     androidx.compose.foundation.Image(
                                         remember { scene("Titolo $it", 232, 348).asImageBitmap() },
@@ -141,5 +151,40 @@ class MainMenuShotsTest {
             "Una persona con un nome molto lungo e un cognome",
             true,
             keys = listOf(Key.DirectionUp, Key.DirectionUp, Key.DirectionUp),
+        )
+
+    private val sections = listOf("Film", "Serie TV", "Anime", "Documentari", "Musica")
+
+    private val owners =
+        listOf(NavDrawerItem.Discover, NavDrawerItem.Favorites) + libraries(sections)
+
+    @Test
+    fun fromHome() = shoot("menu_home", owners, "Alfredo", false)
+
+    @Test
+    fun fromALibrary() =
+        shoot(
+            "menu_libreria",
+            owners,
+            "Alfredo",
+            true,
+            selected = 2,
+            destination = Destination.Favorites,
+            backdrop = "Le saline",
+        )
+
+    @Test
+    fun withoutAnImageBehind() =
+        shoot("menu_senza_sfondo", owners, "Alfredo", false, destination = Destination.Favorites, backdrop = null)
+
+    @Test
+    fun fifteenLibraries() =
+        shoot(
+            "menu_15_librerie",
+            listOf(NavDrawerItem.Discover, NavDrawerItem.Favorites) +
+                libraries(sections + List(10) { "Libreria ${it + 6}" }),
+            "Alfredo",
+            false,
+            selected = 9,
         )
 }

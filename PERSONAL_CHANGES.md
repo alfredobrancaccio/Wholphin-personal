@@ -576,6 +576,12 @@ Play, pausa, salti ed episodio successivo valgono per tutto il gruppo, anche con
 
 *Rimozione*: con la nuova interfaccia.
 
+## 49. Nuovo aspetto del menu principale (31 dicembre 2026)
+
+Richiesta del proprietario: icone, righe di larghezza uguale, sfumatura al posto dell'oscuramento forte. Solo aspetto: ordine, tasti, apertura, animazioni, focus iniziale e protezione del focus non cambiano. Misure in `personal/docs/DESIGN_SYSTEM.md`, «Menu principale». File: `ui/redesign/menu/MainMenuPanel.kt`, `MainMenuScaffold.kt` (icone e gruppo unico in fondo), `MenuIcons.kt` (nuovo), `personal/res/drawable/personal_ic_star.xml` e `_globe.xml`. «Scopri» usa l'icona `personal_ic_discover` che c'era già (lente con il più). Test: `menu/MainMenuTest`, `TogetherMenuFocusTest`; schermate `MainMenuShotsTest`. **Non provato** su TV.
+
+*Rimozione*: con la nuova interfaccia.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.
