@@ -21,7 +21,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
@@ -360,6 +362,56 @@ class LiveTvShotsTest {
         save("1_guida")
         press(Key.DirectionDown, 2)
         save("2_guida_giu")
+    }
+
+    private fun at(
+        hour: Int,
+        minute: Int,
+    ) {
+        clock.value = now.withHour(hour).withMinute(minute)
+        settle()
+    }
+
+    private fun bounds(text: String) = composeTestRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+
+    private fun labelBounds() = composeTestRule.onNodeWithTag("now_label").fetchSemanticsNode().boundsInRoot
+
+    @Test
+    fun theLabelOfTheTimeTakesThePlaceOfTheHoursItWouldTouch() {
+        showGuide()
+        val focus = focusedTag()
+        val half = bounds("21:30")
+        // Time, whether 21:30 is still written
+        listOf(14 to true, 29 to false, 31 to false, 50 to true).forEach { (minute, written) ->
+            at(21, minute)
+            val time = "21:$minute"
+            composeTestRule.onNodeWithText(time).assertIsDisplayed()
+            if (written) {
+                // The hours never move
+                assertEquals(half, bounds("21:30"))
+            } else {
+                composeTestRule.onNodeWithText("21:30").assertDoesNotExist()
+            }
+            // Centered on the point of the time, 4 dp a minute after 20:30 at the end of the channels
+            val density = composeTestRule.density.density
+            val point = (190 + (30 + minute) * 4) * density
+            assertEquals(point, labelBounds().center.x, 2f)
+            save("guida_21_$minute")
+        }
+        // A program ended: the focus is where it was
+        assertEquals(focus, focusedTag())
+    }
+
+    @Test
+    fun theLabelStaysInTheGridAndGoesAwayWithTheTime() {
+        showGuide()
+        at(20, 31)
+        val density = composeTestRule.density.density
+        assertEquals(190 * density, labelBounds().left, 2f)
+        composeTestRule.onNodeWithText("Oggi").assertIsDisplayed()
+        at(21, 14)
+        repeat(8) { press(Key.DirectionRight) }
+        composeTestRule.onNodeWithTag("now_label").assertIsNotDisplayed()
     }
 
     @Test

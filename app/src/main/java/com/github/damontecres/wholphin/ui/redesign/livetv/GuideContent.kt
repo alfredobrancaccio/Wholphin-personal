@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,23 +93,29 @@ import eu.wewox.programguide.ProgramGuideItem
 import eu.wewox.programguide.rememberSaveableProgramGuideState
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.math.abs
 
 private val HourWidth = 240.dp
 private val ChannelColumn = 190.dp
 private val GuideRow = 44.dp
-private val TimelineHeight = 32.dp
+internal val GuideTimelineHeight = 32.dp
 private val CellGap = 2.dp
 private val StoryHeight = 98.dp
 private val MarkRoom = 24.dp
 
+private val Passed = Color.White.copy(alpha = .24f)
+private val Left = Color.White.copy(alpha = .11f)
+private val PassedFocused = Color(0xFFD6D7DB)
+
 private val GuideDimensions =
     ProgramGuideDimensions(
         timelineHourWidth = HourWidth,
-        timelineHeight = TimelineHeight,
+        timelineHeight = GuideTimelineHeight,
         channelWidth = ChannelColumn,
         channelHeight = GuideRow,
+        // Asked by the guide: the time is drawn in the cells & among the hours, not as a line
         currentTimeWidth = 1.dp,
     )
 
@@ -147,6 +154,12 @@ internal fun GuideContent(
     val scope = rememberCoroutineScope()
     val mainMenu = LocalMainMenu.current
     val rows = remember(channels) { channels.withIndex().associate { it.value.id to it.index } }
+    // What is drawn changes once a minute, however often the clock is read
+    val minute = remember(now) { derivedStateOf { now.value.truncatedTo(ChronoUnit.MINUTES) } }
+    val today by remember(now) { derivedStateOf { now.value.toLocalDate() } }
+    val nowHours = remember(minute, guideStart) { derivedStateOf { hoursBetween(guideStart, minute.value) } }
+    val hourStyle = LocalTextStyle.current.merge(TextStyle(fontSize = AppText.Note, lineHeight = AppText.NoteLine))
+    val nowMark = rememberNowMark(guide, HourWidth, ChannelColumn, nowHours, minute, hourStyle)
 
     // Which program & channel: the numbers change when the guide is read again, so the time is kept too
     var programIndex by rememberSaveable { mutableIntStateOf(-1) }
@@ -222,17 +235,17 @@ internal fun GuideContent(
     BackHandler(inside && focusedColumn > 0) { goTo(focusedRow) }
 
     var channelMenu by remember { mutableStateOf<Int?>(null) }
-    val shown =
-        if (channelIndex >= 0) {
-            state.programs.programsByChannel[channels.getOrNull(channelIndex)?.id]?.firstOrNull { it.end.isAfter(now.value) }
-        } else {
-            programs.getOrNull(programIndex)
-        }
     val background = LocalPageColors.current.background
 
     Column(modifier.fillMaxSize().onFocusChanged { inside = it.hasFocus }.focusGroup()) {
         if (preferences.showHeader) {
-            GuideStory(shown, now.value)
+            GuideStory(minute) { time ->
+                if (channelIndex >= 0) {
+                    state.programs.programsByChannel[channels.getOrNull(channelIndex)?.id]?.firstOrNull { it.end.isAfter(time) }
+                } else {
+                    programs.getOrNull(programIndex)
+                }
+            }
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
             ProgramGuide(
@@ -256,17 +269,20 @@ internal fun GuideContent(
                     val context = LocalContext.current
                     val day =
                         time.toLocalDate().takeIf { it != guideStart.toLocalDate() }?.let {
-                            dayName(context, it, now.value.toLocalDate()) + " "
+                            dayName(context, it, today) + " "
                         }
                     Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.CenterStart) {
-                        Text(
-                            text = day.orEmpty() + formatTime(context, time),
-                            color = PlayerTheme.ContentMuted,
-                            fontSize = AppText.Note,
-                            lineHeight = AppText.NoteLine,
-                            maxLines = 1,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
+                        val text = day.orEmpty() + formatTime(context, time)
+                        // The label of the time takes the place of an hour it would touch
+                        if (!nowMark.covers(hoursBetween(guideStart, time), text)) {
+                            Text(
+                                text = text,
+                                color = PlayerTheme.ContentMuted,
+                                style = hourStyle,
+                                maxLines = 1,
+                                modifier = Modifier.padding(start = HourInset),
+                            )
+                        }
                     }
                 }
                 programs(
@@ -285,7 +301,8 @@ internal fun GuideContent(
                     ProgramCell(
                         program = program,
                         guideStart = guideStart,
-                        now = now,
+                        nowHours = nowHours,
+                        now = minute,
                         colorCode = preferences.colorCodePrograms,
                         onClick = {
                             if (program.isFake) {
@@ -345,6 +362,7 @@ internal fun GuideContent(
                     }
                 }
             }
+            NowLabel(nowMark)
             if (state.refreshing) {
                 PlayerSpinner(Modifier.align(Alignment.BottomEnd).padding(24.dp))
             }
@@ -378,9 +396,11 @@ internal fun GuideContent(
 /** What the focused program is, over the guide. Of a height of its own, so the rows do not move */
 @Composable
 private fun GuideStory(
-    program: TvProgram?,
-    now: LocalDateTime,
+    minute: State<LocalDateTime>,
+    programAt: (LocalDateTime) -> TvProgram?,
 ) {
+    val now = minute.value
+    val program = programAt(now)
     Row(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         modifier =
@@ -466,11 +486,12 @@ private fun cellColors(rest: Float) =
         pressedContentColor = PlayerTheme.FocusContent,
     )
 
-/** A program. On air it is lighter & the thin line of the time crosses it, behind its texts */
+/** A program. On air, what has passed of it is lighter than what is left, behind its texts */
 @Composable
 private fun ProgramCell(
     program: TvProgram,
     guideStart: LocalDateTime,
+    nowHours: State<Float>,
     now: State<LocalDateTime>,
     colorCode: Boolean,
     onClick: () -> Unit,
@@ -484,21 +505,28 @@ private fun ProgramCell(
         colors =
             cellColors(
                 when {
-                    onAir -> .17f
+                    // Both parts of it are drawn inside
+                    onAir -> 0f
+
                     program.isFake -> .03f
+
                     else -> .07f
                 },
             ),
         modifier = modifier.fillMaxSize().padding(CellGap),
     ) {
         val content = LocalContentColor.current
-        val line = content.copy(alpha = if (content == PlayerTheme.FocusContent) .3f else .7f)
+        val focused = content == PlayerTheme.FocusContent
         Box(
-            Modifier.fillMaxSize().drawBehind {
-                if (onAir) {
-                    val x = HourWidth.toPx() * (hoursBetween(guideStart, now.value) - program.startHours) - CellGap.toPx()
-                    drawRect(line, topLeft = Offset(x, 0f), size = Size(1.dp.toPx(), size.height))
-                }
+            Modifier.fillMaxSize().clip(PlayerTheme.RowShape).drawBehind {
+                if (!onAir) return@drawBehind
+                // The same point of the screen on every row
+                val x =
+                    (HourWidth.toPx() * (nowHours.value - program.startHours) - CellGap.toPx())
+                        .coerceIn(0f, size.width)
+                drawRect(if (focused) PassedFocused else Passed, size = Size(x, size.height))
+                // With the focus the rest is the white of the cell
+                if (!focused) drawRect(Left, topLeft = Offset(x, 0f), size = Size(size.width - x, size.height))
             },
         ) {
             val stripe = program.category?.stripe()?.takeIf { colorCode }
