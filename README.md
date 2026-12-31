@@ -232,7 +232,7 @@ There is no automatic update. Install the new APK over the old one: it must be s
 
 ## Compatibility
 
-Requires Android 7+ (or Fire TV OS 6+) and Jellyfin server `10.10.x` or `10.11.x`, as for Wholphin.
+Requires Android 7+ (or Fire TV OS 6+) and Jellyfin server `12.0` or newer.
 
 This version is made for Fire TV. Other Android TV devices may work but have not been tried.
 

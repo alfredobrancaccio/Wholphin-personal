@@ -35,6 +35,7 @@ import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.model.ActivationFlag
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
+import com.github.damontecres.wholphin.data.model.ItemPlayback
 import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistItem
 import com.github.damontecres.wholphin.data.model.SeriesTrackChoiceType
@@ -78,6 +79,7 @@ import com.github.damontecres.wholphin.services.personal.together.GroupQueue
 import com.github.damontecres.wholphin.services.personal.together.PlayerCommands
 import com.github.damontecres.wholphin.services.personal.together.SyncPolicy
 import com.github.damontecres.wholphin.services.personal.together.TogetherService
+import com.github.damontecres.wholphin.services.personal.together.groupSource
 import com.github.damontecres.wholphin.services.personal.together.userPause
 import com.github.damontecres.wholphin.services.personal.together.userPlay
 import com.github.damontecres.wholphin.services.personal.together.userPlayPause
@@ -848,12 +850,20 @@ class PlaybackViewModel
                             }
                         }
                     }
-                val mediaSource =
+                val usualSource =
                     if (!isLiveTv) {
                         streamChoiceService.chooseSource(base, itemPlayback)
                     } else {
                         null
                     }
+                // Wholphin-Personal: in a group, versions of different length give way to the main one
+                val mediaSource = (if (withGroup) groupSource(base.id, base.mediaSources) else null) ?: usualSource
+                // Then nothing is saved, & the numbers saved for another version do not count
+                groupOnlyVersion = mediaSource?.id != usualSource?.id
+                val playbackChoice = itemPlayback.takeUnless { groupOnlyVersion }
+                if (groupOnlyVersion && itemPlayback?.sourceId != null) {
+                    showToast(context, context.getString(R.string.personal_together_main_version), Toast.LENGTH_LONG)
+                }
 
                 val audioStc =
                     streamChoiceService.getSeriesTrackChoices(
@@ -899,7 +909,7 @@ class PlaybackViewModel
                             .chooseAudioStream(
                                 source = mediaSource,
                                 item = base,
-                                itemPlayback = itemPlayback,
+                                itemPlayback = playbackChoice,
                                 stc = audioStc,
                                 prefs = preferences,
                             )
@@ -913,7 +923,7 @@ class PlaybackViewModel
                                 item = base,
                                 source = mediaSource,
                                 audioStream = audioResult?.stream,
-                                itemPlayback = itemPlayback,
+                                itemPlayback = playbackChoice,
                                 stc = subtitleStc,
                                 prefs = preferences,
                             )?.stream
@@ -953,7 +963,7 @@ class PlaybackViewModel
                 val chapters = Chapter.fromDto(base)
                 _state.update {
                     it.copy(
-                        currentItemPlayback = itemPlayback,
+                        currentItemPlayback = playbackChoice,
                         currentPlayback = null,
                     )
                 }
@@ -1442,12 +1452,16 @@ class PlaybackViewModel
             } else {
                 subtitleIndex = plan.subtitleIndex
                 val itemPlayback =
-                    itemPlaybackRepository.saveAudioAndSubtitleSelection(
-                        item = currentItem.item,
-                        itemPlayback = state.value.currentItemPlayback,
-                        audioIndex = index,
-                        subtitleIndex = subtitleIndex,
-                    )
+                    if (groupOnlyVersion) {
+                        unsavedChoice()?.copy(audioIndex = index, subtitleIndex = subtitleIndex)
+                    } else {
+                        itemPlaybackRepository.saveAudioAndSubtitleSelection(
+                            item = currentItem.item,
+                            itemPlayback = state.value.currentItemPlayback,
+                            audioIndex = index,
+                            subtitleIndex = subtitleIndex,
+                        )
+                    }
                 rememberSubtitlesBefore(plan.before)
                 _state.update {
                     it.copy(
@@ -1767,17 +1781,39 @@ class PlaybackViewModel
             }
         }
 
+        /** Wholphin-Personal: the version playing is only the group's, see [groupSource] */
+        private var groupOnlyVersion = false
+
+        /** The tracks chosen on it, kept while it plays & never written */
+        private fun unsavedChoice(): ItemPlayback? =
+            state.value.currentItemPlayback
+                ?: serverRepository.currentUser?.let {
+                    ItemPlayback(
+                        userId = it.rowId,
+                        itemId = currentItem.item.id,
+                        sourceId =
+                            state.value.currentMediaInfo.sourceId
+                                ?.toUUIDOrNull(),
+                    )
+                }
+
         internal suspend fun saveTrackSelection(
             trackIndex: Int,
             type: MediaStreamType,
         ) {
             val itemPlayback =
-                itemPlaybackRepository.saveTrackSelection(
-                    item = currentItem.item,
-                    itemPlayback = state.value.currentItemPlayback,
-                    trackIndex = trackIndex,
-                    type = type,
-                )
+                if (groupOnlyVersion) {
+                    unsavedChoice()?.let {
+                        if (type == MediaStreamType.AUDIO) it.copy(audioIndex = trackIndex) else it.copy(subtitleIndex = trackIndex)
+                    }
+                } else {
+                    itemPlaybackRepository.saveTrackSelection(
+                        item = currentItem.item,
+                        itemPlayback = state.value.currentItemPlayback,
+                        trackIndex = trackIndex,
+                        type = type,
+                    )
+                }
             // Wholphin-Personal: subtitles chosen by hand are the ones to keep
             if (type == MediaStreamType.SUBTITLE) rememberSubtitlesBefore(null)
             _state.update {
@@ -2509,7 +2545,11 @@ class PlaybackViewModel
         private suspend fun savedSubtitleDelay(
             playback: CurrentPlayback,
             index: Int,
-        ): Long = itemPlaybackRepository.getTrackModifications(playback.item.id, index)?.delayMs ?: 0L
+        ): Long {
+            // Saved by track number: of another version, if this one is the group's
+            if (groupOnlyVersion) return 0L
+            return itemPlaybackRepository.getTrackModifications(playback.item.id, index)?.delayMs ?: 0L
+        }
 
         /** Changes the player's subtitle track & remembers how to put it back */
         private suspend fun selectForRewind(
@@ -2834,7 +2874,7 @@ class PlaybackViewModel
                     subtitleDelaySaveJob =
                         viewModelScope.launchIO {
                             // Debounce & save
-                            state.value.currentItemPlayback?.let { item ->
+                            state.value.currentItemPlayback?.takeUnless { groupOnlyVersion }?.let { item ->
                                 delay(1500)
                                 itemPlaybackRepository.saveTrackModifications(
                                     item.itemId,
@@ -2850,7 +2890,7 @@ class PlaybackViewModel
 
         suspend fun loadSubtitleDelay() {
             state.value.currentPlayback?.let {
-                if (it.subtitleIndexEnabled) {
+                if (it.subtitleIndexEnabled && !groupOnlyVersion) {
                     val result =
                         itemPlaybackRepository.getTrackModifications(it.item.id, it.subtitleIndex)
                     if (result != null) {

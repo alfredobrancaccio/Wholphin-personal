@@ -3277,6 +3277,65 @@ class PlaybackViewModelTests {
             }
         }
 
+    /** A film with a main version & a longer one, which is the saved choice; opened in or out of a group */
+    private suspend fun TestScope.twoVersions(group: Boolean): Pair<PlaybackViewModel, MediaSourceInfo> {
+        val main = mediaSource.copy(id = movie.id.toString().replace("-", ""), runTimeTicks = 60_000_000_000)
+        val extendedId = UUID.randomUUID()
+        val extended = mediaSource.copy(id = extendedId.toString().replace("-", ""), runTimeTicks = 70_000_000_000)
+        val film = movie.copy(mediaSources = listOf(extended, main))
+        setupForPlaylist(Playlist(listOf(PlaylistItem.Media(BaseItem(film)))))
+        coEvery { mockItemPlaybackDao.getItem(user, film.id) } returns
+            ItemPlayback(userId = user.rowId, itemId = film.id, sourceId = extendedId, audioIndex = 7)
+        coEvery { mockStreamChoiceService.chooseSource(any(), any()) } returns extended
+        coEvery { mockStreamChoiceService.chooseAudioStream(source = any(), any(), any(), any(), any()) } returns
+            StreamChoiceResult(main.mediaStreams!!.first { it.type == MediaStreamType.AUDIO }, StreamChoiceReason.Unknown)
+        coEvery { mockStreamChoiceService.chooseSubtitleStream(any(), any(), any(), any(), any(), any()) } returns null
+        coEvery { mockMediaInfoApi.getPostedPlaybackInfo(any(), any()) } returns
+            successResponse(PlaybackInfoResponse(mediaSources = listOf(main), playSessionId = playSessionId))
+        every {
+            mockVideosApi.getVideoStreamUrl(
+                itemId = any(),
+                mediaSourceId = any(),
+                static = true,
+                tag = any(),
+                playSessionId = playSessionId,
+            )
+        } returns videoStreamUrl
+        if (group) {
+            val sync = mockk<GroupSync>(relaxed = true)
+            every { sync.queue } returns GroupQueue(listOf(film.id), listOf(UUID.randomUUID()), 0, 0)
+            every { mockTogether.sync } returns sync
+            every { mockTogether.state } returns
+                MutableStateFlow(TogetherState(group = TogetherGroup(UUID.randomUUID(), "Invented night", listOf("Anna"))))
+            every { mockTogether.attach(any()) } answers { every { sync.host } returns firstArg() }
+        }
+        val viewModel = createViewModel(Destination.Playback(film.id, 0))
+        testScheduler.advanceUntilIdle()
+        return viewModel to if (group) main else extended
+    }
+
+    @Test
+    fun `In a group a longer saved version gives way to the main one, saving nothing`() =
+        runTest(testDispatcher) {
+            mockkStatic(Toast::class)
+            every { Toast.makeText(any(), any<String>(), any()) } returns mockk(relaxed = true)
+            val (viewModel, opened) = twoVersions(group = true)
+            Assert.assertEquals(opened.id, viewModel.state.value.currentMediaInfo.sourceId)
+            // Not the saved track numbers of the other version
+            coVerify { mockStreamChoiceService.chooseAudioStream(source = opened, any(), null, any(), any()) }
+            viewModel.saveTrackSelection(2, MediaStreamType.AUDIO)
+            coVerify(exactly = 0) { mockItemPlaybackRepository.saveTrackSelection(any(), any(), any(), any()) }
+            verify { Toast.makeText(any(), any<String>(), any()) }
+            unmockkStatic(Toast::class)
+        }
+
+    @Test
+    fun `Out of a group the saved version plays`() =
+        runTest(testDispatcher) {
+            val (viewModel, opened) = twoVersions(group = false)
+            Assert.assertEquals(opened.id, viewModel.state.value.currentMediaInfo.sourceId)
+        }
+
     @Test
     fun `Out of a group there is nothing to hold`() {
         Assert.assertFalse(mockPlayer.groupHold())

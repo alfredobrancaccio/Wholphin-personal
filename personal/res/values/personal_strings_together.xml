@@ -33,4 +33,5 @@
         <item quantity="one">%d open group</item>
         <item quantity="other">%d open groups</item>
     </plurals>
+    <string name="personal_together_main_version">Together, the main version is played</string>
 </resources>

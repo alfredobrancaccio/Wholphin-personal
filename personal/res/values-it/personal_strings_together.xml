@@ -33,4 +33,5 @@
         <item quantity="one">%d gruppo aperto</item>
         <item quantity="other">%d gruppi aperti</item>
     </plurals>
+    <string name="personal_together_main_version">In gruppo si usa la versione principale</string>
 </resources>

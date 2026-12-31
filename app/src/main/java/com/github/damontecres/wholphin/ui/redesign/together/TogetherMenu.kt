@@ -13,6 +13,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.services.personal.together.TogetherAccess
+import com.github.damontecres.wholphin.services.personal.together.groupStartMs
 import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.redesign.PanelWidth
@@ -79,7 +80,7 @@ internal fun TogetherMenu(
             val rows =
                 togetherRows(
                     title = item.title.orEmpty(),
-                    resumeMs = item.resumeMs,
+                    resumeMs = groupStartMs(item.id, item.data.mediaSources, item.resumeMs),
                     canCreate = access == TogetherAccess.CREATE,
                     groups = groups,
                     onCreate = {
