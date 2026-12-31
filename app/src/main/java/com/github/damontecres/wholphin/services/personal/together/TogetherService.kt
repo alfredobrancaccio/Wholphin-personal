@@ -399,7 +399,7 @@ class TogetherService
                     inPlayer = sync.host != null,
                 )
             PlayerCommands.group = this
-            if (!rejoined) startClock()
+            if (!rejoined) startClock() else sync.rejoined()
             toPlay?.let { (items, position) ->
                 toPlay = null
                 joinJob =

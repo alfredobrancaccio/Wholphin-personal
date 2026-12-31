@@ -1214,7 +1214,9 @@ fun PlaybackPageContent(
                     )
                     return@let
                 }
-                var autoPlayEnabled by remember { mutableStateOf(viewModel.shouldAutoPlayNextUp()) }
+                // Wholphin-Personal: in a group the countdown waits for the end of the video
+                var autoPlayEnabled by
+                    remember(state.nextUpBeforeEnd) { mutableStateOf(viewModel.shouldAutoPlayNextUp()) }
                 // Wholphin-Personal: the sleep timer was reached
                 LaunchedEffect(state.nextUpHeld) { if (state.nextUpHeld) autoPlayEnabled = false }
                 val totalSeconds = preferences.appPreferences.playbackPreferences.autoPlayNextDelaySeconds

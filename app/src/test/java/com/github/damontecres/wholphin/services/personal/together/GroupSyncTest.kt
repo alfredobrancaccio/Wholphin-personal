@@ -221,4 +221,85 @@ class GroupSyncTest {
             runCurrent()
             assertEquals(listOf("newQueue"), server.asked)
         }
+
+    /** Somebody else skips to [to] while this TV is held: the server does not wait for it & plays on */
+    private fun TestScope.skippedWhileHeld(to: Long): GroupSync {
+        val sync = sync()
+        sync.onCommand(command(SendCommandType.UNPAUSE, 0))
+        runCurrent()
+        sync.hold()
+        runCurrent()
+        assertEquals(listOf("ignoreWait true"), server.asked)
+        sync.onCommand(command(SendCommandType.SEEK, to))
+        sync.onCommand(command(SendCommandType.UNPAUSE, to, start.plusMillis(testScheduler.currentTime)))
+        advanceTimeBy(2_000)
+        assertEquals(false, playing)
+        server.asked.clear()
+        return sync
+    }
+
+    @Test
+    fun cancellingCountsAgainAndGoesWhereTheGroupIs() =
+        runTest {
+            val sync = skippedWhileHeld(600_000)
+            sync.release()
+            runCurrent()
+            assertEquals(listOf("ignoreWait false"), server.asked)
+            assertEquals(true, playing)
+            assert(position >= 600_000)
+        }
+
+    @Test
+    fun confirmingCountsAgainBeforeItAsksTheSkip() =
+        runTest {
+            val sync = skippedWhileHeld(600_000)
+            // What confirming a scrub does
+            sync.seek(100_000)
+            sync.play()
+            advanceTimeBy(1_000)
+            assertEquals(listOf("ignoreWait false", "unpause", "seek 100000"), server.asked)
+        }
+
+    @Test
+    fun aVideoLoadedAgainWhileHeldIsNotCountedUntilItIsThere() =
+        runTest {
+            val sync = skippedWhileHeld(600_000)
+            sync.reload()
+            sync.release()
+            runCurrent()
+            assertEquals(emptyList<String>(), server.asked)
+            sync.reloaded()
+            advanceTimeBy(1_000)
+            assertEquals("ignoreWait false", server.asked.first())
+            assertEquals(true, playing)
+        }
+
+    @Test
+    fun anotherItemEndsTheHold() =
+        runTest {
+            val sync = skippedWhileHeld(600_000)
+            sync.onQueue(queue, true)
+            runCurrent()
+            assertEquals("ignoreWait false", server.asked.first())
+        }
+
+    @Test
+    fun joiningAgainAfterTheConnectionWasLostSaysToWaitForThisTvAgain() =
+        runTest {
+            val sync = skippedWhileHeld(600_000)
+            sync.free(waiting = false)
+            sync.rejoined()
+            runCurrent()
+            assertEquals(listOf("ignoreWait false"), server.asked)
+        }
+
+    @Test
+    fun leavingSaysNothingMore() =
+        runTest {
+            val sync = skippedWhileHeld(600_000)
+            sync.reset()
+            sync.rejoined()
+            runCurrent()
+            assertEquals(emptyList<String>(), server.asked)
+        }
 }

@@ -414,7 +414,7 @@ class PlaybackViewModel
                 }
 
                 else -> {
-                    _state.update { it.copy(nextUp = next.item, askStillWatching = false, nextUpHeld = true) }
+                    _state.update { it.copy(nextUp = next.item, askStillWatching = false, nextUpHeld = true, nextUpBeforeEnd = false) }
                 }
             }
             return true
@@ -1846,6 +1846,11 @@ class PlaybackViewModel
                                     advance(leaving = false)
                                 }
 
+                                // Wholphin-Personal: the group may go on, this TV follows it
+                                prefs.showNextUpWhen == ShowNextUpWhen.NEXT_UP_NEVER && !prefs.autoPlaysNext(nextItem) && withGroup -> {
+                                    controllerViewState.showControls()
+                                }
+
                                 prefs.showNextUpWhen == ShowNextUpWhen.NEXT_UP_NEVER && !prefs.autoPlaysNext(nextItem) -> {
                                     Timber.v("Never show or auto play next up, returning")
                                     navigationManager.goBack()
@@ -1853,7 +1858,7 @@ class PlaybackViewModel
 
                                 prefs.showNextUpWhen != ShowNextUpWhen.NEXT_UP_NEVER -> {
                                     Timber.v("Setting next up to ${nextItem.id}")
-                                    _state.update { it.copy(nextUp = nextItem.item) }
+                                    _state.update { it.copy(nextUp = nextItem.item, nextUpBeforeEnd = false) }
                                 }
 
                                 else -> {
@@ -1979,7 +1984,7 @@ class PlaybackViewModel
                                         Timber.v("Setting next up during outro to ${nextItem?.id}")
                                         if (isTerminalOutro) automaticNextUpOutros.add(currentSegment.id)
                                         rememberFinished()
-                                        _state.update { it.copy(nextUp = nextItem.item) }
+                                        _state.update { it.copy(nextUp = nextItem.item, nextUpBeforeEnd = withGroup) }
                                     }
                                 } else {
                                     // If Next Up was shown for this outro, do not auto skip it
@@ -2130,7 +2135,8 @@ class PlaybackViewModel
             lastInteractionDate = Date()
         }
 
-        fun shouldAutoPlayNextUp(): Boolean = nextUpStart(state.value.nextItem()) == NextUpStart.AUTO
+        /** In a group, never before the video is over: a countdown would move everyone during the credits */
+        fun shouldAutoPlayNextUp(): Boolean = !state.value.nextUpBeforeEnd && nextUpStart(state.value.nextItem()) == NextUpStart.AUTO
 
         private fun nextUpStart(next: PlaylistItem?): NextUpStart {
             val prefs = preferences.appPreferences.playbackPreferences
@@ -2159,7 +2165,7 @@ class PlaybackViewModel
             val next =
                 state.upcomingItems.filterIsInstance<PlaylistItem.Media>().firstOrNull() ?: return false
             if (nextUpStart(next) != NextUpStart.ASK) return false
-            _state.update { it.copy(nextUp = next.item, askStillWatching = true) }
+            _state.update { it.copy(nextUp = next.item, askStillWatching = true, nextUpBeforeEnd = false) }
             return true
         }
 
@@ -2316,7 +2322,7 @@ class PlaybackViewModel
         }
 
         suspend fun cancelUpNextEpisode() {
-            _state.update { it.copy(nextUp = null, askStillWatching = false, nextUpHeld = false) }
+            _state.update { it.copy(nextUp = null, askStillWatching = false, nextUpHeld = false, nextUpBeforeEnd = false) }
         }
 
         fun playItemInPlaylist(item: BaseItem) {

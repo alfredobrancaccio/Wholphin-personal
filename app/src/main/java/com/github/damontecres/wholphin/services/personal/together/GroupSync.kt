@@ -71,6 +71,10 @@ class GroupSync(
     private var reloading = false
     private var waitingForGroup = false
 
+    /** What the server was last told: the others go on without waiting for this TV */
+    private var ignored = false
+    private var tellJob: Job? = null
+
     private var commandJob: Job? = null
     private var readyJob: Job? = null
     private var bufferingJob: Job? = null
@@ -98,6 +102,7 @@ class GroupSync(
         stopJobs()
         expectedPlaying = false
         held = false
+        tellWaiting()
         lastCommand = null
         pendingStartTicks = queue.startPositionTicks
         val host = host ?: return
@@ -313,20 +318,26 @@ class GroupSync(
     // The user's commands
 
     fun play() {
-        held = false
-        scope.launch { request { server.unpause() } }
+        endHold()
+        scope.launch {
+            told()
+            request { server.unpause() }
+        }
     }
 
     fun pause() {
-        held = false
+        endHold()
         commandJob?.cancel()
         paused(null)
-        scope.launch { request { server.pause() } }
+        scope.launch {
+            told()
+            request { server.pause() }
+        }
     }
 
     fun seek(positionMs: Long) {
         val player = player ?: return
-        held = false
+        endHold()
         commandJob?.cancel()
         stopDrift()
         expectedPlaying = false
@@ -337,20 +348,51 @@ class GroupSync(
         seekJob =
             scope.launch {
                 delay(SEEK_WAIT_MS)
+                told()
                 request { server.seek(positionMs) }
             }
     }
 
+    /** While this TV looks elsewhere the others do not wait for it */
     fun hold() {
         held = true
+        tellWaiting()
         commandJob?.cancel()
         stopDrift()
         player?.pause()
     }
 
+    /** Counted by the group again, & back to where it is */
     fun release() {
+        endHold()
+        if (!reloading && seekJob?.isActive != true && pendingStartTicks == null) lastCommand?.let { apply(it) }
+    }
+
+    private fun endHold() {
         held = false
-        lastCommand?.let { apply(it) }
+        tellWaiting()
+    }
+
+    /** Joined again after the connection was lost: the server may still think this TV ignores the wait */
+    fun rejoined() {
+        if (ignored || held || reloading) tellWaiting(again = true)
+    }
+
+    /** Tells the server whether to wait for this TV, one request after the other */
+    private fun tellWaiting(again: Boolean = false) {
+        val ignore = held || reloading
+        if (ignore == ignored && !again) return
+        ignored = ignore
+        val before = tellJob
+        tellJob =
+            scope.launch {
+                before?.join()
+                request { server.ignoreWait(ignore) }
+            }
+    }
+
+    private suspend fun told() {
+        tellJob?.join()
     }
 
     fun next(localUpcoming: List<UUID>) {
@@ -403,9 +445,9 @@ class GroupSync(
         if (pendingStartTicks != null || playlistItemId == null) return
         stopJobs()
         reloading = true
+        tellWaiting()
         reloadJob =
             scope.launch {
-                request { server.ignoreWait(true) }
                 // In case the end of the reload is never said
                 delay(RELOAD_LIMIT_MS)
                 reloadEnded()
@@ -427,7 +469,8 @@ class GroupSync(
 
     private suspend fun reloadEnded() {
         reloading = false
-        request { server.ignoreWait(false) }
+        tellWaiting()
+        told()
         if (!held) lastCommand?.let { apply(it) }
     }
 
@@ -445,6 +488,8 @@ class GroupSync(
         stopJobs()
         expectedPlaying = false
         held = false
+        // Out of the group, or in a new one: the server starts from zero
+        ignored = false
         pendingStartTicks = null
         lastCommand = null
         queue = null

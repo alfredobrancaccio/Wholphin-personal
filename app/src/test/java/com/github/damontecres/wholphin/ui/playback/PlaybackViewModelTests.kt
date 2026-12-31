@@ -47,8 +47,18 @@ import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.SubtitlesBefore
 import com.github.damontecres.wholphin.services.TrackIdentity
 import com.github.damontecres.wholphin.services.UserPreferencesService
+import com.github.damontecres.wholphin.services.personal.together.GroupCommand
+import com.github.damontecres.wholphin.services.personal.together.GroupControls
+import com.github.damontecres.wholphin.services.personal.together.GroupHost
+import com.github.damontecres.wholphin.services.personal.together.GroupQueue
+import com.github.damontecres.wholphin.services.personal.together.GroupSync
+import com.github.damontecres.wholphin.services.personal.together.PlayerCommands
+import com.github.damontecres.wholphin.services.personal.together.ServerClock
+import com.github.damontecres.wholphin.services.personal.together.TogetherGroup
 import com.github.damontecres.wholphin.services.personal.together.TogetherService
 import com.github.damontecres.wholphin.services.personal.together.TogetherState
+import com.github.damontecres.wholphin.services.personal.together.groupHold
+import com.github.damontecres.wholphin.services.personal.together.groupRelease
 import com.github.damontecres.wholphin.test.TestTracks
 import com.github.damontecres.wholphin.test.movie
 import com.github.damontecres.wholphin.test.playlist
@@ -57,6 +67,7 @@ import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.ResumeStep
 import com.github.damontecres.wholphin.ui.playback.personal.SeekCommands
 import com.github.damontecres.wholphin.ui.playback.personal.SleepChoice
+import com.github.damontecres.wholphin.ui.playback.personal.jumpTo
 import com.github.damontecres.wholphin.ui.successQueryResult
 import com.github.damontecres.wholphin.ui.successResponse
 import com.github.damontecres.wholphin.util.LoadingState
@@ -108,6 +119,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackInfoResponse
 import org.jellyfin.sdk.model.api.PlaybackStopInfo
+import org.jellyfin.sdk.model.api.SendCommandType
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.UserItemDataDto
 import org.jellyfin.sdk.model.extensions.inWholeTicks
@@ -119,6 +131,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -926,6 +939,83 @@ class PlaybackViewModelTests {
                 Assert.assertTrue(state.hasNext)
             }
             verify(exactly = 1) { mockNavigationManager.goBack() }
+        }
+
+    /** [viewModel] plays for a group: the service is the page's own */
+    private fun inGroup(viewModel: PlaybackViewModel) {
+        val sync = mockk<GroupSync>(relaxed = true) { every { host } returns viewModel }
+        every { mockTogether.sync } returns sync
+        every { mockTogether.state } returns
+            MutableStateFlow(TogetherState(group = TogetherGroup(UUID.randomUUID(), "Invented night", listOf("Anna"))))
+    }
+
+    @Test
+    fun `Never show next up in a group waits for the group while the queue goes on`() =
+        runTest(testDispatcher) {
+            setupForPlaylist()
+            setupPreferences {
+                showNextUpWhen = ShowNextUpWhen.NEXT_UP_NEVER
+                autoPlayNext = false
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            inGroup(viewModel)
+
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+
+            Assert.assertNull(viewModel.state.value.nextUp)
+            Assert.assertEquals(0, viewModel.state.value.playlistIndex)
+            verify(exactly = 0) { mockNavigationManager.goBack() }
+        }
+
+    @Test
+    fun `Never show next up in a group leaves at the end of the queue`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(Playlist(playlistItems.items.take(1)))
+            setupPreferences {
+                showNextUpWhen = ShowNextUpWhen.NEXT_UP_NEVER
+                autoPlayNext = false
+            }
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            inGroup(viewModel)
+
+            viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+            testScheduler.advanceUntilIdle()
+
+            verify(exactly = 1) { mockNavigationManager.goBack() }
+        }
+
+    @Test
+    fun `In a group the countdown of the credits waits for the end of the video`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.DURING_CREDITS,
+                segments = listOf(outro(100.0, 120.0)),
+                positionSeconds = 101.0,
+                autoPlay = true,
+                group = true,
+            ) { viewModel ->
+                Assert.assertNotNull(viewModel.state.value.nextUp)
+                Assert.assertFalse(viewModel.shouldAutoPlayNextUp())
+                viewModel.onPlaybackStateChanged(Player.STATE_ENDED)
+                testScheduler.advanceTimeBy(100.milliseconds)
+                testScheduler.runCurrent()
+                Assert.assertTrue(viewModel.shouldAutoPlayNextUp())
+            }
+        }
+
+    @Test
+    fun `Out of a group the countdown starts during the credits`() =
+        runTest(testDispatcher, timeout = 8.seconds) {
+            withOutroScenario(
+                showNextUp = ShowNextUpWhen.DURING_CREDITS,
+                segments = listOf(outro(100.0, 120.0)),
+                positionSeconds = 101.0,
+                autoPlay = true,
+            ) { viewModel ->
+                Assert.assertNotNull(viewModel.state.value.nextUp)
+                Assert.assertTrue(viewModel.shouldAutoPlayNextUp())
+            }
         }
 
     private val collectionItems =
@@ -1830,20 +1920,23 @@ class PlaybackViewModelTests {
         segments: List<MediaSegmentDto>,
         durationMs: Long = videoDuration.inWholeMilliseconds,
         positionSeconds: Double,
+        autoPlay: Boolean = false,
+        group: Boolean = false,
         block: suspend (PlaybackViewModel) -> Unit,
     ) {
         setupForPlaylist()
         setupPreferences {
             showNextUpWhen = showNextUp
             this.skipOutros = skipOutros
-            autoPlayNext = false
+            autoPlayNext = autoPlay
         }
         coEvery { mockMediaSegmentsApi.getItemSegments(movie.id) } returns
             successResponse(segmentsResult(emptyList()))
         coEvery { mockMediaSegmentsApi.getItemSegments(movie2.id) } returns
             successResponse(segmentsResult(segments))
         every { mockPlayer.duration } returns durationMs
-        setPosition(positionSeconds)
+        // In a group the video is loaded first, then joined: the position is reached after
+        setPosition(if (group) 50.0 else positionSeconds)
 
         val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
         try {
@@ -1851,6 +1944,11 @@ class PlaybackViewModelTests {
             viewModel.playNextUp()
             advanceSegmentTicks()
             Assert.assertEquals(1, viewModel.state.value.playlistIndex)
+            if (group) {
+                inGroup(viewModel)
+                setPosition(positionSeconds)
+                advanceSegmentTicks()
+            }
             block(viewModel)
         } finally {
             viewModel.segmentJob?.cancel()
@@ -3107,6 +3205,83 @@ class PlaybackViewModelTests {
                 unmockkObject(TrackSelectionUtils)
             }
         }
+
+    /** The page's player moved by a real [GroupSync], its jumps told as ExoPlayer tells them */
+    private fun TestScope.grouped(viewModel: PlaybackViewModel): GroupSync {
+        var position = 60_000L
+        every { mockPlayer.currentPosition } answers { position }
+        every { mockPlayer.seekTo(any<Long>()) } answers {
+            val from = position
+            position = firstArg()
+            seek(viewModel, from, position)
+        }
+        val entry = UUID.randomUUID()
+        val host =
+            object : GroupHost {
+                override val groupPlayer = mockPlayer
+                override val loadedItemId = movie.id
+                override val canChangeSpeed = true
+
+                override fun openGroupItem(queue: GroupQueue) = true
+
+                override fun onGroupQueue(queue: GroupQueue) {}
+            }
+        val sync = GroupSync(mockk(relaxed = true), ServerClock(), backgroundScope)
+        sync.host = host
+        sync.onQueue(GroupQueue(listOf(movie.id), listOf(entry), 0, 600_000_000), true)
+        testScheduler.advanceTimeBy(1.seconds)
+        testScheduler.runCurrent()
+        PlayerCommands.group =
+            object : GroupControls {
+                override fun controls(player: Player) = player === mockPlayer
+
+                override fun play() = sync.play()
+
+                override fun pause() = sync.pause()
+
+                override fun seekTo(positionMs: Long) = sync.seek(positionMs)
+
+                override fun hold() = sync.hold()
+
+                override fun release() = sync.release()
+            }
+        groupEntry = entry
+        return sync
+    }
+
+    private var groupEntry: UUID? = null
+
+    @Test
+    fun `In a group a rewind of somebody else shows no subtitles, one of mine does`() =
+        runTest(testDispatcher) {
+            val viewModel = rewindable()
+            val sync = grouped(viewModel)
+            try {
+                sync.onCommand(GroupCommand(SendCommandType.SEEK, groupEntry!!, 50_000, Instant.now()))
+                testScheduler.advanceTimeBy(100.milliseconds)
+                testScheduler.runCurrent()
+                Assert.assertEquals(50_000L, mockPlayer.currentPosition)
+                Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+
+                mockPlayer.jumpTo(40_000)
+                testScheduler.advanceTimeBy(100.milliseconds)
+                testScheduler.runCurrent()
+                Assert.assertTrue(viewModel.state.value.rewindSubtitles)
+                // Back at the point left, where they end
+                reach(60_000)
+                Assert.assertFalse(viewModel.state.value.rewindSubtitles)
+            } finally {
+                PlayerCommands.group = null
+                sync.reset()
+                unmockkObject(TrackSelectionUtils)
+            }
+        }
+
+    @Test
+    fun `Out of a group there is nothing to hold`() {
+        Assert.assertFalse(mockPlayer.groupHold())
+        Assert.assertFalse(mockPlayer.groupRelease())
+    }
 
     @Test
     fun `The step back on resuming is not a rewind`() =
