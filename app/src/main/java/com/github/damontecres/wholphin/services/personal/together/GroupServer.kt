@@ -1,5 +1,10 @@
 package com.github.damontecres.wholphin.services.personal.together
 
+/*
+ * Wholphin-Personal: adapted in part from Tally (https://github.com/Scdouglas1999/Tally) by Scdouglas1999,
+ * GPL-2.0, the requests of "together/TogetherPlayerSync.kt" & "together/TogetherService.kt"
+ */
+
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.syncPlayApi
 import org.jellyfin.sdk.model.api.BufferRequestDto

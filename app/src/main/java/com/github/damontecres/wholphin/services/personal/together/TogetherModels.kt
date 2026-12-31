@@ -3,6 +3,9 @@ package com.github.damontecres.wholphin.services.personal.together
 /*
  * Wholphin-Personal: "Watch together", Jellyfin's SyncPlay. A group on the server whose members (this TV,
  * a browser, a phone) play the same item in step. The server decides: members ask, it answers everyone
+ *
+ * Adapted in part from Tally (https://github.com/Scdouglas1999/Tally) by Scdouglas1999, GPL-2.0,
+ * "together/TogetherModels.kt"
  */
 
 import org.jellyfin.sdk.model.api.SendCommandType
