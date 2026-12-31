@@ -26,12 +26,13 @@ private val togetherTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE, Base
 @Composable
 internal fun offersTogether(item: BaseItem): Boolean {
     val together = LocalTogether.current ?: return false
+    val known by together.groups.collectAsState()
     // There from the start when it can be known, so the menu does not move under the focus
     val atOnce =
         item.type in togetherTypes &&
             when (together.accessNow) {
                 TogetherAccess.CREATE -> true
-                TogetherAccess.JOIN -> together.groups.value.isNotEmpty()
+                TogetherAccess.JOIN -> known.isNotEmpty()
                 TogetherAccess.NONE -> false
             }
     val offered by produceState(atOnce, together, item.id) {
