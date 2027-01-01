@@ -5,9 +5,17 @@ package com.github.damontecres.wholphin.ui.redesign
  * always under it, nothing around them: only the focus has a background
  */
 
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,16 +31,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -41,8 +45,12 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -60,6 +68,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import kotlin.math.roundToInt
 
 /** The main command of the player & of its windows */
 val MainKeySurface = Color(0xD953575D)
@@ -267,58 +276,111 @@ private fun BackedKey(
     onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    // The color of what is on the key, which the focus changes
-    var line by remember { mutableStateOf(Color.White) }
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    val lit = focused || pressed
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
-        colors = keyColors(LongKeySurface),
+        // Wholphin-Personal: the background is drawn here below, together with the line
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = PlayerTheme.Content.copy(alpha = NAME_ALPHA),
+                focusedContainerColor = Color.Transparent,
+                focusedContentColor = PlayerTheme.FocusContent,
+                pressedContainerColor = Color.Transparent,
+                pressedContentColor = PlayerTheme.FocusContent,
+            ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        interactionSource = interaction,
         modifier =
             modifier
                 .height(LongKeyHeight)
                 .keyShaped()
-                // Wholphin-Personal: over the key & not inside it, as its bottom, which is curved for most of
-                // its length. Drawn inside, the smooth edge of the key would show around it as a thread
+                // The line is a part of the background, not something over it: the key is filled once, in
+                // two colors. So its smooth edge is covered as much with the line as without
                 .drawWithCache {
-                    val bar =
-                        progressBar(
-                            PlayerTheme.RowShape.createOutline(size, layoutDirection, this),
+                    val key = Path().apply { addOutline(PlayerTheme.RowShape.createOutline(size, layoutDirection, this@drawWithCache)) }
+                    val rest = if (lit) PlayerTheme.FocusContainer else LongKeySurface
+                    val line =
+                        if (lit) {
+                            PlayerTheme.FocusContent.copy(alpha = FOCUS_LINE_ALPHA)
+                        } else {
+                            PlayerTheme.Content.copy(alpha = NAME_ALPHA)
+                        }.compositeOver(rest)
+                    val strip =
+                        progressStrip(
                             size,
                             progress,
                             thickness = RedesignTokens.ProgressHeight.toPx(),
                             least = LeastProgress.toPx(),
                             rtl = rtl,
                         )
-                    val edge = Stroke(width = EDGE_PX)
-                    onDrawWithContent {
-                        drawContent()
-                        bar?.let {
-                            drawPath(it, line)
-                            drawPath(it, line, style = edge)
+                    val fill = strip?.let { twoColors(it, rest, line, rtl) }
+                    onDrawBehind {
+                        if (fill == null) {
+                            drawPath(key, rest)
+                        } else {
+                            drawIntoCanvas { it.nativeCanvas.drawPath(key.asAndroidPath(), fill) }
                         }
                     }
                 },
     ) {
-        val shown = LocalContentColor.current
-        SideEffect { line = shown }
         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxHeight()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = LongKeyStart), content = content)
         }
     }
 }
 
-/** Around the line: half of it goes over the smooth edge of the key */
-private const val EDGE_PX = 1.5f
+/**
+ * [line] inside [strip], [rest] everywhere else, with nothing between them. Four pixels, one of the line,
+ * stretched from where the two meet to the sides: no clip & no second drawing of the shape, whose
+ * smooth edge would not come out the same
+ */
+private fun twoColors(
+    strip: Rect,
+    rest: Color,
+    line: Color,
+    rtl: Boolean,
+): Paint {
+    // Of the two columns, the one the line starts from & the one where it stops
+    val inside = if (rtl) 1 else 0
+    val colors = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+    colors.eraseColor(rest.toArgb())
+    colors.setPixel(inside, 1, line.toArgb())
+    val end = if (rtl) strip.left else strip.right
+    val shader = BitmapShader(colors, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+    shader.setLocalMatrix(Matrix().apply { setTranslate(end.roundToInt() - 1f, strip.top.roundToInt() - 1f) })
+    return Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        isFilterBitmap = false
+        this.shader = shader
+    }
+}
+
+/** With the focus the line is grey, not to be taken for the page: the color of the text at this strength */
+private const val FOCUS_LINE_ALPHA = .45f
 
 /** The least of the line which is seen: where the key is still curving */
 private val LeastProgress = 16.dp
 
-/**
- * The part of [outline] in its last [thickness], as long as [progress] from where the line starts: a
- * path, drawn with smooth edges, up to the edge of the key
- */
+/** The last [thickness] of [size], as long as [progress] from where the line starts */
+internal fun progressStrip(
+    size: Size,
+    progress: Float,
+    thickness: Float,
+    least: Float,
+    rtl: Boolean,
+): Rect? {
+    if (progress <= 0f) return null
+    val width = (size.width * progress.coerceAtMost(1f)).coerceAtLeast(least.coerceAtMost(size.width))
+    val left = if (rtl) size.width - width else 0f
+    return Rect(left, size.height - thickness, left + width, size.height)
+}
+
+/** The part of [outline] in [progressStrip]: a path, drawn with smooth edges, up to the edge of [outline] */
 internal fun progressBar(
     outline: Outline,
     size: Size,
@@ -327,12 +389,9 @@ internal fun progressBar(
     least: Float,
     rtl: Boolean,
 ): Path? {
-    if (progress <= 0f) return null
-    val width = (size.width * progress.coerceAtMost(1f)).coerceAtLeast(least.coerceAtMost(size.width))
-    val left = if (rtl) size.width - width else 0f
-    val strip = Path().apply { addRect(Rect(left, size.height - thickness, left + width, size.height)) }
-    val key = Path().apply { addOutline(outline) }
-    return Path.combine(PathOperation.Intersect, key, strip)
+    val strip = progressStrip(size, progress, thickness, least, rtl) ?: return null
+    val shape = Path().apply { addOutline(outline) }
+    return Path.combine(PathOperation.Intersect, shape, Path().apply { addRect(strip) })
 }
 
 /** The commands of an open title. [streams], what it is made of, stands above them on the other side */

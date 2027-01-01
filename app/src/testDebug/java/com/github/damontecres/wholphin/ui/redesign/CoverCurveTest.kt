@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -74,6 +76,8 @@ class CoverCurveTest {
         SingletonImageLoader.reset()
     }
 
+    private var watched by mutableFloatStateOf(.3f)
+
     private fun show() {
         composeTestRule.setContent {
             WholphinTheme {
@@ -97,7 +101,7 @@ class CoverCurveTest {
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
-                            ProgressLine(.3f)
+                            if (watched != NO_LINE) ProgressLine(watched)
                         }
                     }
                 }
@@ -144,6 +148,30 @@ class CoverCurveTest {
     }
 
     @Test
+    fun theLineOfHowFarDoesNotLeaveTheCurve() {
+        show()
+        watched = 0f
+        composeTestRule.waitForIdle()
+        // The track is drawn whole whatever the part: only covers with no line at all tell where the curve is
+        val with = mutableListOf<Bitmap>()
+        listOf(.01f, .5f, 1f).forEach {
+            watched = it
+            composeTestRule.waitForIdle()
+            with += screen()
+        }
+        watched = NO_LINE
+        composeTestRule.waitForIdle()
+        val plain = screen()
+        with.forEach { image ->
+            for (y in 0 until plain.height) {
+                for (x in 0 until plain.width) {
+                    if (light(plain, x, y) == 0) assertEquals("x $x y $y", 0, light(image, x, y))
+                }
+            }
+        }
+    }
+
+    @Test
     fun theFocusLineIsAsThickInTheCornersWithNoGap() {
         show()
         covers.forEach { (name, _, _) ->
@@ -182,3 +210,5 @@ class CoverCurveTest {
         assertEquals("side $side corner $corner", side, corner, 1.6f)
     }
 }
+
+private const val NO_LINE = -1f

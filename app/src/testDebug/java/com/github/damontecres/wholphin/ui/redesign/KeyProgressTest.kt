@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +40,9 @@ class KeyProgressTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val parts = listOf(.01f, .05f, .5f, 1f)
+    // The first one with no line: what the others are compared with
+    private val parts = listOf(0f, .01f, .05f, .5f, 1f)
+    private val withLine = 1 until parts.size
 
     private fun show(direction: LayoutDirection) {
         composeTestRule.setContent {
@@ -68,54 +71,84 @@ class KeyProgressTest {
         File(dir, "$name.png").outputStream().use { image("keys").compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun brightness(color: Int) = android.graphics.Color.red(color)
+    private fun light(color: Int) = android.graphics.Color.red(color)
 
-    /** On the lines of the bar, what is just inside the edge of the key is the bar */
-    private fun checkStart(
-        tag: String,
-        rtl: Boolean,
-        /** With the focus the line is as dark as the page: the edge is the one of the key at rest */
-        atRest: Bitmap? = null,
-    ) {
-        val key = image(tag)
-        val edges = atRest ?: key
-        val page = 11
-        // xhdpi: the bar is the last 6 px
-        for (y in key.height - 5 until key.height - 1) {
-            val columns = if (rtl) (key.width - 1 downTo 0) else (0 until key.width)
-            val edge = columns.firstOrNull { abs(brightness(edges.getPixel(it, y)) - page) > 8 } ?: continue
-            val inside = if (rtl) edge - 3 else edge + 3
-            // White on the key at rest, dark on the white key with the focus
-            val found = brightness(key.getPixel(inside, y))
-            assertTrue("$tag row $y edge $edge: $found", if (atRest != null) found < 90 else found > 180)
-        }
+    private fun focus(index: Int) {
+        composeTestRule.onAllNodesWithTag("resume_button")[index].performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.waitForIdle()
     }
 
+    /**
+     * The shape is the same with the line & without: how much each pixel is covered, which the key with
+     * the focus & no line tells exactly, being white on the page. Outside of it nothing changes, on its
+     * smooth edge nothing is covered more, & along the bottom it goes on with no break
+     */
     private fun check(
         direction: LayoutDirection,
         name: String,
     ) {
         show(direction)
         shot(name)
-        // The lines of the bar which even the shortest one fills
-        parts.indices.forEach { checkStart("key$it", direction == LayoutDirection.Rtl) }
-    }
+        val rest = parts.indices.map { image("key$it") }
+        val focused =
+            parts.indices.map {
+                focus(it)
+                shot("${name}_focus$it")
+                image("key$it")
+            }
+        val page = light(rest[0].getPixel(0, 0))
+        val full = light(focused[0].getPixel(focused[0].width / 2, 2))
 
-    @Test
-    fun theBarStartsFromTheEdgeOfTheKey() = check(LayoutDirection.Ltr, "barra")
+        fun coverage(
+            key: Bitmap,
+            inside: Int,
+            x: Int,
+            y: Int,
+        ) = (light(key.getPixel(x, y)) - page).toFloat() / (inside - page)
 
-    @Test
-    fun withTheFocusToo() {
-        show(LayoutDirection.Ltr)
-        parts.indices.forEach {
-            val atRest = image("key$it")
-            composeTestRule.onAllNodesWithTag("resume_button")[it].performSemanticsAction(SemanticsActions.RequestFocus)
-            composeTestRule.waitForIdle()
-            shot("barra_focus$it")
-            checkStart("key$it", rtl = false, atRest = atRest)
+        // xhdpi: the line is the last 6 px. The color of its middle & the one of the key above it
+        fun check(
+            key: Bitmap,
+            plain: Bitmap,
+            line: Boolean,
+        ) {
+            val middle = key.width / 2
+            val start = if (direction == LayoutDirection.Rtl) key.width - 24 else 24
+            val under = light(key.getPixel(start, key.height - 3))
+            val above = light(plain.getPixel(middle, 2))
+            for (y in 0 until key.height) {
+                for (x in 0 until key.width) {
+                    val shape = coverage(focused[0], full, x, y)
+                    val at = "x $x y $y shape $shape"
+                    if (shape == 0f) {
+                        assertEquals(at, plain.getPixel(x, y), key.getPixel(x, y))
+                    } else if (line && y >= key.height - 6 && shape < 1f) {
+                        // Either of the two colors, as much as the shape covers
+                        val found = listOf(coverage(key, under, x, y), coverage(key, above, x, y))
+                        assertTrue("$at found $found", found.any { abs(it - shape) <= EDGE_TOLERANCE })
+                    }
+                }
+            }
+        }
+        withLine.forEach {
+            check(rest[it], rest[0], line = true)
+            check(focused[it], focused[0], line = true)
+        }
+        // The line is there, up to the edge, grey with the focus
+        val x = if (direction == LayoutDirection.Rtl) rest[0].width - 24 else 24
+        val y = rest[0].height - 3
+        withLine.forEach {
+            assertTrue(light(rest[it].getPixel(x, y)) > 180)
+            assertTrue("${light(focused[it].getPixel(x, y))}", light(focused[it].getPixel(x, y)) in 120..180)
         }
     }
 
     @Test
+    fun theBarStaysInsideTheKey() = check(LayoutDirection.Ltr, "barra")
+
+    @Test
     fun alsoRightToLeft() = check(LayoutDirection.Rtl, "barra_rtl")
 }
+
+/** The rounding of a pixel of the edge, on the few levels between the key at rest & the page */
+private const val EDGE_TOLERANCE = .06f
