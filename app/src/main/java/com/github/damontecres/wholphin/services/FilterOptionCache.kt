@@ -78,14 +78,26 @@ class FilterOptionCache
         suspend fun getFilterOptionValues(
             parentId: UUID?,
             filterOption: FilterBy<*, *>,
-            /** Wholphin-Personal: the kinds shown, which the languages & the featured ratings are asked for */
+            /** Wholphin-Personal: the kinds shown, which the languages are asked for */
             includeItemTypes: List<BaseItemKind>? = null,
+            /**
+             * Wholphin-Personal: ask the ratings too only for those kinds, as the featured titles do.
+             * A library does not: a tab of collections would be offered only the ratings of the box sets
+             */
+            ratingsOfKinds: Boolean = false,
         ): List<FilterValueOption> {
-            val cacheKey = FilterOptionCacheKey(serverRepository.currentUser?.id, parentId, filterOption, includeItemTypes)
+            val cacheKey =
+                FilterOptionCacheKey(
+                    serverRepository.currentUser?.id,
+                    parentId,
+                    filterOption,
+                    includeItemTypes,
+                    ratingsOfKinds,
+                )
             return try {
                 cache
-                    .getOrPut(cacheKey) { (userId, parentId, filterOption, includeItemTypes) ->
-                        getFilterOptionValues(userId, parentId, filterOption, includeItemTypes)
+                    .getOrPut(cacheKey) { (userId, parentId, filterOption, includeItemTypes, ratingsOfKinds) ->
+                        getFilterOptionValues(userId, parentId, filterOption, includeItemTypes, ratingsOfKinds)
                     }.orEmpty()
             } catch (ex: CancellationException) {
                 throw ex
@@ -101,6 +113,7 @@ class FilterOptionCache
             parentId: UUID?,
             filterOption: FilterBy<*, *>,
             includeItemTypes: List<BaseItemKind>?,
+            ratingsOfKinds: Boolean,
         ) = when (filterOption) {
             GenreFilter -> {
                 api.genreApi
@@ -142,8 +155,8 @@ class FilterOptionCache
                     .getQueryFiltersLegacy(
                         parentId = parentId,
                         userId = userId,
-                        // Wholphin-Personal: only those of these kinds, if said
-                        includeItemTypes = includeItemTypes,
+                        // Wholphin-Personal
+                        includeItemTypes = includeItemTypes.takeIf { ratingsOfKinds },
                     ).content.officialRatings
                     ?.map { r ->
                         val value = ratings[r] ?: 0
@@ -292,6 +305,7 @@ class FilterOptionCache
             val parentId: UUID?,
             val filterOption: FilterBy<*, *>,
             val includeItemTypes: List<BaseItemKind>?,
+            val ratingsOfKinds: Boolean,
         )
     }
 

@@ -505,7 +505,7 @@ class FeaturedTitles
         ): List<String> {
             val parents: Collection<UUID?> = chosen.ifEmpty { setOf(null) }
             return parents
-                .flatMap { filterOptionCache.getFilterOptionValues(it, OfficialRatingFilter, type.kinds) }
+                .flatMap { filterOptionCache.getFilterOptionValues(it, OfficialRatingFilter, type.kinds, ratingsOfKinds = true) }
                 .distinctBy { it.name }
                 .sortedWith(compareBy({ it.value as? Int ?: 0 }, { it.name }))
                 .map { it.name }

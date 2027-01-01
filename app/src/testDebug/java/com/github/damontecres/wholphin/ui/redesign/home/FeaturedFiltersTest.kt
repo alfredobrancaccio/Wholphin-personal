@@ -618,9 +618,9 @@ class FeaturedFiltersTest {
     fun theAgesAreThoseOfTheChosenLibrariesAndType() =
         runBlocking {
             val movies = listOf(BaseItemKind.MOVIE)
-            coEvery { genres.getFilterOptionValues(films.itemId, OfficialRatingFilter, movies) } returns
+            coEvery { genres.getFilterOptionValues(films.itemId, OfficialRatingFilter, movies, true) } returns
                 listOf(FilterValueOption("14+", 14), FilterValueOption("T", 0))
-            coEvery { genres.getFilterOptionValues(series.itemId, OfficialRatingFilter, movies) } returns
+            coEvery { genres.getFilterOptionValues(series.itemId, OfficialRatingFilter, movies, true) } returns
                 listOf(FilterValueOption("6+", 6), FilterValueOption("T", 0))
             val chosen = setOf(films.itemId, series.itemId)
             assertEquals(listOf("T", "6+", "14+"), titles().ratings(chosen, FeaturedType.MOVIES))
