@@ -57,6 +57,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - Share the featured places between libraries: balanced (default), proportional to their size, or without distinction. †
 - Order the featured titles by recently added, rating, random or "Dynamic", which mixes new titles, series you follow and suggestions and says why each one is there. †
 - Random and "Dynamic" featured titles change to ones not shown for a while, as often as you choose (every 4 hours by default, never while you are on the Home screen). †
+- Each audio and subtitle language appears once, named in the app's language, however files write it; preferred languages can be searched by name or code. †
 - "Continue watching" combined with "Next up" shows each series once, also on the Android TV home screen. †
 
 #### Movies, series and people

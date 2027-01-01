@@ -687,3 +687,7 @@ Scrivere nel rapporto l'elenco dei punti trovati, uno per uno: fatto, o perché 
 
 - Una pagina nuova con la storia in alto (titolo della copertina con il focus) usa sole copertine: `coverOnly` di `EntryCard`/`LibraryCard`, o `showLabels = false` con `description` per il lettore dello schermo.
 - Un nuovo modo di estrarre i titoli in evidenza passa da `FeaturedTitles.draw`, che applica la rotazione; quando cambiarli lo decide `FeaturedRefresh`, solo all'ingresso nella Home o all'apertura dell'app.
+
+## Lingue
+
+Per confrontare o nominare una lingua usare solo `util/LanguageCodes.kt` (`sameLanguage`, `languageName`, `languageOptions`); per chiedere titoli al server, `languageSpellings`. Non affidarsi alle tabelle di `Locale` di Android.

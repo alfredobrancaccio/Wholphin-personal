@@ -4,6 +4,7 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 ## Ultime funzioni (1 gennaio 2027): prima di tutto
 
+- [ ] **Lingue** (Fire TV, Android 7.1): nei filtri di librerie e contenuti in evidenza ogni lingua una volta sola; le scelte di prima restano e trovano tutti i titoli; nelle lingue preferite nomi in italiano, ricerca «tedesco», «German», «ger»; tracce nel player e nelle schede
 - [ ] **Persona, collezione e librerie con «Mostra dettagli», consigliati della musica**: sole copertine, nessuno spazio vuoto; «Mostra titoli» non c'è nel pannello; con «Mostra dettagli» spento torna come prima; episodi di una serie tra i dati in alto
 - [ ] **Aggiorna i titoli**: «Ogni ora» e poi un ritorno dopo un'ora, da un'altra pagina e dall'app in background; mai mentre guardi la Home; «A ogni apertura dell'app» e «Solo a mano»; dopo un cambio la fascia parte dal primo e il focus c'è
 - [ ] **Rotazione**: con più cambi di fila i titoli non si ripetono finché ce ne sono altri; con Dinamico cambia «Perché hai visto…»

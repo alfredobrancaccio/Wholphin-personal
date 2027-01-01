@@ -635,6 +635,19 @@ Solo ordini Casuale e Dinamico. Sostituisce il riposo di 21 giorni e la regola �
 
 *Rimozione*: con la nuova interfaccia.
 
+## 57. Lingue: una sola voce per lingua (2 gennaio 2027)
+
+Sulla Fire TV (Android 7.1.2) comparivano sia «eng»/«ita» sia «inglese»/«italiano». **Causa probabile, non riprodotta** (i test non usano le tabelle di Android): il riconoscimento si affidava alle tabelle del sistema per passare da tre a due lettere e per dare il nome; dove mancano, la sigla a tre lettere resta una lingua a parte. Inoltre i nomi per esteso («Italian») non erano riconosciuti da nessuna parte.
+
+- `util/LanguageTable.kt` (nuovo, generato dai dati del JDK): sigle a 2 e 3 lettere e nomi in inglese, italiano e nella lingua stessa; `LanguageCodes.kt` aggiunge le sigle doppie e altri nomi, ignora maiuscole, spazi, paese e parentesi, mette l'iniziale maiuscola. Una sigla sconosciuta resta com'è. Le regole di scelta delle tracce non cambiano.
+- **Richieste al server** (`GetItemsFilter.applyTo`, `languageSpellings`): per ogni lingua scelta vanno le sigle, i nomi e le scritture viste dal server dall'avvio; le scelte salvate restano valide e non vengono riscritte. Una scrittura insolita (per esempio «it-IT») mai salvata è nota solo dopo che l'elenco dei filtri è stato letto.
+- **Lingue preferite** (`ServerLanguages.kt`): nome nella lingua dell'app, ordine alfabetico, ricerca per nome italiano, inglese e sigla; le varianti del server restano separate. Si salva la sigla a tre lettere come prima: varianti con la stessa sigla non si distinguono dopo la scelta. La vecchia schermata di upstream non cambia.
+- File upstream toccati: `LanguageCodes.kt`, `GetItemsFilter.kt`, `FilterOptionCache.kt`, `UserPreferencesViewModel.kt`, `PreferredLanguage.kt`, `SimpleMediaStream.kt`, `personal/SubtitlesKey.kt`, `SpecialPanels.kt`.
+
+Test: `LanguageCodesTest`, `FeaturedFiltersTest`. **Non provato** su Android 7.1 né con un server vero.
+
+*Rimozione*: quando upstream riconosce le lingue allo stesso modo.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.
