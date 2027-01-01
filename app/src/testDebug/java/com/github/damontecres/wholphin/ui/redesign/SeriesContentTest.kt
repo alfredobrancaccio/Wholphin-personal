@@ -534,6 +534,118 @@ class SeriesContentTest {
         focused("episode_0")
     }
 
+    private fun exists(
+        tag: String,
+        index: Int,
+    ) = composeTestRule.onAllNodesWithTag("${tag}_$index").fetchSemanticsNodes().isNotEmpty()
+
+    private fun cardLefts() =
+        (0..9)
+            .filter { exists("episode", it) }
+            .associateWith {
+                composeTestRule
+                    .onNodeWithTag("episode_$it")
+                    .fetchSemanticsNode()
+                    .positionInRoot.x
+            }
+
+    /** Milliseconds from [key] until the old cards have gone, & until the new ones are still */
+    private fun durationOf(key: Key): Pair<Int, Int> {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { pressKey(key) }
+        var gone = 0
+        var still = 0
+        var before = cardLefts()
+        for (frame in 1..80) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            val now = cardLefts()
+            if (exists("leaving_episode")) gone = (frame + 1) * 16
+            if (now != before) still = frame * 16
+            before = now
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        return gone to still
+    }
+
+    @Test
+    fun theArrowsChangeSeasonAsLongAsTheNamesDo() {
+        onTheFirstEpisode(count = 3)
+        // By the names, forwards & backwards
+        press(listOf(Key.DirectionUp))
+        val namesForward = durationOf(Key.DirectionRight)
+        val namesBack = durationOf(Key.DirectionLeft)
+        // By the arrows, from the last episode & from the first
+        press(listOf(Key.DirectionDown))
+        press(List(5) { Key.DirectionRight })
+        onEpisode(1, 5)
+        val forward = durationOf(Key.DirectionRight)
+        onEpisode(2, 0)
+        val back = durationOf(Key.DirectionLeft)
+        onEpisode(1, 5)
+        println("Season change, ms (old gone, new still): names $namesForward $namesBack, arrows $forward $back")
+        listOf(forward to namesForward, back to namesBack).forEach { (arrows, names) ->
+            assertEquals(names.first.toFloat(), arrows.first.toFloat(), 32f)
+            assertEquals(names.second.toFloat(), arrows.second.toFloat(), 64f)
+            assert(arrows.second in 500..760) { "$arrows" }
+        }
+    }
+
+    private fun cardLeft(index: Int) = cardLefts().getValue(index)
+
+    /** On the last episode of the first season, right to a season which does not answer */
+    private fun crossingToALateSeason() {
+        onTheFirstEpisode(count = 3)
+        press(List(5) { Key.DirectionRight })
+        slow = true
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+    }
+
+    /** Frame by frame, each one laid out before the next */
+    private fun leftAfter(frames: Int) =
+        (1..frames)
+            .map {
+                composeTestRule.mainClock.advanceTimeByFrame()
+                cardLeft(0)
+            }.last()
+
+    private fun inPlace(): Float {
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        return cardLeft(0)
+    }
+
+    @Test
+    fun aSeasonArrivingSoonComesInWithoutEmptyPlaces() {
+        crossingToALateSeason()
+        composeTestRule.mainClock.advanceTimeBy(240)
+        val hidden = cardLeft(0)
+        state = arrived(1)
+        val coming = leftAfter(frames = 7)
+        val place = inPlace()
+        onEpisode(2, 0)
+        // Held at the start of its way until then, and coming in from there
+        assert(hidden > place + 200) { "$hidden $place" }
+        assert(coming > place + 50 && coming < hidden) { "$coming $place $hidden" }
+    }
+
+    @Test
+    fun aSeasonArrivingLateShowsEmptyPlacesThenComesIn() {
+        crossingToALateSeason()
+        composeTestRule.mainClock.advanceTimeBy(240)
+        val hidden = cardLeft(0)
+        composeTestRule.mainClock.advanceTimeBy(1_200)
+        val empty = cardLeft(0)
+        state = arrived(1)
+        val coming = leftAfter(frames = 7)
+        val place = inPlace()
+        onEpisode(2, 0)
+        assert(hidden > place + 200) { "$hidden $place" }
+        assertEquals(place, empty, 16f)
+        assert(coming > place + 50) { "$coming $place" }
+    }
+
     private fun intoASeasonWithNothing(failed: Boolean) {
         onTheFirstEpisode()
         press(List(5) { Key.DirectionRight })

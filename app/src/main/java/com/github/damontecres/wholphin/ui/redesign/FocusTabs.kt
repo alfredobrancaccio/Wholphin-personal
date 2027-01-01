@@ -203,11 +203,15 @@ private fun Tab(
 class TabMotion internal constructor(
     private val direction: Int,
     private val rtl: Boolean,
+    from: Int = 0,
 ) {
     private val end = Motion.NEW_ENTER_DELAY_MS + Motion.NEW_ENTER_MS + Motion.NEW_STAGGER_MS * MAX_STAGGERED
 
     /** Milliseconds since the change */
-    internal val clock = Animatable(if (direction == 0) end.toFloat() else 0f)
+    internal val clock = Animatable(if (direction == 0) end.toFloat() else from.toFloat())
+
+    /** The same change with the new contents yet to come in, from [from] milliseconds */
+    internal fun again(from: Int) = TabMotion(direction, rtl, from)
 
     /** Whether the old contents are still to be drawn */
     val leaving: Boolean get() = clock.value < Motion.OLD_EXIT_MS

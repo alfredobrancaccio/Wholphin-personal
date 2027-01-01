@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import com.github.damontecres.wholphin.ui.timeRemaining
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
 import com.github.damontecres.wholphin.ui.util.LocalSpoilers
 import com.github.damontecres.wholphin.ui.util.spoilerFree
+import kotlinx.coroutines.delay
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.extensions.ticks
 import java.util.UUID
@@ -70,6 +72,9 @@ import kotlin.time.Duration
 
 /** The height of the episode cards, as in the episodes page */
 internal val EpisodeHeight = 120.dp
+
+/** A season reached with the arrows shows its empty places only after this long without its episodes */
+internal const val EMPTY_PLACES_AFTER_MS = 300L
 
 /** Between the seasons and the outline of the episodes */
 private val SeasonGap = 14.dp
@@ -84,6 +89,48 @@ private class ShownEpisodes {
     var season: UUID? = null
     var episodes: List<BaseItem?> = emptyList()
     var motion: TabMotion? = null
+}
+
+/**
+ * How the cards come in. From the arrows to a season whose episodes are not there, the episodes come in
+ * when they arrive, & the empty places only if that takes long. Otherwise it is [motion] itself
+ */
+@Composable
+private fun rememberEntering(
+    motion: TabMotion,
+    state: SeriesPageState,
+    crossing: SeasonCrossing,
+): TabMotion {
+    val late =
+        remember(motion) {
+            Snapshot.withoutReadObservation { state.episodesLoading && crossing.pending?.season == state.season }
+        }
+    var waited by remember(motion) { mutableStateOf(false) }
+    if (late) {
+        LaunchedEffect(motion) {
+            delay(EMPTY_PLACES_AFTER_MS)
+            waited = true
+        }
+    }
+    val entering =
+        remember(motion, state.episodesLoading, waited) {
+            val gone = Snapshot.withoutReadObservation { motion.clock.value > Motion.OLD_EXIT_MS }
+            when {
+                !late -> motion
+
+                // Never run: not seen
+                state.episodesLoading && !waited -> motion.again(0)
+
+                // Once the old ones have left, from their start
+                gone -> motion.again(Motion.NEW_ENTER_DELAY_MS)
+
+                else -> motion
+            }
+        }
+    LaunchedEffect(entering) {
+        if (entering !== motion && !(state.episodesLoading && !waited)) entering.run()
+    }
+    return entering
 }
 
 private class Ghost(
@@ -166,6 +213,7 @@ private fun SeasonsAndEpisodesRows(
     onEpisodeFocused: (Int) -> Unit,
 ) {
     val scroll = rememberRowScroll(episodeList)
+    val entering = rememberEntering(motion, state, crossing)
     val shown = remember { ShownEpisodes() }
     // Read before the row is laid out again: the cards of the previous season, where they are
     val ghosts =
@@ -181,7 +229,7 @@ private fun SeasonsAndEpisodesRows(
     SideEffect {
         shown.season = state.episodesSeason
         shown.episodes = state.episodes
-        shown.motion = motion
+        shown.motion = entering
     }
     val leaving by remember(motion) { derivedStateOf { motion.leaving } }
     val margin = LocalStartMargin.current
@@ -261,7 +309,7 @@ private fun SeasonsAndEpisodesRows(
                                     scroll
                                         .element(index)
                                         .then(
-                                            motion.enter(focused = { memory.focused == "episode:$index" }) {
+                                            entering.enter(focused = { memory.focused == "episode:$index" }) {
                                                 index - episodeList.firstVisibleItemIndex
                                             },
                                         ).then(if (index == entryEpisode) Modifier.focusRequester(target) else Modifier)
