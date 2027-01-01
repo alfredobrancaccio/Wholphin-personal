@@ -307,6 +307,26 @@ class SeriesContentTest {
     }
 
     @Test
+    fun onTheEpisodesTheStorySlidesOnceAndNotWithTheKeyHeld() {
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+        composeTestRule.mainClock.advanceTimeBy(80)
+        assertEquals("Episodio 1-2", storyTitle())
+        assertTrue(left("story_title") < 96f)
+        composeTestRule.mainClock.advanceTimeBy(64)
+        assertEquals("Episodio 1-3", storyTitle())
+        assertTrue(left("story_title") > 96f)
+        // Held down: the repeats change the text at once
+        composeTestRule.onRoot().performKeyInput { advanceEventTime(900) }
+        composeTestRule.mainClock.advanceTimeBy(48)
+        assertEquals(96f, left("story_title"), .01f)
+        composeTestRule.onRoot().performKeyInput { keyUp(Key.DirectionRight) }
+        composeTestRule.mainClock.autoAdvance = true
+    }
+
+    @Test
     fun theSeasonNameIsOnTheMarginOfTitleAndEpisodes() {
         show()
         val season = composeTestRule.onNodeWithText("Stagione 1", useUnmergedTree = true).getUnclippedBoundsInRoot()

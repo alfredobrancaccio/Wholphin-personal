@@ -102,6 +102,8 @@ fun SeriesContent(
     // Keys really pressed on the page: the focus may move by itself
     var presses by rememberSaveable { mutableIntStateOf(0) }
     val mainMenu = LocalMainMenu.current
+    // Whether the key last pressed is held down. Not state: read only when the episode changes
+    val held = remember { BooleanArray(1) }
     val entry = state.entry
     // Where the page opened, for Back from the rows: -1 until the episodes are known
     var openSeason by rememberSaveable { mutableIntStateOf(-1) }
@@ -279,13 +281,17 @@ fun SeriesContent(
     }
     // The one shown, kept while it leaves
     val shownEpisode = remember { arrayOfNulls<BaseItem>(1) }
+    val shownPlace = remember { IntArray(1) }
 
     LiftLayout(
         rows = rows,
         places = LiftPlaces.Series,
         modifier =
             modifier.pageVeil(PageVeil.Series) { reach.value }.onPreviewKeyEvent {
-                if (it.type == KeyEventType.KeyDown && it.key != Key.Back) presses++
+                if (it.type == KeyEventType.KeyDown && it.key != Key.Back) {
+                    presses++
+                    held[0] = it.nativeKeyEvent.repeatCount > 0
+                }
                 false
             },
         backdrop = { backdrop() },
@@ -326,7 +332,10 @@ fun SeriesContent(
                     state.episodes
                         .takeIf { index in it.indices }
                         ?.get(index)
-                        ?.let { shownEpisode[0] = it }
+                        ?.let {
+                            shownEpisode[0] = it
+                            shownPlace[0] = index
+                        }
                 }
                 // Wholphin-Personal: "No spoilers"
                 shownEpisode[0]?.let { spoilerFree(it) }?.let { episode ->
@@ -334,7 +343,9 @@ fun SeriesContent(
                     EpisodeStory(
                         episode = episode,
                         streams = remember(streams, resources) { episodeStreamLine(resources, streams) },
+                        place = shownPlace[0],
                         moving = { change.value == 1f },
+                        held = { held[0] },
                         onPlotWidth = { plotWidth = it },
                     )
                 }
