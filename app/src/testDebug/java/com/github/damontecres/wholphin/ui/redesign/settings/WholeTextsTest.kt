@@ -314,7 +314,7 @@ abstract class WholeTextsTest {
                 every { libraries } returns flowOf(emptyList())
                 coEvery { genres() } returns emptyMap()
             }
-        val viewModel = FeaturedSettingsViewModel(titles, models.store)
+        val viewModel = FeaturedSettingsViewModel(titles, mockk(relaxed = true), models.store)
         setContent(models) { FeaturedSettingsPage(models.prefs, viewModel = viewModel) }
         walk()
     }

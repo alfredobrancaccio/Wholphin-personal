@@ -102,8 +102,6 @@ private val ReasonSize = 14.sp
 private const val REASON_ALPHA = .72f
 private const val PLOT_LINES = 2
 
-internal const val FEATURED_MS = 8000
-
 /** Why a title is featured, [short] when [text] does not fit whole */
 data class FeaturedReason(
     val text: String,
@@ -165,6 +163,7 @@ internal fun FeaturedBand(
     onDown: () -> Unit,
     modifier: Modifier = Modifier,
     label: @Composable (BaseItem) -> FeaturedReason? = { null },
+    seconds: Int = FEATURED_SECONDS,
 ) {
     val at = index.coerceIn(0, items.lastIndex)
     val item = items[at]
@@ -199,13 +198,14 @@ internal fun FeaturedBand(
     val running =
         focused &&
             animations &&
+            seconds != FEATURED_NEVER &&
             items.size > 1 &&
             LocalWindowInfo.current.isWindowFocused &&
             menu?.isOpen != true &&
             lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     val progress = remember { Animatable(0f) }
     val currentOnIndex by rememberUpdatedState(onIndex)
-    LaunchedEffect(at, running, items.size, pressed) {
+    LaunchedEffect(at, running, items.size, pressed, seconds) {
         if (!running) return@LaunchedEffect
         progress.snapTo(0f)
         val next = (at + 1) % items.size
@@ -218,7 +218,7 @@ internal fun FeaturedBand(
                     ?.let { prefetchToDiskCache(context, context.imageLoader, listOf(it)) }
                 logoUrl(items[next])?.let { Logos.load(context, it, logoSize(density)) }
             }
-        progress.animateTo(1f, tween(FEATURED_MS, easing = LinearEasing))
+        progress.animateTo(1f, tween(seconds * 1000, easing = LinearEasing))
         ready.join()
         leaving = item
         currentOnIndex(next)

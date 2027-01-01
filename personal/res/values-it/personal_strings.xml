@@ -273,4 +273,11 @@
         <item quantity="other">Azzera %d generi esclusi</item>
     </plurals>
     <string name="personal_genres_unknown">Nessun genere da mostrare</string>
+    <string name="personal_featured_seconds">Durata di ogni titolo</string>
+    <string name="personal_featured_seconds_value" tools:ignore="PluralsCandidate">%1$d secondi</string>
+    <string name="personal_featured_seconds_never">Mai</string>
+    <string name="personal_featured_redraw">Cambia titoli adesso</string>
+    <string name="personal_featured_redraw_working">Aggiornamento in corso…</string>
+    <string name="personal_featured_redraw_done">Titoli aggiornati</string>
+    <string name="personal_featured_redraw_failed">Il server non risponde: restano i titoli di prima</string>
 </resources>

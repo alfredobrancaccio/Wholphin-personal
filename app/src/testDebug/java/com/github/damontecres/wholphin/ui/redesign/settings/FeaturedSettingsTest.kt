@@ -25,15 +25,19 @@ import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.home.FEATURED_NEVER
+import com.github.damontecres.wholphin.ui.redesign.home.FEATURED_SECONDS
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedFilters
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedOrder
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedQuality
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedTitles
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedVisits
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
@@ -82,6 +86,7 @@ class FeaturedSettingsTest {
             }
         }
     private lateinit var models: SettingsModels
+    private val visits = mockk<FeaturedVisits> { every { number } returns flowOf(2) }
     private var qualities = listOf(FeaturedQuality.HD, FeaturedQuality.UHD)
 
     /** 0 general, 1 from where, 2 filters, 3 order */
@@ -99,7 +104,7 @@ class FeaturedSettingsTest {
 
     private fun show() {
         models = SettingsModels()
-        val viewModel = FeaturedSettingsViewModel(titles, models.store)
+        val viewModel = FeaturedSettingsViewModel(titles, visits, models.store)
         composeTestRule.setContent {
             models.Provide {
                 WholphinTheme {
@@ -159,7 +164,7 @@ class FeaturedSettingsTest {
         settle { saved.minRating == 7 }
         focused("7 o più")
 
-        line(0, 2)
+        line(0, 3)
         composeTestRule.onNodeWithTag("featured_reset").assertIsFocused()
         press(Key.DirectionCenter)
         settle { saved == FeaturedFilters() }
@@ -169,7 +174,7 @@ class FeaturedSettingsTest {
     fun theReasonIsOfferedOnlyWithTheDynamicOrder() {
         saved = FeaturedFilters(order = FeaturedOrder.DYNAMIC, minRating = 7)
         show()
-        line(3, 1)
+        line(3, 2)
         composeTestRule.onNodeWithTag("featured_reason").assertIsFocused()
         // The check of the filters waits a little, on a real clock
         coVerify(timeout = 5000) { titles.find(any()) }
@@ -319,6 +324,67 @@ class FeaturedSettingsTest {
         press(Key.DirectionCenter)
         assertFalse(models.prefs.interfacePreferences.homeFeaturedHidden)
         shows("Da dove")
+    }
+
+    @Test
+    fun theDurationIsScrolledAndResetPutsItBack() {
+        show()
+        line(0, 2)
+        focused("8 secondi")
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp, 2)
+        press(Key.DirectionCenter)
+        settle { saved.seconds == 10 }
+        // Only how it looks: the same titles
+        assertEquals(FeaturedFilters(), saved.chosen)
+        assertFalse(saved.asksServer)
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp, 30)
+        press(Key.DirectionCenter)
+        settle { saved.seconds == FEATURED_NEVER }
+        focused("Mai")
+        line(0, 3)
+        press(Key.DirectionCenter)
+        settle { saved.seconds == FEATURED_SECONDS }
+    }
+
+    @Test
+    fun newTitlesAreOfferedOnlyForThoseDrawn() {
+        listOf(FeaturedOrder.RECENT, FeaturedOrder.RATING).forEach {
+            assertFalse(it.name, it in listOf(FeaturedOrder.RANDOM, FeaturedOrder.DYNAMIC))
+        }
+        show()
+        assertTrue(composeTestRule.onAllNodes(hasText("Cambia titoli adesso")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun newTitlesAtOnceAndOnlyOnePressAtATime() {
+        saved = FeaturedFilters(order = FeaturedOrder.RANDOM, seconds = 12)
+        val server = CompletableDeferred<Unit>()
+        coEvery { titles.redraw(any(), any()) } coAnswers { server.await() }
+        show()
+        line(3, 1)
+        composeTestRule.onNodeWithTag("featured_redraw").assertIsFocused()
+        press(Key.DirectionCenter)
+        settle { composeTestRule.onAllNodes(hasText("Aggiornamento in corso", true)).fetchSemanticsNodes().isNotEmpty() }
+        press(Key.DirectionCenter, 2)
+        server.complete(Unit)
+        settle { composeTestRule.onAllNodes(hasText("Titoli aggiornati")).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.onNodeWithTag("featured_redraw").assertIsFocused()
+        coVerify(exactly = 1) { titles.redraw(saved.chosen, 2) }
+    }
+
+    @Test
+    fun newTitlesWithoutTheServer() {
+        saved = FeaturedFilters(order = FeaturedOrder.DYNAMIC)
+        coEvery { titles.redraw(any(), any()) } throws IllegalStateException("offline")
+        show()
+        line(3, 1)
+        press(Key.DirectionCenter)
+        settle {
+            composeTestRule.onAllNodes(hasText("restano i titoli di prima", true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithTag("featured_redraw").assertIsFocused()
     }
 
     @Test

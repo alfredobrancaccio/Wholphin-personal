@@ -32,15 +32,20 @@ import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.preferences.ConditionalPreferences
 import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.redesign.HomeFeaturedPreference
+import com.github.damontecres.wholphin.ui.redesign.home.FEATURED_NEVER
+import com.github.damontecres.wholphin.ui.redesign.home.FILTERED_TIMEOUT_MS
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedDistribution
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedFilters
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedOrder
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedQuality
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedTitles
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedType
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedVisits
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +60,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.time.LocalDate
 import java.util.UUID
@@ -63,11 +70,18 @@ import javax.inject.Inject
 /** After the last change, before asking whether any title is left */
 private const val CHECK_AFTER_MS = 700L
 
+/** How long the end of a new draw is said */
+private const val REDRAW_SAID_MS = 4000L
+
+/** "Change titles now" */
+enum class Redraw { IDLE, WORKING, DONE, FAILED }
+
 @HiltViewModel
 class FeaturedSettingsViewModel
     @Inject
     constructor(
         private val titles: FeaturedTitles,
+        private val visits: FeaturedVisits,
         val preferenceDataStore: DataStore<AppPreferences>,
     ) : ViewModel() {
         private val _filters = MutableStateFlow<FeaturedFilters?>(null)
@@ -195,6 +209,34 @@ class FeaturedSettingsViewModel
             }
         }
 
+        private val _redraw = MutableStateFlow(Redraw.IDLE)
+
+        /** What the line which asks for new titles says */
+        val redraw: StateFlow<Redraw> = _redraw
+
+        private var redrawing: Job? = null
+
+        /** New titles at once. Another press while it works does nothing */
+        fun redraw() {
+            val filters = _filters.value?.chosen ?: return
+            if (_redraw.value == Redraw.WORKING) return
+            _redraw.value = Redraw.WORKING
+            redrawing?.cancel()
+            redrawing =
+                viewModelScope.launchIO {
+                    // Also if the page is left meanwhile
+                    val done =
+                        withContext(NonCancellable) {
+                            withTimeoutOrNull(FILTERED_TIMEOUT_MS) {
+                                orNull("new titles") { titles.redraw(filters, visits.number.first()) }
+                            }
+                        }
+                    _redraw.value = if (done == null) Redraw.FAILED else Redraw.DONE
+                    delay(REDRAW_SAID_MS)
+                    _redraw.value = Redraw.IDLE
+                }
+        }
+
         /** Null if the server does not answer */
         private suspend fun <T> orNull(
             what: String,
@@ -257,6 +299,8 @@ private val FromYear = line(R.string.personal_featured_from_year)
 private val Unwatched = line(R.string.personal_featured_unwatched)
 private val Order = line(R.string.personal_featured_order)
 private val Reason = line(R.string.personal_featured_show_reason)
+private val Seconds = line(R.string.personal_featured_seconds)
+private val ChangeNow = line(R.string.personal_featured_redraw)
 private val Count = line(R.string.personal_featured_count)
 private val Reset = line(R.string.personal_featured_reset)
 
@@ -274,7 +318,7 @@ private val groups =
         PreferenceGroup(
             title = R.string.personal_featured_group_general,
             preferences = listOf(Show),
-            conditionalPreferences = listOf(ConditionalPreferences({ it.shown }, listOf(Count, Reset))),
+            conditionalPreferences = listOf(ConditionalPreferences({ it.shown }, listOf(Count, Seconds, Reset))),
         ),
         group(R.string.personal_featured_group_source, Libraries, Distribution, Type),
         PreferenceGroup(
@@ -294,6 +338,7 @@ private val groups =
             conditionalPreferences =
                 listOf(
                     ConditionalPreferences({ it.shown }, listOf(Order)),
+                    ConditionalPreferences({ it.shown && it.filters.order in drawnOrders }, listOf(ChangeNow)),
                     ConditionalPreferences({ it.shown && it.filters.order == FeaturedOrder.DYNAMIC }, listOf(Reason)),
                 ),
         ),
@@ -301,6 +346,12 @@ private val groups =
 
 private val ratings = listOf(null, 5, 6, 7, 8, 9)
 private val counts = (3..10).toList()
+
+/** "Never" is the top of the wheel */
+private val seconds = (5..30).toList() + FEATURED_NEVER
+
+/** Those drawn, which can be drawn again */
+private val drawnOrders = setOf(FeaturedOrder.RANDOM, FeaturedOrder.DYNAMIC)
 
 @Composable
 fun FeaturedSettingsPage(
@@ -327,6 +378,7 @@ fun FeaturedSettingsPage(
 
     val audio by viewModel.audio.collectAsStateWithLifecycle()
     val subtitles by viewModel.subtitles.collectAsStateWithLifecycle()
+    val redraw by viewModel.redraw.collectAsStateWithLifecycle()
 
     SettingsLayout(
         title = stringResource(R.string.personal_home_featured),
@@ -385,6 +437,38 @@ fun FeaturedSettingsPage(
                     title = title,
                     onClick = { viewModel.change { FeaturedFilters() } },
                     modifier = rowModifier.testTag("featured_reset"),
+                )
+            }
+
+            ChangeNow -> {
+                SettingRow(
+                    title = title,
+                    state =
+                        when (redraw) {
+                            Redraw.IDLE -> null
+                            Redraw.WORKING -> stringResource(R.string.personal_featured_redraw_working)
+                            Redraw.DONE -> stringResource(R.string.personal_featured_redraw_done)
+                            Redraw.FAILED -> stringResource(R.string.personal_featured_redraw_failed)
+                        },
+                    onClick = { viewModel.redraw() },
+                    modifier = rowModifier.testTag("featured_redraw"),
+                )
+            }
+
+            Seconds -> {
+                SelectorRow(
+                    title = title,
+                    options = seconds,
+                    value = filters.seconds,
+                    label = {
+                        if (it == FEATURED_NEVER) {
+                            stringResource(R.string.personal_featured_seconds_never)
+                        } else {
+                            stringResource(R.string.personal_featured_seconds_value, it)
+                        }
+                    },
+                    onSelect = { value -> viewModel.change { it.copy(seconds = value) } },
+                    modifier = rowModifier,
                 )
             }
 

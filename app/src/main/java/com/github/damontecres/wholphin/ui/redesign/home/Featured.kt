@@ -20,6 +20,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.api.client.ApiClient
@@ -74,7 +76,7 @@ internal fun featuredFromRows(
 private const val REQUEST_TIMEOUT_MS = 3000L
 
 /** The rows are already there: a slow server may take longer */
-private const val FILTERED_TIMEOUT_MS = 8000L
+internal const val FILTERED_TIMEOUT_MS = 8000L
 
 /** The titles [filters] have chosen */
 data class FilteredTitles(
@@ -105,6 +107,9 @@ class FeaturedViewModel
         /** Null until the first answer. Those of other filters are not to be shown */
         val filtered: StateFlow<FilteredTitles?> = _filtered
 
+        /** Those the user asked for, see [FeaturedTitles.redraw] */
+        val redraws: StateFlow<Redrawn?> = titles.redrawn
+
         private var filtering: Job? = null
         private var filteredFor: Triple<FeaturedFilters, Any, Int>? = null
 
@@ -112,6 +117,16 @@ class FeaturedViewModel
 
         /** Null until the answer */
         val items: StateFlow<List<BaseItem>?> = _items
+
+        init {
+            // Asked for in the settings while this Home is behind them: already here when it comes back
+            viewModelScope.launchIO {
+                titles.redrawn.drop(1).filterNotNull().collect {
+                    filtering?.cancel()
+                    _filtered.value = it.titles
+                }
+            }
+        }
 
         private var askedCount = 0
         private var starting: Job? = null
@@ -199,7 +214,7 @@ class FeaturedViewModel
                 }
             val drawn = draw.items.map { draw.titles[it.id] ?: DrawnTitle(it.id) }
             val items = if (dynamic) draw.items.map { it.data } else emptyList()
-            titles.keep(DrawnTitles(filters, visit, drawn, items))
+            titles.keep(DrawnTitles(filters, visit, drawn, items, homeLibraries))
             if (dynamic) titles.noteShown(drawn)
             return FilteredTitles(filters, draw.items, if (dynamic) drawn.associateBy { it.id } else emptyMap())
         }

@@ -77,6 +77,12 @@ fun HomeScreen(
     // How it looks does not ask for other titles
     val filters = saved?.chosen
     val showReason = saved?.showReason == true
+    val redrawn =
+        featuredModel
+            ?.redraws
+            ?.collectAsStateWithLifecycle()
+            ?.value
+            ?.number ?: 0
     // The user's filters ask for them after the rows, which leave them their place
     val filtered = filters?.asksServer == true
     val loaded = state.loadingState == LoadingState.Success
@@ -231,6 +237,8 @@ fun HomeScreen(
                         // With its place in its row, so that what the menu does changes that row
                         menu = { onLongClickItem(placeOf(currentRows, it), it) },
                     ),
+                featuredSeconds = saved?.seconds ?: FEATURED_SECONDS,
+                featuredDraw = redrawn,
                 featuredLabel = { item -> reasons[item.id]?.takeIf { showReason }?.let { featuredLabel(it) } },
                 modifier = modifier.pageVeil(PageVeil.Home),
             )

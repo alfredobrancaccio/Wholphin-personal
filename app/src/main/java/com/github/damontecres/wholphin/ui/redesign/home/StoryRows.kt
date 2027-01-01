@@ -186,6 +186,10 @@ internal fun StoryRows(
     /** They are about to come: their place is kept */
     featuredWaiting: Boolean = false,
     featuredLabel: @Composable (BaseItem) -> FeaturedReason? = { null },
+    /** How long each featured title stays, see [FeaturedFilters.seconds] */
+    featuredSeconds: Int = FEATURED_SECONDS,
+    /** One more each time new ones are asked for: they start from the first */
+    featuredDraw: Int = 0,
     places: RowPlaces = RowPlaces.Home,
     /** The row the page goes to without having the focus, such as in a preview. Null to leave it be */
     follow: Int? = null,
@@ -202,6 +206,12 @@ internal fun StoryRows(
     var onBand by rememberSaveable { mutableStateOf(hasBand && position.row < 0) }
     var bandItem by rememberSaveable { mutableStateOf<String?>(null) }
     var bandAt by rememberSaveable { mutableIntStateOf(0) }
+    var seenDraw by rememberSaveable { mutableIntStateOf(featuredDraw) }
+    if (seenDraw != featuredDraw) {
+        seenDraw = featuredDraw
+        bandItem = null
+        bandAt = 0
+    }
     val bandIndex =
         featured.indexOfFirst { it.id.toString() == bandItem }.takeIf { it >= 0 }
             ?: bandAt.coerceIn(0, (featured.size - 1).coerceAtLeast(0))
@@ -395,6 +405,7 @@ internal fun StoryRows(
                 },
                 actions = featuredActions!!,
                 label = featuredLabel,
+                seconds = featuredSeconds,
                 showLogo = showLogo,
                 rowTop = BandRowTop,
                 requester = bandRequester,

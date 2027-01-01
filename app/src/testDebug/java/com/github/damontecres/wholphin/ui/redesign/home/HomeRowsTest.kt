@@ -107,6 +107,8 @@ class HomeRowsTest {
     private var featured by mutableStateOf(emptyList<BaseItem>())
     private var featuredWaiting by mutableStateOf(false)
     private var reason by mutableStateOf<FeaturedReason?>(null)
+    private var seconds by mutableStateOf(8)
+    private var draw by mutableStateOf(0)
     private var fontScale by mutableStateOf(1f)
     private val menu = MainMenu()
     private val backdrops = mutableListOf<String>()
@@ -303,6 +305,8 @@ class HomeRowsTest {
                     featured = featured,
                     featuredWaiting = featuredWaiting,
                     featuredLabel = { reason },
+                    featuredSeconds = seconds,
+                    featuredDraw = draw,
                     featuredActions =
                         FeaturedActions(
                             open = { calls += "open ${it.name}" },
@@ -872,6 +876,49 @@ class HomeRowsTest {
         elapse(20_000)
         press(Key.DirectionUp)
         shownTitle("Uno")
+    }
+
+    @Test
+    fun theDurationIsTheChosenOne() {
+        seconds = 20
+        showBand()
+        elapse(15_000)
+        shownTitle("Uno")
+        elapse(5_000)
+        shownTitle("Due")
+        seconds = 5
+        settle()
+        elapse(5_000)
+        shownTitle("Quattro")
+    }
+
+    @Test
+    fun neverOnlyTheKeysChangeTheTitle() {
+        seconds = 0
+        showBand()
+        elapse(60_000)
+        shownTitle("Uno")
+        press(Key.DirectionRight)
+        shownTitle("Due")
+        press(Key.DirectionLeft)
+        shownTitle("Uno")
+        focused("featured_play")
+    }
+
+    @Test
+    fun newTitlesStartFromTheFirst() {
+        showBand()
+        press(Key.DirectionRight)
+        shownTitle("Due")
+        // Back from the settings with new ones, one of which was shown
+        visible = false
+        settle()
+        featured = titles("Nove", "Due", "Sette")
+        draw = 1
+        visible = true
+        settle()
+        shownTitle("Nove")
+        focused("featured_play")
     }
 
     /** OK pressed while the titles change by themselves is for the one which was being looked at */

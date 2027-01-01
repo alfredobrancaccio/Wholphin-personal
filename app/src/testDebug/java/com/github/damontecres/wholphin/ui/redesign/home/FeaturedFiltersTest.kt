@@ -457,6 +457,142 @@ class FeaturedFiltersTest {
     }
 
     @Test
+    fun theDurationAsksForNothing() {
+        assertEquals(8, Json.decodeFromString<FeaturedFilters>("{}").seconds)
+        assertEquals(8, Json.decodeFromString<FeaturedFilters>("""{"minRating":7}""").seconds)
+        val changed = FeaturedFilters(order = FeaturedOrder.RANDOM, seconds = 20)
+        assertEquals(FeaturedFilters(order = FeaturedOrder.RANDOM), changed.chosen)
+        assertFalse(FeaturedFilters(seconds = FEATURED_NEVER).asksServer)
+        assertEquals(changed, Json.decodeFromString<FeaturedFilters>(Json.encodeToString(changed)))
+    }
+
+    /** [names] on the server, which gives them in any order */
+    private fun pool(vararg names: String) {
+        val all = names.map { title(it) }
+        answer = { request ->
+            val ids = request.ids
+            if (ids == null) all.shuffled().take(request.limit!!) else all.filter { it.id in ids }
+        }
+    }
+
+    @Test
+    fun newTitlesLeaveThoseShownWhenThereAreOthers() =
+        runBlocking {
+            val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE, count = 3)
+            pool("A", "B", "C", "D", "E", "F", "G", "H")
+            val home = viewModel()
+            home.loadFiltered(filters, load())
+            val first =
+                home.filtered.value!!
+                    .items
+                    .map { it.id }
+            val titles = titles()
+            titles.redraw(filters, 0)
+            val new =
+                titles.redrawn.value!!
+                    .titles.items
+                    .map { it.id }
+            assertEquals(3, new.size)
+            assertTrue(new.none { it in first })
+            // Kept, also for the next start of the app
+            val again = viewModel()
+            again.loadFiltered(filters, load())
+            assertEquals(
+                new,
+                again.filtered.value!!
+                    .items
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun withFewTitlesThoseShownComeBackAfterTheOthers() =
+        runBlocking {
+            val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE, count = 3)
+            pool("A", "B", "C", "D")
+            val titles = titles()
+            titles.redraw(filters, 0)
+            val first =
+                titles.redrawn.value!!
+                    .titles.items
+                    .map { it.id }
+            titles.redraw(filters, 0)
+            val new =
+                titles.redrawn.value!!
+                    .titles.items
+                    .map { it.id }
+            assertEquals(3, new.distinct().size)
+            // The only other one is there, first
+            assertFalse(new.first() in first)
+            assertEquals(2, titles.redrawn.value!!.number)
+        }
+
+    @Test
+    fun newDynamicTitlesLeaveThoseShown() =
+        runBlocking {
+            val filters = FeaturedFilters(order = FeaturedOrder.DYNAMIC, distribution = FeaturedDistribution.NONE, count = 2)
+            val all = listOf("A", "B", "C", "D").map { title(it) }
+            answer = { request -> if (request.includeItemTypes?.size == 2 && request.ids == null) all else emptyList() }
+            val titles = titles()
+            titles.redraw(filters, 0)
+            val first =
+                titles.redrawn.value!!
+                    .titles.items
+                    .map { it.id }
+            titles.redraw(filters, 0)
+            val new =
+                titles.redrawn.value!!
+                    .titles.items
+            assertEquals(2, new.size)
+            assertTrue(new.none { it.id in first })
+            assertEquals(
+                2,
+                titles.redrawn.value!!
+                    .titles.reasons.size,
+            )
+        }
+
+    @Test
+    fun withoutTheServerTheTitlesOfBeforeStay() =
+        runBlocking {
+            val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE, count = 2)
+            pool("A", "B")
+            val titles = titles()
+            titles.redraw(filters, 0)
+            val kept = titles.drawn()
+            answer = { error("offline") }
+            assertTrue(runCatching { titles.redraw(filters, 0) }.isFailure)
+            assertEquals(kept, titles.drawn())
+            assertEquals(1, titles.redrawn.value!!.number)
+        }
+
+    @Test
+    fun theHomeBehindTheSettingsHasTheNewTitlesAtOnce() =
+        runBlocking {
+            val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE, count = 2)
+            pool("A", "B", "C", "D")
+            val titles = titles()
+            val home = FeaturedViewModel(mockk(), mockk(relaxed = true), titles, FeaturedVisits(KeyValueService(store)))
+            home.loadFiltered(filters, load())
+            val first =
+                home.filtered.value!!
+                    .items
+                    .map { it.id }
+            titles.redraw(filters, 0)
+            val now =
+                home.filtered.value!!
+                    .items
+                    .map { it.id }
+            assertTrue(now.none { it in first })
+            assertEquals(
+                now,
+                titles.redrawn.value!!
+                    .titles.items
+                    .map { it.id },
+            )
+        }
+
+    @Test
     fun theGenresLeftOutWin() =
         runBlocking {
             val horror = uuid("Horror")

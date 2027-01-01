@@ -31,6 +31,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -56,6 +58,12 @@ import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** How long each title is shown before the next one, in seconds */
+internal const val FEATURED_SECONDS = 8
+
+/** They are changed only with the keys */
+internal const val FEATURED_NEVER = 0
 
 @Serializable
 enum class FeaturedType { ALL, MOVIES, SERIES }
@@ -109,9 +117,11 @@ data class FeaturedFilters(
     /** The server's codes of the languages, any of which a title may have, none for any */
     val audioLanguages: Set<String> = emptySet(),
     val subtitleLanguages: Set<String> = emptySet(),
+    /** How long each title stays, [FEATURED_NEVER] not to move on. Only how it looks, see [chosen] */
+    val seconds: Int = FEATURED_SECONDS,
 ) {
     /** What decides which titles: to compare, & to ask for them */
-    val chosen: FeaturedFilters get() = copy(showReason = false)
+    val chosen: FeaturedFilters get() = copy(showReason = false, seconds = FEATURED_SECONDS)
 
     /** The rows of the Home have what the defaults ask, also for another number of titles */
     val asksServer: Boolean get() = chosen.copy(count = FEATURED_MAX) != FeaturedFilters()
@@ -307,6 +317,14 @@ data class DrawnTitles(
     val titles: List<DrawnTitle> = emptyList(),
     // With the "Dynamic" order, to show them when the server does not answer
     val items: List<BaseItemDto> = emptyList(),
+    /** Those of the "Recently added" rows then, to draw again without the Home */
+    val homeLibraries: List<UUID> = emptyList(),
+)
+
+/** Titles drawn because the user asked, [number] one more each time */
+data class Redrawn(
+    val number: Int,
+    val titles: FilteredTitles,
 )
 
 /** A new draw of the titles */
@@ -349,6 +367,20 @@ internal fun filledUp(
     return Draw(items.take(count), titles)
 }
 
+/**
+ * Up to [count] titles: those not to [avoid] first, the others only for the places left
+ *
+ * @param pick from those to avoid, or from the others
+ */
+private fun <T> avoiding(
+    avoid: Set<UUID>,
+    count: Int,
+    pick: (avoided: Boolean, places: Int) -> List<T>,
+): List<T> {
+    val first = pick(false, count)
+    return if (avoid.isEmpty() || first.size >= count) first else first + pick(true, count - first.size)
+}
+
 /** The filters of the current user & the titles they choose, for the Home & for the page which sets them */
 @Singleton
 class FeaturedTitles
@@ -383,6 +415,36 @@ class FeaturedTitles
         /** Known since the user came in: nothing is asked for them */
         val libraries: Flow<List<Library>> =
             navDrawerService.state.map { it.allLibraries.withFeatured() }.distinctUntilChanged()
+
+        private val _redrawn = MutableStateFlow<Redrawn?>(null)
+
+        /** The last ones the user asked for, see [redraw] */
+        val redrawn: StateFlow<Redrawn?> = _redrawn
+
+        /**
+         * New titles at once, without those shown now if there are enough others. Kept as those of any
+         * draw. Throws if the server does not answer, & those of before stay
+         */
+        suspend fun redraw(
+            filters: FeaturedFilters,
+            visit: Int,
+        ) {
+            val before = drawn()
+            val homeLibraries = before?.homeLibraries.orEmpty()
+            val shown =
+                before
+                    ?.titles
+                    .orEmpty()
+                    .map { it.id }
+                    .toSet()
+            val draw = draw(filters, homeLibraries, avoid = shown)
+            val dynamic = filters.order == FeaturedOrder.DYNAMIC
+            val drawn = draw.items.map { draw.titles[it.id] ?: DrawnTitle(it.id) }
+            val items = if (dynamic) draw.items.map { it.data } else emptyList()
+            keep(DrawnTitles(filters, visit, drawn, items, homeLibraries))
+            val reasons = if (dynamic) drawn.associateBy { it.id } else emptyMap()
+            _redrawn.value = Redrawn((_redrawn.value?.number ?: 0) + 1, FilteredTitles(filters, draw.items, reasons))
+        }
 
         suspend fun save(filters: FeaturedFilters) {
             val current = serverRepository.current.value ?: return
@@ -425,24 +487,29 @@ class FeaturedTitles
             homeLibraries: List<UUID> = emptyList(),
         ): List<BaseItem> = draw(filters, homeLibraries).items
 
-        /** As [find], knowing the library of each title */
+        /**
+         * As [find], knowing the library of each title
+         *
+         * @param avoid taken only if there are not enough others
+         */
         suspend fun draw(
             filters: FeaturedFilters,
             homeLibraries: List<UUID>,
+            avoid: Set<UUID> = emptySet(),
         ): Draw {
             val libraries =
                 navDrawerService.state
                     .first { it.allLibraries.isNotEmpty() }
                     .allLibraries
                     .withFeatured()
-            if (filters.order == FeaturedOrder.DYNAMIC) return mix(filters, libraries, homeLibraries)
-            val found = ask(filters, libraries, homeLibraries)
+            if (filters.order == FeaturedOrder.DYNAMIC) return mix(filters, libraries, homeLibraries, avoid)
+            val found = ask(filters, libraries, homeLibraries, avoid)
             if (found.items.isNotEmpty() || filters.genres.isEmpty()) return found
             // Nothing: maybe the chosen genres are gone. The page of the filters forgets them
             val known = genres().keys
             val left = filters.genres.filterTo(mutableSetOf()) { it in known }
             if (known.isEmpty() || left.size == filters.genres.size) return found
-            return ask(filters.copy(genres = left), libraries, homeLibraries)
+            return ask(filters.copy(genres = left), libraries, homeLibraries, avoid)
         }
 
         /** How many titles [request] has, with [genres] in place of its own */
@@ -574,18 +641,22 @@ class FeaturedTitles
             filters: FeaturedFilters,
             libraries: List<Library>,
             homeLibraries: List<UUID>,
+            avoid: Set<UUID>,
         ): Draw {
             val found =
                 dynamicCandidates(server, filters, libraries, serverRepository.currentUser?.id, homeLibraries)
             val today = LocalDate.now().toEpochDay()
+            val resting = shownBefore().resting(found.candidates, today)
             val chosen =
-                dynamicPick(
-                    found.candidates,
-                    filters.count,
-                    filters.distribution,
-                    found.totals,
-                    shownBefore().resting(found.candidates, today),
-                )
+                avoiding(avoid, filters.count) { avoided, places ->
+                    dynamicPick(
+                        found.candidates.filter { (it.item.id in avoid) == avoided },
+                        places,
+                        filters.distribution,
+                        found.totals,
+                        resting,
+                    )
+                }
             return Draw(
                 chosen.map { it.item },
                 chosen.associate {
@@ -663,13 +734,22 @@ class FeaturedTitles
             filters: FeaturedFilters,
             libraries: List<Library>,
             homeLibraries: List<UUID>,
+            avoid: Set<UUID>,
         ): Draw =
             coroutineScope {
+                // Enough also without those to avoid
+                val asked = if (avoid.isEmpty()) filters else filters.copy(count = filters.count * 2)
                 val answers =
-                    featuredRequests(filters, libraries, serverRepository.currentUser?.id, homeLibraries = homeLibraries)
+                    featuredRequests(asked, libraries, serverRepository.currentUser?.id, homeLibraries = homeLibraries)
                         .map { request -> async { counted(filters, request) } }
                         .awaitAll()
-                val items = featuredFromAnswers(answers, filters)
+                val items =
+                    avoiding(avoid, filters.count) { avoided, places ->
+                        featuredFromAnswers(
+                            answers.map { answer -> answer.copy(items = answer.items.filter { (it.id in avoid) == avoided }) },
+                            filters.copy(count = places),
+                        )
+                    }
                 val of = answers.flatMap { answer -> answer.items.map { it.id to answer.request.parentId } }.toMap()
                 Draw(items, items.associate { it.id to DrawnTitle(it.id, of[it.id]) })
             }

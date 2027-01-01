@@ -297,4 +297,11 @@
         <item quantity="other">Clear %d left out genres</item>
     </plurals>
     <string name="personal_genres_unknown" tools:ignore="MissingTranslation">No genre to show</string>
+    <string name="personal_featured_seconds">Duration of each title</string>
+    <string name="personal_featured_seconds_value" tools:ignore="PluralsCandidate">%1$d seconds</string>
+    <string name="personal_featured_seconds_never">Never</string>
+    <string name="personal_featured_redraw">Change titles now</string>
+    <string name="personal_featured_redraw_working">Updating…</string>
+    <string name="personal_featured_redraw_done">Titles updated</string>
+    <string name="personal_featured_redraw_failed">The server does not answer: the previous titles stay</string>
 </resources>
