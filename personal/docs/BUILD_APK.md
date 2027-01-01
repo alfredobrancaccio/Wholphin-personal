@@ -8,19 +8,25 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `7a041250dfc20b66ed6897720ffbab4f402e0157` |
+| Commit | `bf93b4effdd3b2975cd484de15c9174fdf1badc7` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat 7a041250dfc20b66ed6897720ffbab4f402e0157 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat bf93b4effdd3b2975cd484de15c9174fdf1badc7 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli su questo commit** (1 gennaio 2027, sotto la copertina non resta chiaro niente):
+**Controlli su questo commit** (1 gennaio 2027: copertine senza scritte, contenuti in evidenza, icone delle librerie):
+
+- Suite completa `testDefaultDebugUnitTest` **passata**: 1726 test, 31 saltati, 0 falliti (`maxHeapSize = "4g"`, `forkEvery = 25`, con uno script esterno al repository).
+- `lintDefaultRelease`: 252 errori (il limite), 149 avvisi, 3 suggerimenti; il comando termina con errore per i 252 già presenti. `ktlint` 1.8.0 sui file cambiati.
+- **Non eseguite**: build release e debug. Non provato su TV.
+
+**Controlli precedenti** (1 gennaio 2027, sotto la copertina non resta chiaro niente):
 
 - Test di menu accanto, schede di film e serie e librerie **passati**; `ktlint` 1.8.0 sui file cambiati. Copertina ed episodio controllati su immagini ingrandite.
 - **Non eseguite** su questo commit: suite completa, lint, build release e debug. Non provato su TV.
