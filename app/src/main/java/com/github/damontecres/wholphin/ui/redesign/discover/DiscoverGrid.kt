@@ -168,7 +168,7 @@ internal fun <T : CardGridItem> DiscoverGrid(
                         onLongClick = {},
                         modifier = details.mod.testTag("card_${details.index}"),
                     ) {
-                        Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage))
+                        Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape))
                     }
                 }
             }
