@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -214,9 +215,17 @@ class TabMotion internal constructor(
     /** Whether the new ones have started to show */
     val arrived: Boolean get() = clock.value >= Motion.NEW_ENTER_DELAY_MS
 
-    /** For a new card, [position] is its place among the visible ones */
-    fun enter(position: () -> Int): Modifier =
+    /**
+     * For a new card, [position] is its place among the visible ones
+     *
+     * @param focused the card already has the focus: its outline, which is outside it, is not cut
+     */
+    fun enter(
+        focused: () -> Boolean = { false },
+        position: () -> Int,
+    ): Modifier =
         Modifier.graphicsLayer {
+            compositingStrategy = if (focused()) CompositingStrategy.ModulateAlpha else CompositingStrategy.Auto
             val delay = Motion.NEW_ENTER_DELAY_MS + position().coerceIn(0, MAX_STAGGERED) * Motion.NEW_STAGGER_MS
             val part = LinearOutSlowInEasing.transform(((clock.value - delay) / Motion.NEW_ENTER_MS).coerceIn(0f, 1f))
             alpha = part

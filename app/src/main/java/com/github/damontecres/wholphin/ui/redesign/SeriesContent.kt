@@ -91,6 +91,7 @@ fun SeriesContent(
     val target = remember { FocusRequester() }
     val seasonList = rememberLazyListState()
     val episodeList = rememberCardListState()
+    val crossing = remember { SeasonCrossing() }
 
     // The last episode which had the focus in this season: entering the row goes back to it
     var lastEpisode by rememberSaveable(state.episodesSeason) { mutableIntStateOf(-1) }
@@ -126,6 +127,11 @@ fun SeriesContent(
     }
     LaunchedEffect(entry?.id) {
         if (entry == null || entry.id == appliedEntry) return@LaunchedEffect
+        // Come from the season beside: where to go is already known
+        if (crossing.pending != null) {
+            appliedEntry = entry.id
+            return@LaunchedEffect
+        }
         val first = appliedEntry == 0
         // A season opened by the focus is found as it was left, everything else says where to go
         val season = currentState.episodesSeason.toString()
@@ -166,6 +172,46 @@ fun SeriesContent(
         appliedEntry = entry.id
     }
 
+    // Wholphin-Personal: to the season beside, from an end of the row. Its name first
+    LaunchedEffect(state.season) {
+        if (crossing.pending?.season == state.season) seasonList.reveal(state.season)
+    }
+    // Then the episode, as soon as there is one
+    LaunchedEffect(
+        crossing.pending,
+        state.season,
+        state.episodesLoading,
+        state.episodesFailed,
+        memory.focused,
+        mainMenu?.isOpen,
+    ) {
+        val to = crossing.pending ?: return@LaunchedEffect
+        // Gone elsewhere meanwhile: it is left there
+        if (!memory.focused.startsWith("episode:")) {
+            crossing.pending = null
+            return@LaunchedEffect
+        }
+        if (to.season != state.season || state.episodesLoading || mainMenu?.isOpen == true) return@LaunchedEffect
+        var frames = 0
+        if (state.episodesFailed || state.episodes.isEmpty()) {
+            // Nothing to go to: its name. Arriving there ends the wait, see above
+            do {
+                withFrameNanos {}
+                crossing.name.take()
+            } while (++frames < FOCUS_FRAMES)
+        } else {
+            val index = to.episode(state.episodes.size)
+            lastEpisode = index
+            visited[state.episodesSeason.toString()] = index
+            episodeList.scrollToItem((index - 1).coerceAtLeast(0))
+            do {
+                withFrameNanos {}
+                target.take()
+            } while ((crossing.holding || memory.focused != "episode:$index") && ++frames < FOCUS_FRAMES)
+        }
+        crossing.pending = null
+    }
+
     // Wholphin-Personal: a focus given back goes to the episode, also while it is still on its way
     PageFocusTarget(FocusLevel.CARDS) {
         val opening = currentState.entry?.focus == true && presses == 0
@@ -202,6 +248,7 @@ fun SeriesContent(
                             episodeList = episodeList,
                             entryEpisode = entryEpisode,
                             target = target,
+                            crossing = crossing,
                             onSeason = actions.onSeason,
                             onSeasonConfirm = {
                                 if (state.episodes.isNotEmpty()) target.tryRequestFocus()
@@ -326,15 +373,18 @@ fun SeriesContent(
                 gap = EpisodeStoryGap,
             ) {
                 val focused = memory.focused
+                val to = crossing.pending
                 val index =
-                    if (focused.startsWith("episode:")) focused.substringAfter(':').toInt() else entryEpisode
-                if (covered && !state.episodesLoading) {
+                    to?.episode(state.episodes.size)
+                        ?: if (focused.startsWith("episode:")) focused.substringAfter(':').toInt() else entryEpisode
+                if (covered && !state.episodesLoading && (to == null || to.season == state.season)) {
                     state.episodes
                         .takeIf { index in it.indices }
                         ?.get(index)
                         ?.let {
                             shownEpisode[0] = it
-                            shownPlace[0] = index
+                            // Across seasons too, so the text goes the way one is going
+                            shownPlace[0] = state.season * SEASON_PLACES + index
                         }
                 }
                 // Wholphin-Personal: "No spoilers"
@@ -473,6 +523,9 @@ fun SeriesContent(
 }
 
 private const val PLOT_LINES = 2
+
+/** More than the episodes of any season */
+private const val SEASON_PLACES = 100_000
 
 /** Some ten seconds, as [requestFocusUntilTaken] */
 private const val FOCUS_FRAMES = 600

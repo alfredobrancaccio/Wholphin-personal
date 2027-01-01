@@ -104,6 +104,7 @@ fun SeasonsAndEpisodes(
     episodeList: LazyListState,
     entryEpisode: Int,
     target: FocusRequester,
+    crossing: SeasonCrossing,
     onSeason: (Int) -> Unit,
     onSeasonConfirm: () -> Unit,
     onSeasonRested: (Int) -> Unit,
@@ -112,7 +113,6 @@ fun SeasonsAndEpisodes(
     onEpisodeMenu: (BaseItem) -> Unit,
     onEpisodeFocused: (Int) -> Unit,
 ) {
-    val chosenSeason = remember { FocusRequester() }
     val tabs =
         List(state.seasons.size) { index ->
             val season = state.seasons[index]
@@ -131,7 +131,7 @@ fun SeasonsAndEpisodes(
             episodeList,
             entryEpisode,
             target,
-            chosenSeason,
+            crossing,
             tabs,
             motion,
             onSeason,
@@ -154,7 +154,7 @@ private fun SeasonsAndEpisodesRows(
     episodeList: LazyListState,
     entryEpisode: Int,
     target: FocusRequester,
-    chosenSeason: FocusRequester,
+    crossing: SeasonCrossing,
     tabs: List<FocusTab>,
     motion: TabMotion,
     onSeason: (Int) -> Unit,
@@ -198,14 +198,15 @@ private fun SeasonsAndEpisodesRows(
                 onRest = onSeasonRested,
                 restKey = state.episodesLoading,
                 state = seasonList,
-                chosenRequester = chosenSeason,
+                chosenRequester = crossing.name,
                 tabModifier = { memory.element("season:$it").testTag("season_$it") },
                 textSize = SeasonSize,
                 modifier = Modifier.height(TabHeight),
             )
         }
         Spacer(Modifier.height(SeasonGap))
-        Box(Modifier.height(height).fillMaxWidth()) {
+        Box(Modifier.height(height).fillMaxWidth().then(crossing.keys(state, memory, onSeason))) {
+            crossing.Holder()
             when {
                 state.episodesFailed -> {
                     Text(
@@ -259,8 +260,11 @@ private fun SeasonsAndEpisodesRows(
                                 modifier =
                                     scroll
                                         .element(index)
-                                        .then(motion.enter { index - episodeList.firstVisibleItemIndex })
-                                        .then(if (index == entryEpisode) Modifier.focusRequester(target) else Modifier)
+                                        .then(
+                                            motion.enter(focused = { memory.focused == "episode:$index" }) {
+                                                index - episodeList.firstVisibleItemIndex
+                                            },
+                                        ).then(if (index == entryEpisode) Modifier.focusRequester(target) else Modifier)
                                         .then(memory.element("episode:$index"))
                                         // Wholphin-Personal: ☰ stays the episode's menu, not the main one
                                         .keepsMenuKeyForItsMenu()

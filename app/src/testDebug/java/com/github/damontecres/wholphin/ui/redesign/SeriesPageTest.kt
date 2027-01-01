@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -145,5 +146,36 @@ class SeriesPageTest {
         composeTestRule.runOnUiThread { gate.complete(Unit) }
         settle()
         assert(described("S3E1"))
+    }
+
+    @Test
+    fun fromASeasonsEndTheFocusGoesToTheSeasonBeside() {
+        show()
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("episode_2").assertIsFocused()
+        // Its third season, asked ahead, does not answer yet
+        val gate = CompletableDeferred<Unit>()
+        fixture.episodesGate = gate
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("episode_0").assertIsFocused()
+        composeTestRule.onNodeWithTag("season_1").assertIsSelected()
+        repeat(2) { press(Key.DirectionRight) }
+        press(Key.DirectionRight)
+        composeTestRule.onNodeWithTag("season_2").assertIsSelected()
+        press(Key.DirectionRight)
+        composeTestRule.runOnUiThread { gate.complete(Unit) }
+        settle()
+        // Not on the first unwatched one, as opened from its name
+        composeTestRule.onNodeWithTag("episode_0").assertIsFocused()
+        assert(described("S3E1"))
+        // Nor on the next one to see
+        press(Key.DirectionLeft)
+        repeat(2) { press(Key.DirectionLeft) }
+        press(Key.DirectionLeft)
+        composeTestRule.onNodeWithTag("season_0").assertIsSelected()
+        composeTestRule.onNodeWithTag("episode_2").assertIsFocused()
+        assert(described("S1E3"))
     }
 }

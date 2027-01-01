@@ -14,14 +14,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -33,6 +36,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.LocalContentColor
@@ -100,13 +104,17 @@ class SeriesContentTest {
     private var seasonsOpen = false
     private var slow = false
     private var underMenu = false
+    private var rtl = false
+
+    /** How many episodes a season has */
+    private var perSeason = 6
 
     private fun arrived(
         season: Int,
         episode: Int = 2,
     ) = state.copy(
         season = season,
-        episodes = episodes(season + 1),
+        episodes = episodes(season + 1, perSeason),
         episodesSeason = seasons[season].id,
         episodesLoading = false,
         entry = SeriesEntry((state.entry?.id ?: 0) + 1, episode, focus = false),
@@ -289,7 +297,10 @@ class SeriesContentTest {
                             )
                         }
                     }
-                    if (underMenu) UnderTheMainMenu { content() } else content()
+                    val direction = if (rtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        if (underMenu) UnderTheMainMenu { content() } else content()
+                    }
                 }
             }
         }
@@ -333,6 +344,210 @@ class SeriesContentTest {
         assertEquals(48f, season.left.value, 0.6f)
         val tab = composeTestRule.onNodeWithTag("season_0").getUnclippedBoundsInRoot()
         assertEquals(36f, tab.left.value, 0.6f)
+    }
+
+    /** On the first episode of the first of [count] seasons, with [episodes] each */
+    private fun onTheFirstEpisode(
+        count: Int = 2,
+        episodes: Int = 6,
+    ) {
+        seasonsOpen = true
+        perSeason = episodes
+        seasons = (1..count).map { item("Stagione $it", BaseItemKind.SEASON, number = it) }
+        state =
+            state.copy(
+                seasons = seasons,
+                episodes = episodes(1, episodes),
+                episodesSeason = seasons[0].id,
+                entry = SeriesEntry(1, 0, focus = true),
+            )
+        show()
+        focused("episode_0")
+    }
+
+    private fun chosenSeason(index: Int) = composeTestRule.onNodeWithTag("season_$index").assertIsSelected()
+
+    /** The focus is on an episode: nothing of the series has come back */
+    private fun onEpisode(
+        season: Int,
+        episode: Int,
+    ) {
+        focused("episode_$episode")
+        chosenSeason(season - 1)
+        assertEquals("Episodio $season-${episode + 1}", storyTitle())
+        assert(!exists("control_shuffle"))
+        assert(!shown("Le maree"))
+    }
+
+    private fun hold(key: Key) {
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(key)
+            advanceEventTime(4000)
+            keyUp(key)
+        }
+        settle()
+    }
+
+    @Test
+    fun rightOnTheLastEpisodeAndLeftOnTheFirstGoToTheSeasonBeside() {
+        onTheFirstEpisode()
+        press(List(5) { Key.DirectionRight })
+        onEpisode(1, 5)
+        press(Key.DirectionRight)
+        onEpisode(2, 0)
+        // Wherever one was in the season before
+        press(Key.DirectionLeft)
+        onEpisode(1, 5)
+        press(List(3) { Key.DirectionLeft })
+        press(listOf(Key.DirectionUp, Key.DirectionRight, Key.DirectionDown))
+        onEpisode(2, 0)
+        press(Key.DirectionLeft)
+        onEpisode(1, 5)
+    }
+
+    @Test
+    fun acrossSeasonsTheStoryGoesTheWayOneIsGoing() {
+        onTheFirstEpisode()
+        press(List(5) { Key.DirectionRight })
+        // To the first episode of the next season, yet forward: the old text leaves to the left
+        assertStoryLeaves(Key.DirectionRight, -1f)
+        assertStoryLeaves(Key.DirectionLeft, 1f)
+    }
+
+    private fun assertStoryLeaves(
+        key: Key,
+        way: Float,
+    ) {
+        val rest = left("story_title")
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onRoot().performKeyInput { pressKey(key) }
+        composeTestRule.mainClock.advanceTimeBy(48)
+        assertTrue("${left("story_title") - rest}", (left("story_title") - rest) * way > 0f)
+        composeTestRule.mainClock.autoAdvance = true
+        settle()
+        assertEquals(rest, left("story_title"), .01f)
+    }
+
+    @Test
+    fun aHeldKeyStopsAtTheEndOfTheSeason() {
+        onTheFirstEpisode(count = 3)
+        hold(Key.DirectionRight)
+        onEpisode(1, 5)
+        assertEquals(emptyList<String>(), calls)
+        // A new press goes on, and held it stays where it has arrived
+        hold(Key.DirectionRight)
+        onEpisode(2, 0)
+        assertEquals(listOf("season 1"), calls)
+        hold(Key.DirectionRight)
+        onEpisode(2, 5)
+        hold(Key.DirectionLeft)
+        onEpisode(2, 0)
+        hold(Key.DirectionLeft)
+        onEpisode(1, 5)
+    }
+
+    @Test
+    fun atTheEndsOfTheSeriesNothingChanges() {
+        underMenu = true
+        onTheFirstEpisode()
+        press(Key.DirectionLeft)
+        assert(composeTestRule.mainMenuOpen())
+        // To the menu's window: towards the page, it closes
+        composeTestRule.onAllNodes(isRoot())[1].performKeyInput { pressKey(Key.DirectionRight) }
+        settle()
+        onEpisode(1, 0)
+        press(List(6) { Key.DirectionRight })
+        onEpisode(2, 0)
+        // Only the first season's first episode opens the menu
+        press(Key.DirectionLeft)
+        onEpisode(1, 5)
+        assert(!composeTestRule.mainMenuOpen())
+        press(List(7) { Key.DirectionRight })
+        onEpisode(2, 5)
+        calls.clear()
+        press(Key.DirectionRight)
+        onEpisode(2, 5)
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun seasonsOfASingleEpisode() {
+        onTheFirstEpisode(count = 3, episodes = 1)
+        press(Key.DirectionRight)
+        onEpisode(2, 0)
+        press(Key.DirectionRight)
+        onEpisode(3, 0)
+        press(Key.DirectionLeft)
+        onEpisode(2, 0)
+    }
+
+    @Test
+    fun whileTheSeasonLoadsNoKeyGoesAnywhere() {
+        underMenu = true
+        onTheFirstEpisode(count = 3)
+        press(List(5) { Key.DirectionRight })
+        slow = true
+        calls.clear()
+        press(Key.DirectionRight)
+        press(listOf(Key.DirectionRight, Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
+        press(Key.Menu)
+        hold(Key.DirectionLeft)
+        assertEquals(listOf("season 1"), calls)
+        assert(!composeTestRule.mainMenuOpen())
+        assert(!exists("control_shuffle"))
+        assertEquals(1, composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().size)
+        state = arrived(1)
+        settle()
+        onEpisode(2, 0)
+        // Backwards: on the last one
+        press(Key.DirectionLeft)
+        press(Key.DirectionLeft)
+        assert(!composeTestRule.mainMenuOpen())
+        state = arrived(0)
+        settle()
+        onEpisode(1, 5)
+    }
+
+    @Test
+    fun goneUpWhileLoadingTheFocusStaysThere() {
+        onTheFirstEpisode()
+        press(List(5) { Key.DirectionRight })
+        slow = true
+        press(listOf(Key.DirectionRight, Key.DirectionUp))
+        focused("season_1")
+        state = arrived(1)
+        settle()
+        focused("season_1")
+    }
+
+    private fun intoASeasonWithNothing(failed: Boolean) {
+        onTheFirstEpisode()
+        press(List(5) { Key.DirectionRight })
+        slow = true
+        press(Key.DirectionRight)
+        state = state.copy(episodes = emptyList(), episodesLoading = false, episodesFailed = failed)
+        settle()
+        focused("season_1")
+        press(Key.DirectionLeft)
+        focused("season_0")
+    }
+
+    @Test
+    fun anEmptySeasonGivesTheFocusToItsName() = intoASeasonWithNothing(failed = false)
+
+    @Test
+    fun aSeasonWhichFailsGivesTheFocusToItsName() = intoASeasonWithNothing(failed = true)
+
+    @Test
+    fun rightToLeftTheDirectionsAreTheOtherWayRound() {
+        rtl = true
+        onTheFirstEpisode()
+        press(List(5) { Key.DirectionLeft })
+        onEpisode(1, 5)
+        press(Key.DirectionLeft)
+        onEpisode(2, 0)
+        press(Key.DirectionRight)
+        onEpisode(1, 5)
     }
 
     private fun press(keys: List<Key>) =
