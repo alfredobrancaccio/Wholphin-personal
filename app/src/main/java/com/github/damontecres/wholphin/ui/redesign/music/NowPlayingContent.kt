@@ -75,7 +75,6 @@ import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.AudioItem
 import com.github.damontecres.wholphin.ui.components.DialogPopup
@@ -88,6 +87,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PlayerPanel
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.NamedKey
@@ -348,14 +348,13 @@ private fun Song(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         Box(Modifier.size(236.dp), contentAlignment = Alignment.Center) {
             if (ui.showCover) {
-                AsyncImage(
+                CoverImage(
                     model = current?.imageUrl,
                     contentDescription = null,
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .clip(PlayerTheme.ImageShape)
-                            .background(LocalPageColors.current.emptyImage)
+                            .background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape)
                             .testTag("now_playing_cover"),
                 )
             }

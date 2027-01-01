@@ -118,8 +118,7 @@ fun CastPanel(
                                 image = {
                                     Box(
                                         Modifier
-                                            .size(PhotoHeight * AspectRatios.TALL, PhotoHeight)
-                                            .clip(RoundedCornerShape(RedesignTokens.ImageRadius)),
+                                            .size(PhotoHeight * AspectRatios.TALL, PhotoHeight),
                                     ) {
                                         PersonImage(person, PhotoHeight)
                                     }

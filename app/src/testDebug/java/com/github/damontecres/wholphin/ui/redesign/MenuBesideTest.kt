@@ -118,21 +118,23 @@ class MenuBesideTest {
     /** A card of 100 by 196 pixels, its image 150 high, with a line of 4 around it */
     @Test
     fun aCardIsLitUpToTheLineAroundItsGrownImageAndNotItsLabels() {
-        fun card(height: Int) = coverShape(Offset(500f, 400f), IntSize(100, height), imageHeight = 150f, line = 4f, radius = 8f)
+        fun card(height: Int) = coverShape(Offset(500f, 400f), IntSize(100, height), imageHeight = 150f, line = 4f)
         val scale = RedesignTokens.CARD_SCALE
         val top = 400f - 196 * scale / 2
         val shape = card(196)
-        assertEquals(500f - 54 * scale, shape.image.left, .01f)
-        assertEquals(500f + 54 * scale, shape.image.right, .01f)
-        assertEquals(top - 4 * scale, shape.image.top, .01f)
-        assertEquals(top + 154 * scale, shape.image.bottom, .01f)
-        assertEquals(12 * scale, shape.radius, .01f)
-        val lit = litBounds(PressedElement(IntRect(0, 0, 1, 1), emptyList(), cover = shape))
-        assertEquals(shape.image.left, lit.left, .01f)
-        assertEquals(shape.image.right, lit.right, .01f)
-        assertEquals(shape.image.top, lit.top, .01f)
+        assertEquals(500f - 50 * scale, shape.image.left, .01f)
+        assertEquals(500f + 50 * scale, shape.image.right, .01f)
+        assertEquals(top, shape.image.top, .01f)
+        assertEquals(top + 150 * scale, shape.image.bottom, .01f)
+        assertEquals(4 * scale, shape.line, .01f)
+        val path = litShape(PressedElement(IntRect(0, 0, 1, 1), emptyList(), cover = shape), Density(2f), LayoutDirection.Ltr)
+        val lit = path.getBounds()
+        // The image & the line around it, no more
+        assertEquals(shape.image.left - shape.line, lit.left, .5f)
+        assertEquals(shape.image.right + shape.line, lit.right, .5f)
+        assertEquals(shape.image.top - shape.line, lit.top, .5f)
         // Nothing of the labels, & the same with or without them
-        assertEquals(shape.image.bottom, lit.bottom, .01f)
+        assertEquals(shape.image.bottom + shape.line, lit.bottom, .5f)
         assertEquals(card(150).image.height, shape.image.height, .01f)
     }
 

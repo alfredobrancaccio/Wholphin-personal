@@ -82,7 +82,6 @@ import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.services.ImageUrlService
@@ -96,6 +95,7 @@ import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.TitleData
@@ -658,10 +658,9 @@ private fun WideImage(
     Box(
         Modifier
             .size(width, height)
-            .clip(PlayerTheme.ImageShape)
-            .background(LocalPageColors.current.emptyImage),
+            .background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape),
     ) {
-        AsyncImage(
+        CoverImage(
             model = image?.url,
             contentDescription = null,
             contentScale = if (image?.fills == true) ContentScale.Crop else ContentScale.Fit,

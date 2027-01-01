@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.SeerrItemType
@@ -39,7 +41,9 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.logCoilError
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.CardMarks
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.isNewLook
 import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
 import com.github.damontecres.wholphin.ui.util.LocalSpoilers
@@ -128,20 +132,30 @@ fun ItemCardImage(
         modifier = modifier,
     ) {
         if (!imageError && imageUrl.isNotNullOrBlank()) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = name,
-                contentScale = contentScale,
-                alignment = Alignment.Center,
-                onError = {
-                    logCoilError(imageUrl, it.result)
-                    imageError = true
-                },
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .align(Alignment.TopCenter),
-            )
+            val failed: (AsyncImagePainter.State.Error) -> Unit = {
+                logCoilError(imageUrl, it.result)
+                imageError = true
+            }
+            val filling = Modifier.fillMaxSize().align(Alignment.TopCenter)
+            if (isNewLook()) {
+                // Wholphin-Personal: with the curve of the covers
+                CoverImage(
+                    model = imageUrl,
+                    contentDescription = name,
+                    contentScale = contentScale,
+                    onError = failed,
+                    modifier = filling,
+                )
+            } else {
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = name,
+                    contentScale = contentScale,
+                    alignment = Alignment.Center,
+                    onError = failed,
+                    modifier = filling,
+                )
+            }
         } else {
             fallback.invoke(this)
         }
@@ -169,8 +183,11 @@ fun BoxScope.ItemCardImageFallback(
     Box(
         modifier =
             modifier
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .fillMaxSize()
+                .background(
+                    MaterialTheme.colorScheme.surfaceVariant,
+                    // Wholphin-Personal
+                    if (isNewLook()) PlayerTheme.ImageShape else RectangleShape,
+                ).fillMaxSize()
                 .align(Alignment.TopCenter),
     ) {
         if (useFallbackText && name.isNotNullOrBlank()) {

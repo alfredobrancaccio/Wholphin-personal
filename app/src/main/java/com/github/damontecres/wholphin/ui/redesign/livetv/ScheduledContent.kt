@@ -40,13 +40,13 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.requestFocusUntilTaken
@@ -183,14 +183,13 @@ private fun ScheduledRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             val content = LocalContentColor.current
-            AsyncImage(
+            CoverImage(
                 model = LocalImageUrlService.current.rememberImageUrl(item, ImageType.PRIMARY),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
-                        .size(width = 112.dp, height = 63.dp)
-                        .clip(PlayerTheme.ImageShape),
+                        .size(width = 112.dp, height = 63.dp),
             )
             Column(Modifier.weight(1f)) {
                 Text(

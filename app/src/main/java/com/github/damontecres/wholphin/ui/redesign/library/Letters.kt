@@ -72,7 +72,7 @@ internal fun Letters(
             val here = at == index
             Surface(
                 onClick = { onClick(letters[at]) },
-                shape = ClickableSurfaceDefaults.shape(PlayerTheme.ImageShape),
+                shape = ClickableSurfaceDefaults.shape(PlayerTheme.SmallShape),
                 colors = keyColors(),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
                 modifier =

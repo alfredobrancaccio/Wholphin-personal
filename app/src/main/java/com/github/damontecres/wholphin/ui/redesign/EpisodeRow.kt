@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.AspectRatios
@@ -233,7 +232,7 @@ private fun SeasonsAndEpisodesRows(
                                     .size(EpisodeHeight * AspectRatios.WIDE, EpisodeHeight)
                                     .background(
                                         MaterialTheme.colorScheme.surfaceVariant,
-                                        RoundedCornerShape(RedesignTokens.ImageRadius),
+                                        PlayerTheme.ImageShape,
                                     ),
                             )
                         }
@@ -288,7 +287,6 @@ private fun SeasonsAndEpisodesRows(
                             .offset { IntOffset(margin.roundToPx() + ghost.offset, RedesignTokens.FocusOutline.roundToPx()) }
                             .then(motion.exit())
                             .size(episodeWidth(ghost.episode), EpisodeHeight)
-                            .clip(RoundedCornerShape(RedesignTokens.ImageRadius))
                             .testTag("leaving_episode"),
                     ) {
                         EpisodeImage(ghost.episode)
@@ -377,9 +375,9 @@ private fun BoxScope.EpisodeImage(original: BaseItem?) {
             }
         }
     var failed by remember(imageUrl) { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape))
     if (imageUrl != null && !failed) {
-        AsyncImage(
+        CoverImage(
             model = imageUrl,
             contentDescription = episode?.name,
             contentScale = ContentScale.Crop,

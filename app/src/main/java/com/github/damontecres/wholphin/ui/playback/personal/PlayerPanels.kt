@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.Chapter
@@ -46,6 +45,7 @@ import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
 import com.github.damontecres.wholphin.ui.playback.playbackScaleOptions
 import com.github.damontecres.wholphin.ui.playback.playbackSpeedOptions
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.together.LocalTogether
 import com.github.damontecres.wholphin.ui.redesign.together.TogetherIcon
 import com.github.damontecres.wholphin.ui.util.LocalSpoilers
@@ -410,12 +410,11 @@ private fun Thumbnail(
             Modifier
                 .width(width)
                 .height(height)
-                .clip(PlayerTheme.ImageShape)
-                .background(LocalContentColor.current.copy(alpha = .12f)),
+                .background(LocalContentColor.current.copy(alpha = .12f), PlayerTheme.ImageShape),
     ) {
         Text(text = fallback, fontSize = AppText.Note, lineHeight = AppText.NoteLine)
         if (url != null) {
-            AsyncImage(
+            CoverImage(
                 model = url,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,

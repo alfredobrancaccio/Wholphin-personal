@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -28,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -128,7 +126,6 @@ fun MediaCard(
             Box(
                 Modifier
                     .size(width, height)
-                    .clip(RoundedCornerShape(RedesignTokens.ImageRadius))
                     .dimmedByOthers(row, progress),
                 content = image,
             )
@@ -165,7 +162,7 @@ internal fun NameInside(
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape).padding(8.dp),
     ) {
         Text(
             text = name.orEmpty(),

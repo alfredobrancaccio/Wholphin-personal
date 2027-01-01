@@ -11,7 +11,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
@@ -19,14 +21,17 @@ import kotlin.math.pow
 
 private const val EXPONENT = 4.6f
 
-/** Above this the curve does not grow with the element: it stays as its corners */
+/** Above this the curve of keys & lines does not grow with the element: it stays as its corners */
 private val LargestCurve = 46.dp
+
+/** The same for covers & images of that kind */
+private val LargestCoverCurve = 23.dp
 
 /** Points of each half of a quarter */
 private const val STEPS = 24
 
 /** How many sizes keep their outline: the ones on screen together */
-private const val OUTLINES = 32
+private const val OUTLINES = 96
 
 /**
  * The quarter of |x/(w/2)|^nx + |y/(h/2)|^ny = 1 with positive x & y, from the middle of the right side
@@ -62,19 +67,24 @@ internal fun continuousQuarter(
     return points
 }
 
+private val outlines = LruCache<Pair<Size, Float>, Outline>(OUTLINES)
+
 /**
  * The outline is made once for each size: drawing, also while the focus makes an element larger, only
  * reads it
+ *
+ * @param largestCurve how far from its corner a side starts to bend, at most
  */
-object ContinuousShape : Shape {
-    private val outlines = LruCache<Pair<Size, Float>, Outline>(OUTLINES)
-
+open class CurvedShape(
+    private val largestCurve: Dp,
+    private val name: String,
+) : Shape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
         density: Density,
     ): Outline {
-        val largest = with(density) { LargestCurve.toPx() }
+        val largest = with(density) { largestCurve.toPx() }
         val key = size to largest
         return outlines[key] ?: outline(size, largest).also { outlines.put(key, it) }
     }
@@ -98,5 +108,14 @@ object ContinuousShape : Shape {
         return Outline.Generic(path)
     }
 
-    override fun toString(): String = "ContinuousShape"
+    override fun toString(): String = name
 }
+
+/** Of keys & lines */
+object ContinuousShape : CurvedShape(LargestCurve, "ContinuousShape")
+
+/** Of covers & images of that kind: the only place where their curve is set */
+object CoverCurve : CurvedShape(LargestCoverCurve, "CoverCurve")
+
+/** As a path, for what is drawn with it */
+fun Outline.path(): Path = (this as? Outline.Generic)?.path ?: Path().also { it.addOutline(this) }

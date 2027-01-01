@@ -27,8 +27,11 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -46,6 +49,7 @@ import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.window.DialogWindowProvider
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.playback.personal.path
 
 private val KeptClear = SemanticsPropertyKey<Unit>("KeptClear")
 
@@ -56,6 +60,9 @@ private val KeyShaped = SemanticsPropertyKey<Unit>("KeyShaped")
 
 /** A key or a line, drawn with [PlayerTheme.RowShape]: what a menu leaves lit around it has its shape */
 internal fun Modifier.keyShaped(): Modifier = semantics { this[KeyShaped] = Unit }
+
+/** Of [PlayerTheme.SmallShape] */
+private val SmallRadius = 4.dp
 
 private val Cover = SemanticsPropertyKey<Dp>("Cover")
 
@@ -68,11 +75,14 @@ private val Round = SemanticsPropertyKey<Dp>("Round")
 internal fun Modifier.roundShaped(line: Dp): Modifier = semantics { this[Round] = line }
 
 /**
- * The image of a pressed card & the line around it, grown as with the focus, in pixels
+ * The image of a pressed card, grown as with the focus, & the line around it, in pixels
+ *
+ * @param scale how much the card has grown, the curve of its corners with it
  */
 internal data class CoverShape(
     val image: Rect,
-    val radius: Float,
+    val line: Float,
+    val scale: Float,
 )
 
 /** What was pressed & the texts to leave in sight, when the menu opened */
@@ -100,7 +110,6 @@ internal fun View.pressedElement(): PressedElement? {
                     size = focused.size,
                     imageHeight = it.toPx(),
                     line = RedesignTokens.FocusOutline.toPx(),
-                    radius = RedesignTokens.ImageRadius.toPx(),
                 )
             }
         }
@@ -113,19 +122,30 @@ internal fun coverShape(
     size: IntSize,
     imageHeight: Float,
     line: Float,
-    radius: Float,
 ): CoverShape {
     val scale = RedesignTokens.CARD_SCALE
     val left = center.x - size.width * scale / 2
     val top = center.y - size.height * scale / 2
-    val image =
-        Rect(
-            left - line * scale,
-            top - line * scale,
-            left + (size.width + line) * scale,
-            top + (imageHeight + line) * scale,
-        )
-    return CoverShape(image, (radius + line) * scale)
+    val image = Rect(left, top, left + size.width * scale, top + imageHeight * scale)
+    return CoverShape(image, line * scale, scale)
+}
+
+/** The image with its curve & the line around it: as the line is drawn with the focus, see focusOutline */
+private fun coverPath(
+    cover: CoverShape,
+    density: Density,
+    layoutDirection: LayoutDirection,
+): Path {
+    val grown = Density(density.density * cover.scale, density.fontScale)
+    val image = PlayerTheme.ImageShape.createOutline(cover.image.size, layoutDirection, grown).path()
+    val around = android.graphics.Path()
+    android.graphics
+        .Paint()
+        .apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = cover.line * 2
+        }.getFillPath(image.asAndroidPath(), around)
+    return Path.combine(PathOperation.Union, image, around.asComposePath()).apply { translate(cover.image.topLeft) }
 }
 
 /** What a menu leaves lit: exactly the shape of what was pressed, of a card its image only */
@@ -136,12 +156,9 @@ internal fun litShape(
 ): Path {
     val bounds = pressed.bounds.toRect()
     val cover = pressed.cover
+    if (cover != null) return coverPath(cover, density, layoutDirection)
     return Path().apply {
         when {
-            cover != null -> {
-                addRoundRect(RoundRect(cover.image, CornerRadius(cover.radius)))
-            }
-
             pressed.roundLine != null -> {
                 addOval(bounds.inflate(pressed.roundLine))
             }
@@ -152,7 +169,8 @@ internal fun litShape(
             }
 
             else -> {
-                addRoundRect(RoundRect(bounds, CornerRadius(with(density) { RedesignTokens.ImageRadius.toPx() })))
+                // A box such as the one of the plot
+                addRoundRect(RoundRect(bounds, CornerRadius(with(density) { SmallRadius.toPx() })))
             }
         }
     }

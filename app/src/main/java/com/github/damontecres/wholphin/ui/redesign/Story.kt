@@ -264,7 +264,7 @@ fun StoryPlot(
     val placed = modifier.offset(x = (-8).dp).width(RedesignTokens.PlotWidth + 16.dp).testTag("story_plot")
     Surface(
         onClick = onClick ?: {},
-        shape = ClickableSurfaceDefaults.shape(PlayerTheme.ImageShape),
+        shape = ClickableSurfaceDefaults.shape(PlayerTheme.SmallShape),
         colors =
             ClickableSurfaceDefaults.colors(
                 containerColor = Color.Transparent,

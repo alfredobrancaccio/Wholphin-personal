@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.AspectRatios
@@ -58,6 +57,7 @@ import com.github.damontecres.wholphin.ui.playback.playable
 import com.github.damontecres.wholphin.ui.playback.scale
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.CardMarks
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.FocusRow
 import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
 import com.github.damontecres.wholphin.ui.redesign.LocalStartMargin
@@ -228,7 +228,7 @@ private fun StoryCard(
         modifier = modifier,
     ) {
         if (item == null) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape))
             return@MediaCard
         }
         val imageUrlService = LocalImageUrlService.current
@@ -293,13 +293,13 @@ private fun NamedImage(
     url: String?,
     name: String,
 ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape)) {
         if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            CoverImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(Color(0x66000000)).padding(8.dp),
+            modifier = Modifier.fillMaxSize().background(Color(0x66000000), PlayerTheme.ImageShape).padding(8.dp),
         ) {
             Text(
                 text = name,
@@ -367,7 +367,7 @@ internal fun ViewMoreCard(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val inside = LocalCoverOnly.current
@@ -421,7 +421,13 @@ private fun Placeholders(
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            PlayerTheme.ImageShape,
+                        ).padding(12.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -451,7 +457,7 @@ private fun Placeholders(
                         .size(width, height)
                         .background(
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .5f),
-                            RoundedCornerShape(RedesignTokens.ImageRadius),
+                            PlayerTheme.ImageShape,
                         ),
                 )
             }

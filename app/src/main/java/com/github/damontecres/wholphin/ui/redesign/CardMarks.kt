@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
@@ -81,22 +84,35 @@ fun BoxScope.CardMarks(
     }
 }
 
-/** How far it has been watched, on the bottom edge */
+/** How far it has been watched, along the bottom of the cover: as large as the cover itself */
 @Composable
 fun ProgressLine(
     fraction: Float,
     modifier: Modifier = Modifier,
 ) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         modifier
-            .fillMaxWidth()
-            .height(RedesignTokens.ProgressHeight)
-            .background(Track)
-            .testTag("card_progress"),
-    ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(PlayerTheme.Content))
-    }
+            .fillMaxSize()
+            .drawWithCache {
+                val cover = PlayerTheme.ImageShape.createOutline(size, layoutDirection, this)
+
+                fun line(
+                    part: Float,
+                    least: Float,
+                ) = progressBar(cover, size, part, RedesignTokens.ProgressHeight.toPx(), least, rtl)
+                val track = line(1f, 0f)
+                val watched = line(fraction, LeastWatched.toPx())
+                onDrawBehind {
+                    track?.let { drawPath(it, Track) }
+                    watched?.let { drawPath(it, PlayerTheme.Content) }
+                }
+            }.testTag("card_progress"),
+    )
 }
+
+/** The least of it which is seen: where the cover is still curving */
+private val LeastWatched = 12.dp
 
 @Composable
 internal fun IconMark(
@@ -106,7 +122,7 @@ internal fun IconMark(
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(22.dp).background(MarkSurface, PlayerTheme.ImageShape).testTag(tag),
+        modifier = Modifier.size(22.dp).background(MarkSurface, PlayerTheme.SmallShape).testTag(tag),
     ) {
         Icon(
             painter = painterResource(icon),
@@ -127,7 +143,7 @@ private fun TextMark(
         modifier =
             Modifier
                 .sizeIn(minWidth = 22.dp, minHeight = 22.dp)
-                .background(MarkSurface, PlayerTheme.ImageShape)
+                .background(MarkSurface, PlayerTheme.SmallShape)
                 .padding(horizontal = 6.dp)
                 .testTag(tag),
     ) {

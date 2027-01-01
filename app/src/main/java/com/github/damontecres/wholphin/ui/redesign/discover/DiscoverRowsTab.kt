@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.DiscoverFilter
 import com.github.damontecres.wholphin.data.model.DiscoverItem
@@ -85,6 +84,7 @@ import com.github.damontecres.wholphin.ui.discover.toInt
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.FocusRow
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.LocalPageScroll
@@ -533,9 +533,9 @@ private fun GenreTile(
         showLabels = false,
         modifier = modifier,
     ) {
-        Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage)) {
+        Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape)) {
             if (genre.imageUrl != null) {
-                AsyncImage(
+                CoverImage(
                     model = genre.imageUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
@@ -544,7 +544,13 @@ private fun GenreTile(
             }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().background(LocalPageColors.current.panel.copy(alpha = .4f)).padding(8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            LocalPageColors.current.panel.copy(alpha = .4f),
+                            PlayerTheme.ImageShape,
+                        ).padding(8.dp),
             ) {
                 Text(
                     text = genre.name,
@@ -577,7 +583,7 @@ private fun ViewMoreTile(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage).padding(8.dp),
+            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape).padding(8.dp),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.personal_ic_chevron), contentDescription = null, modifier = Modifier.size(32.dp))
@@ -618,7 +624,7 @@ private fun Placeholders(
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage).padding(12.dp),
+                modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape).padding(12.dp),
             ) {
                 Text(
                     text = error?.localizedMessage ?: stringResource(R.string.loading),
@@ -638,7 +644,7 @@ private fun Placeholders(
                         .size(width, height)
                         .background(
                             LocalPageColors.current.emptyImage.copy(alpha = .5f),
-                            RoundedCornerShape(RedesignTokens.ImageRadius),
+                            PlayerTheme.ImageShape,
                         ),
                 )
             }

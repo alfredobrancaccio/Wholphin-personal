@@ -24,13 +24,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.cards.ItemCardImage
 import com.github.damontecres.wholphin.ui.components.ViewOptions
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.playback.scale
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.setup.rememberIdColor
@@ -85,7 +85,7 @@ internal fun LibraryCard(
             useFallbackText = coverOnly,
             contentScale = viewOptions.contentScale.scale,
             fillWidth = fillWidth,
-            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage),
+            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape),
         )
     }
 }
@@ -118,7 +118,7 @@ internal fun CategoryCard(
     ) {
         val image = imageUrl != null && !failed
         if (image) {
-            AsyncImage(
+            CoverImage(
                 model = imageUrl,
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
@@ -127,7 +127,7 @@ internal fun CategoryCard(
             )
         }
         if (nameOverImage || !image) {
-            Box(Modifier.fillMaxSize().background(color.copy(alpha = if (nameOverImage) .6f else .4f)))
+            Box(Modifier.fillMaxSize().background(color.copy(alpha = if (nameOverImage) .6f else .4f), PlayerTheme.ImageShape))
             Text(
                 text = name.orEmpty(),
                 color = PlayerTheme.Content,

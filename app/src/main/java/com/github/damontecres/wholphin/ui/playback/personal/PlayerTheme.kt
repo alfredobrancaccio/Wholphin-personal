@@ -50,7 +50,10 @@ object PlayerTheme {
 
     val PanelShape = RoundedCornerShape(8.dp)
     val RowShape: Shape = ContinuousShape
-    val ImageShape = RoundedCornerShape(4.dp)
+    val ImageShape: Shape = CoverCurve
+
+    /** The signs over a cover, the letters of the index & the box of a plot with the focus */
+    val SmallShape = RoundedCornerShape(4.dp)
 
     /** Of the pages still to be redesigned: the others use [AppText][com.github.damontecres.wholphin.ui.redesign.AppText] */
     val TitleSize = 18.sp

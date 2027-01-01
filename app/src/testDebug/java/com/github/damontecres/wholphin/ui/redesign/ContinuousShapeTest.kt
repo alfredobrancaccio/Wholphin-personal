@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.github.damontecres.wholphin.ui.playback.personal.ContinuousShape
+import com.github.damontecres.wholphin.ui.playback.personal.CoverCurve
 import com.github.damontecres.wholphin.ui.playback.personal.continuousQuarter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -57,6 +58,23 @@ class ContinuousShapeTest {
         val first = outline(220f, 36f)
         assertSame(first, outline(220f, 36f))
         assertNotSame(first, outline(221f, 36f))
+    }
+
+    /** The curve of the covers: the same formula, with 23 dp for the largest */
+    @Test
+    fun theCurveOfTheCoversAtSeveralSizes() {
+        listOf(100f to 150f, 213f to 120f, 120f to 120f, 48f to 72f, 20f to 20f, 236f to 236f).forEach { (w, h) ->
+            val r = minOf(w, h, 23f)
+            continuousQuarter(w, h, 23f).forEach {
+                val sum = (it.x / (w / 2)).pow(4.6f * w / r) + (it.y / (h / 2)).pow(4.6f * h / r)
+                assertEquals("$w x $h at $it", 1f, sum, .01f)
+            }
+            val cover = CoverCurve.createOutline(Size(w, h), LayoutDirection.Ltr, Density(1f)) as Outline.Generic
+            assertEquals(w, cover.path.getBounds().width, .01f)
+            assertEquals(h, cover.path.getBounds().height, .01f)
+        }
+        // One cache for the two: the same size has each its own
+        assertNotSame(outline(220f, 36f), CoverCurve.createOutline(Size(220f, 36f), LayoutDirection.Ltr, Density(1f)))
     }
 
     private fun outline(

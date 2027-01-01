@@ -9,14 +9,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.playback.personal.path
 import kotlinx.coroutines.flow.collectLatest
 
 /** How far the focus is on something, from 0 to 1. To be read while drawing: nothing is composed again */
@@ -46,21 +47,15 @@ fun Modifier.focusOutline(
         val scale = 1f + (RedesignTokens.CARD_SCALE - 1f) * progress()
         scaleX = scale
         scaleY = scale
-    }.drawWithContent {
-        drawContent()
-        val shown = progress()
-        if (shown > 0f) {
-            val width = RedesignTokens.FocusOutline.toPx()
-            val height = if (imageHeight == Dp.Unspecified) size.height else imageHeight.toPx()
-            val radius = RedesignTokens.ImageRadius.toPx() + width / 2
-            drawRoundRect(
-                color = PlayerTheme.FocusContainer,
-                alpha = shown,
-                topLeft = Offset(-width / 2, -width / 2),
-                size = Size(size.width + width, height + width),
-                cornerRadius = CornerRadius(radius),
-                style = Stroke(width),
-            )
+    }.drawWithCache {
+        // Behind the image & twice as wide: half of it is seen, as thick in the corners, with no gap
+        val height = if (imageHeight == Dp.Unspecified) size.height else imageHeight.toPx()
+        val path = PlayerTheme.ImageShape.createOutline(Size(size.width, height), layoutDirection, this).path()
+        val line = Stroke(RedesignTokens.FocusOutline.toPx() * 2)
+        onDrawWithContent {
+            val shown = progress()
+            if (shown > 0f) drawPath(path, PlayerTheme.FocusContainer, alpha = shown, style = line)
+            drawContent()
         }
     }
 
@@ -77,6 +72,7 @@ fun Modifier.dimmedByOthers(
         drawWithContent {
             drawContent()
             val dark = (1f - RedesignTokens.CARD_DIMMED) * row.others.value * (1f - progress())
-            if (dark > 0f) drawRect(background, alpha = dark)
+            // The outline is made once, then read
+            if (dark > 0f) drawOutline(PlayerTheme.ImageShape.createOutline(size, layoutDirection, this), background, alpha = dark)
         }
     }

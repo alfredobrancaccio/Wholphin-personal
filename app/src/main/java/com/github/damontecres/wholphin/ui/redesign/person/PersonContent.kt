@@ -191,7 +191,6 @@ fun PersonContent(
                 Box(
                     Modifier
                         .size(PersonPhotoWidth, PersonPhotoHeight)
-                        .clip(RoundedCornerShape(RedesignTokens.ImageRadius))
                         .testTag("person_photo"),
                 ) {
                     Picture(person.imageUrl, person.name)

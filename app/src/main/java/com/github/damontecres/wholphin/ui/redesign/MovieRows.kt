@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -85,7 +84,7 @@ internal fun PersonImage(
     val height = with(LocalDensity.current) { imageHeight.roundToPx() }
     val imageUrl = remember(person.imageUrl, height) { sizedImageUrl(person.imageUrl, height) }
     if (imageUrl != null && !failed) {
-        AsyncImage(
+        CoverImage(
             model = imageUrl,
             contentDescription = person.name,
             contentScale = ContentScale.Crop,
@@ -96,7 +95,7 @@ internal fun PersonImage(
     } else {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape),
         ) {
             val initials = remember(person.name) { initials(person.name) }
             Text(
@@ -156,13 +155,13 @@ fun chaptersRow(
                 subtitle = time.takeIf { chapter.name != null },
                 modifier = modifier.then(memory.element("chapters:$index")).testTag("card_chapters_$index"),
             ) {
-                AsyncImage(
+                CoverImage(
                     model = imageUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     onSuccess = {
-                        val size = it.painter.intrinsicSize
-                        if (size.height > 0) width = ChapterHeight * (size.width / size.height)
+                        val image = it.result.image
+                        if (image.height > 0) width = ChapterHeight * (image.width.toFloat() / image.height)
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -287,7 +286,7 @@ private fun ItemCard(
         modifier = modifier,
     ) {
         if (item == null) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape))
         } else {
             val type = ItemCardImageType.from(item.type)
             val imageUrl = rememberImageUrl(item, imageHeight)
@@ -321,7 +320,7 @@ private fun ItemCard(
 
                         else -> {
                             SideEffect { missing = true }
-                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, PlayerTheme.ImageShape))
                         }
                     }
                 },
@@ -351,7 +350,7 @@ private fun ActionOver(
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize().background(Veil.copy(alpha = ACTION_VEIL)).padding(6.dp),
+        modifier = Modifier.fillMaxSize().background(Veil.copy(alpha = ACTION_VEIL), PlayerTheme.ImageShape).padding(6.dp),
     ) {
         // The card reads both to a screen reader
         val unread = Modifier.semantics { hideFromAccessibility() }

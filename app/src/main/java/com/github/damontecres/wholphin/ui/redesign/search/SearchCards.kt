@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.AspectRatios
@@ -40,6 +39,7 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.IconMark
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
@@ -156,7 +156,7 @@ fun EntryCard(
     ) {
         when {
             item == null -> {
-                Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage))
+                Box(Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape))
             }
 
             isPerson -> {
@@ -208,7 +208,7 @@ fun Picture(
 ) {
     var failed by remember(url) { mutableStateOf(false) }
     if (url != null && !failed) {
-        AsyncImage(
+        CoverImage(
             model = url,
             contentDescription = name,
             contentScale = ContentScale.Crop,
@@ -222,7 +222,7 @@ fun Picture(
             modifier =
                 modifier
                     .fillMaxSize()
-                    .background(LocalPageColors.current.emptyImage),
+                    .background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape),
         ) {
             val letters = remember(name) { initials(name) }
             Text(
@@ -251,7 +251,7 @@ fun MoreCard(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage),
+            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape),
         ) {
             Icon(
                 painter = painterResource(R.drawable.personal_ic_chevron),

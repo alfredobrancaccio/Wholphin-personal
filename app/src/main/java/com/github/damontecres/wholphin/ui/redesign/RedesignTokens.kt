@@ -46,9 +46,6 @@ object RedesignTokens {
     const val CARD_SCALE = 1.06f
     const val CARD_DIMMED = .62f
 
-    /** The corners of the cards' images */
-    val ImageRadius = 4.dp
-
     const val MOVE_MS = Motion.MOVE_MS
     const val FADE_MS = 150
 

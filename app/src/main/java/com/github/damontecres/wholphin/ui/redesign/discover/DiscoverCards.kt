@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.SeerrAvailability
@@ -37,6 +36,7 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImage
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageFallback
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.FocusMemory
 import com.github.damontecres.wholphin.ui.redesign.IconMark
@@ -216,7 +216,7 @@ private fun Portrait(person: DiscoverItem) {
         with(LocalDensity.current) { (Cards.height2x3 * AspectRatios.TALL).roundToPx() to Cards.height2x3.roundToPx() }
     val url = remember(person.posterUrl, widthPx, heightPx) { posterUrl(person.posterUrl, widthPx, heightPx) }
     if (url != null && !failed) {
-        AsyncImage(
+        CoverImage(
             model = url,
             contentDescription = person.title,
             contentScale = ContentScale.Crop,
@@ -227,7 +227,7 @@ private fun Portrait(person: DiscoverItem) {
     } else {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage),
+            modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape),
         ) {
             val initials = remember(person.title) { initials(person.title) }
             Text(

@@ -80,6 +80,7 @@ import com.github.damontecres.wholphin.ui.formatTime
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerSpinner
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
 import com.github.damontecres.wholphin.ui.redesign.LocalContextMenuAsPanel
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
@@ -440,11 +441,11 @@ private fun GuideStory(
             }
         }
         if (!program.isFake) {
-            AsyncImage(
+            CoverImage(
                 model = program.imageUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = 160.dp, height = 90.dp).clip(PlayerTheme.ImageShape),
+                modifier = Modifier.size(width = 160.dp, height = 90.dp),
             )
         }
     }

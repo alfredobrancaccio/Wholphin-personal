@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.ExtrasItem
 import com.github.damontecres.wholphin.data.model.BaseItem
@@ -54,6 +53,7 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.ActionKey
 import com.github.damontecres.wholphin.ui.redesign.AppText
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.LongKey
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
@@ -232,8 +232,8 @@ private fun Header(
     val long = title.length > 26
     Column(modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 34.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Box(Modifier.size(HeaderImage).clip(PlayerTheme.ImageShape).background(LocalPageColors.current.emptyImage)) {
-                AsyncImage(model = imageUrl, contentDescription = null, modifier = Modifier.fillMaxSize())
+            Box(Modifier.size(HeaderImage).background(LocalPageColors.current.emptyImage, PlayerTheme.ImageShape)) {
+                CoverImage(model = imageUrl, contentDescription = null, modifier = Modifier.fillMaxSize())
             }
             Column(Modifier.widthIn(max = 540.dp).padding(top = 4.dp)) {
                 Text(

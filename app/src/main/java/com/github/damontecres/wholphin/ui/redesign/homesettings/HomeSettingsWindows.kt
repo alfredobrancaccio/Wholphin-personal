@@ -46,7 +46,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
-import coil3.compose.AsyncImage
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.filter.filterOptionsFor
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
@@ -61,6 +60,7 @@ import com.github.damontecres.wholphin.ui.playback.personal.PanelList
 import com.github.damontecres.wholphin.ui.playback.personal.PanelRow
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.preferences.StringInput
+import com.github.damontecres.wholphin.ui.redesign.CoverImage
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.PressedElement
 import com.github.damontecres.wholphin.ui.redesign.dialogs.CenterPanel
@@ -202,7 +202,7 @@ private fun RemovedNextUpPanel(
                     title = item.series.title ?: item.series.id.toString(),
                     secondary = formatDateTime(item.datetime),
                     image = {
-                        AsyncImage(model = item.imageUrl, contentDescription = null, modifier = Modifier.size(32.dp, 48.dp))
+                        CoverImage(model = item.imageUrl, contentDescription = null, modifier = Modifier.size(32.dp, 48.dp))
                     },
                     endIcon = R.drawable.personal_ic_delete,
                     onClick = { if (state.removedEnabled) viewModel.remove(item) },
