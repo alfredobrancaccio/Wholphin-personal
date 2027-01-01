@@ -46,6 +46,10 @@ internal fun automaticIcon(
             LibraryIcon.GLOBE
         }
 
+        content == LibraryContent.ANIMATION -> {
+            LibraryIcon.STAR
+        }
+
         content == LibraryContent.ANIME -> {
             LibraryIcon.BLOSSOM
         }

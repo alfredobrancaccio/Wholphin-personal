@@ -187,10 +187,24 @@ class LibraryIconsTest {
         runTest {
             val library = library()
             store.edit().putString("$server/$user/${library.itemId}", "$time:true").commit()
-            assertEquals(emptyMap<UUID, LibraryContent>(), counts.known(server, user))
+            assertEquals(LibraryContent.ANIMATION, counts.known(server, user)[library.itemId])
             titles = mix(10 to family)
             counts.refresh(server, user, listOf(library))
             assertEquals(LibraryContent.FAMILY, counts.known(server, user)[library.itemId])
+        }
+
+    @Test
+    fun withoutTheServerTheStarOfTheOldRulesStays() =
+        runTest {
+            val star = library()
+            val none = library()
+            store.edit().putString("$server/$user/${star.itemId}", "$time:true").commit()
+            store.edit().putString("$server/$user/${none.itemId}", "$time:false").commit()
+            assertEquals(mapOf(star.itemId to LibraryContent.ANIMATION), counts.known(server, user))
+            down = true
+            counts.refresh(server, user, listOf(star, none))
+            assertEquals(mapOf(star.itemId to LibraryContent.ANIMATION), counts.known(server, user))
+            assertEquals(LibraryIcon.STAR, automaticIcon("Cartoni", CollectionType.TVSHOWS, LibraryContent.ANIMATION))
         }
 
     @Test

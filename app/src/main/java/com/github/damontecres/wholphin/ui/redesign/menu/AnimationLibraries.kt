@@ -66,6 +66,9 @@ enum class LibraryContent {
 
     /** Films for all ages, or for the family */
     FAMILY,
+
+    /** Mostly animation by the older rules, which gave the star: kept until counted anew */
+    ANIMATION,
 }
 
 /** Which titles of a library are counted: with no list, all of them. Several lists must all match */
@@ -126,12 +129,15 @@ internal class LibraryCounts(
 ) {
     /** A saved result: when it was asked & what came of it */
     private class Saved(
-        val asked: Long,
+        /** Null to count again at once */
+        val asked: Long?,
         val content: LibraryContent?,
     )
 
     private fun saved(value: Any?): Saved? {
         val parts = (value as? String)?.split(":") ?: return null
+        // The older rules saved the time & whether it was mostly animation
+        if (parts.size == 2) return Saved(null, LibraryContent.ANIMATION.takeIf { parts[1] == "true" })
         if (parts.size != 3 || parts[0] != RULES) return null
         val asked = parts[1].toLongOrNull() ?: return null
         return Saved(asked, LibraryContent.entries.firstOrNull { it.name == parts[2] })
@@ -168,7 +174,8 @@ internal class LibraryCounts(
             val key = "$serverId/$userId/${library.itemId}"
             val saved = saved(store.getString(key, null))
             val time = now()
-            if (saved != null && time - saved.asked in 0 until 1.days.inWholeMilliseconds) continue
+            val asked = saved?.asked
+            if (asked != null && time - asked in 0 until 1.days.inWholeMilliseconds) continue
             var content = saved?.content
             try {
                 content =
