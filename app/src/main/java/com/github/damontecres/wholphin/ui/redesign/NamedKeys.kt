@@ -23,14 +23,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -256,34 +267,72 @@ private fun BackedKey(
     onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    // The color of what is on the key, which the focus changes
+    var line by remember { mutableStateOf(Color.White) }
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
         shape = ClickableSurfaceDefaults.shape(PlayerTheme.RowShape),
         colors = keyColors(LongKeySurface),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = modifier.height(LongKeyHeight).keyShaped(),
-    ) {
-        val line = LocalContentColor.current
-        Box(
-            contentAlignment = Alignment.CenterStart,
-            modifier =
-                Modifier.fillMaxHeight().drawWithContent {
-                    drawContent()
-                    if (progress > 0f) {
-                        val thickness = RedesignTokens.ProgressHeight.toPx()
-                        val width = size.width * progress.coerceAtMost(1f)
-                        drawRect(
-                            color = line,
-                            topLeft = Offset(if (rtl) size.width - width else 0f, size.height - thickness),
-                            size = Size(width, thickness),
+        modifier =
+            modifier
+                .height(LongKeyHeight)
+                .keyShaped()
+                // Wholphin-Personal: over the key & not inside it, as its bottom, which is curved for most of
+                // its length. Drawn inside, the smooth edge of the key would show around it as a thread
+                .drawWithCache {
+                    val bar =
+                        progressBar(
+                            PlayerTheme.RowShape.createOutline(size, layoutDirection, this),
+                            size,
+                            progress,
+                            thickness = RedesignTokens.ProgressHeight.toPx(),
+                            least = LeastProgress.toPx(),
+                            rtl = rtl,
                         )
+                    val edge = Stroke(width = EDGE_PX)
+                    onDrawWithContent {
+                        drawContent()
+                        bar?.let {
+                            drawPath(it, line)
+                            drawPath(it, line, style = edge)
+                        }
                     }
                 },
-        ) {
+    ) {
+        val shown = LocalContentColor.current
+        SideEffect { line = shown }
+        Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxHeight()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = LongKeyStart), content = content)
         }
     }
+}
+
+/** Around the line: half of it goes over the smooth edge of the key */
+private const val EDGE_PX = 1.5f
+
+/** The least of the line which is seen: where the key is still curving */
+private val LeastProgress = 16.dp
+
+/**
+ * The part of [outline] in its last [thickness], as long as [progress] from where the line starts: a
+ * path, drawn with smooth edges, up to the edge of the key
+ */
+internal fun progressBar(
+    outline: Outline,
+    size: Size,
+    progress: Float,
+    thickness: Float,
+    least: Float,
+    rtl: Boolean,
+): Path? {
+    if (progress <= 0f) return null
+    val width = (size.width * progress.coerceAtMost(1f)).coerceAtLeast(least.coerceAtMost(size.width))
+    val left = if (rtl) size.width - width else 0f
+    val strip = Path().apply { addRect(Rect(left, size.height - thickness, left + width, size.height)) }
+    val key = Path().apply { addOutline(outline) }
+    return Path.combine(PathOperation.Intersect, key, strip)
 }
 
 /** The commands of an open title. [streams], what it is made of, stands above them on the other side */
