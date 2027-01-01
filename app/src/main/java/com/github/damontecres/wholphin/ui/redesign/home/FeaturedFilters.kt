@@ -460,6 +460,8 @@ class FeaturedTitles
             val drawn = draw.items.map { draw.titles[it.id] ?: DrawnTitle(it.id) }
             val items = if (dynamic) draw.items.map { it.data } else emptyList()
             keep(DrawnTitles(filters, visit, drawn, items, homeLibraries))
+            // The Home behind shows them: they rest afterwards as the others
+            if (dynamic) noteShown(drawn)
             val reasons = if (dynamic) drawn.associateBy { it.id } else emptyMap()
             _redrawn.value = Redrawn((_redrawn.value?.number ?: 0) + 1, FilteredTitles(filters, draw.items, reasons))
         }
