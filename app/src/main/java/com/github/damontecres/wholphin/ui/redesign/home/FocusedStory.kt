@@ -39,7 +39,7 @@ internal fun FocusedStory(
         if (item == null) {
             // "View more" is a name too
             if (items != null && items.isNotEmpty() && column >= items.size) {
-                NameStory(stringResource(R.string.view_more), room)
+                NameStory(stringResource(R.string.view_more), room, row.collection?.name)
             }
         } else if (item.type in nameOnly) {
             NameStory(item.title ?: item.name.orEmpty(), room)
@@ -53,8 +53,9 @@ internal fun FocusedStory(
 private fun NameStory(
     name: String,
     room: Dp,
+    subtitle: String? = null,
 ) {
-    Story(title = name, compact = true, level = storyFit(room, false).level)
+    Story(title = name, compact = true, level = storyFit(room, false).level, subtitle = subtitle)
 }
 
 @Composable

@@ -283,6 +283,7 @@ fun CollectionPage(
                 onChange = viewModel::changeSort,
                 onDismissRequest = { panel = null },
                 left = left,
+                defaultName = R.string.personal_order_collection,
             )
         }
 

@@ -24,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import java.util.UUID
 
-/** An episode put by hand in a collection stays an episode in its Home row */
+/** The Home row of a collection: an episode put by hand stays one, and when "View more" is there */
 class CollectionHomeRowTest {
     private fun id(name: String) = UUID.nameUUIDFromBytes(name.toByteArray())
 
@@ -32,7 +32,11 @@ class CollectionHomeRowTest {
         BaseItemDto(id = id("episode"), type = BaseItemKind.EPISODE, seriesId = id("series"), seasonId = id("season"))
     private var parent = BaseItemKind.BOX_SET
 
-    private fun <T> response(value: T) = mockk<Response<T>> { every { content } returns value }
+    private fun <T> response(value: T) =
+        mockk<Response<T>> {
+            every { content } returns value
+            every { getValue(any(), any()) } returns value
+        }
 
     private val library = mockk<LibraryApi>(relaxed = true)
     private val api = mockk<ApiClient>(relaxed = true) { every { libraryApi } returns library }
@@ -53,7 +57,12 @@ class CollectionHomeRowTest {
     @After
     fun tearDown() = unmockkAll()
 
-    private suspend fun row(recursive: Boolean = false): List<BaseItemKind?> {
+    private suspend fun row(recursive: Boolean = false): List<BaseItemKind?> = load(recursive, 10).items.map { it?.type }
+
+    private suspend fun load(
+        recursive: Boolean,
+        limit: Int,
+    ): HomeRowLoadingState.Success {
         val service = HomeDataService(api, mockk(), mockk(relaxed = true), mockk(), mockk(), mockk(), mockk())
         val result =
             service.fetchDataForRow(
@@ -62,16 +71,41 @@ class CollectionHomeRowTest {
                 prefs = mockk(relaxed = true),
                 userDto = mockk(relaxed = true),
                 libraries = emptyList(),
-                limit = 10,
+                limit = limit,
                 isRefresh = false,
             )
-        return (result as HomeRowLoadingState.Success).items.map { it?.type }
+        return result as HomeRowLoadingState.Success
     }
 
     @Test
     fun aCollectionKeepsItsEpisode() =
         runTest {
             assertEquals(listOf(BaseItemKind.EPISODE), row())
+        }
+
+    @Test
+    fun viewMoreOnlyWhenTheRowLacksSomething() =
+        runTest {
+            fun has(count: Int) =
+                coEvery { GetItemsRequestHandler.execute(any(), any()) } answers {
+                    val limit = secondArg<GetItemsRequest>().limit ?: count
+                    val items =
+                        List(minOf(limit, count)) { BaseItemDto(id = id("movie$it"), type = BaseItemKind.MOVIE) }
+                    response(BaseItemDtoQueryResult(items, count, 0))
+                }
+            // Fewer than the limit, as many & more
+            listOf(3 to false, 10 to false, 11 to true).forEach { (count, more) ->
+                has(count)
+                val row = load(recursive = false, limit = 10)
+                assertEquals("with $count", more, row.showViewMore)
+                assertEquals("with $count", if (more) id("parent") else null, row.collection?.id)
+            }
+            // The rows of anything else are as before
+            parent = BaseItemKind.COLLECTION_FOLDER
+            has(10)
+            val row = load(recursive = false, limit = 10)
+            assertEquals(true, row.showViewMore)
+            assertEquals(null, row.collection)
         }
 
     @Test

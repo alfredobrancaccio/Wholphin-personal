@@ -329,13 +329,40 @@ private fun ViewMoreTile(
             last == BaseItemKind.GENRE || last == BaseItemKind.STUDIO -> AspectRatios.WIDE
             else -> options.aspectRatio.ratio
         }.coerceAtLeast(AspectRatios.MIN)
-    MediaCard(
+    // Of a collection's row: which one is said too
+    val collection = state.collection?.name
+    ViewMoreCard(
         width = height * ratio,
         height = height,
         onClick = onClick,
-        onLongClick = {},
-        title = stringResource(R.string.view_more),
+        subtitle = collection,
+        description = collection?.let { "${stringResource(R.string.view_more)}, $it" },
         showLabels = options.showTitles,
+        modifier = modifier,
+    )
+}
+
+/** The "View more" card at the end of a row, also of a collection's row on a title's page */
+@Composable
+internal fun ViewMoreCard(
+    width: Dp,
+    height: Dp,
+    onClick: () -> Unit,
+    showLabels: Boolean,
+    modifier: Modifier = Modifier,
+    onLongClick: () -> Unit = {},
+    subtitle: String? = null,
+    description: String? = null,
+) {
+    MediaCard(
+        width = width,
+        height = height,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        title = stringResource(R.string.view_more),
+        subtitle = subtitle,
+        description = description,
+        showLabels = showLabels,
         modifier = modifier,
     ) {
         Box(
@@ -346,7 +373,7 @@ private fun ViewMoreTile(
                 val inside = LocalCoverOnly.current
                 androidx.tv.material3.Icon(
                     painter = painterResource(R.drawable.personal_ic_chevron),
-                    contentDescription = stringResource(R.string.view_more).takeIf { !inside },
+                    contentDescription = stringResource(R.string.view_more).takeIf { !inside && description == null },
                     modifier = Modifier.size(48.dp),
                 )
                 if (inside) {

@@ -19,7 +19,6 @@
     <string name="player_chapter_value" tools:ignore="MissingTranslation">Capitolo %1$d</string>
     <string name="player_now_playing" tools:ignore="MissingTranslation">In riproduzione</string>
     <string name="player_watched" tools:ignore="MissingTranslation">Visto</string>
-    <string name="personal_open_collection">Apri collezione</string>
     <string name="personal_episodes_failed">Impossibile caricare gli episodi</string>
     <string name="personal_go_to_discover">Vai a Scopri</string>
     <string name="personal_plot_and_info">Trama e informazioni</string>
@@ -29,6 +28,7 @@
     <string name="personal_role_writer">Sceneggiatura</string>
     <string name="personal_key_filter">Filtri</string>
     <string name="personal_key_sort">Ordina</string>
+    <string name="personal_order_collection">Ordine della collezione</string>
     <string name="personal_key_view">Vista</string>
     <string name="personal_key_play_all">Riproduci tutto</string>
     <string name="personal_key_shuffle">Casuale</string>

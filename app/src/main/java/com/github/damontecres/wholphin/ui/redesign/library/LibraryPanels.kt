@@ -389,6 +389,8 @@ internal fun SortPanel(
     onChange: (SortAndDirection) -> Unit,
     onDismissRequest: () -> Unit,
     left: LeftPress,
+    /** What the order of the list itself is called here */
+    defaultName: Int = getStringRes(ItemSortBy.DEFAULT),
 ) {
     PanelWindow(
         title = stringResource(R.string.personal_key_sort),
@@ -401,7 +403,7 @@ internal fun SortPanel(
             sortOptions.mapIndexed { index, sort ->
                 val selected = sort == current.sort
                 PanelRow(
-                    title = stringResource(getStringRes(sort)),
+                    title = stringResource(if (sort == ItemSortBy.DEFAULT) defaultName else getStringRes(sort)),
                     selected = selected,
                     value = current.arrow().takeIf { selected },
                     chosenValue = true,

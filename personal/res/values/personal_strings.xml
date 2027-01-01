@@ -14,7 +14,6 @@
     <string name="player_chapter_value" tools:ignore="MissingTranslation">Chapter %1$d</string>
     <string name="player_now_playing" tools:ignore="MissingTranslation">Now playing</string>
     <string name="player_watched" tools:ignore="MissingTranslation">Watched</string>
-    <string name="personal_open_collection">Open collection</string>
     <string name="personal_episodes_failed">Episodes could not be loaded</string>
     <string name="personal_go_to_discover">Go to Discover</string>
     <string name="personal_plot_and_info">Plot and information</string>
@@ -24,6 +23,7 @@
     <string name="personal_role_writer">Writer</string>
     <string name="personal_key_filter" tools:ignore="MissingTranslation">Filters</string>
     <string name="personal_key_sort" tools:ignore="MissingTranslation">Sort</string>
+    <string name="personal_order_collection" tools:ignore="MissingTranslation">Collection order</string>
     <string name="personal_key_view" tools:ignore="MissingTranslation">View</string>
     <string name="personal_key_play_all" tools:ignore="MissingTranslation">Play all</string>
     <string name="personal_key_shuffle" tools:ignore="MissingTranslation">Shuffle</string>

@@ -54,6 +54,7 @@ import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.discover.discoverTitlesRow
+import com.github.damontecres.wholphin.ui.redesign.home.ViewMoreCard
 import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.util.spoilerFree
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -377,15 +378,14 @@ private fun ActionOver(
 }
 
 /**
- * One row for a collection the open title is in, named after it: its other titles, then a card which
- * opens it, showing the collection's poster. The row has its height from the start, and its cards are
- * told apart by their place, so the focus stays when the titles arrive
+ * One row for a collection the open title is in, named after it: its other titles and, when it has
+ * more than those, the "View more" card of Home, which opens it. Shown once its contents are known,
+ * see [arranged]
  */
 @Composable
 fun collectionRow(
     collection: BaseItem,
     contents: CollectionRows,
-    openTitle: UUID,
     tag: String,
     imageHeight: Dp,
     memory: FocusMemory,
@@ -394,14 +394,12 @@ fun collectionRow(
     onLongClick: (BaseItem) -> Unit,
 ): LiftRow {
     val key = collectionRowKey(collection)
-    val openLabel = stringResource(R.string.personal_open_collection)
     return LiftRow(key, rowHeight(imageHeight, false), hidesControls = true) {
-        LaunchedEffect(collection.id) { contents.request(collection, openTitle) }
-        val items = contents[collection.id]
+        val shown = contents[collection.id] ?: return@LiftRow
         val density = LocalDensity.current
         val imageUrlService = LocalImageUrlService.current
-        // Null stands for the card which opens the collection, or for what is still loading
-        val cards = remember(items) { items.orEmpty() + null }
+        // Null stands for "View more"
+        val cards = remember(shown) { if (shown.more) shown.items + null else shown.items }
         val logos =
             remember(cards, showLogos, density) {
                 cards.map { item -> item?.takeIf { showLogos }?.let { sizedLogoUrl(imageUrlService, it, logoSize(density)) } }
@@ -413,20 +411,29 @@ fun collectionRow(
             logos = logos,
         ) { _, index, modifier ->
             val item = cards[index]
-            val opens = item == null && items != null
-            // One card whatever it shows: it must not be replaced when the titles arrive
-            val shown = item ?: collection.takeIf { opens }
-            ItemCard(
-                item = shown,
-                imageHeight = imageHeight,
-                onClick = { onClick(item ?: collection) },
-                onLongClick = { onLongClick(item ?: collection) },
-                modifier = modifier.then(memory.element("$key:$index")).testTag("card_${tag}_$index"),
-                title = if (opens) openLabel else shown?.title,
-                subtitle = if (opens) collection.name else shown?.subtitle,
-                showLabels = false,
-                action = openLabel.takeIf { opens },
-            )
+            val placed = modifier.then(memory.element("$key:$index")).testTag("card_${tag}_$index")
+            if (item == null) {
+                ViewMoreCard(
+                    width = imageHeight * AspectRatios.TALL,
+                    height = imageHeight,
+                    onClick = { onClick(collection) },
+                    onLongClick = { onLongClick(collection) },
+                    description = listOfNotNull(stringResource(R.string.view_more), collection.name).joinToString(", "),
+                    showLabels = false,
+                    modifier = placed,
+                )
+            } else {
+                ItemCard(
+                    item = item,
+                    imageHeight = imageHeight,
+                    onClick = { onClick(item) },
+                    onLongClick = { onLongClick(item) },
+                    modifier = placed,
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    showLabels = false,
+                )
+            }
         }
     }
 }

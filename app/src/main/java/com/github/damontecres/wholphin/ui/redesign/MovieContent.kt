@@ -83,6 +83,9 @@ fun MovieContent(
     // Collections have the same posters as the similar titles
     val similarHeight = if (movie.type == BaseItemKind.MOVIE) Cards.height2x3 else Cards.heightEpisode
 
+    LaunchedEffect(state.collections) { state.collections.forEach { collectionRows.request(it, movie.id) } }
+    val collections = collectionRows.arranged(state.collections)
+
     val rows =
         buildList {
             if (state.chapters.isNotEmpty()) {
@@ -91,12 +94,11 @@ fun MovieContent(
             if (state.extras.isNotEmpty()) {
                 add(extrasRow(state.extras, memory, actions.onClickExtra))
             }
-            state.collections.forEachIndexed { number, collection ->
+            collections.forEachIndexed { number, collection ->
                 add(
                     collectionRow(
                         collection = collection,
                         contents = collectionRows,
-                        openTitle = movie.id,
                         tag = "collection$number",
                         imageHeight = similarHeight,
                         memory = memory,
@@ -247,8 +249,7 @@ private fun RowStory(
 
     val collection = state.collections.firstOrNull { collectionRowKey(it) == row }
     if (collection != null) {
-        // The card after the titles, or one still loading, is the collection itself
-        ItemStory(collectionRows[collection.id]?.getOrNull(index) ?: collection, showLogos, rested, level)
+        CollectionStory(collection, collectionRows[collection.id]?.items?.getOrNull(index), showLogos, rested, level)
         return
     }
     when (row) {
@@ -345,4 +346,20 @@ internal fun rememberRested(key: String): Boolean {
         rested = key
     }
     return rested == key
+}
+
+/** The story of a card in a collection's row: its title, or "View more" & the collection */
+@Composable
+internal fun CollectionStory(
+    collection: BaseItem,
+    item: BaseItem?,
+    showLogos: Boolean,
+    rested: Boolean,
+    level: StoryLevel,
+) {
+    if (item != null) {
+        ItemStory(item, showLogos, rested, level)
+    } else {
+        Story(title = stringResource(R.string.view_more), compact = true, level = level, subtitle = collection.name)
+    }
 }

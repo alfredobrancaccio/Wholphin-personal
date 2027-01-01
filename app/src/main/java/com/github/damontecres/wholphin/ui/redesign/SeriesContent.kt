@@ -183,6 +183,9 @@ fun SeriesContent(
 
     val extras = remember(state.seriesExtras, state.seasonExtras) { state.extras }
 
+    LaunchedEffect(state.collections) { state.collections.forEach { collectionRows.request(it, series.id) } }
+    val collections = collectionRows.arranged(state.collections)
+
     val rows =
         buildList {
             // Its place is there while loading: nothing moves when the episodes arrive
@@ -218,12 +221,11 @@ fun SeriesContent(
             if (extras.isNotEmpty()) {
                 add(extrasRow(extras, memory, actions.onClickExtra))
             }
-            state.collections.forEachIndexed { number, collection ->
+            collections.forEachIndexed { number, collection ->
                 add(
                     collectionRow(
                         collection = collection,
                         contents = collectionRows,
-                        openTitle = series.id,
                         tag = "collection$number",
                         imageHeight = Cards.height2x3,
                         memory = memory,
@@ -442,7 +444,7 @@ private fun SeriesRowStory(
 
     val collection = state.collections.firstOrNull { collectionRowKey(it) == row }
     if (collection != null) {
-        ItemStory(collectionRows[collection.id]?.getOrNull(index) ?: collection, showLogos, rested, level)
+        CollectionStory(collection, collectionRows[collection.id]?.items?.getOrNull(index), showLogos, rested, level)
         return
     }
     when (row) {

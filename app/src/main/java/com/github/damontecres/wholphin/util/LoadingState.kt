@@ -48,6 +48,8 @@ sealed interface HomeRowLoadingState {
         val viewOptions: HomeRowViewOptions = HomeRowViewOptions(),
         val rowType: HomeRowConfig? = null,
         val showViewMore: Boolean = true,
+        /** Wholphin-Personal: set when "View more" of this row opens this collection's page */
+        val collection: BaseItem? = null,
     ) : HomeRowLoadingState
 
     data class Error(

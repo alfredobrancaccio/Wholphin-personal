@@ -785,6 +785,8 @@ class HomeDataService
                 }
 
             var hasMore = false
+            // Asked again to count what is there, if the row is full
+            var counted: GetItemsRequest? = null
             val items =
                 when (row.filter.override) {
                     GetItemsFilterOverride.NONE -> {
@@ -800,6 +802,7 @@ class HomeDataService
                                     fields = library.itemFields,
                                 ),
                             )
+                        counted = request
                         // What is in a playlist or in a collection is the user's choice: an episode put
                         // there stays one. Not the row which also reads what is inside a collection's
                         // series: its episodes were not put there
@@ -908,12 +911,28 @@ class HomeDataService
                         ).content.name
                         ?.let { StringStringProvider(it) }
                 } ?: ResStringProvider(R.string.unknown)
+            var showViewMore = items.size >= limit || hasMore
+            // A collection's "View more" opens its page, and is there only if the row lacks something
+            val collection =
+                counted?.takeIf { showViewMore }?.let { request ->
+                    val parent =
+                        api.libraryApi
+                            .getItem(userId = userDto.id, itemId = row.parentId)
+                            .content
+                    parent.takeIf { it.type == BaseItemKind.BOX_SET }?.let {
+                        if (!row.recursive) {
+                            showViewMore = GetItemsRequestHandler.countMatching(api, request) > items.size
+                        }
+                        BaseItem(it)
+                    }
+                }
             return Success(
                 title,
                 items,
                 row.viewOptions,
                 rowType = row,
-                showViewMore = items.size >= limit || hasMore,
+                showViewMore = showViewMore,
+                collection = collection.takeIf { showViewMore },
             )
         }
     }

@@ -86,6 +86,7 @@ import com.github.damontecres.wholphin.services.personal.together.userPlayPause
 import com.github.damontecres.wholphin.services.personal.together.userSeekTo
 import com.github.damontecres.wholphin.services.subtitlesShown
 import com.github.damontecres.wholphin.ui.QueueItemFields
+import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
@@ -611,6 +612,9 @@ class PlaybackViewModel
                             // Try to create a playlist
                             playlistCreator.createFrom(
                                 item = queriedItem,
+                                // Wholphin-Personal: a collection keeps its own order
+                                sortAndDirection =
+                                    SortAndDirection.DEFAULT.takeIf { queriedItem.type != BaseItemKind.BOX_SET },
                                 recursive = true,
                                 shuffled = shuffled,
                             )

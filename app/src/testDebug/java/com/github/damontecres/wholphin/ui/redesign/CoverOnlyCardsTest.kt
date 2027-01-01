@@ -113,7 +113,7 @@ class CoverOnlyCardsTest {
     private val collected = listOf(item("Second Part", year = 2003))
     private val rows =
         object : CollectionRows {
-            override fun get(collection: UUID) = collected
+            override fun get(collection: UUID) = CollectionContents(collected, more = true, size = 2)
 
             override fun request(
                 collection: BaseItem,
@@ -242,21 +242,10 @@ class CoverOnlyCardsTest {
         assertEquals(listOf("Second Part, 2003"), read("card_collection0_0"))
         right()
         rule.onNodeWithTag("card_collection0_1").assertIsFocused()
-        assertTrue(written("card_collection0_1", "Open collection"))
-        // The poster is there: the name of the collection is the title of the row
+        // The "View more" card of Home: the name of the collection is the title of the row
         assertTrue(!written("card_collection0_1", "Invented Saga"))
-        assertEquals(listOf("Open collection, Invented Saga"), read("card_collection0_1"))
+        assertEquals(listOf("View more, Invented Saga"), read("card_collection0_1"))
         assertEquals(px(Cards.height2x3), height("card_collection0_1"))
-    }
-
-    @Test
-    fun aCollectionWithoutAPosterHasItsNameInTheLastCard() {
-        val lost = item(missing, BaseItemKind.BOX_SET)
-        movie(MovieState(collections = listOf(lost)))
-        down()
-        right()
-        assertTrue(written("card_collection0_1", "Open collection"))
-        assertTrue(written("card_collection0_1", missing))
     }
 
     @Test

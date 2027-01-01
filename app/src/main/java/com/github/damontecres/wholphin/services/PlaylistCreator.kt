@@ -180,6 +180,7 @@ class PlaylistCreator
             sortAndDirection: SortAndDirection?,
             filter: GetItemsFilter,
             fromMovieCollection: Boolean = false,
+            recursive: Boolean = true,
         ): Playlist {
             val includeItemTypes =
                 item.collectionType
@@ -201,7 +202,7 @@ class PlaylistCreator
                                         ImageType.LOGO,
                                     ),
                                 includeItemTypes = includeItemTypes,
-                                recursive = true,
+                                recursive = recursive,
                                 excludeItemIds = listOf(item.id),
                                 sortBy = sortAndDirection?.let { listOf(sortAndDirection.sort) },
                                 sortOrder = sortAndDirection?.let { listOf(sortAndDirection.direction) },
@@ -221,12 +222,101 @@ class PlaylistCreator
         }
 
         /**
+         * Wholphin-Personal: a collection is played in the order its page shows: its own, or the one the
+         * user chose there. What it holds is asked without looking inside, which is how the server
+         * knows the collection's order, then a series is replaced by its episodes where it stands
+         */
+        private suspend fun createInCollectionOrder(
+            collectionId: UUID,
+            startIndex: Int,
+            chosen: SortAndDirection?,
+            filter: GetItemsFilter,
+        ): Playlist =
+            withFewerIfFailed { limit ->
+                val items = inCollectionOrder(collectionId, startIndex + limit, chosen, filter)
+                Playlist(items.drop(startIndex).take(limit).convertAndAddParts())
+            }
+
+        /** At most [wanted] of what can be played in a collection */
+        private suspend fun inCollectionOrder(
+            collectionId: UUID,
+            wanted: Int,
+            chosen: SortAndDirection?,
+            filter: GetItemsFilter,
+        ): List<BaseItemDto> {
+            val playable = BaseItemKind.entries.filter { it.playable }
+            val filtered = filter != GetItemsFilter()
+            val request =
+                GetItemsRequest(
+                    parentId = collectionId,
+                    enableImageTypes = listOf(ImageType.PRIMARY, ImageType.THUMB, ImageType.LOGO),
+                    sortBy = chosen?.let { listOf(it.sort) },
+                    sortOrder = chosen?.let { listOf(it.direction) },
+                    fields = QueueItemFields,
+                    excludeLocationTypes = listOf(LocationType.VIRTUAL),
+                )
+            // With a filter all of it is needed for the order, and which of the movies pass is asked apart:
+            // a series must not be left out for what only its episodes have
+            val children =
+                GetItemsRequestHandler
+                    .execute(api, if (filtered) request else request.copy(limit = wanted))
+                    .content.items
+            val passing =
+                if (filtered) {
+                    GetItemsRequestHandler
+                        .execute(
+                            api,
+                            filter.applyTo(request.copy(includeItemTypes = playable), overwriteIncludeTypes = false),
+                        ).content.items
+                        .mapTo(mutableSetOf()) { it.id }
+                } else {
+                    null
+                }
+            val result = mutableListOf<BaseItemDto>()
+            for (child in children) {
+                if (result.size >= wanted) break
+                when {
+                    child.type == BaseItemKind.BOX_SET -> {
+                        result += inCollectionOrder(child.id, wanted - result.size, chosen, filter)
+                    }
+
+                    child.isFolder == true -> {
+                        val inside =
+                            filter.applyTo(
+                                GetItemsRequest(
+                                    parentId = child.id,
+                                    recursive = true,
+                                    includeItemTypes = playable,
+                                    sortBy =
+                                        listOf(
+                                            ItemSortBy.PARENT_INDEX_NUMBER,
+                                            ItemSortBy.INDEX_NUMBER,
+                                            ItemSortBy.SORT_NAME,
+                                        ),
+                                    fields = QueueItemFields,
+                                    excludeLocationTypes = listOf(LocationType.VIRTUAL),
+                                    limit = wanted - result.size,
+                                ),
+                                overwriteIncludeTypes = false,
+                            )
+                        result += GetItemsRequestHandler.execute(api, inside).content.items
+                    }
+
+                    child.type in playable && (passing == null || child.id in passing) -> {
+                        result += child
+                    }
+                }
+            }
+            return result.take(wanted)
+        }
+
+        /**
          * Creates a playlist of the given movie followed by the next movies in its collection
          *
          * Only the collection matching the movie's TMDb collection is used, so thematic collections are ignored.
          * Returns null if the movie is not in such a collection.
          *
-         * Movies are sorted by the collection's display order, falling back to premiere date like the server does
+         * Movies are in the collection's own order, as on its page
          */
         private suspend fun createFromMovieCollection(
             movie: BaseItemDto,
@@ -244,19 +334,15 @@ class PlaylistCreator
                         .firstOrNull { it.providerIds?.get("Tmdb") == tmdbCollectionId }
                         ?: return null
 
-                // The server ignores the default sort for recursive queries, so use the display order explicitly
-                val sort =
-                    collection.displayOrder
-                        ?.let(ItemSortBy::fromNameOrNull)
-                        ?.takeIf { it != ItemSortBy.DEFAULT }
-                        ?: ItemSortBy.PREMIERE_DATE
                 val movies =
                     createFromCollection(
                         // Only include movies
                         item = collection.copy(collectionType = CollectionType.MOVIES),
-                        sortAndDirection = SortAndDirection(sort, SortOrder.ASCENDING),
+                        // Neither recursive nor sorted: the server answers in the collection's order
+                        sortAndDirection = null,
                         filter = GetItemsFilter(),
                         fromMovieCollection = true,
+                        recursive = false,
                     ).items
                 val startIndex = movies.indexOfFirstOrNull { it.id == movie.id } ?: return null
                 onEarlierMovies(movies.subList(0, startIndex))
@@ -286,6 +372,17 @@ class PlaylistCreator
             includePrevious: Boolean = false,
         ): PlaylistCreationResult =
             when (item.type) {
+                BaseItemKind.BOX_SET if !shuffled -> {
+                    PlaylistCreationResult.Success(
+                        createInCollectionOrder(
+                            collectionId = item.id,
+                            startIndex = startIndex,
+                            chosen = sortAndDirection?.takeIf { it.sort != ItemSortBy.DEFAULT },
+                            filter = filter,
+                        ),
+                    )
+                }
+
                 BaseItemKind.BOX_SET,
                 BaseItemKind.COLLECTION_FOLDER,
                 BaseItemKind.USER_VIEW,

@@ -200,7 +200,9 @@ fun HomeScreen(
                 remember {
                     { _: RowColumn, row: HomeRowLoadingState.Success ->
                         viewModel.navigationManager.navigateTo(
-                            Destination.MoreHomeRow(row.title, row.rowType!!, row.items.size),
+                            // A collection's row opens the collection, not the grid
+                            row.collection?.destination()
+                                ?: Destination.MoreHomeRow(row.title, row.rowType!!, row.items.size),
                         )
                     }
                 }

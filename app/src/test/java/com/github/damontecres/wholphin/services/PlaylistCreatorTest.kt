@@ -3,6 +3,7 @@ package com.github.damontecres.wholphin.services
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistItem
+import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.successQueryResult
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -23,6 +24,7 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.junit.Assert
@@ -132,36 +134,64 @@ class PlaylistCreatorTest {
         }
 
     @Test
-    fun `Collection sorted by premiere date by default`() =
+    fun `The next movie follows the collection's own order, whichever it is`() =
+        runTest {
+            listOf(null, "SortName", "PremiereDate", "Default").forEach { displayOrder ->
+                val collection = collection(displayOrder)
+                mockCollections(collection)
+                mockCollectionItems(collection, listOf(movie3, movie2, movie1))
+
+                val result = playlistCreator.createFrom(movie2, movieCollectionNextUp = true)
+                Assert.assertEquals(
+                    listOf(movie2.id, movie1.id),
+                    (result as PlaylistCreationResult.Success).playlist.items.map { it.id },
+                )
+                val requests = mutableListOf<GetItemsRequest>()
+                coVerify { mockLibraryApi.getItems(capture(requests)) }
+                val request = requests.last { it.parentId == collection.id }
+                Assert.assertNull(request.sortBy)
+                Assert.assertEquals(false, request.recursive)
+            }
+        }
+
+    @Test
+    fun `A collection plays in its order, a series with its episodes where it stands`() =
+        runTest {
+            val series = BaseItemDto(id = UUID.randomUUID(), type = BaseItemKind.SERIES, isFolder = true)
+            val episodes = List(2) { BaseItemDto(id = UUID.randomUUID(), type = BaseItemKind.EPISODE) }
+            // The order of the server for the three display orders, none of them sorted here
+            listOf(
+                "SortName" to listOf(movie1, movie2, series),
+                "PremiereDate" to listOf(movie2, series, movie1),
+                "Default" to listOf(series, movie2, movie1),
+            ).forEach { (displayOrder, order) ->
+                val collection = collection(displayOrder)
+                mockCollectionItems(collection, order)
+                mockCollectionItems(series, episodes)
+
+                val result =
+                    playlistCreator.createFrom(
+                        collection,
+                        sortAndDirection = SortAndDirection(ItemSortBy.DEFAULT, SortOrder.ASCENDING),
+                    )
+                Assert.assertEquals(
+                    order.flatMap { if (it.id == series.id) episodes else listOf(it) }.map { it.id },
+                    (result as PlaylistCreationResult.Success).playlist.items.map { it.id },
+                )
+                val requests = mutableListOf<GetItemsRequest>()
+                coVerify { mockLibraryApi.getItems(capture(requests)) }
+                Assert.assertNull(requests.last { it.parentId == collection.id }.sortBy)
+            }
+        }
+
+    @Test
+    fun `A collection plays in the order chosen on its page`() =
         runTest {
             val collection = collection()
-            mockCollections(collection)
-            mockCollectionItems(collection, listOf(movie1, movie2, movie3))
+            mockCollectionItems(collection, listOf(movie1, movie2))
 
-            playlistCreator.createFrom(movie2, movieCollectionNextUp = true)
+            playlistCreator.createFrom(collection, sortAndDirection = SortAndDirection(ItemSortBy.PREMIERE_DATE, SortOrder.DESCENDING))
             Assert.assertEquals(listOf(ItemSortBy.PREMIERE_DATE), sortOf(collection))
-        }
-
-    @Test
-    fun `Collection sorted by premiere date when display order is default`() =
-        runTest {
-            val collection = collection("Default")
-            mockCollections(collection)
-            mockCollectionItems(collection, listOf(movie1, movie2, movie3))
-
-            playlistCreator.createFrom(movie2, movieCollectionNextUp = true)
-            Assert.assertEquals(listOf(ItemSortBy.PREMIERE_DATE), sortOf(collection))
-        }
-
-    @Test
-    fun `Collection sorted by its display order`() =
-        runTest {
-            val collection = collection("SortName")
-            mockCollections(collection)
-            mockCollectionItems(collection, listOf(movie1, movie2, movie3))
-
-            playlistCreator.createFrom(movie2, movieCollectionNextUp = true)
-            Assert.assertEquals(listOf(ItemSortBy.SORT_NAME), sortOf(collection))
         }
 
     @Test
