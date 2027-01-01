@@ -36,7 +36,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -92,6 +91,10 @@ private val ListWidth = 380.dp
 private val selectKeys =
     setOf(Key.DirectionCenter.nativeKeyCode, Key.Enter.nativeKeyCode, Key.NumPadEnter.nativeKeyCode)
 
+/**
+ * Drawn with its curve & never clipped to it, a clip has jagged edges on Android 7: what is inside
+ * keeps away from the corners by its own padding
+ */
 @Composable
 private fun Modifier.panelFrame(): Modifier = background(LocalPageColors.current.panel, PlayerTheme.PanelShape)
 
@@ -360,7 +363,6 @@ fun PanelScrollableDialog(
                         .width(width)
                         .heightIn(max = maxHeight)
                         .panelFrame()
-                        .clip(PlayerTheme.PanelShape)
                         .backGoesUp(onDismiss)
                         .leftGoesUp(focusManager, rtl, onDismiss)
                         .focusRequester(focus)
@@ -402,7 +404,6 @@ fun PanelBasicDialog(
                 Modifier
                     .menuKey()
                     .panelFrame()
-                    .clip(PlayerTheme.PanelShape)
                     .backGoesUp(onDismiss)
                     .leftGoesUp(focusManager, rtl, onDismiss)
                     .focusGroup()

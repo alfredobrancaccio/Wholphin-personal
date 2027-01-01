@@ -48,11 +48,13 @@ object PlayerTheme {
     val FocusContainer = Color.White
     val FocusContent = Color(0xFF111214)
 
-    val PanelShape = RoundedCornerShape(8.dp)
     val RowShape: Shape = ContinuousShape
     val ImageShape: Shape = CoverCurve
 
-    /** The signs over a cover, the letters of the index & the box of a plot with the focus */
+    /** Windows, panels & the other large rectangles: the curve of the covers, never another one */
+    val PanelShape: Shape = ImageShape
+
+    /** The signs over a cover & the letters of the index */
     val SmallShape = RoundedCornerShape(4.dp)
 
     /** Of the pages still to be redesigned: the others use [AppText][com.github.damontecres.wholphin.ui.redesign.AppText] */

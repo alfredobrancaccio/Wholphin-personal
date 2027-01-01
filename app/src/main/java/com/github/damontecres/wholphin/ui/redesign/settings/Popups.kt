@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,14 +74,13 @@ internal fun PopupBox(
     ) {
         (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(.7f)
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(vertical = 24.dp)) {
-            val shape = RoundedCornerShape(12.dp)
             Column(
                 modifier =
                     Modifier
                         .width(width)
                         .heightIn(min = minHeight)
-                        .background(PopupColors.Box, shape)
-                        .border(1.dp, Color.White.copy(alpha = .1f), shape)
+                        .background(PopupColors.Box, PlayerTheme.PanelShape)
+                        .border(1.dp, Color.White.copy(alpha = .1f), PlayerTheme.PanelShape)
                         .testTag("popup")
                         .onPreviewKeyEvent {
                             if (!isBackKey(it)) return@onPreviewKeyEvent false
