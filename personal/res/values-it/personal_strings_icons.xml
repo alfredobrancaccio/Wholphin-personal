@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_library_icons">Icone delle librerie</string>
+    <string name="personal_library_icons_summary">Scegli l’icona di ogni libreria nel menu principale.</string>
+    <string name="personal_icon_automatic">Automatica</string>
+    <string name="personal_icon_movies">Film</string>
+    <string name="personal_icon_tv">Serie TV</string>
+    <string name="personal_icon_music">Musica</string>
+    <string name="personal_icon_live_tv">TV in diretta</string>
+    <string name="personal_icon_collections">Collezioni</string>
+    <string name="personal_icon_playlists">Playlist</string>
+    <string name="personal_icon_video">Video</string>
+    <string name="personal_icon_star">Stella</string>
+    <string name="personal_icon_globe">Globo</string>
+    <string name="personal_icon_balloon">Palloncino</string>
+    <string name="personal_icon_kite">Aquilone</string>
+    <string name="personal_icon_smiling_tv">TV che sorride</string>
+    <string name="personal_icon_hot_air_balloon">Mongolfiera</string>
+    <string name="personal_icon_wand">Bacchetta magica</string>
+    <string name="personal_icon_pencil">Matita</string>
+    <string name="personal_icon_palette">Tavolozza</string>
+    <string name="personal_icon_ghost">Fantasmino</string>
+    <string name="personal_icon_pencil_trail">Matita e scia</string>
+    <string name="personal_icon_mask">Maschera</string>
+    <string name="personal_icon_clapper">Ciak</string>
+    <string name="personal_icon_popcorn">Popcorn</string>
+    <string name="personal_icon_glasses_3d">Occhiali 3D</string>
+    <string name="personal_icon_ball">Palla</string>
+    <string name="personal_icon_camera">Macchina fotografica</string>
+    <string name="personal_icon_blossom">Fiore di ciliegio</string>
+    <string name="personal_icon_no_library">Nessuna libreria</string>
+</resources>

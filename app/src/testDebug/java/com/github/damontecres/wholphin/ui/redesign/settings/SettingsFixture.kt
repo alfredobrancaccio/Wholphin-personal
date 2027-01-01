@@ -10,9 +10,12 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.AppPreferencesSerializer
+import com.github.damontecres.wholphin.services.NavDrawerItemState
 import com.github.damontecres.wholphin.services.Release
 import com.github.damontecres.wholphin.services.SeerrState
+import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.nav.NavDrawerItem
+import com.github.damontecres.wholphin.ui.nav.ServerNavDrawerItem
 import com.github.damontecres.wholphin.ui.preferences.ExternalPlayerApp
 import com.github.damontecres.wholphin.ui.preferences.LocaleChoiceState
 import com.github.damontecres.wholphin.ui.preferences.LocaleChoiceViewModel
@@ -32,6 +35,8 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.jellyfin.sdk.model.api.CollectionType
+import java.util.UUID
 
 internal class FakeDataStore(
     initial: AppPreferences,
@@ -100,6 +105,23 @@ internal class SettingsModels(
             every { state } returns MutableStateFlow(LocaleChoiceState())
         }
 
+    /** The libraries whose icon can be chosen */
+    val libraryIcons =
+        mockk<LibraryIconsViewModel>(relaxed = true) {
+            every { navDrawer.state } returns
+                MutableStateFlow(
+                    NavDrawerItemState(
+                        items =
+                            listOf("Film", "Una libreria con un nome molto lungo che va a capo").map {
+                                val id = UUID.randomUUID()
+                                ServerNavDrawerItem(id, it, Destination.Favorites, CollectionType.MOVIES)
+                            },
+                    ),
+                )
+            every { contents.libraries } returns MutableStateFlow(emptyMap())
+            every { icons.chosen } returns MutableStateFlow(emptyMap())
+        }
+
     private val owner =
         object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
@@ -109,7 +131,7 @@ internal class SettingsModels(
         // The current pages ask Hilt for some of their view models: without it, hand out the store's ones
         mockkStatic("androidx.hilt.lifecycle.viewmodel.HiltViewModelFactory")
         every { HiltViewModelFactory(any(), any()) } returns mockk()
-        listOf<ViewModel>(preferences, update, seerr, navItems, locales)
+        listOf<ViewModel>(preferences, update, seerr, navItems, locales, libraryIcons)
             .zip(
                 listOf(
                     PreferencesViewModel::class.java,
@@ -117,6 +139,7 @@ internal class SettingsModels(
                     SwitchSeerrViewModel::class.java,
                     NavDrawerPreferencesViewModel::class.java,
                     LocaleChoiceViewModel::class.java,
+                    LibraryIconsViewModel::class.java,
                 ),
             ).forEach { (model, type) -> provide(type, model) }
     }

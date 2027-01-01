@@ -1,9 +1,9 @@
 package com.github.damontecres.wholphin.ui.redesign.menu
 
 /*
- * Wholphin-Personal redesign: the libraries made mostly of animation, which have the star in the main
- * menu. The server is asked for numbers only, once a day for each library, after the Home is ready.
- * Nothing about the libraries or the server is logged
+ * Wholphin-Personal redesign: what the films' & series' libraries are mostly made of, which gives their
+ * automatic icon in the main menu. The server is asked for numbers only, once a day for each library,
+ * after the Home is ready. Nothing about the libraries or the server is logged
  */
 
 import android.content.Context
@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.localizationApi
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
@@ -43,36 +44,111 @@ import kotlin.time.Duration.Companion.seconds
 /** The names servers give the genre. A title with more than one of them is counted once by the server */
 internal val AnimationGenres = listOf("Animazione", "Animation", "Anime")
 
+/** Both the genre & the tag: the server ignores the case */
+internal val AnimeNames = listOf("Anime")
+
+internal val FamilyGenres = listOf("Famiglia", "Family")
+
 private const val FEWEST_TITLES = 5
-private const val ANIMATION_PERCENT = 80
+
+/** Of a saved result: those of older rules are counted anew */
+private const val RULES = "2"
 
 /** Lets the Home finish drawing its images first */
 private val AFTER_HOME = 3.seconds
 
-internal fun mostlyAnimation(
-    titles: Int,
-    animation: Int,
-): Boolean = titles >= FEWEST_TITLES && animation.toLong() * 100 >= titles.toLong() * ANIMATION_PERCENT
+/** What a library is mostly made of */
+enum class LibraryContent {
+    ANIME,
+
+    /** Animation which is not mostly anime */
+    CARTOONS,
+
+    /** Films for all ages, or for the family */
+    FAMILY,
+}
+
+/** Which titles of a library are counted: with no list, all of them. Several lists must all match */
+internal data class TitleFilter(
+    val genres: List<String>? = null,
+    val tags: List<String>? = null,
+    val officialRatings: List<String>? = null,
+)
+
+/**
+ * What the titles of a library say, null when none of the rules does. Nothing is asked which is not
+ * needed to decide
+ *
+ * @param count how many titles of the library match
+ * @param allAges the ratings the server has with no age limit
+ */
+internal suspend fun libraryContent(
+    films: Boolean,
+    count: suspend (TitleFilter) -> Int,
+    allAges: suspend () -> List<String>,
+): LibraryContent? {
+    val titles = count(TitleFilter())
+    if (titles < FEWEST_TITLES) return null
+
+    fun overHalf(part: Int) = part * 2L > titles
+
+    val tagged = count(TitleFilter(tags = AnimeNames))
+
+    // Those with one of the genres or the tag, each once
+    suspend fun withGenreOrTag(genres: List<String>): Int =
+        count(TitleFilter(genres = genres)) + tagged -
+            if (tagged > 0) count(TitleFilter(genres = genres, tags = AnimeNames)) else 0
+
+    // An anime title is animation too
+    val animation = withGenreOrTag(AnimationGenres)
+    if (overHalf(animation)) {
+        val anime = withGenreOrTag(AnimeNames)
+        return if (anime * 2L >= animation) LibraryContent.ANIME else LibraryContent.CARTOONS
+    }
+    if (!films) return null
+    val ratings = allAges()
+    // With no rating to look for the server would count every title
+    val forAll = ratings.isNotEmpty() && overHalf(count(TitleFilter(officialRatings = ratings)))
+    return LibraryContent.FAMILY.takeIf { forAll || overHalf(count(TitleFilter(genres = FamilyGenres))) }
+}
 
 /**
  * What is known of each library, kept on the device for one server & user
  *
- * @param count how many titles of a kind a library has, only those of [genres] if given
+ * @param count how many titles of a kind a library has, only those matching the filter
+ * @param allAges the ratings the server has with no age limit
  */
-internal class AnimationCounts(
+internal class LibraryCounts(
     private val store: SharedPreferences,
-    private val count: suspend (userId: UUID, libraryId: UUID, kind: BaseItemKind, genres: List<String>?) -> Int,
+    private val count: suspend (userId: UUID, libraryId: UUID, kind: BaseItemKind, filter: TitleFilter) -> Int,
+    private val allAges: suspend () -> List<String>,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** A saved result: when it was asked & what came of it */
+    private class Saved(
+        val asked: Long,
+        val content: LibraryContent?,
+    )
+
+    private fun saved(value: Any?): Saved? {
+        val parts = (value as? String)?.split(":") ?: return null
+        if (parts.size != 3 || parts[0] != RULES) return null
+        val asked = parts[1].toLongOrNull() ?: return null
+        return Saved(asked, LibraryContent.entries.firstOrNull { it.name == parts[2] })
+    }
+
     fun known(
         serverId: UUID,
         userId: UUID,
-    ): Set<UUID> {
+    ): Map<UUID, LibraryContent> {
         val account = "$serverId/$userId/"
-        return store.all
-            .filter { (key, value) -> key.startsWith(account) && (value as? String)?.endsWith(":true") == true }
-            .mapNotNull { (key, _) -> runCatching { UUID.fromString(key.removePrefix(account)) }.getOrNull() }
-            .toSet()
+        return store.all.entries
+            .mapNotNull { (key, value) ->
+                if (!key.startsWith(account)) return@mapNotNull null
+                val content = saved(value)?.content ?: return@mapNotNull null
+                val id = runCatching { UUID.fromString(key.removePrefix(account)) }.getOrNull()
+                id?.let { it to content }
+            }.toMap()
     }
 
     /** Counts the films' & series' libraries not counted today. One the server cannot count stays as it was */
@@ -81,6 +157,7 @@ internal class AnimationCounts(
         userId: UUID,
         libraries: List<Library>,
     ) {
+        var ratings: List<String>? = null
         for (library in libraries) {
             val kind =
                 when (library.collectionType) {
@@ -89,25 +166,30 @@ internal class AnimationCounts(
                     else -> continue
                 }
             val key = "$serverId/$userId/${library.itemId}"
-            val saved = store.getString(key, null)?.split(":")
-            val asked = saved?.first()?.toLongOrNull()
+            val saved = saved(store.getString(key, null))
             val time = now()
-            if (asked != null && time - asked in 0 until 1.days.inWholeMilliseconds) continue
-            var animation = saved?.getOrNull(1).toBoolean()
+            if (saved != null && time - saved.asked in 0 until 1.days.inWholeMilliseconds) continue
+            var content = saved?.content
             try {
-                val titles = count(userId, library.itemId, kind, null)
-                animation = titles >= FEWEST_TITLES &&
-                    mostlyAnimation(titles, count(userId, library.itemId, kind, AnimationGenres))
+                content =
+                    libraryContent(
+                        films = kind == BaseItemKind.MOVIE,
+                        count = { count(userId, library.itemId, kind, it) },
+                        allAges = { ratings ?: allAges().also { ratings = it } },
+                    )
             } catch (ex: CancellationException) {
                 throw ex
             } catch (ex: Exception) {
                 // Its message may have the server's address
                 Timber.w("A library could not be counted: %s", ex.javaClass.simpleName)
             }
-            store.edit { putString(key, "$time:$animation") }
+            store.edit { putString(key, "$RULES:$time:${content?.name.orEmpty()}") }
         }
     }
 }
+
+/** Where the counts & the chosen icons are kept */
+internal fun menuIconsStore(context: Context): SharedPreferences = context.getSharedPreferences("personal_menu_icons", Context.MODE_PRIVATE)
 
 @Singleton
 class AnimationLibraries
@@ -120,9 +202,9 @@ class AnimationLibraries
         private val navDrawerService: NavDrawerService,
     ) {
         private val counts by lazy {
-            AnimationCounts(
-                store = context.getSharedPreferences("personal_menu_icons", Context.MODE_PRIVATE),
-                count = { userId, libraryId, kind, genres ->
+            LibraryCounts(
+                store = menuIconsStore(context),
+                count = { userId, libraryId, kind, filter ->
                     GetItemsRequestHandler.countMatching(
                         api,
                         GetItemsRequest(
@@ -130,18 +212,27 @@ class AnimationLibraries
                             parentId = libraryId,
                             recursive = true,
                             includeItemTypes = listOf(kind),
-                            genres = genres,
+                            genres = filter.genres,
+                            tags = filter.tags,
+                            officialRatings = filter.officialRatings,
                             limit = 0,
                             enableTotalRecordCount = true,
                         ),
                     )
                 },
+                allAges = {
+                    api.localizationApi
+                        .getParentalRatings()
+                        .content
+                        .filter { (it.ratingScore?.score ?: it.value) == 0 }
+                        .map { it.name }
+                },
             )
         }
-        private val _libraries = MutableStateFlow<Set<UUID>>(emptySet())
+        private val _libraries = MutableStateFlow<Map<UUID, LibraryContent>>(emptyMap())
 
-        /** Those with the star, of the server & user in use. Reading it never waits */
-        val libraries: StateFlow<Set<UUID>> = _libraries.asStateFlow()
+        /** What those of the server & user in use are mostly made of. Reading it never waits */
+        val libraries: StateFlow<Map<UUID, LibraryContent>> = _libraries.asStateFlow()
 
         private val oneAtATime = Mutex()
 
@@ -178,4 +269,5 @@ class AnimationLibrariesViewModel
     @Inject
     constructor(
         val animation: AnimationLibraries,
+        val icons: LibraryIcons,
     ) : ViewModel()

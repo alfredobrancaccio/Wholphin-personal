@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="personal_library_icons">Library icons</string>
+    <string name="personal_library_icons_summary">Choose the icon of each library in the main menu.</string>
+    <string name="personal_icon_automatic">Automatic</string>
+    <string name="personal_icon_movies">Movies</string>
+    <string name="personal_icon_tv">TV shows</string>
+    <string name="personal_icon_music">Music</string>
+    <string name="personal_icon_live_tv">Live TV</string>
+    <string name="personal_icon_collections">Collections</string>
+    <string name="personal_icon_playlists">Playlists</string>
+    <string name="personal_icon_video">Video</string>
+    <string name="personal_icon_star">Star</string>
+    <string name="personal_icon_globe">Globe</string>
+    <string name="personal_icon_balloon">Balloon</string>
+    <string name="personal_icon_kite">Kite</string>
+    <string name="personal_icon_smiling_tv">Smiling TV</string>
+    <string name="personal_icon_hot_air_balloon">Hot air balloon</string>
+    <string name="personal_icon_wand">Magic wand</string>
+    <string name="personal_icon_pencil">Pencil</string>
+    <string name="personal_icon_palette">Palette</string>
+    <string name="personal_icon_ghost">Little ghost</string>
+    <string name="personal_icon_pencil_trail">Pencil and trail</string>
+    <string name="personal_icon_mask">Mask</string>
+    <string name="personal_icon_clapper">Clapperboard</string>
+    <string name="personal_icon_popcorn">Popcorn</string>
+    <string name="personal_icon_glasses_3d">3D glasses</string>
+    <string name="personal_icon_ball">Ball</string>
+    <string name="personal_icon_camera">Camera</string>
+    <string name="personal_icon_blossom">Cherry blossom</string>
+    <string name="personal_icon_no_library">No libraries</string>
+</resources>

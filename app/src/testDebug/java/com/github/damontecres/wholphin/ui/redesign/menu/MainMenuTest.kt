@@ -70,7 +70,8 @@ class MainMenuTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private var destination by mutableStateOf<Destination>(Destination.Home())
-    private var animation by mutableStateOf(emptySet<UUID>())
+    private var contents by mutableStateOf(emptyMap<UUID, LibraryContent>())
+    private var chosen by mutableStateOf(emptyMap<UUID, LibraryIcon>())
     private var items by mutableStateOf(NavDrawerItemState(items = libraries(2)))
     private var state by mutableStateOf(NavDrawerState())
     private var userName by mutableStateOf("Anna")
@@ -107,7 +108,8 @@ class MainMenuTest {
                     onSettings = { calls += "settings" },
                     showClock = false,
                     onTop = { onTop },
-                    animation = animation,
+                    contents = contents,
+                    chosenIcons = chosen,
                 ) { modifier ->
                     focusManager = LocalFocusManager.current
                     Column(modifier) {
@@ -190,10 +192,23 @@ class MainMenuTest {
         show()
         press(Key.DirectionLeft)
         val before = drawn(id)
-        animation = setOf(id)
+        contents = mapOf(id to LibraryContent.CARTOONS)
         settle()
         assert(before.sameAs(drawn(id)))
         backInMenu()
+        press(Key.DirectionLeft)
+        assert(!before.sameAs(drawn(id)))
+    }
+
+    @Test
+    fun aChosenIconIsInTheMenuTheNextTimeItOpens() {
+        val id = UUID.randomUUID()
+        items = NavDrawerItemState(items = listOf(library(id)))
+        show()
+        press(Key.DirectionLeft)
+        val before = drawn(id)
+        backInMenu()
+        chosen = mapOf(id to LibraryIcon.GHOST)
         press(Key.DirectionLeft)
         assert(!before.sameAs(drawn(id)))
     }
@@ -517,7 +532,7 @@ class MainMenuTest {
         assertEquals(R.drawable.personal_ic_video, icon("Casa", CollectionType.HOMEVIDEOS))
         assertEquals(R.drawable.personal_ic_video, icon("Clip", CollectionType.MUSICVIDEOS))
         assertEquals(R.drawable.personal_ic_collections, icon("Altro", CollectionType.UNKNOWN))
-        assertEquals(R.drawable.personal_ic_star, icon("ANIME", CollectionType.TVSHOWS))
+        assertEquals(R.drawable.personal_ic_blossom, icon("ANIME", CollectionType.TVSHOWS))
         assertEquals(R.drawable.personal_ic_globe, icon("Documentaries", CollectionType.MOVIES))
         assertEquals(R.drawable.personal_ic_globe, icon("documentari", CollectionType.TVSHOWS))
     }

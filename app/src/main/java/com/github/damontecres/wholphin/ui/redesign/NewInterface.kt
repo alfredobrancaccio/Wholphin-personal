@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.SeerrItemType
+import com.github.damontecres.wholphin.preferences.AppClickablePreference
 import com.github.damontecres.wholphin.preferences.AppDestinationPreference
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.AppSwitchPreference
@@ -30,6 +31,15 @@ import org.jellyfin.sdk.model.api.BaseItemKind
  * the pages it replaced; their files stay, for the upstream merges
  */
 const val NEW_INTERFACE = true
+
+/** Opens the list of libraries, to choose the icon each one has in the main menu */
+val LibraryIconsPreference =
+    AppClickablePreference<AppPreferences>(
+        title = R.string.personal_library_icons,
+        summary = R.string.personal_library_icons_summary,
+        getter = { },
+        setter = { prefs, _ -> prefs },
+    )
 
 /** The page of the titles at the top of the Home */
 val HomeFeaturedPagePreference =

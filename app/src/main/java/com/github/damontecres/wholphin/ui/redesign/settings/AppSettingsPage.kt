@@ -67,6 +67,7 @@ import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
 import com.github.damontecres.wholphin.ui.preferences.ProfileProtection
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings
 import com.github.damontecres.wholphin.ui.preferences.subtitlesAfterAudioChoice
+import com.github.damontecres.wholphin.ui.redesign.LibraryIconsPreference
 import com.github.damontecres.wholphin.ui.redesign.PageColors
 import com.github.damontecres.wholphin.ui.redesign.PageThemePreference
 import com.github.damontecres.wholphin.ui.redesign.SecondaryColorPreference
@@ -335,6 +336,14 @@ fun AppSettingsPage(
 
             AppPreference.UserPinnedNavDrawerItems -> {
                 NavItemsRow(
+                    title = stringResource(pref.title),
+                    description = pref.summary(context, null),
+                    modifier = rowModifier,
+                )
+            }
+
+            LibraryIconsPreference -> {
+                LibraryIconsRow(
                     title = stringResource(pref.title),
                     description = pref.summary(context, null),
                     modifier = rowModifier,

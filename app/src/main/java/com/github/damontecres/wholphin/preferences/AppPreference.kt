@@ -16,6 +16,7 @@ import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.preferences.PreferenceValidation
 import com.github.damontecres.wholphin.ui.redesign.HomeFeaturedPagePreference
+import com.github.damontecres.wholphin.ui.redesign.LibraryIconsPreference
 import com.github.damontecres.wholphin.util.DebugLogTree
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -1438,6 +1439,7 @@ val basicPreferences =
                     AppPreference.CustomizeHome,
                     HomeFeaturedPagePreference,
                     AppPreference.UserPinnedNavDrawerItems,
+                    LibraryIconsPreference,
                     AppPreference.UserInterfaceLanguage,
                 ),
         ),

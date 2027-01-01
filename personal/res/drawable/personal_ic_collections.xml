@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Wholphin-Personal player icon set: 24dp grid, 1.7 stroke, round caps -->
+<!-- Wholphin-Personal icon set: 24dp grid, round caps, see docs/DESIGN_SYSTEM.md -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M3.5,6h6l2,2.5h9V19h-17z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M3.5,16.6V7.8a2.3,2.3 0 0 1 2.3,-2.3h2.7c.8,0 1.5,.4 2,1l.6,.8c.5,.6 1.2,1 2,1h5.1a2.3,2.3 0 0 1 2.3,2.3v6a2.3,2.3 0 0 1 -2.3,2.3H5.8a2.3,2.3 0 0 1 -2.3,-2.3z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

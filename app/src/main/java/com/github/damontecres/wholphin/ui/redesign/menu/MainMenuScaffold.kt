@@ -160,10 +160,9 @@ fun MainMenuPage(
     // Wholphin-Personal: "Watch together"
     val together = rememberTogether()
     TogetherEntering(together)
-    val animation by
-        hiltViewModel<AnimationLibrariesViewModel>()
-            .animation.libraries
-            .collectAsStateWithLifecycle()
+    val libraryModel = hiltViewModel<AnimationLibrariesViewModel>()
+    val contents by libraryModel.animation.libraries.collectAsStateWithLifecycle()
+    val chosenIcons by libraryModel.icons.chosen.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalTogether provides together) {
         MainMenuScaffold(
             destination = destination,
@@ -172,7 +171,8 @@ fun MainMenuPage(
             },
             items = serviceState,
             state = state,
-            animation = animation,
+            contents = contents,
+            chosenIcons = chosenIcons,
             userName = user.name ?: user.id.toString(),
             userPicture = rememberUserPicture(user),
             onProfile = { viewModel.navigateToSetup(SetupDestination.UserList(server)) },
@@ -360,8 +360,9 @@ internal fun MainMenuScaffold(
     menu: MainMenu = remember { MainMenu() },
     onTop: () -> Boolean = { true },
     onTogether: () -> Unit = {},
-    /** The libraries made mostly of animation, which have the star */
-    animation: Set<UUID> = emptySet(),
+    /** What the libraries are mostly made of, which gives their automatic icon */
+    contents: Map<UUID, LibraryContent> = emptyMap(),
+    chosenIcons: Map<UUID, LibraryIcon> = emptyMap(),
     content: @Composable (Modifier) -> Unit,
 ) {
     val atHome = destination is Destination.Home
@@ -495,7 +496,7 @@ internal fun MainMenuScaffold(
         }
 
         // As they were when it opened: no icon changes under the eyes
-        val animationShown = remember(menu.isOpen) { animation }
+        val contentsShown = remember(menu.isOpen) { contents }
 
         // The last thing the menu showed, which is what leaves when it closes
         val shownLast = remember { arrayOfNulls<MenuContent>(1) }
@@ -514,7 +515,7 @@ internal fun MainMenuScaffold(
             ) = MenuEntry(
                 key = item.id,
                 label = item.name(context),
-                icon = menuIcon(item, animationShown),
+                icon = menuIcon(item, contentsShown, chosenIcons),
                 current = selected == index,
                 onClick = { choose { onItem(index, item) } },
             )
@@ -553,7 +554,7 @@ internal fun MainMenuScaffold(
                     add(
                         MenuEntry(
                             key = "home",
-                            icon = R.drawable.personal_ic_home,
+                            icon = R.drawable.personal_ic_menu_home,
                             label = stringResource(R.string.home),
                             current = selected == HOME_INDEX,
                             onClick = { choose(onHome) },
@@ -580,7 +581,7 @@ internal fun MainMenuScaffold(
                 listOf(
                     MenuEntry(
                         key = "settings",
-                        icon = R.drawable.personal_ic_settings,
+                        icon = R.drawable.personal_ic_menu_settings,
                         label = stringResource(R.string.settings),
                         onClick = { choose(onSettings) },
                     ),

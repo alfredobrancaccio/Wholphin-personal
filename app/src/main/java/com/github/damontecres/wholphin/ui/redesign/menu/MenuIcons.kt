@@ -12,51 +12,61 @@ import org.jellyfin.sdk.model.api.CollectionType
 import java.util.UUID
 
 /**
- * A library's name says more than what it holds, which says more than its type: anime &
- * documentaries are types of no server
- *
- * @param animation the libraries made mostly of animation, see [AnimationLibraries]
+ * @param contents what the libraries are mostly made of, see [AnimationLibraries]
+ * @param chosen the icons chosen by hand, which win
  */
 @DrawableRes
 internal fun menuIcon(
     item: NavDrawerItem,
-    animation: Set<UUID> = emptySet(),
+    contents: Map<UUID, LibraryContent> = emptyMap(),
+    chosen: Map<UUID, LibraryIcon> = emptyMap(),
 ): Int =
     when (item) {
         NavDrawerItem.Favorites -> R.drawable.personal_ic_favorite
         NavDrawerItem.Discover -> R.drawable.personal_ic_compass
         NavDrawerItem.More -> R.drawable.personal_ic_more
-        is ServerNavDrawerItem -> libraryIcon(item.name, item.type, item.itemId in animation)
+        is ServerNavDrawerItem -> (chosen[item.itemId] ?: automaticIcon(item.name, item.type, contents[item.itemId])).drawable
     }
 
-@DrawableRes
-private fun libraryIcon(
+/**
+ * The first rule which applies: the name, which says more than what the library holds, which says more
+ * than its type. Anime & documentaries are types of no server
+ */
+internal fun automaticIcon(
     name: String,
     type: CollectionType,
-    mostlyAnimation: Boolean,
-): Int =
+    content: LibraryContent?,
+): LibraryIcon =
     when {
         name.contains("anime", ignoreCase = true) -> {
-            R.drawable.personal_ic_star
+            LibraryIcon.BLOSSOM
         }
 
         name.contains("documentar", ignoreCase = true) -> {
-            R.drawable.personal_ic_globe
+            LibraryIcon.GLOBE
         }
 
-        mostlyAnimation -> {
-            R.drawable.personal_ic_star
+        content == LibraryContent.ANIME -> {
+            LibraryIcon.BLOSSOM
+        }
+
+        content == LibraryContent.CARTOONS -> {
+            if (type == CollectionType.TVSHOWS) LibraryIcon.SMILING_TV else LibraryIcon.BALL
+        }
+
+        content == LibraryContent.FAMILY && type == CollectionType.MOVIES -> {
+            LibraryIcon.HOT_AIR_BALLOON
         }
 
         else -> {
             when (type) {
-                CollectionType.MOVIES -> R.drawable.personal_ic_movies
-                CollectionType.TVSHOWS -> R.drawable.personal_ic_tv
-                CollectionType.MUSIC -> R.drawable.personal_ic_music
-                CollectionType.LIVETV -> R.drawable.personal_ic_live_tv
-                CollectionType.PLAYLISTS -> R.drawable.personal_ic_playlists
-                CollectionType.HOMEVIDEOS, CollectionType.MUSICVIDEOS -> R.drawable.personal_ic_video
-                else -> R.drawable.personal_ic_collections
+                CollectionType.MOVIES -> LibraryIcon.MOVIES
+                CollectionType.TVSHOWS -> LibraryIcon.TV
+                CollectionType.MUSIC -> LibraryIcon.MUSIC
+                CollectionType.LIVETV -> LibraryIcon.LIVE_TV
+                CollectionType.PLAYLISTS -> LibraryIcon.PLAYLISTS
+                CollectionType.HOMEVIDEOS, CollectionType.MUSICVIDEOS -> LibraryIcon.VIDEO
+                else -> LibraryIcon.COLLECTIONS
             }
         }
     }
