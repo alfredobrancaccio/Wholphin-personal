@@ -32,7 +32,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - A main menu that opens as a panel over the page, in place of the icon column; Back on Home opens it and never closes the app.
 - The main menu shows an icon beside every entry, with equal-width rows and a soft shade that leaves the page visible. †
 - Library icons in the main menu are picked from the name, the content and the type (anime, cartoons, documentaries, family films), or by hand from 25 drawings. †
-- On film and series pages, similar titles, collections and Discover rows show covers only; the title of the focused one is at the top. †
+- Wherever the focused title is described at the top (film, series and person pages, collections and libraries with details on, music suggestions), covers have no text under them. †
 - On a film or series page, Back from a lower row returns to the top of the page as it opened; a second Back leaves. †
 - The ☰ button opens and closes the main menu from anywhere you browse, except on the episodes of a series page, where it opens the episode's menu. †
 - A title's menu opens next to the card you pressed.
@@ -56,7 +56,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - Pick the genres to show and those never to show on a single popup. †
 - Share the featured places between libraries: balanced (default), proportional to their size, or without distinction. †
 - Order the featured titles by recently added, rating, random or "Dynamic", which mixes new titles, series you follow and suggestions and says why each one is there. †
-- Random featured titles stay the same while you use the app, and are drawn again after a longer break. †
+- Random and "Dynamic" featured titles change to ones not shown for a while, as often as you choose (every 4 hours by default, never while you are on the Home screen). †
 - "Continue watching" combined with "Next up" shows each series once, also on the Android TV home screen. †
 
 #### Movies, series and people

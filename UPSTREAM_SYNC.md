@@ -5,7 +5,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 ## Sincronizzazione corrente — 2026-12-28 (sul ramo `feature/app-ui-redesign`, `main` non toccato)
 
 - **Upstream integrato**: `main` @ `993188ddde026df7a4e5338cf82d2f57d78a48fe` (`v1.1.2-77`). **È l'hash di partenza della prossima sincronizzazione.** Tag `v*`/`p*`: 63.
-- **Commit da compilare**: `bf93b4effdd3b2975cd484de15c9174fdf1badc7` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
+- **Commit da compilare**: `2c1b32a2b49590c989ca5fc55bb62a24a5b92928` ([`personal/docs/BUILD_APK.md`](personal/docs/BUILD_APK.md)).
 - **Novità**: `33b7acc9` credenziali cifrate nel database e nelle preferenze; `f048c368` «Riproduci» nel menu di album e brani; `993188dd` limite di canali audio anche nella transcodifica. Nessun altro commit.
 - **Conflitti**: nessuno nel testo. Adattati a mano: test di accesso (`accessToken` è un `EncryptedString`), `ContextMenuMusicPlayTest` (il nostro menu ha `onDismiss`), menu della nuova interfaccia per la musica.
 - **Difetti trovati nell'aggiornamento e corretti**: password vuota inviata a Seerr, doppia chiave al primo avvio, chiave illeggibile (`PERSONAL_CHANGES.md`, voce 16).
@@ -15,6 +15,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 - **Non provato su TV**: elenco in [`personal/docs/PROVA_TV.md`](personal/docs/PROVA_TV.md).
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
+
+### 2027-01-01 — Copertine senza scritte (correzione) e aggiornamento dei titoli in evidenza (nessuna nuova sync upstream)
+
+- Voci 55–56 di `PERSONAL_CHANGES.md`. Nessuna preferenza proto né schema Room cambiati; nessuna libreria aggiornata; `PERSONAL_REVISION` invariata.
+- Eseguiti solo i test delle parti toccate e `ktlint`; non eseguiti suite completa, lint, build di rilascio; niente provato su TV.
 
 ### 2027-01-01 — Copertine nelle schede, contenuti in evidenza, icone delle librerie (nessuna nuova sync upstream)
 

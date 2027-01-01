@@ -682,3 +682,8 @@ Scrivere nel rapporto l'elenco dei punti trovati, uno per uno: fatto, o perché 
 7. **K** per ultima, solo dopo una prova di ascolto.
 
 **Numeri dei campi già assegnati a queste schede**: `PlaybackPreferences` 101 (J), 102 e 103 (M), 104 (N); `InterfacePreferences` 103 e 104 (O). In uso prima: `PlaybackPreferences` 100, `InterfacePreferences` 100–102. Se una scheda non si realizza, il suo numero resta libero ma non va dato a un'altra.
+
+## Copertine senza scritte e contenuti in evidenza che cambiano
+
+- Una pagina nuova con la storia in alto (titolo della copertina con il focus) usa sole copertine: `coverOnly` di `EntryCard`/`LibraryCard`, o `showLabels = false` con `description` per il lettore dello schermo.
+- Un nuovo modo di estrarre i titoli in evidenza passa da `FeaturedTitles.draw`, che applica la rotazione; quando cambiarli lo decide `FeaturedRefresh`, solo all'ingresso nella Home o all'apertura dell'app.

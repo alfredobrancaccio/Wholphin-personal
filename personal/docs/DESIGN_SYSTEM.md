@@ -69,7 +69,11 @@ Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo t
 
 ## Schede
 
-Nelle schede di film e serie (anche aperte da Scopri) le copertine di «Simili a questo», delle raccolte e di «Scopri» **non hanno titolo e anno sotto**: li dice la parte alta per la copertina con il focus, e il lettore dello schermo li legge. Senza locandina il nome è dentro il riquadro. L'ultima copertina di una raccolta è scurita, con «Apri raccolta». Episodi, extra, capitoli, cast e le altre pagine tengono le scritte.
+Nelle schede di film e serie (anche aperte da Scopri) le copertine di «Simili a questo», delle raccolte e di «Scopri» **non hanno titolo e anno sotto**: li dice la parte alta per la copertina con il focus, e il lettore dello schermo li legge. Senza locandina il nome è dentro il riquadro. L'ultima copertina di una raccolta è scurita, con «Apri collezione».
+
+**Regola generale**: dove in alto compaiono titolo e informazioni della copertina con il focus, sotto non ci sono scritte: vale anche per la pagina di una persona, per collezioni e librerie a griglia con «Mostra dettagli» e per i consigliati della musica. Dove in alto non compaiono (ricerca, generi, «Vedi tutti», griglie di Scopri, album, artisti), e per episodi, extra, capitoli, cast e righe della Home con «Mostra titoli», le scritte restano.
+
+**Contenuti in evidenza, «Aggiorna i titoli»**: con Casuale e Dinamico, sopra «Cambia titoli adesso»; i titoli non cambiano mentre la Home è a schermo, e dopo un cambio la fascia riparte dal primo.
 
 - Focus: ingrandimento 1,06, filo bianco di 2 dp attorno all'immagine, altre schede della riga al 62%. È solo disegno: nessuna nuova composizione.
 - **Tasto tenuto**: la riga scorre a velocità costante, una scheda ogni 150 ms, e al rilascio frena su una scheda intera. La pressione singola risponde subito (`FocusRow.kt`).

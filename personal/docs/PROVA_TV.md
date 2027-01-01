@@ -4,7 +4,10 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 ## Ultime funzioni (1 gennaio 2027): prima di tutto
 
-- [ ] **Scheda di film e serie**: «Simili a questo», raccolta e «Scopri» senza scritte e senza spazio vuoto; titolo in alto segue il focus, anche sull'ultima copertina («Apri raccolta», OK apre la raccolta); senza locandina il nome è nel riquadro; episodi ed extra hanno ancora il nome; Indietro e menu accanto come prima
+- [ ] **Persona, collezione e librerie con «Mostra dettagli», consigliati della musica**: sole copertine, nessuno spazio vuoto; «Mostra titoli» non c'è nel pannello; con «Mostra dettagli» spento torna come prima; episodi di una serie tra i dati in alto
+- [ ] **Aggiorna i titoli**: «Ogni ora» e poi un ritorno dopo un'ora, da un'altra pagina e dall'app in background; mai mentre guardi la Home; «A ogni apertura dell'app» e «Solo a mano»; dopo un cambio la fascia parte dal primo e il focus c'è
+- [ ] **Rotazione**: con più cambi di fila i titoli non si ripetono finché ce ne sono altri; con Dinamico cambia «Perché hai visto…»
+- [ ] **Scheda di film e serie**: «Simili a questo», raccolta e «Scopri» senza scritte e senza spazio vuoto; titolo in alto segue il focus, anche sull'ultima copertina («Apri collezione», OK apre la collezione); senza locandina il nome è nel riquadro; episodi ed extra hanno ancora il nome; Indietro e menu accanto come prima
 - [ ] **Cambia titoli adesso** (ordine Casuale e Dinamico): «Titoli aggiornati»; tornando alla Home titoli nuovi dal primo, senza salti e con il focus; restano dopo il riavvio
 - [ ] **Classificazione per età**: una e più sigle; i titoli in evidenza le rispettano
 - [ ] **Qualità minima dello sfondo** 1080p e 4K: quanto ci mettono i titoli la prima volta e dopo un riavvio; la Home non scatta
@@ -17,7 +20,7 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 - [ ] **Home senza aver cambiato nulla**: stessi titoli in evidenza, stesso ordine e stessi tempi di prima
 - [ ] **Distribuzione tra le librerie**: con «Valutazione più alta» ogni libreria ha i suoi titoli; con «Proporzionale» la grande ne ha di più e la piccola almeno uno
-- [ ] **Casuale**: restano gli stessi entrando e uscendo da schede e player (quello visto viene sostituito); dopo 4 ore fuori dall'app o il giorno dopo sono nuovi
+- [ ] **Casuale**: restano gli stessi entrando e uscendo da schede e player (quello visto viene sostituito); dopo le 4 ore di «Aggiorna i titoli» sono nuovi
 - [ ] **Generi da escludere**: nessun titolo di quel genere, anche se è tra quelli inclusi
 - [ ] **Dinamico**: le etichette sono giuste («Nuovi episodi» sulle serie che segui, «Perché hai visto…»), la Home non rallenta all'apertura; con il server spento all'apertura restano i titoli salvati
 - [ ] **Impostazioni**: gruppo «Audio e sottotitoli», salto dei segmenti in Riproduzione, contenuti in evidenza sotto «Personalizza home page»; i valori sono quelli di prima

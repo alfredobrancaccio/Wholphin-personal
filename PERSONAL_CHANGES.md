@@ -332,9 +332,9 @@ Nessun punto è provato su TV.
 Niente è provato su TV né con un server vero. Chi non cambia nulla vede la Home di prima.
 
 - **Distribuzione tra le librerie** (`FeaturedDistribution`, predefinita Equilibrata): librerie scelte, altrimenti quelle con una riga «Aggiunti di recente» nell'ordine della Home, altrimenti tutte. Equilibrata: un titolo a turno con ogni ordine e filtro. Proporzionale: prima uno ciascuna, poi in proporzione ai titoli che possono comparire, posizioni mescolate (stesso ordine per gli stessi titoli). Con più librerie che posti prendono i primi posti le prime della Home. Senza distinzioni: un'unica lista. Regole pure in `FeaturedPick.kt`. *Eccezione voluta*: senza filtri e senza righe «Aggiunti di recente» la Home fa la richiesta di prima (tutte le librerie insieme per data), per non cambiare a chi non ha toccato nulla.
-- **Casuale** (`FeaturedVisits.kt`): i titoli sono salvati per utente e server (`featured_drawn_<server>`) e cambiano solo tornando nell'app dopo almeno 4 ore o in un altro giorno (`MainActivity.onStart`/`onStop`). Quelli visti escono e il posto va a un titolo della stessa libreria. *Limite*: un player esterno conta come uscita dall'app.
+- **Casuale** (`FeaturedVisits.kt`): i titoli sono salvati per utente e server (`featured_drawn_<server>`) e cambiano quando lo dice «Aggiorna i titoli» (voce 56). Quelli visti escono e il posto va a un titolo della stessa libreria. *Limite*: un player esterno conta come uscita dall'app.
 - **Generi da escludere**: l'esclusione vince. Il server non li esclude, quindi si chiedono almeno 30 titoli per libreria e si filtra nell'app: con un genere escluso molto frequente possono restare meno titoli del numero scelto. Per la Proporzionale si contano con una richiesta in più; se ci sono anche generi inclusi è una stima.
-- **Dinamico** (`FeaturedDynamic.kt` regole, `FeaturedDynamicSource.kt` richieste): posti per tipo 1 Serie che seguo, 2 Novità, 1 Per te, 1 Da riscoprire, 1 Sorpresa. I posti di un tipo vuoto vanno prima alle Novità fino a metà, poi a turno agli altri, poi ancora alle Novità. La distribuzione tra librerie precede i tipi. Riposo: mostrato in 3 giorni diversi senza essere aperto, 21 giorni (`featured_shown_<server>`, al massimo 200 titoli); conta come apertura quella dai contenuti in evidenza. Etichetta solo con questo ordine (`FeaturedBand`). Senza risposta: titoli salvati, altrimenti «Aggiunti di recente». Richieste: due per libreria, tre comuni, fino a tre di titoli simili, una per libreria per filtrare; limite 8 secondi.
+- **Dinamico** (`FeaturedDynamic.kt` regole, `FeaturedDynamicSource.kt` richieste): posti per tipo 1 Serie che seguo, 2 Novità, 1 Per te, 1 Da riscoprire, 1 Sorpresa. I posti di un tipo vuoto vanno prima alle Novità fino a metà, poi a turno agli altri, poi ancora alle Novità. La distribuzione tra librerie precede i tipi. Rotazione dei titoli: voce 56. Etichetta solo con questo ordine (`FeaturedBand`). Senza risposta: titoli salvati, altrimenti «Aggiunti di recente». Richieste: due per libreria, tre comuni, fino a tre di titoli simili, una per libreria per filtrare; limite 8 secondi.
 - **Impostazioni**: nuovo gruppo «Audio e sottotitoli» nella pagina principale; salto dei segmenti in Riproduzione; contenuti in evidenza nel profilo utente; in Avanzate niente più gruppo Sottotitoli. Cambia solo il posto, nessun valore. «Altre impostazioni del profilo utente» ora si chiama «Lingue preferite». File upstream toccati: `AppPreference.kt`, `UserProfilePreferencesPage.kt`, `MainActivity.kt`.
 
 Test: `FeaturedPickTest`, `FeaturedDynamicTest`, `FeaturedFiltersTest`, `FeaturedSettingsTest`, `SettingsListsTest`.
@@ -593,7 +593,7 @@ Richiesta del proprietario: icone, righe di larghezza uguale, sfumatura al posto
 
 ## 51. Copertine senza scritte nelle schede (1 gennaio 2027)
 
-Nelle schede di film e serie (anche aperte da Scopri) le righe «Simili a questo», delle raccolte e «Scopri» mostrano solo le copertine. File in `ui/redesign/`: `MovieRows.kt`, `MediaCard.kt`, `discover/DiscoverCards.kt`; testo italiano `personal_open_collection` («Apri raccolta»). Dentro una riga di raccolta anche un eventuale video o episodio resta senza scritte. Test: `CoverOnlyCardsTest`, `MovieContentTest`. **Non provato** su TV.
+Nelle schede di film e serie (anche aperte da Scopri) le righe «Simili a questo», delle raccolte e «Scopri» mostrano solo le copertine. File in `ui/redesign/`: `MovieRows.kt`, `MediaCard.kt`, `discover/DiscoverCards.kt`; testo italiano `personal_open_collection` («Apri collezione»). Dentro una riga di raccolta anche un eventuale video o episodio resta senza scritte. Test: `CoverOnlyCardsTest`, `MovieContentTest`. **Non provato** su TV.
 
 *Rimozione*: con la nuova interfaccia.
 
@@ -614,6 +614,24 @@ Campi `ratings` e `backdrop` in `FeaturedFilters`; i filtri già salvati restano
 ## 54. Icone delle librerie (1 gennaio 2027)
 
 25 icone smussate, scelta per server e utente (preferenze `personal_menu_icons` sul dispositivo; niente proto né Room), icona automatica da nome, contenuto e tipo (`DESIGN_SYSTEM.md`, «Menu principale»). Sostituisce la regola dell'80% con la stella della voce 49. «Per tutti» = sigle a cui il server dà punteggio 0. File: `ui/redesign/menu/{LibraryIcons,AnimationLibraries,MenuIcons,MainMenuScaffold}.kt`, `ui/redesign/settings/LibraryIconsPanel.kt`, `AppSettingsPage.kt`, `NewInterface.kt`, poche righe in `preferences/AppPreference.kt`, `personal/res/drawable/personal_ic_*`, `personal_strings_icons.xml`. Test: `LibraryIconsTest`, `LibraryIconsPanelTest`, `MainMenuTest`. **Non provato** su TV.
+
+*Rimozione*: con la nuova interfaccia.
+
+## 55. Copertine senza scritte dove in alto si legge il titolo (1 gennaio 2027)
+
+Estende la voce 51. Regola del proprietario: dove in alto compaiono titolo e informazioni della copertina con il focus, sotto non ci sono scritte; altrove restano. Senza scritte: righe Film, Serie TV e Scopri di una persona (il numero di episodi va tra i dati in alto; la card «Vedi altro» tiene il suo testo), collezione (righe e griglia) e librerie a griglia con «Mostra dettagli» acceso (anche se «Mostra titoli» era salvato acceso; la voce sparisce dal pannello), consigliati della musica («Vedi altro» passa dentro il riquadro). Nome dentro il riquadro se manca l'immagine; il lettore dello schermo legge ancora titolo e anno (per le serie di una persona, anche gli episodi). Invariati Home, ricerca, generi, «Vedi tutti», Scopri, album e artisti. «Mostra dettagli» vale per ogni griglia della libreria, quindi anche per le pagine dei titoli di un genere se acceso. File in `ui/redesign/`: `person/PersonContent.kt`, `search/SearchCards.kt`, `library/`, `home/StoryRow.kt`, `music/MusicLibraryPage.kt`, `MovieContent.kt`, `TitleData.kt`. Test: `PersonContentTest`, `CollectionPlaylistTest`, `LibraryTest`. **Non provato** su TV.
+
+*Rimozione*: con la nuova interfaccia.
+
+## 56. Contenuti in evidenza: titoli diversi a ogni aggiornamento (1 gennaio 2027)
+
+Solo ordini Casuale e Dinamico. Sostituisce il riposo di 21 giorni e la regola «4 ore o un altro giorno» della voce 21.
+
+- **Rotazione**: si salva solo quando ogni titolo è stato mostrato l'ultima volta (`featured_seen_<server>`, al massimo 2000). Prima i mai mostrati, poi quelli mostrati da più tempo, anche con «Cambia titoli adesso». La vecchia memoria `featured_shown_<server>` non si legge più. Casuale chiede 100 titoli a caso per richiesta: in librerie molto più grandi un mai mostrato può non capitare nell'estrazione.
+- **Dinamico**: la rotazione è dentro ciascun tipo. Novità: solo le 10 più recenti in totale (o il triplo dei posti, se sono più di 3), entro 14 giorni. Per te: ordine di somiglianza del server, partendo dal titolo visto successivo tra gli ultimi 3. Serie che seguo: la stessa resta se non ce n'è un'altra.
+- **«Aggiorna i titoli»** (`FeaturedRefresh`, campo `refresh` di `FeaturedFilters`, predefinito ogni 4 ore; i filtri salvati restano): il tempo si conta dall'ultimo cambio (`changedAt` in `DrawnTitles`) e si guarda quando l'app si apre o riprende e quando si torna nella Home, mai mentre è a schermo. «Ogni giorno», «3 giorni», «settimana» contano i giorni di calendario. Un film iniziato viene sostituito senza spostare il conto.
+
+**Limiti**: un player esterno conta come uscita e rientro nell'app; cambiata la voce, al ritorno dalle impostazioni vale subito la nuova regola (se il tempo è già passato i titoli cambiano); i titoli salvati prima di questo aggiornamento cambiano alla prima occasione. File: `ui/redesign/home/Featured*.kt`, `HomeScreen.kt`, `StoryRows.kt`, `settings/FeaturedSettingsPage.kt`. Test: `FeaturedDynamicTest`, `FeaturedFiltersTest`, `FeaturedSettingsTest`. **Non provato** con un server vero né su TV.
 
 *Rimozione*: con la nuova interfaccia.
 
