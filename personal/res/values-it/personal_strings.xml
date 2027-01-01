@@ -276,6 +276,17 @@
     <string name="personal_featured_seconds">Durata di ogni titolo</string>
     <string name="personal_featured_seconds_value" tools:ignore="PluralsCandidate">%1$d secondi</string>
     <string name="personal_featured_seconds_never">Mai</string>
+    <string name="personal_featured_refresh">Aggiorna i titoli</string>
+    <string name="personal_featured_refresh_opening">A ogni apertura dell\'app</string>
+    <string name="personal_featured_refresh_hour">Ogni ora</string>
+    <string name="personal_featured_refresh_hours_2">Ogni 2 ore</string>
+    <string name="personal_featured_refresh_hours_4">Ogni 4 ore</string>
+    <string name="personal_featured_refresh_hours_8">Ogni 8 ore</string>
+    <string name="personal_featured_refresh_hours_12">Ogni 12 ore</string>
+    <string name="personal_featured_refresh_day">Ogni giorno</string>
+    <string name="personal_featured_refresh_days_3">Ogni 3 giorni</string>
+    <string name="personal_featured_refresh_week">Ogni settimana</string>
+    <string name="personal_featured_refresh_manual">Solo a mano</string>
     <string name="personal_featured_redraw">Cambia titoli adesso</string>
     <string name="personal_featured_redraw_working">Aggiornamento in corso…</string>
     <string name="personal_featured_redraw_done">Titoli aggiornati</string>

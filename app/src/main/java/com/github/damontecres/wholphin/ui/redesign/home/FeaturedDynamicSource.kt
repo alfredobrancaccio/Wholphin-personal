@@ -79,6 +79,8 @@ internal suspend fun dynamicCandidates(
     userId: UUID?,
     homeLibraries: List<UUID>,
     now: LocalDateTime = LocalDateTime.now(),
+    /** The title seen of the last "Because you watched": the next one comes first */
+    lastAbout: String? = null,
 ): DynamicFound =
     coroutineScope {
         fun requests(of: FeaturedFilters) = featuredRequests(of, libraries, userId, homeLibraries = homeLibraries)
@@ -151,13 +153,16 @@ internal suspend fun dynamicCandidates(
                     if (id == null || name == null) null else id to name
                 }.distinctBy { it.first }
                 .take(SEEDS)
+        val next = (seeds.indexOfFirst { it.second == lastAbout } + 1).takeIf { it > 0 } ?: 0
+        // In the server's order, the most similar first
         val similar =
-            seeds
+            (seeds.drop(next) + seeds.take(next))
                 .map { (id, name) -> async { optional("similar") { server.similar(id) }.map { it.id to name } } }
                 .awaitAll()
                 .flatten()
                 .distinctBy { it.first }
                 .toMap()
+        val likeness = similar.keys.withIndex().associate { it.value to it.index }
 
         // What those found has to pass the filters too
         val wanted = (added.keys.filterNotNull() + similar.keys).distinct()
@@ -202,7 +207,10 @@ internal suspend fun dynamicCandidates(
                 } else {
                     similar[item.id]
                         ?.takeIf { unseen(item) }
-                        ?.let { Candidate(item, library, DynamicKind.FOR_YOU, about = it, fresh = item.data.added) }
+                        ?.let {
+                            val order = likeness.getValue(item.id)
+                            Candidate(item, library, DynamicKind.FOR_YOU, about = it, fresh = item.data.added, order = order)
+                        }
                 }
             }
         }

@@ -32,6 +32,7 @@ import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import timber.log.Timber
+import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 
@@ -84,6 +85,8 @@ data class FilteredTitles(
     val items: List<BaseItem>,
     /** Why each one is there, only with the "Dynamic" order */
     val reasons: Map<UUID, DrawnTitle> = emptyMap(),
+    /** When they last changed, in random order */
+    val changedAt: Long = 0,
 )
 
 /** One request for a Home without "Recently added" rows, or those of the user's filters */
@@ -111,7 +114,15 @@ class FeaturedViewModel
         val redraws: StateFlow<Redrawn?> = titles.redrawn
 
         private var filtering: Job? = null
-        private var filteredFor: Triple<FeaturedFilters, Any, Int>? = null
+        private var filteredFor: List<Any>? = null
+
+        private var entries = 0
+
+        /** The last entry into the Home & opening of the app when it was seen whether they are due */
+        private var judged: Pair<Int, Int>? = null
+
+        /** Once each time the Home comes on screen, see [loadFiltered] */
+        fun enter(): Int = ++entries
 
         private val _items = MutableStateFlow<List<BaseItem>?>(null)
 
@@ -133,7 +144,9 @@ class FeaturedViewModel
 
         /**
          * Once for each load of the Home. Random titles are kept, also for the next start of the app,
-         * until [visit] or the filters change: only those just watched leave & others take their place
+         * until the filters change or [refresh] says so: only those just watched leave & others take
+         * their place. The time is looked at once for each [entry] into the Home & opening of the app
+         * ([visit]), never while it stays on screen
          *
          * @param rows the rows of that load
          */
@@ -141,20 +154,23 @@ class FeaturedViewModel
             filters: FeaturedFilters,
             rows: List<HomeRowLoadingState>,
             visit: Int = 0,
+            entry: Int = 0,
+            refresh: FeaturedRefresh = FeaturedRefresh.HOURS_4,
         ) {
-            val now = filteredFor
-            if (now?.first == filters && now.second === rows && now.third == visit) return
-            filteredFor = Triple(filters, rows, visit)
+            val asked = filteredFor
+            if (asked != null && asked[0] == filters && asked[1] === rows && asked[2] == visit && asked[3] == entry) return
+            filteredFor = listOf(filters, rows, visit, entry)
             filtering?.cancel()
             filtering =
                 viewModelScope.launchIO {
                     val shown = _filtered.value?.takeIf { it.filters == filters }
+                    val occasion = judged != entry to visit
                     val new =
                         try {
                             withTimeoutOrNull(FILTERED_TIMEOUT_MS) {
                                 when (filters.order) {
                                     FeaturedOrder.RANDOM, FeaturedOrder.DYNAMIC -> {
-                                        kept(filters, recentlyAddedLibraries(rows), visit)
+                                        kept(filters, recentlyAddedLibraries(rows), visit, refresh.takeIf { occasion })
                                     }
 
                                     else -> {
@@ -168,6 +184,8 @@ class FeaturedViewModel
                             Timber.w(ex, "No featured titles")
                             null
                         }
+                    // Also without an answer: tried again at the next occasion, not while on screen
+                    judged = entry to visit
                     // Without an answer those on screen stay
                     _filtered.value = new ?: shown ?: withoutServer(filters, rows)
                 }
@@ -185,20 +203,33 @@ class FeaturedViewModel
                 val unchecked = filters.ratings.isEmpty() && filters.backdrop == BackdropQuality.ANY
                 FilteredTitles(filters, if (unchecked) featuredFromRows(rows, filters.count) else emptyList())
             } else {
-                FilteredTitles(filters, before.items.map { BaseItem(it, false) }, before.titles.associateBy { it.id })
+                FilteredTitles(
+                    filters,
+                    before.items.map { BaseItem(it, false) },
+                    before.titles.associateBy { it.id },
+                    before.changedAt,
+                )
             }
         }
 
+        /** @param refresh how often they change, null if this is no occasion for it */
         private suspend fun kept(
             filters: FeaturedFilters,
             homeLibraries: List<UUID>,
             visit: Int,
+            refresh: FeaturedRefresh?,
         ): FilteredTitles {
             val dynamic = filters.order == FeaturedOrder.DYNAMIC
-            val before = titles.drawn()?.takeIf { it.filters == filters && it.visit == visit && it.titles.isNotEmpty() }
+            val last = titles.drawn()
+            val now = System.currentTimeMillis()
+            val before =
+                last?.takeIf {
+                    it.filters == filters && it.titles.isNotEmpty() &&
+                        refresh?.due(it.changedAt, it.visit, visit, now, ZoneId.systemDefault()) != true
+                }
             val draw =
                 if (before == null) {
-                    titles.draw(filters, homeLibraries)
+                    titles.draw(filters, homeLibraries, last)
                 } else {
                     val good =
                         if (dynamic) {
@@ -212,21 +243,17 @@ class FeaturedViewModel
                         Draw(still, before.titles.associateBy { it.id })
                     } else {
                         // Spare ones, as some of the new draw are on screen already
-                        val new = titles.draw(filters.copy(count = filters.count * 2), homeLibraries)
+                        val new = titles.draw(filters.copy(count = filters.count * 2), homeLibraries, before)
                         filledUp(before.titles, still, new, filters.count)
                     }
                 }
             val drawn = draw.items.map { draw.titles[it.id] ?: DrawnTitle(it.id) }
             val items = if (dynamic) draw.items.map { it.data } else emptyList()
-            titles.keep(DrawnTitles(filters, visit, drawn, items, homeLibraries))
-            if (dynamic) titles.noteShown(drawn)
-            return FilteredTitles(filters, draw.items, if (dynamic) drawn.associateBy { it.id } else emptyMap())
-        }
-
-        /** A title which was opened does not rest, see [ShownTitles] */
-        fun opened(item: BaseItem) {
-            if (_filtered.value?.filters?.order != FeaturedOrder.DYNAMIC) return
-            viewModelScope.launchIO { titles.noteOpened(item.id) }
+            val changedAt = before?.changedAt ?: now
+            titles.keep(DrawnTitles(filters, visit, drawn, items, homeLibraries, changedAt))
+            titles.noteShown(drawn, now)
+            val reasons = if (dynamic) drawn.associateBy { it.id } else emptyMap()
+            return FilteredTitles(filters, draw.items, reasons, changedAt)
         }
 
         /** @param count how many, for a Home which asks for no more than that */

@@ -109,25 +109,40 @@ class FeaturedDynamicTest {
         assertEquals(mapOf(uuid("A") to 5, uuid("B") to 1), of(dynamicPick(candidates, 6, FeaturedDistribution.PROPORTIONAL, totals)))
     }
 
+    private fun ids(candidates: List<Candidate>) = candidates.map { it.item.name }
+
     @Test
-    fun shownThreeDaysWithoutBeingOpenedItRests() {
-        val one = listOf(uuid("Uno") to 100L)
-        val other = candidate("Due", DynamicKind.SURPRISE)
-        val both = listOf(candidate("Uno", DynamicKind.SURPRISE).copy(fresh = 100), other)
-        var memory = ShownTitles().shown(one, 1).shown(one, 1).shown(one, 2)
-        assertTrue(memory.resting(both, 2).isEmpty())
-        memory = memory.shown(one, 3)
-        assertEquals(setOf(uuid("Uno")), memory.resting(both, 4))
-        assertTrue(memory.resting(both, 24).isEmpty())
-        // Something new in it ends the rest, as opening it does
-        assertTrue(memory.resting(listOf(both[0].copy(fresh = 200)), 4).isEmpty())
-        assertTrue(memory.opened(uuid("Uno")).resting(both, 4).isEmpty())
-        val resting = memory.resting(both, 4)
-        assertEquals(listOf(other), dynamicPick(both, 1, FeaturedDistribution.BALANCED, resting = resting))
-        // Unless no other is left
-        assertEquals(2, dynamicPick(both, 2, FeaturedDistribution.BALANCED, resting = resting).size)
+    fun neverShownComeFirstThenThoseShownLongestAgo() {
+        val all = listOf("Uno", "Due", "Tre").map { candidate(it, DynamicKind.SURPRISE) }
+        val shown = mapOf(uuid("Uno") to 20L, uuid("Due") to 10L)
+        assertEquals(listOf("Tre", "Due", "Uno"), ids(inRotation(all, shown, 6)))
+        // The only series with new episodes stays, if there is no other
+        val followed = listOf(candidate("Serie", DynamicKind.FOLLOWED))
+        assertEquals(listOf("Serie"), ids(inRotation(followed, mapOf(uuid("Serie") to 5L), 6)))
+    }
+
+    @Test
+    fun theNoveltiesGoRoundTheTenMostRecentOnly() {
+        val new = List(15) { candidate("N$it", DynamicKind.NEW).copy(fresh = 100L - it) }
+        // The most recent first, then those shown longest ago, never the eleventh
+        val shown = mapOf(uuid("N0") to 2L, uuid("N1") to 1L)
+        assertEquals((2..9).map { "N$it" } + "N1" + "N0", ids(inRotation(new.reversed(), shown, 6)))
+    }
+
+    @Test
+    fun theMostSimilarFirst() {
+        val similar = List(3) { candidate("S$it", DynamicKind.FOR_YOU).copy(order = it) }
+        assertEquals(listOf("S1", "S2", "S0"), ids(inRotation(similar.reversed(), mapOf(uuid("S0") to 1L), 6)))
+    }
+
+    @Test
+    fun whatWasShownIsRemembered() {
+        val title = DrawnTitle(uuid("Uno"), kind = DynamicKind.FOR_YOU, about = "Visto")
+        val memory = ShownTitles().shown(listOf(title), 7)
+        assertEquals(mapOf(uuid("Uno") to 7L), memory.titles)
+        assertEquals("Visto", memory.shown(listOf(DrawnTitle(uuid("Due"))), 8).about)
         // The memory does not grow without end
-        assertEquals(200, ShownTitles().shown(List(500) { uuid("T$it") to 0L }, 1).titles.size)
+        assertEquals(2000, ShownTitles().shown(List(2500) { DrawnTitle(uuid("T$it")) }, 1).titles.size)
     }
 
     private val films = Library(uuid("Film"), "Film", BaseItemKind.COLLECTION_FOLDER, CollectionType.MOVIES, false)

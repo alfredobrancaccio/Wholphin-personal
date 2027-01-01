@@ -176,7 +176,7 @@ class FeaturedSettingsTest {
     fun theReasonIsOfferedOnlyWithTheDynamicOrder() {
         saved = FeaturedFilters(order = FeaturedOrder.DYNAMIC, minRating = 7)
         show()
-        line(3, 2)
+        line(3, 3)
         composeTestRule.onNodeWithTag("featured_reason").assertIsFocused()
         // The check of the filters waits a little, on a real clock
         coVerify(timeout = 5000) { titles.find(any()) }
@@ -365,7 +365,7 @@ class FeaturedSettingsTest {
         val server = CompletableDeferred<Unit>()
         coEvery { titles.redraw(any(), any()) } coAnswers { server.await() }
         show()
-        line(3, 1)
+        line(3, 2)
         composeTestRule.onNodeWithTag("featured_redraw").assertIsFocused()
         press(Key.DirectionCenter)
         settle { composeTestRule.onAllNodes(hasText("Aggiornamento in corso", true)).fetchSemanticsNodes().isNotEmpty() }
@@ -381,7 +381,7 @@ class FeaturedSettingsTest {
         saved = FeaturedFilters(order = FeaturedOrder.DYNAMIC)
         coEvery { titles.redraw(any(), any()) } throws IllegalStateException("offline")
         show()
-        line(3, 1)
+        line(3, 2)
         press(Key.DirectionCenter)
         settle {
             composeTestRule.onAllNodes(hasText("restano i titoli di prima", true)).fetchSemanticsNodes().isNotEmpty()

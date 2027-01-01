@@ -300,6 +300,17 @@
     <string name="personal_featured_seconds">Duration of each title</string>
     <string name="personal_featured_seconds_value" tools:ignore="PluralsCandidate">%1$d seconds</string>
     <string name="personal_featured_seconds_never">Never</string>
+    <string name="personal_featured_refresh">Refresh titles</string>
+    <string name="personal_featured_refresh_opening">Every time the app opens</string>
+    <string name="personal_featured_refresh_hour">Every hour</string>
+    <string name="personal_featured_refresh_hours_2">Every 2 hours</string>
+    <string name="personal_featured_refresh_hours_4">Every 4 hours</string>
+    <string name="personal_featured_refresh_hours_8">Every 8 hours</string>
+    <string name="personal_featured_refresh_hours_12">Every 12 hours</string>
+    <string name="personal_featured_refresh_day">Every day</string>
+    <string name="personal_featured_refresh_days_3">Every 3 days</string>
+    <string name="personal_featured_refresh_week">Every week</string>
+    <string name="personal_featured_refresh_manual">Only by hand</string>
     <string name="personal_featured_redraw">Change titles now</string>
     <string name="personal_featured_redraw_working">Updating…</string>
     <string name="personal_featured_redraw_done">Titles updated</string>

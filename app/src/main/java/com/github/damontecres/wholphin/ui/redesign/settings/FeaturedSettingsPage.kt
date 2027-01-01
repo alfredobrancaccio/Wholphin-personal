@@ -39,6 +39,7 @@ import com.github.damontecres.wholphin.ui.redesign.home.FeaturedDistribution
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedFilters
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedOrder
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedQuality
+import com.github.damontecres.wholphin.ui.redesign.home.FeaturedRefresh
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedTitles
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedType
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedVisits
@@ -313,6 +314,7 @@ private val Order = line(R.string.personal_featured_order)
 private val Reason = line(R.string.personal_featured_show_reason)
 private val Seconds = line(R.string.personal_featured_seconds)
 private val ChangeNow = line(R.string.personal_featured_redraw)
+private val Refresh = line(R.string.personal_featured_refresh)
 private val Count = line(R.string.personal_featured_count)
 private val Reset = line(R.string.personal_featured_reset)
 
@@ -351,7 +353,7 @@ private val groups =
             conditionalPreferences =
                 listOf(
                     ConditionalPreferences({ it.shown }, listOf(Order)),
-                    ConditionalPreferences({ it.shown && it.filters.order in drawnOrders }, listOf(ChangeNow)),
+                    ConditionalPreferences({ it.shown && it.filters.order in drawnOrders }, listOf(Refresh, ChangeNow)),
                     ConditionalPreferences({ it.shown && it.filters.order == FeaturedOrder.DYNAMIC }, listOf(Reason)),
                 ),
         ),
@@ -488,6 +490,17 @@ fun FeaturedSettingsPage(
             }
 
             // Values with an order are scrolled on their line
+            Refresh -> {
+                SelectorRow(
+                    title = title,
+                    options = FeaturedRefresh.entries,
+                    value = filters.refresh,
+                    label = { stringResource(it.label) },
+                    onSelect = { value -> viewModel.change { it.copy(refresh = value) } },
+                    modifier = rowModifier.testTag("featured_refresh"),
+                )
+            }
+
             Backdrop -> {
                 SelectorRow(
                     title = title,
@@ -922,6 +935,21 @@ private val FeaturedQuality.label
             FeaturedQuality.QHD -> R.string.personal_featured_quality_1440
             FeaturedQuality.UHD -> R.string.personal_featured_quality_4k
             FeaturedQuality.UHD8K -> R.string.personal_featured_quality_8k
+        }
+
+private val FeaturedRefresh.label
+    get() =
+        when (this) {
+            FeaturedRefresh.OPENING -> R.string.personal_featured_refresh_opening
+            FeaturedRefresh.HOUR -> R.string.personal_featured_refresh_hour
+            FeaturedRefresh.HOURS_2 -> R.string.personal_featured_refresh_hours_2
+            FeaturedRefresh.HOURS_4 -> R.string.personal_featured_refresh_hours_4
+            FeaturedRefresh.HOURS_8 -> R.string.personal_featured_refresh_hours_8
+            FeaturedRefresh.HOURS_12 -> R.string.personal_featured_refresh_hours_12
+            FeaturedRefresh.DAY -> R.string.personal_featured_refresh_day
+            FeaturedRefresh.DAYS_3 -> R.string.personal_featured_refresh_days_3
+            FeaturedRefresh.WEEK -> R.string.personal_featured_refresh_week
+            FeaturedRefresh.MANUAL -> R.string.personal_featured_refresh_manual
         }
 
 private val FeaturedOrder.label

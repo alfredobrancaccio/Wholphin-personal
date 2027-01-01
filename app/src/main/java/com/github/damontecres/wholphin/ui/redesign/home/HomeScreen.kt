@@ -77,12 +77,9 @@ fun HomeScreen(
     // How it looks does not ask for other titles
     val filters = saved?.chosen
     val showReason = saved?.showReason == true
-    val redrawn =
-        featuredModel
-            ?.redraws
-            ?.collectAsStateWithLifecycle()
-            ?.value
-            ?.number ?: 0
+    // The time the titles change at is looked at when the Home comes on screen
+    val entry = remember { featuredModel?.enter() ?: 0 }
+    var drawn = 0
     // The user's filters ask for them after the rows, which leave them their place
     val filtered = filters?.asksServer == true
     val loaded = state.loadingState == LoadingState.Success
@@ -104,12 +101,14 @@ fun HomeScreen(
                 val model = featuredModel!!
                 val ready = loaded && state.refreshState == LoadingState.Success
                 val visit = model.visit.collectAsStateWithLifecycle().value
+                val refresh = saved.refresh
                 LaunchedEffect(filters, ready, homeRows, visit) {
-                    if (ready && visit != null) model.loadFiltered(filters, homeRows, visit)
+                    if (ready && visit != null) model.loadFiltered(filters, homeRows, visit, entry, refresh)
                 }
                 val titles by model.filtered.collectAsStateWithLifecycle()
                 val now = titles?.takeIf { it.filters == filters }
                 reasons = now?.reasons.orEmpty()
+                drawn = now?.changedAt?.hashCode() ?: 0
                 now?.items
             }
 
@@ -227,18 +226,16 @@ fun HomeScreen(
                 featuredActions =
                     FeaturedActions(
                         open = {
-                            featuredModel?.opened(it)
                             viewModel.navigationManager.navigateTo(it.destination())
                         },
                         play = {
-                            featuredModel?.opened(it)
                             featuredModel?.play(it, viewModel.navigationManager::navigateTo)
                         },
                         // With its place in its row, so that what the menu does changes that row
                         menu = { onLongClickItem(placeOf(currentRows, it), it) },
                     ),
                 featuredSeconds = saved?.seconds ?: FEATURED_SECONDS,
-                featuredDraw = redrawn,
+                featuredDraw = drawn,
                 featuredLabel = { item -> reasons[item.id]?.takeIf { showReason }?.let { featuredLabel(it) } },
                 modifier = modifier.pageVeil(PageVeil.Home),
             )

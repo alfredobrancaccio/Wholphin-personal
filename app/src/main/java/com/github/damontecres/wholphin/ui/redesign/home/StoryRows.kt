@@ -188,7 +188,7 @@ internal fun StoryRows(
     featuredLabel: @Composable (BaseItem) -> FeaturedReason? = { null },
     /** How long each featured title stays, see [FeaturedFilters.seconds] */
     featuredSeconds: Int = FEATURED_SECONDS,
-    /** One more each time new ones are asked for: they start from the first */
+    /** Another one for other titles, which start from the first. 0 while they are not known */
     featuredDraw: Int = 0,
     places: RowPlaces = RowPlaces.Home,
     /** The row the page goes to without having the focus, such as in a preview. Null to leave it be */
@@ -207,7 +207,7 @@ internal fun StoryRows(
     var bandItem by rememberSaveable { mutableStateOf<String?>(null) }
     var bandAt by rememberSaveable { mutableIntStateOf(0) }
     var seenDraw by rememberSaveable { mutableIntStateOf(featuredDraw) }
-    if (seenDraw != featuredDraw) {
+    if (featuredDraw != 0 && seenDraw != featuredDraw) {
         seenDraw = featuredDraw
         bandItem = null
         bandAt = 0

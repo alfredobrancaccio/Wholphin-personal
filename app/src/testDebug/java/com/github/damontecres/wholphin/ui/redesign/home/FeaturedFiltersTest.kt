@@ -456,8 +456,8 @@ class FeaturedFiltersTest {
         assertEquals(after, again.shown())
         assertEquals(1, asked.size)
 
-        // Another visit: a new draw
-        again.loadFiltered(filters, load(), visit = 1)
+        // The app opened again, with titles which change each time: a new draw
+        again.loadFiltered(filters, load(), visit = 1, refresh = FeaturedRefresh.OPENING)
         assertEquals(listOf(ItemSortBy.RANDOM), asked.last().sortBy?.toList())
     }
 
@@ -696,7 +696,7 @@ class FeaturedFiltersTest {
         }
 
     @Test
-    fun anotherVisitAfterFourHoursOrOnAnotherDay() {
+    fun theTitlesAreDueAsOftenAsChosen() {
         val zone = ZoneOffset.UTC
 
         fun at(
@@ -704,16 +704,62 @@ class FeaturedFiltersTest {
             hour: Int,
         ) = LocalDateTime.of(2026, 1, day, hour, 0).toInstant(zone).toEpochMilli()
 
-        fun back(
-            left: Long,
+        fun FeaturedRefresh.after(
+            changed: Long,
             now: Long,
-        ) = FeaturedVisit(left, 7).arrived(now, zone)
-        assertEquals(FeaturedVisit(number = 7), back(at(1, 10), at(1, 13)))
-        assertEquals(FeaturedVisit(number = 8), back(at(1, 10), at(1, 14)))
-        assertEquals(FeaturedVisit(number = 8), back(at(1, 23), at(2, 0)))
-        // While it is in use nothing changes, also past midnight
-        assertEquals(FeaturedVisit(number = 7), FeaturedVisit(number = 7).arrived(at(5, 0), zone))
+        ) = due(changed, drawnVisit = 7, visit = 7, now = now, zone = zone)
+        assertFalse(FeaturedRefresh.HOURS_4.after(at(1, 10), at(1, 13)))
+        assertTrue(FeaturedRefresh.HOURS_4.after(at(1, 10), at(1, 14)))
+        assertFalse(FeaturedRefresh.DAY.after(at(1, 0), at(1, 23)))
+        assertTrue(FeaturedRefresh.DAY.after(at(1, 23), at(2, 0)))
+        assertFalse(FeaturedRefresh.WEEK.after(at(1, 0), at(7, 23)))
+        assertTrue(FeaturedRefresh.WEEK.after(at(1, 23), at(8, 0)))
+        assertFalse(FeaturedRefresh.MANUAL.after(0, at(20, 0)))
+        assertFalse(FeaturedRefresh.OPENING.after(0, at(20, 0)))
+        assertTrue(FeaturedRefresh.OPENING.due(at(1, 0), drawnVisit = 7, visit = 8, now = at(1, 0), zone = zone))
+        // Each time the app is left & opened again, and when it starts
+        assertEquals(FeaturedVisit(number = 8), FeaturedVisit(leftAt = 5, number = 7).arrived())
+        assertEquals(FeaturedVisit(number = 8), FeaturedVisit(number = 7).arrived(started = true))
+        assertEquals(FeaturedVisit(number = 7), FeaturedVisit(number = 7).arrived())
     }
+
+    @Test
+    fun theTitlesDueChangeOnlyWhenTheHomeIsComeBackTo() =
+        runBlocking {
+            val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE, count = 3)
+            pool("A", "B", "C", "D", "E", "F")
+            val titles = titles()
+            val home = FeaturedViewModel(mockk(), mockk(relaxed = true), titles, FeaturedVisits(KeyValueService(store)))
+
+            fun shown() =
+                home.filtered.value!!
+                    .items
+                    .map { it.id }
+            home.loadFiltered(filters, load())
+            val first = shown()
+            titles.keep(titles.drawn()!!.copy(changedAt = System.currentTimeMillis() - 5 * 60 * 60 * 1000L))
+            // The rows load again while the Home is on screen
+            home.loadFiltered(filters, load())
+            assertEquals(first, shown())
+            home.loadFiltered(filters, load(), entry = 1)
+            assertTrue(shown().none { it in first })
+        }
+
+    @Test
+    fun eachTitleIsShownBeforeOneComesBack() =
+        runBlocking {
+            val filters = FeaturedFilters(order = FeaturedOrder.RANDOM, distribution = FeaturedDistribution.NONE, count = 3)
+            pool("A", "B", "C", "D", "E", "F", "G", "H", "I")
+            val titles = titles()
+            val seen =
+                List(3) {
+                    titles.redraw(filters, 0)
+                    titles.redrawn.value!!
+                        .titles.items
+                        .map { it.id }
+                }
+            assertEquals(9, seen.flatten().distinct().size)
+        }
 
     @Test
     fun dynamicTitlesComeBackWhenTheServerDoesNot() {

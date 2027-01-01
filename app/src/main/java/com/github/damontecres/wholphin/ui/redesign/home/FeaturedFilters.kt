@@ -126,9 +126,12 @@ data class FeaturedFilters(
     val ratings: Set<String> = emptySet(),
     /** Of the image shown behind the title, not of the video as [quality] */
     val backdrop: BackdropQuality = BackdropQuality.ANY,
+    /** How often the random titles change. Only when, see [chosen] */
+    val refresh: FeaturedRefresh = FeaturedRefresh.HOURS_4,
 ) {
     /** What decides which titles: to compare, & to ask for them */
-    val chosen: FeaturedFilters get() = copy(showReason = false, seconds = FEATURED_SECONDS)
+    val chosen: FeaturedFilters
+        get() = copy(showReason = false, seconds = FEATURED_SECONDS, refresh = FeaturedRefresh.HOURS_4)
 
     /** The rows of the Home have what the defaults ask, also for another number of titles */
     val asksServer: Boolean get() = chosen.copy(count = FEATURED_MAX) != FeaturedFilters()
@@ -137,6 +140,9 @@ data class FeaturedFilters(
 /** From a small answer: only what the server cannot leave out */
 private const val CHECKED_HERE = 30
 private const val SIMILAR_ASKED = 12
+
+/** From a library in random order, so that some of them were not shown yet */
+private const val RANDOM_POOL = 100
 
 /** From a library, when some are to be left out for their image */
 private const val BACKDROP_CANDIDATES = 60
@@ -292,18 +298,22 @@ internal fun featuredFromAnswers(
     filters: FeaturedFilters,
     /** The same one gives the same order, also without some of the titles */
     seed: Long = Random.nextLong(),
+    /** When each title was last shown: the lowest come first */
+    shown: Map<UUID, Long> = emptyMap(),
 ): List<BaseItem> {
     fun List<FeaturedAnswer>.titles(): List<BaseItem> {
         val items =
             flatMap { it.items }
                 .distinctBy { it.id }
                 .filter { isFeaturable(it, filters.onlyUnwatched) }
-        return when {
-            size < 2 -> items
-            filters.order == FeaturedOrder.RECENT -> items.sortedByDescending { it.data.dateCreated }
-            filters.order == FeaturedOrder.RATING -> items.sortedByDescending { it.data.communityRating ?: 0f }
-            else -> items.sortedBy { Random(seed + it.id.leastSignificantBits).nextInt() }
-        }
+        val sorted =
+            when {
+                size < 2 -> items
+                filters.order == FeaturedOrder.RECENT -> items.sortedByDescending { it.data.dateCreated }
+                filters.order == FeaturedOrder.RATING -> items.sortedByDescending { it.data.communityRating ?: 0f }
+                else -> items.sortedBy { Random(seed + it.id.leastSignificantBits).nextInt() }
+            }
+        return if (shown.isEmpty()) sorted else sorted.sortedBy { shown[it.id] ?: 0L }
     }
     if (filters.distribution == FeaturedDistribution.NONE) return answers.titles().take(filters.count)
     val pools =
@@ -337,6 +347,8 @@ data class DrawnTitles(
     val items: List<BaseItemDto> = emptyList(),
     /** Those of the "Recently added" rows then, to draw again without the Home */
     val homeLibraries: List<UUID> = emptyList(),
+    /** When they last changed, but for one watched which leaves its place */
+    val changedAt: Long = 0,
 )
 
 /** Titles drawn because the user asked, [number] one more each time */
@@ -440,8 +452,8 @@ class FeaturedTitles
         val redrawn: StateFlow<Redrawn?> = _redrawn
 
         /**
-         * New titles at once, without those shown now if there are enough others. Kept as those of any
-         * draw. Throws if the server does not answer, & those of before stay
+         * New titles at once, those shown longest ago or never first. Kept as those of any draw.
+         * Throws if the server does not answer, & those of before stay
          */
         suspend fun redraw(
             filters: FeaturedFilters,
@@ -449,21 +461,16 @@ class FeaturedTitles
         ) {
             val before = drawn()
             val homeLibraries = before?.homeLibraries.orEmpty()
-            val shown =
-                before
-                    ?.titles
-                    .orEmpty()
-                    .map { it.id }
-                    .toSet()
-            val draw = draw(filters, homeLibraries, avoid = shown)
+            val draw = draw(filters, homeLibraries, before)
             val dynamic = filters.order == FeaturedOrder.DYNAMIC
             val drawn = draw.items.map { draw.titles[it.id] ?: DrawnTitle(it.id) }
             val items = if (dynamic) draw.items.map { it.data } else emptyList()
-            keep(DrawnTitles(filters, visit, drawn, items, homeLibraries))
-            // The Home behind shows them: they rest afterwards as the others
-            if (dynamic) noteShown(drawn)
+            val now = System.currentTimeMillis()
+            keep(DrawnTitles(filters, visit, drawn, items, homeLibraries, now))
+            noteShown(drawn, now)
             val reasons = if (dynamic) drawn.associateBy { it.id } else emptyMap()
-            _redrawn.value = Redrawn((_redrawn.value?.number ?: 0) + 1, FilteredTitles(filters, draw.items, reasons))
+            val titles = FilteredTitles(filters, draw.items, reasons, now)
+            _redrawn.value = Redrawn((_redrawn.value?.number ?: 0) + 1, titles)
         }
 
         suspend fun save(filters: FeaturedFilters) {
@@ -561,28 +568,31 @@ class FeaturedTitles
         ): List<BaseItem> = draw(filters, homeLibraries).items
 
         /**
-         * As [find], knowing the library of each title
+         * As [find], knowing the library of each title. In random order those never shown come first,
+         * then those shown longest ago
          *
-         * @param avoid taken only if there are not enough others
+         * @param before those on the Home now
          */
         suspend fun draw(
             filters: FeaturedFilters,
             homeLibraries: List<UUID>,
-            avoid: Set<UUID> = emptySet(),
+            before: DrawnTitles? = null,
         ): Draw {
             val libraries =
                 navDrawerService.state
                     .first { it.allLibraries.isNotEmpty() }
                     .allLibraries
                     .withFeatured()
-            if (filters.order == FeaturedOrder.DYNAMIC) return mix(filters, libraries, homeLibraries, avoid)
-            val found = ask(filters, libraries, homeLibraries, avoid)
+            val random = filters.order == FeaturedOrder.RANDOM || filters.order == FeaturedOrder.DYNAMIC
+            val shown = if (random) lastShown(before ?: drawn()) else emptyMap()
+            if (filters.order == FeaturedOrder.DYNAMIC) return mix(filters, libraries, homeLibraries, shown)
+            val found = ask(filters, libraries, homeLibraries, shown)
             if (found.items.isNotEmpty() || filters.genres.isEmpty()) return found
             // Nothing: maybe the chosen genres are gone. The page of the filters forgets them
             val known = genres().keys
             val left = filters.genres.filterTo(mutableSetOf()) { it in known }
             if (known.isEmpty() || left.size == filters.genres.size) return found
-            return ask(filters.copy(genres = left), libraries, homeLibraries, avoid)
+            return ask(filters.copy(genres = left), libraries, homeLibraries, shown)
         }
 
         /** How many titles [request] has, with [genres] in place of its own */
@@ -714,27 +724,28 @@ class FeaturedTitles
             filters: FeaturedFilters,
             libraries: List<Library>,
             homeLibraries: List<UUID>,
-            avoid: Set<UUID>,
+            shown: Map<UUID, Long>,
         ): Draw {
             val found =
-                dynamicCandidates(server, filters, libraries, serverRepository.currentUser?.id, homeLibraries)
-            val today = LocalDate.now().toEpochDay()
-            val resting = shownBefore().resting(found.candidates, today)
+                dynamicCandidates(
+                    server,
+                    filters,
+                    libraries,
+                    serverRepository.currentUser?.id,
+                    homeLibraries,
+                    lastAbout = shownBefore().about,
+                )
+            val candidates = inRotation(found.candidates, shown, filters.count)
             var chosen = emptyList<Candidate>()
             val items =
                 withBackdrops(filters) { rejected ->
                     chosen =
-                        avoiding(avoid, filters.count) { avoided, places ->
-                            dynamicPick(
-                                found.candidates.filter {
-                                    it.item.id !in rejected && (it.item.id in avoid) == avoided
-                                },
-                                places,
-                                filters.distribution,
-                                found.totals,
-                                resting,
-                            )
-                        }
+                        dynamicPick(
+                            candidates.filter { it.item.id !in rejected },
+                            filters.count,
+                            filters.distribution,
+                            found.totals,
+                        )
                     chosen.map { it.item }
                 }
             return Draw(
@@ -781,15 +792,16 @@ class FeaturedTitles
             }
         }
 
-        suspend fun noteShown(titles: List<DrawnTitle>) {
-            val current = serverRepository.current.value ?: return
-            val new = shownBefore().shown(titles.map { it.id to it.fresh }, LocalDate.now().toEpochDay())
-            keyValueService.save(current.user.id, shownKey(current.server.id), new)
-        }
+        /** Those [before] on the Home count as shown, also if nothing else says so */
+        private suspend fun lastShown(before: DrawnTitles?): Map<UUID, Long> =
+            before?.titles.orEmpty().associate { it.id to maxOf(before?.changedAt ?: 0, 1) } + shownBefore().titles
 
-        suspend fun noteOpened(id: UUID) {
+        suspend fun noteShown(
+            titles: List<DrawnTitle>,
+            at: Long = System.currentTimeMillis(),
+        ) {
             val current = serverRepository.current.value ?: return
-            keyValueService.save(current.user.id, shownKey(current.server.id), shownBefore().opened(id))
+            keyValueService.save(current.user.id, shownKey(current.server.id), shownBefore().shown(titles, at))
         }
 
         /** Those kept from the last time, null before the first one */
@@ -814,25 +826,26 @@ class FeaturedTitles
             filters: FeaturedFilters,
             libraries: List<Library>,
             homeLibraries: List<UUID>,
-            avoid: Set<UUID>,
+            shown: Map<UUID, Long>,
         ): Draw =
             coroutineScope {
-                // Enough also without those to avoid
-                val asked = if (avoid.isEmpty()) filters else filters.copy(count = filters.count * 2)
+                val random = filters.order == FeaturedOrder.RANDOM
                 val answers =
-                    featuredRequests(asked, libraries, serverRepository.currentUser?.id, homeLibraries = homeLibraries)
+                    featuredRequests(filters, libraries, serverRepository.currentUser?.id, homeLibraries = homeLibraries)
+                        .map { if (random) it.copy(limit = maxOf(it.limit ?: 0, RANDOM_POOL)) else it }
                         .map { request -> async { counted(filters, request) } }
                         .awaitAll()
                 val seed = Random.nextLong()
                 val items =
                     withBackdrops(filters) { rejected ->
-                        avoiding(avoid, filters.count) { avoided, places ->
+                        avoiding(shown.keys, filters.count) { avoided, places ->
                             featuredFromAnswers(
                                 answers.map { answer ->
-                                    answer.copy(items = answer.items.filter { it.id !in rejected && (it.id in avoid) == avoided })
+                                    answer.copy(items = answer.items.filter { it.id !in rejected && (it.id in shown) == avoided })
                                 },
                                 filters.copy(count = places),
                                 seed,
+                                shown,
                             )
                         }
                     }
@@ -889,7 +902,7 @@ class FeaturedTitles
 
         private fun drawnKey(serverId: UUID) = "featured_drawn_$serverId"
 
-        private fun shownKey(serverId: UUID) = "featured_shown_$serverId"
+        private fun shownKey(serverId: UUID) = "featured_seen_$serverId"
 
         private fun sizesKey(serverId: UUID) = "featured_backdrops_$serverId"
     }
