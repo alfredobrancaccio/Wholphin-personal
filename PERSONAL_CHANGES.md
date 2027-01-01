@@ -686,3 +686,19 @@ Al posto degli angoli da 4 dp, la curva dei tasti con misura massima 23 dp (`Cov
 **Bordi.** Prima di Android 9 Compose ritaglia una forma libera con `canvas.clipPath` (`OutlineResolver`), che non sfuma i bordi. Quindi nessun ritaglio: l'immagine è il riempimento della forma (`ui/redesign/CoverImage.kt`, `BitmapShader` dentro `AsyncImage`), fondi, oscuramento e barra sono disegnati con la stessa forma, senza livelli fuori schermo. Il bordo del focus è il contorno con tratto di 4 dp dietro l'immagine (`FocusOutline.kt`); il menu accanto lascia chiara immagine più 2 dp (`MenuBeside.kt`). Nuove immagini di questo tipo: usare `CoverImage`.
 
 **Limiti.** Un'immagine non bitmap (GIF animata) in una copertina resta con gli angoli vivi. Bordi e fluidità **non provati** su TV. File di upstream toccato: `ui/cards/ItemCardImage.kt` (solo con la nuova interfaccia). Test: `CoverCurveTest`, `ContinuousShapeTest`, `MenuBesideTest`.
+
+## 64. Passaggio tra episodi: scorrimento leggero (2 gennaio 2027)
+
+Al posto della dissolvenza: il testo vecchio esce in 70 ms spostandosi di 10 dp dal lato opposto, il nuovo entra in 170 ms da 16 dp dal lato del movimento, curva (.2, 0, 0, 1); solo `graphicsLayer`. Immediato se il cambio arriva entro 260 ms dal precedente, a tasto tenuto, senza animazioni di sistema, o mentre il riquadro sta ancora entrando. File: `ui/redesign/EpisodeStory.kt`, `SeriesContent.kt`. Test: `SeriesStoryChangeTest`.
+
+## 65. «Riprendi»: barra dentro il tasto, grigia con il focus (2 gennaio 2027)
+
+Supera la voce 62 sul metodo: il contorno faceva sporgere la barra. Ora i tasti lunghi disegnano il fondo una volta sola, un percorso e due colori (`BitmapShader`, senza ritaglio né livelli), in `ui/redesign/NamedKeys.kt`; con il focus la barra è il colore del testo al 45%. Sulle copertine la barra resta dentro la curva; sui pixel sfumati del bordo si somma all'immagine. Test: `KeyProgressTest`, `CoverCurveTest`.
+
+## 66. Curva delle copertine su finestre e pannelli (2 gennaio 2027)
+
+`PlayerTheme.PanelShape` è `ImageShape`: finestre, pannelli, menu, popup (prima 12 dp), riquadro della trama, riquadro in caricamento delle griglie di Scopri e ricerca vocale (`components/VoiceSearchButton.kt`, solo nuova interfaccia). Sfondi disegnati con la forma, tolti i `clip` in `dialogs/PanelDialogs.kt`. Invariati tasti, righe, campi, segni, lettere, barre, interruttori, elementi rotondi, menu principale, `StageShape`, celle della guida. Test: `PanelShapeTest`.
+
+## 67. Dall'ultimo episodio alla stagione successiva, e viceversa (2 gennaio 2027)
+
+Destra sull'ultimo episodio apre la stagione successiva sul primo; sinistra sul primo la precedente sull'ultimo, con `TabMotion`. A tasto tenuto ci si ferma a fine stagione. Estremi della serie, Indietro e cambio dai nomi invariati; RTL invertito. Durante il caricamento il focus aspetta su un punto invisibile (`ui/redesign/SeasonCrossing.kt`); stagione vuota o in errore: focus sul nome. Scelta: le ripetizioni della pressione che ha cambiato stagione sono ignorate. Limite: con moltissime stagioni, se il server non manda la successiva si esce con su, giù o Indietro. File anche: `SeriesContent.kt`, `EpisodeRow.kt`, `FocusTabs.kt` (`TabMotion.enter` con `focused`). Test: `SeriesContentTest`, `SeriesPageTest`.

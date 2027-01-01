@@ -44,7 +44,7 @@ Niente sotto i 14 sp nelle pagine già riviste. Durate in parole («2 h 14 min»
 
 **Tasti e righe** hanno una curva continua (`PlayerTheme.RowShape`, `ContinuousShape.kt`), senza stacco tra angolo e lato: |x/(w/2)|^nx + |y/(h/2)|^ny = 1, con r il minore tra w, h e 46 dp, nx = 4,6·w/r, ny = 4,6·h/r. Stessa forma a riposo, con il focus, premuti e nei bordi. Mai un angolo scritto a mano; il contorno si calcola una volta per misura. Attorno a un tasto o una riga, la zona illuminata dietro un menu ha la stessa forma (`keyShaped()`).
 
-Raggi: 4 (immagini), 8 (pannelli), 12 (popup). Spazi 4, 8, 16, 24, 48; margine dello schermo 48 dp. Nessun bordo e nessuna sfocatura.
+Angoli: copertine, finestre, pannelli, riquadri a comparsa e riquadro della trama hanno la stessa curva continua (`PlayerTheme.PanelShape` = `ImageShape`, massimo 23 dp: un solo punto, mai valori nelle pagine); segni sulle copertine e lettere dell'indice 4 dp (`SmallShape`); video 4 dp (`StageShape`). Spazi 4, 8, 16, 24, 48; margine dello schermo 48 dp. Nessun bordo e nessuna sfocatura.
 
 ## Tasti
 
@@ -249,6 +249,8 @@ Si anima solo in disegno. Compose applica la scala di sistema; il countdown di U
 
 ## Copertine e pagina della serie (2 gennaio 2027)
 
-- **Copertine**: curva continua come quella dei tasti, misura massima 23 dp (`PlayerTheme.ImageShape`); tasti e righe 46 dp. Segni, lettere dell'indice e riquadro della trama 4 dp (`SmallShape`). Mai `clip` con la forma delle copertine: disegnare con la forma (`CoverImage`, `background(colore, forma)`).
+- **Copertine**: curva continua come quella dei tasti, misura massima 23 dp (`PlayerTheme.ImageShape`); tasti e righe 46 dp. Segni e lettere dell'indice 4 dp (`SmallShape`). Anche i pannelli non si ritagliano: il contenuto sta lontano dagli angoli per il proprio margine. Mai `clip` con la forma delle copertine: disegnare con la forma (`CoverImage`, `background(colore, forma)`).
 - **Episodio con il focus**: titolo a 36 dp dall'alto, 36 sp; dati; qualità, audio e sottotitoli; trama in righe intere fino a 12 dp sopra le stagioni. Comandi e testi della serie salgono di 8 dp e sfumano nel primo 40% di 280 ms, poi entra l'episodio: mai insieme.
-- **Barra dei tasti principali**: è il fondo del tasto, fino al suo bordo, almeno 16 dp.
+- **Barra dei tasti principali**: è parte del riempimento del tasto (un solo disegno in due colori, senza contorno: niente sporge), almeno 16 dp; con il focus è grigia (testo al 45%).
+- **Cambio di episodio**: il testo è un blocco solo; esce in 70 ms verso il lato opposto (10 dp), entra in 170 ms da 16 dp dal lato del movimento, curva (.2, 0, 0, 1). Immediato entro 260 ms, a tasto tenuto o senza animazioni di sistema.
+- **Cambio di stagione con le frecce**: la stessa animazione dei nomi (`TabMotion`).

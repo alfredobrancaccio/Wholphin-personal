@@ -68,8 +68,10 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - A movie page has one row for each collection the movie is in.
 - A collection row shows everything in the collection, episodes and videos too; only a full row that leaves something out ends with "View more", which opens the collection. On a title's page the smallest collection comes first. †
 - On a series page, the focus on an episode shows its whole plot above the seasons in place of the buttons, with its quality, audio and subtitles. †
-- Covers and other pictures have softly curved corners. †
+- Covers, windows and panels have softly curved corners. †
 - The progress line on Resume is visible from the very edge of the button, however little was watched. †
+- The episode details slide gently in the direction you move; fast scrolling changes them instantly. †
+- Right on a season's last episode goes on to the next season, left on its first one back to the previous one. †
 - Collections are shown and played in their own order (release date, name or list order), unless you choose another on the collection's page. †
 - Cast is in the More menu, and each episode has its own cast.
 - Search and person pages show the series in place of single episodes.

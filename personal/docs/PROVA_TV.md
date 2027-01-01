@@ -279,6 +279,13 @@ La prova si può fare anche con **un solo utente** su TV e browser: il server lo
 - [ ] «Riprendi» con poco visto: l'inizio della barra si vede
 - [ ] Copertine: angoli lisci (nessuna scaletta), bordo bianco senza fessure, righe fluide
 
+## Passaggi e angoli di finestre (2 gennaio 2027)
+
+- [ ] Episodi: il testo scorre nel verso giusto senza lampeggi; a tasto tenuto cambia subito
+- [ ] Destra sull'ultimo e sinistra sul primo episodio: stagione giusta, anche con il server lento; il menu non si apre
+- [ ] «Riprendi»: la barra non sporge; con il focus è grigia
+- [ ] Finestre, pannelli, accesso e impostazioni: angoli lisci, righe dentro gli angoli, altezza che cambia fluida
+
 ## Musica (mai provata su TV)
 
 - Libreria e le sue schede; artista e album; Indietro dopo alcuni brani.
