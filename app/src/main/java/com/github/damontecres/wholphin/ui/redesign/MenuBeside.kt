@@ -27,7 +27,6 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.layout.Layout
@@ -47,7 +46,6 @@ import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.window.DialogWindowProvider
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
-import kotlin.math.roundToInt
 
 private val KeptClear = SemanticsPropertyKey<Unit>("KeptClear")
 
@@ -61,7 +59,7 @@ internal fun Modifier.keyShaped(): Modifier = semantics { this[KeyShaped] = Unit
 
 private val Cover = SemanticsPropertyKey<Dp>("Cover")
 
-/** A card: an image of [imageHeight] with the white line of its focus around it, its labels under it */
+/** A card: an image of [imageHeight] with the white line of its focus around it. What is under it is not lit */
 internal fun Modifier.coverShaped(imageHeight: Dp): Modifier = semantics { this[Cover] = imageHeight }
 
 private val Round = SemanticsPropertyKey<Dp>("Round")
@@ -70,15 +68,11 @@ private val Round = SemanticsPropertyKey<Dp>("Round")
 internal fun Modifier.roundShaped(line: Dp): Modifier = semantics { this[Round] = line }
 
 /**
- * A pressed card as it shows with the focus, in pixels
- *
- * @param image the image & the line around it, grown
- * @param bottom where its labels end, the same as [image] without them
+ * The image of a pressed card & the line around it, grown as with the focus, in pixels
  */
 internal data class CoverShape(
     val image: Rect,
     val radius: Float,
-    val bottom: Float,
 )
 
 /** What was pressed & the texts to leave in sight, when the menu opened */
@@ -131,11 +125,10 @@ internal fun coverShape(
             left + (size.width + line) * scale,
             top + (imageHeight + line) * scale,
         )
-    val labels = size.height > imageHeight.roundToInt()
-    return CoverShape(image, (radius + line) * scale, if (labels) top + size.height * scale else image.bottom)
+    return CoverShape(image, (radius + line) * scale)
 }
 
-/** What a menu leaves lit: exactly the shape of what was pressed, the labels of a card too */
+/** What a menu leaves lit: exactly the shape of what was pressed, of a card its image only */
 internal fun litShape(
     pressed: PressedElement,
     density: Density,
@@ -147,20 +140,6 @@ internal fun litShape(
         when {
             cover != null -> {
                 addRoundRect(RoundRect(cover.image, CornerRadius(cover.radius)))
-                if (cover.bottom > cover.image.bottom) {
-                    // Under the line, as wide as it: the two meet along its straight side
-                    val below = with(density) { LabelsMargin.toPx() }
-                    val labels =
-                        Path().apply {
-                            addRoundRect(
-                                RoundRect(
-                                    Rect(cover.image.left, cover.image.bottom - 1f, cover.image.right, cover.bottom + below),
-                                    CornerRadius(cover.radius),
-                                ),
-                            )
-                        }
-                    op(Path().also { it.addPath(this) }, labels, PathOperation.Union)
-                }
             }
 
             pressed.roundLine != null -> {
@@ -247,8 +226,6 @@ private val Gap = 12.dp
 /** About eight entries: with less room a menu covers the texts too, darkened anyway */
 private val LowestMenu = 340.dp
 
-/** What is left lit under the labels of a card */
-private val LabelsMargin = 3.dp
 private val Shade = Color.Black.copy(alpha = .6f)
 private const val ENTER_MS = 160
 private const val FROM_SCALE = .94f

@@ -109,7 +109,7 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 - [ ] «Altro» di un film e di una serie, con uno sfondo chiaro: attorno al tasto nessun anello chiaro
 - [ ] Lo stesso su una stagione, una riga di libreria a elenco, un brano, un programma della guida
-- [ ] Copertina ed episodio: chiaro solo fino al filo bianco; titolo e testi sotto restano chiari
+- [ ] Copertina ed episodio: chiari solo l'immagine e il filo bianco, con quattro angoli curvi; titolo e testi sotto scuri
 - [ ] Menu di un profilo: chiaro solo il cerchio
 - [ ] Bordi curvi e puliti, senza aloni, linee scure o seghettature
 

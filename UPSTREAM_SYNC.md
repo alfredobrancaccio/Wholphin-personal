@@ -16,6 +16,11 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
+### 2027-01-01 — Sotto la copertina con il menu aperto non resta chiaro niente (nessuna nuova sync upstream)
+
+- Di copertine ed episodi è chiara solo l'immagine con il filo bianco.
+- Eseguiti solo i test della parte toccata e `ktlint`; non eseguiti suite completa, lint, build di rilascio; niente provato su TV.
+
 ### 2026-12-31 — Parte chiara attorno all'elemento con il menu aperto (nessuna nuova sync upstream)
 
 - La parte non scurita segue la forma dell'elemento premuto (`PERSONAL_CHANGES.md`).

@@ -589,7 +589,7 @@ Richiesta del proprietario: icone, righe di larghezza uguale, sfumatura al posto
 
 *Rimozione*: con la nuova interfaccia.
 
-**Parte chiara attorno all'elemento con il menu aperto** (31 dicembre 2026). Prima: 3 dp di pagina non scurita attorno a tasti, linguette e righe. Ora la parte chiara segue la forma dell'elemento (`MenuBeside.kt`: `litShape`, `coverShaped`, `roundShaped`; `keyShaped()` aggiunto a brani, coda, programmi e canali TV; `MediaCard.kt`, `ProfileCircle.kt`). Scurimento, posizione dei menu e animazioni invariati. Test: `MenuBesideTest`. *Rimozione*: con la nuova interfaccia.
+**Parte chiara attorno all'elemento con il menu aperto** (31 dicembre 2026). Prima: 3 dp di pagina non scurita attorno a tasti, linguette e righe. Ora la parte chiara segue la forma dell'elemento (`MenuBeside.kt`: `litShape`, `coverShaped`, `roundShaped`; `keyShaped()` aggiunto a brani, coda, programmi e canali TV; `MediaCard.kt`, `ProfileCircle.kt`). Di copertine ed episodi resta chiara solo l'immagine con il filo (1 gennaio 2027): i testi sotto si scuriscono. Scurimento, posizione dei menu e animazioni invariati. Test: `MenuBesideTest`. *Rimozione*: con la nuova interfaccia.
 
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 

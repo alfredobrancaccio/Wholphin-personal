@@ -117,7 +117,7 @@ class MenuBesideTest {
 
     /** A card of 100 by 196 pixels, its image 150 high, with a line of 4 around it */
     @Test
-    fun aCardIsLitUpToTheLineAroundItsGrownImageAndItsLabels() {
+    fun aCardIsLitUpToTheLineAroundItsGrownImageAndNotItsLabels() {
         fun card(height: Int) = coverShape(Offset(500f, 400f), IntSize(100, height), imageHeight = 150f, line = 4f, radius = 8f)
         val scale = RedesignTokens.CARD_SCALE
         val top = 400f - 196 * scale / 2
@@ -131,10 +131,9 @@ class MenuBesideTest {
         assertEquals(shape.image.left, lit.left, .01f)
         assertEquals(shape.image.right, lit.right, .01f)
         assertEquals(shape.image.top, lit.top, .01f)
-        // The labels as before, with their 3 dp under them
-        assertEquals(top + 196 * scale + 6, lit.bottom, .01f)
-        val bare = card(150)
-        assertEquals(bare.image.bottom, bare.bottom, .01f)
+        // Nothing of the labels, & the same with or without them
+        assertEquals(shape.image.bottom, lit.bottom, .01f)
+        assertEquals(card(150).image.height, shape.image.height, .01f)
     }
 
     private var open by mutableStateOf(false)
