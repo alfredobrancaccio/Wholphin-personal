@@ -5,6 +5,7 @@ package com.github.damontecres.wholphin.data.model
 import com.github.damontecres.wholphin.data.filter.FilterVideoType
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
 import com.github.damontecres.wholphin.ui.letNotEmpty
+import com.github.damontecres.wholphin.util.languageSpellings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -136,8 +137,9 @@ data class GetItemsFilter(
                     }
                 }
             },
-        audioLanguages = audioLanguages,
-        subtitleLanguages = subtitleLanguages,
+        // Wholphin-Personal: every way to write the chosen languages
+        audioLanguages = audioLanguages?.let(::languageSpellings),
+        subtitleLanguages = subtitleLanguages?.let(::languageSpellings),
     )
 
     fun applyTo(req: GetPersonsRequest) =

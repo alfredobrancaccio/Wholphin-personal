@@ -30,6 +30,7 @@ import com.github.damontecres.wholphin.services.hilt.IoCoroutineScope
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.util.canonicalLanguageKey
 import com.github.damontecres.wholphin.util.languageName
+import com.github.damontecres.wholphin.util.noteLanguages
 import com.mayakapps.kache.InMemoryKache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -46,6 +47,7 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.SortOrder
 import timber.log.Timber
+import java.text.Collator
 import java.util.TreeSet
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -313,10 +315,12 @@ class FilterOptionCache
  * Wholphin-Personal: one choice for each language, with every code the server has for it, such as `it`
  * & `ita`. Missing & undetermined ones are not offered
  */
-internal fun languageOptions(codes: List<String>): List<FilterValueOption> =
-    codes
-        .filter { it.isNotBlank() && !it.equals("und", ignoreCase = true) }
+internal fun languageOptions(codes: List<String>): List<FilterValueOption> {
+    val offered = codes.filter { it.isNotBlank() && !it.equals("und", ignoreCase = true) }
+    noteLanguages(offered)
+    val order = Collator.getInstance()
+    return offered
         .groupBy { canonicalLanguageKey(it) ?: it.lowercase() }
-        .map { (_, same) ->
-            FilterValueOption(languageName(same.first()).replaceFirstChar { it.titlecase() }, same.sorted())
-        }.sortedBy { it.name }
+        .map { (_, same) -> same.sorted().let { FilterValueOption(languageName(it.first()), it) } }
+        .sortedWith { a, b -> order.compare(a.name, b.name) }
+}

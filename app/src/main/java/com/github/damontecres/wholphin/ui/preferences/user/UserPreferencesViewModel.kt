@@ -15,6 +15,7 @@ import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.ui.combineTriple
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.util.languageName
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,8 +73,8 @@ class UserPreferencesViewModel
                     if (user == null || userDto == null || serverLanguages.isEmpty() || user.id != userDto.id) {
                         return@mapLatest PreferredLanguage()
                     }
-                    val languages =
-                        serverLanguages.filter { it.threeLetterIsoLanguageName.isNotNullOrBlank() }
+                    // Wholphin-Personal: in the app's language
+                    val languages = preferredLanguages(serverLanguages)
 
                     // Language user has chosen from local app
                     val prefLang = user.appPreferences.let { if (isAudio) it.preferredAudioLanguage else it.preferredSubtitleLanguage }
@@ -83,8 +84,8 @@ class UserPreferencesViewModel
                         userDto.configuration
                             ?.let { if (isAudio) it.audioLanguagePreference else it.subtitleLanguagePreference }
                             .let { userLang ->
-                                languages.firstOrNull { it.threeLetterIsoLanguageName == userLang }?.displayName
-                                    ?: userLang
+                                languages.firstOrNull { it.iso == userLang }?.name
+                                    ?: userLang?.let(::languageName)
                             }
                     val selected =
                         when (prefLang) {
@@ -97,14 +98,7 @@ class UserPreferencesViewModel
                             }
 
                             else -> {
-                                languages
-                                    .firstOrNull { it.threeLetterIsoLanguageName == prefLang }
-                                    ?.let {
-                                        PreferredLanguageType.Language(
-                                            it.threeLetterIsoLanguageName!!,
-                                            it.displayName,
-                                        )
-                                    }
+                                languages.firstOrNull { it.iso == prefLang }
                             }
                         } ?: PreferredLanguageType.ServerProfile(userDisplayLang)
                     val options =
@@ -112,16 +106,7 @@ class UserPreferencesViewModel
                             add(PreferredLanguageType.ServerProfile(userDisplayLang))
                             add(PreferredLanguageType.AnyLanguage)
                             add(PreferredLanguageType.Divider)
-                            languages.forEach {
-                                if (it.threeLetterIsoLanguageName.isNotNullOrBlank()) {
-                                    add(
-                                        PreferredLanguageType.Language(
-                                            it.threeLetterIsoLanguageName!!,
-                                            it.displayName,
-                                        ),
-                                    )
-                                }
-                            }
+                            addAll(languages.inOrder())
                         }
                     PreferredLanguage(selected, options)
                 }.stateIn(

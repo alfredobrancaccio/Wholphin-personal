@@ -53,6 +53,7 @@ import com.github.damontecres.wholphin.ui.preferences.LocaleChoiceViewModel
 import com.github.damontecres.wholphin.ui.preferences.NavDrawerPin
 import com.github.damontecres.wholphin.ui.preferences.NavDrawerPreferencesViewModel
 import com.github.damontecres.wholphin.ui.preferences.user.PreferredLanguageType
+import com.github.damontecres.wholphin.ui.preferences.user.languagesMatching
 import com.github.damontecres.wholphin.ui.redesign.AppText
 import com.github.damontecres.wholphin.ui.redesign.FormField
 import com.github.damontecres.wholphin.ui.tryRequestFocus
@@ -291,11 +292,7 @@ internal fun LanguagePanel(
                 options
             } else {
                 withContext(WholphinDispatchers.Default) {
-                    val q = query.lowercase()
-                    options
-                        .filterIsInstance<PreferredLanguageType.Language>()
-                        .filter { it.name.lowercase().contains(q) || it.iso.contains(q) }
-                        .sortedByDescending { it.name.lowercase().startsWith(q) }
+                    options.languagesMatching(query)
                 }
             }
     }

@@ -37,7 +37,7 @@ data class SimpleMediaStream(
                 language =
                     mediaStream.language
                         ?.takeIf { it.isNotNullOrBlank() && it != "und" }
-                        ?.let { code -> languageName(code).replaceFirstChar { it.uppercase() } },
+                        ?.let { code -> languageName(code) },
                 details = mediaStreamDetails(resources, mediaStream),
             )
 

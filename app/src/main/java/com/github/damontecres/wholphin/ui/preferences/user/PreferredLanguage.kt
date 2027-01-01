@@ -38,6 +38,8 @@ sealed interface PreferredLanguageType {
     data class Language(
         val iso: String,
         val name: String,
+        /** Wholphin-Personal: what else a search finds it by */
+        val terms: List<String> = emptyList(),
     ) : PreferredLanguageType {
         override val displayString: StringProvider
             get() = StringStringProvider(name)

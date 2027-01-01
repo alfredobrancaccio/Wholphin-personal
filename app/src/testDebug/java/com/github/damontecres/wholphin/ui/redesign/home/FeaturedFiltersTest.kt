@@ -879,8 +879,9 @@ class FeaturedFiltersTest {
         val filters = FeaturedFilters(audioLanguages = setOf("ita", "it"), subtitleLanguages = setOf("eng"))
         val requests = featuredRequests(filters, emptyList(), null)
         requests.forEach {
-            assertEquals(listOf("it", "ita"), it.audioLanguages)
-            assertEquals(listOf("eng"), it.subtitleLanguages)
+            // Every way to write them, also those never chosen
+            assertTrue(it.audioLanguages!!.containsAll(listOf("it", "ita", "Italian", "Italiano")))
+            assertTrue(it.subtitleLanguages!!.containsAll(listOf("eng", "en", "English")))
         }
         assertTrue(filters.asksServer)
     }

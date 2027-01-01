@@ -99,7 +99,7 @@ fun subtitlesMessage(
             SubtitlesShown.FULL -> {
                 language
                     ?.takeIf { it.isNotBlank() && it != "und" }
-                    ?.let { code -> languageName(code).replaceFirstChar { it.uppercase() } }
+                    ?.let { code -> languageName(code) }
                     ?: context.getString(R.string.personal_subtitles_full)
             }
         },
