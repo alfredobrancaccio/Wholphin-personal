@@ -8,19 +8,24 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `b800c53234b007f3962a605d49d0bd29834f0a15` |
+| Commit | `26acec871a27536e3220abf15d168a14108d5b28` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat b800c53234b007f3962a605d49d0bd29834f0a15 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat 26acec871a27536e3220abf15d168a14108d5b28 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli su questo commit** (2 gennaio 2027: cambio di episodio e di stagione, barra dentro il tasto, curva di finestre e pannelli):
+**Controlli su questo commit** (2 gennaio 2027: stagione non ancora caricata con le frecce):
+
+- Solo i test delle parti toccate (pagina della serie e schede delle stagioni), 73 passati. `ktlint` 1.8.0 sui file cambiati.
+- **Non ripetute** suite completa e lint (vedi sotto); build release e debug non eseguite. Non provato su TV.
+
+**Controlli precedenti** (2 gennaio 2027: cambio di episodio e di stagione, barra dentro il tasto, curva di finestre e pannelli):
 
 - Suite completa `testDefaultDebugUnitTest`: 1774 test, 0 falliti, 31 saltati.
 - `lintDefaultRelease`: 252 errori (il limite), 152 avvisi, 3 suggerimenti. `ktlint` 1.8.0 sui file cambiati.

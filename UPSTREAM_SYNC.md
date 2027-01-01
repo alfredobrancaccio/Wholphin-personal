@@ -18,7 +18,7 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ### 2027-01-02 — Cambio di episodio e di stagione, barra, curva di finestre e pannelli (nessuna nuova sync upstream)
 
-- Voci 64–67 di `PERSONAL_CHANGES.md`. Nessun dato salvato cambiato. Nuovo punto di attrito: `ui/components/VoiceSearchButton.kt`. Controlli in `personal/docs/BUILD_APK.md`.
+- Voci 64–67 di `PERSONAL_CHANGES.md` (la 67 ritoccata per le stagioni non ancora caricate). Nessun dato salvato cambiato. Nuovo punto di attrito: `ui/components/VoiceSearchButton.kt`. Controlli in `personal/docs/BUILD_APK.md`.
 
 ### 2027-01-02 — Trama dell'episodio, barra di «Riprendi», curva delle copertine (nessuna nuova sync upstream)
 

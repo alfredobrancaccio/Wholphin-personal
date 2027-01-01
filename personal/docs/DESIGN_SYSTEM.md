@@ -253,4 +253,4 @@ Si anima solo in disegno. Compose applica la scala di sistema; il countdown di U
 - **Episodio con il focus**: titolo a 36 dp dall'alto, 36 sp; dati; qualità, audio e sottotitoli; trama in righe intere fino a 12 dp sopra le stagioni. Comandi e testi della serie salgono di 8 dp e sfumano nel primo 40% di 280 ms, poi entra l'episodio: mai insieme.
 - **Barra dei tasti principali**: è parte del riempimento del tasto (un solo disegno in due colori, senza contorno: niente sporge), almeno 16 dp; con il focus è grigia (testo al 45%).
 - **Cambio di episodio**: il testo è un blocco solo; esce in 70 ms verso il lato opposto (10 dp), entra in 170 ms da 16 dp dal lato del movimento, curva (.2, 0, 0, 1). Immediato entro 260 ms, a tasto tenuto o senza animazioni di sistema.
-- **Cambio di stagione con le frecce**: la stessa animazione dei nomi (`TabMotion`).
+- **Cambio di stagione con le frecce**: la stessa animazione dei nomi (`TabMotion`). Stagione non caricata: gli episodi entrano quando arrivano; riquadri vuoti solo dopo 300 ms.
