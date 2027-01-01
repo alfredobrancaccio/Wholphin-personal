@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jellyfin.sdk.api.client.ApiClient
-import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.LocationType
@@ -28,15 +27,16 @@ internal const val COLLECTION_ROW_LIMIT = 25
 /**
  * What the row of a collection shows
  *
- * @param more the collection has something else than [items] & the open title, so the row ends with
- * "View more"
- * @param size how many elements the collection has besides the open title, null if it could not be loaded
+ * @param size how many elements the collection has besides the open title: 0 also when it could not be
+ * loaded, so it has no row
  */
 data class CollectionContents(
     val items: List<BaseItem>,
-    val more: Boolean,
-    val size: Int?,
-)
+    val size: Int,
+) {
+    /** The row is full & the collection has more: it ends with "View more" */
+    val more: Boolean get() = size > COLLECTION_ROW_LIMIT
+}
 
 /** The contents of the collections a title is in */
 interface CollectionRows {
@@ -56,15 +56,15 @@ interface CollectionRows {
 internal fun CollectionRows.arranged(collections: List<BaseItem>): List<BaseItem> {
     val known = collections.map { it to (get(it.id) ?: return emptyList()) }
     return known
-        .filter { (_, contents) -> contents.size != 0 }
-        // Stable: equal ones stay in the server's order, what could not be loaded goes last
-        .sortedBy { (_, contents) -> contents.size ?: Int.MAX_VALUE }
+        .filter { (_, contents) -> contents.size > 0 }
+        // Stable: equal ones stay in the server's order
+        .sortedBy { (_, contents) -> contents.size }
         .map { it.first }
 }
 
-private val NotLoaded = CollectionContents(emptyList(), more = true, size = null)
+private val NotLoaded = CollectionContents(emptyList(), size = 0)
 
-/** Without contents: every row only opens its collection */
+/** Without contents: no rows */
 object NoCollectionRows : CollectionRows {
     override fun get(collection: UUID): CollectionContents = NotLoaded
 
@@ -75,8 +75,8 @@ object NoCollectionRows : CollectionRows {
 }
 
 /**
- * The movies & series of [collection] except the open one. Not recursive & without a sort: the server
- * answers in the collection's own order, whichever its display order is
+ * Everything in [collection] except the open title, of any kind. Not recursive & without a sort: the
+ * server answers in the collection's own order, whichever its display order is
  */
 internal fun collectionRequest(
     collection: BaseItem,
@@ -84,26 +84,11 @@ internal fun collectionRequest(
 ): GetItemsRequest =
     GetItemsRequest(
         parentId = collection.id,
-        includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
         excludeItemIds = listOf(openTitle),
         fields = ItemRowFields + ItemFields.GENRES,
         enableImageTypes = listOf(ImageType.PRIMARY, ImageType.LOGO),
         excludeLocationTypes = listOf(LocationType.VIRTUAL),
         limit = COLLECTION_ROW_LIMIT,
-    )
-
-/** Everything in [collection] besides the open title, of any kind: asked only to be counted */
-internal fun collectionSizeRequest(
-    collection: BaseItem,
-    openTitle: UUID,
-): GetItemsRequest =
-    GetItemsRequest(
-        parentId = collection.id,
-        excludeItemIds = listOf(openTitle),
-        excludeLocationTypes = listOf(LocationType.VIRTUAL),
-        enableImages = false,
-        enableUserData = false,
-        limit = 1,
     )
 
 @HiltViewModel
@@ -127,14 +112,16 @@ class CollectionRowsViewModel
             viewModelScope.launch {
                 oneAtATime.withLock {
                     try {
-                        val items =
+                        val result =
                             GetItemsRequestHandler
                                 .execute(api, collectionRequest(collection, openTitle))
-                                .content.items
+                                .content
+                        val items =
+                            result.items
                                 .filter { it.id != openTitle }
-                                .map { BaseItem(it) }
-                        val size = GetItemsRequestHandler.countMatching(api, collectionSizeRequest(collection, openTitle))
-                        loaded[collection.id] = CollectionContents(items, more = size > items.size, size = size)
+                                // An episode has the poster of its series, as the other cards
+                                .map { BaseItem(it, useSeriesForPrimary = true) }
+                        loaded[collection.id] = CollectionContents(items, size = maxOf(result.totalRecordCount, items.size))
                     } catch (ex: CancellationException) {
                         throw ex
                     } catch (ex: Exception) {

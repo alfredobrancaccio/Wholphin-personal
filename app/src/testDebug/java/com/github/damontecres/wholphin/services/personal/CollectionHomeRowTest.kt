@@ -88,9 +88,10 @@ class CollectionHomeRowTest {
         runTest {
             fun has(count: Int) =
                 coEvery { GetItemsRequestHandler.execute(any(), any()) } answers {
-                    val limit = secondArg<GetItemsRequest>().limit ?: count
+                    val start = secondArg<GetItemsRequest>().startIndex ?: 0
+                    val end = minOf(start + (secondArg<GetItemsRequest>().limit ?: count), count)
                     val items =
-                        List(minOf(limit, count)) { BaseItemDto(id = id("movie$it"), type = BaseItemKind.MOVIE) }
+                        (start until end).map { BaseItemDto(id = id("movie$it"), type = BaseItemKind.MOVIE) }
                     response(BaseItemDtoQueryResult(items, count, 0))
                 }
             // Fewer than the limit, as many & more
@@ -99,6 +100,11 @@ class CollectionHomeRowTest {
                 val row = load(recursive = false, limit = 10)
                 assertEquals("with $count", more, row.showViewMore)
                 assertEquals("with $count", if (more) id("parent") else null, row.collection?.id)
+            }
+            // A row which looks inside the series: the same, by what it holds
+            listOf(10 to false, 11 to true).forEach { (count, more) ->
+                has(count)
+                assertEquals("inside, $count", more, load(recursive = true, limit = 10).showViewMore)
             }
             // The rows of anything else are as before
             parent = BaseItemKind.COLLECTION_FOLDER

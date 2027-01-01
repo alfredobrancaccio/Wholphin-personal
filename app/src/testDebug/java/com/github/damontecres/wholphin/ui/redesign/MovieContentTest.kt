@@ -1023,7 +1023,7 @@ class MovieContentTest {
         val many = List(9) { item("Titolo ${it + 1}") }
         val rows =
             object : CollectionRows {
-                override fun get(collection: UUID) = CollectionContents(many.map { item("Raccolta ${it.name}") }, more = true, size = 20)
+                override fun get(collection: UUID) = CollectionContents(many.map { item("Raccolta ${it.name}") }, size = 30)
 
                 override fun request(
                     collection: BaseItem,
@@ -1078,8 +1078,7 @@ class MovieContentTest {
                 override fun get(collection: UUID) =
                     CollectionContents(
                         listOf("Il faro, parte seconda", "Il ritorno", "L'ultima luce").map { item(it) },
-                        more = collection == sagas[1].id,
-                        size = if (collection == sagas[1].id) 12 else 3,
+                        size = if (collection == sagas[1].id) 30 else 3,
                     )
 
                 override fun request(

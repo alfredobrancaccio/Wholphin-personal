@@ -82,9 +82,8 @@ class CollectionRowsTest {
 
     private fun holding(
         vararg names: String,
-        more: Boolean = false,
-        size: Int? = names.size,
-    ) = CollectionContents(names.map { item(it) }, more, size)
+        size: Int = names.size,
+    ) = CollectionContents(names.map { item(it) }, size)
 
     private fun settle() {
         composeTestRule.waitForIdle()
@@ -142,15 +141,16 @@ class CollectionRowsTest {
         // Nothing until it is known what it holds
         press(Key.DirectionDown)
         assert(!exists("card_collection0_0"))
-        contents.loaded[saga.id] = holding("Secondo", "Terzo", more = true, size = 30)
+        contents.loaded[saga.id] = holding("Secondo", "Terzo", size = 30)
         settle()
         press(Key.DirectionDown)
         composeTestRule.onNodeWithTag("card_collection0_0").assertIsFocused()
         press(Key.DirectionCenter)
         press(Key.DirectionRight)
         press(Key.DirectionRight)
-        // Said above: "View more" & the collection
+        // Above only "View more": the row's title says the collection, once
         assert(shown(viewMore))
+        assertEquals(1, composeTestRule.onAllNodesWithText("Saga").fetchSemanticsNodes().size)
         composeTestRule.onNodeWithTag("card_collection0_2").assertIsFocused().assertContentDescriptionEquals("$viewMore, Saga")
         press(Key.DirectionCenter)
         assertEquals(listOf("open Secondo", "open Saga"), calls)
@@ -171,13 +171,13 @@ class CollectionRowsTest {
     fun theSmallestCollectionIsFirstAndAloneTheOpenTitleHasNoRow() {
         val collections = listOf("Grande", "Rotta", "Solo", "Piccola", "Pari").map { item(it, BaseItemKind.BOX_SET) }
         val (big, broken, alone, small, equal) = collections
-        contents.loaded[big.id] = holding("A", more = true, size = 40)
-        contents.loaded[broken.id] = holding(more = true, size = null)
+        contents.loaded[big.id] = holding("A", size = 40)
+        contents.loaded[broken.id] = holding()
         contents.loaded[alone.id] = holding()
         contents.loaded[small.id] = holding("B", "C")
-        contents.loaded[equal.id] = holding("D", more = true, size = 40)
-        // Equal ones keep the server's order, what could not be loaded goes last with its card
-        assertEquals(listOf("Piccola", "Grande", "Pari", "Rotta"), contents.arranged(collections).map { it.name })
+        contents.loaded[equal.id] = holding("D", size = 40)
+        // Equal ones keep the server's order
+        assertEquals(listOf("Piccola", "Grande", "Pari"), contents.arranged(collections).map { it.name })
         contents.loaded.remove(alone.id)
         assertEquals(emptyList<BaseItem>(), contents.arranged(collections))
     }
@@ -190,28 +190,35 @@ class CollectionRowsTest {
             assertEquals(null, request.sortBy)
             assertEquals(null, request.recursive)
             assertEquals(listOf(movie.id), request.excludeItemIds)
-            assertEquals(listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), request.includeItemTypes)
+            assertEquals(null, request.includeItemTypes)
             assertEquals(COLLECTION_ROW_LIMIT, request.limit)
         }
     }
 
+    /** The view model's answer for a collection with [inAll] elements besides the open title */
+    private fun loaded(
+        inAll: Int,
+        items: List<BaseItemDto> = List(minOf(inAll, COLLECTION_ROW_LIMIT)) { item("Titolo $it").data },
+    ): CollectionContents {
+        coEvery { GetItemsRequestHandler.execute(any(), any()) } returns successQueryResult(items, inAll)
+        val viewModel = CollectionRowsViewModel(mockk<ApiClient>(relaxed = true))
+        val saga = item("Saga", BaseItemKind.BOX_SET)
+        viewModel.request(saga, movie.id)
+        repeat(20) { shadowOf(Looper.getMainLooper()).idle() }
+        return viewModel[saga.id]!!
+    }
+
     @Test
-    fun theCardIsThereOnlyIfSomethingIsMissing() {
+    fun theCardComesOnlyAfterAFullRow() {
         mockkObject(GetItemsRequestHandler)
-        val limit = COLLECTION_ROW_LIMIT
-        // Shown & in the collection: fewer than the limit, as many, more, and other kinds of items
-        listOf(3 to 3, limit to limit, limit to limit + 1, 3 to 4).forEach { (inRow, inAll) ->
-            coEvery { GetItemsRequestHandler.execute(any(), any()) } answers {
-                val counting = secondArg<GetItemsRequest>().includeItemTypes == null
-                val items = List(if (counting) 1 else inRow) { item("Titolo $it").data }
-                successQueryResult(items, if (counting) inAll else inRow)
-            }
-            val viewModel = CollectionRowsViewModel(mockk<ApiClient>(relaxed = true))
-            val saga = item("Saga", BaseItemKind.BOX_SET)
-            viewModel.request(saga, movie.id)
-            repeat(20) { shadowOf(Looper.getMainLooper()).idle() }
-            assertEquals("$inRow of $inAll", inAll > inRow, viewModel[saga.id]!!.more)
-        }
+        val films = listOf("Uno", "Due", "Tre").map { item(it).data }
+        val mixed = loaded(4, films + item("Puntata", BaseItemKind.EPISODE).data)
+        assertEquals(4, mixed.items.size)
+        // An episode shows the poster of its series
+        assert(mixed.items.all { it.useSeriesForPrimary })
+        assertEquals(false, mixed.more)
+        assertEquals(false, loaded(COLLECTION_ROW_LIMIT).more)
+        assertEquals(true, loaded(COLLECTION_ROW_LIMIT + 1).more)
         unmockkObject(GetItemsRequestHandler)
     }
 
@@ -225,7 +232,7 @@ class CollectionRowsTest {
     }
 
     @Test
-    fun aNetworkErrorLeavesTheCardAndAsksAgain() {
+    fun aCollectionWhichDoesNotLoadHasNoRowAndIsAskedAgain() {
         var attempts = 0
         mockkObject(GetItemsRequestHandler)
         coEvery { GetItemsRequestHandler.execute(any(), any()) } answers {
@@ -237,7 +244,7 @@ class CollectionRowsTest {
         repeat(2) {
             viewModel.request(saga, movie.id)
             repeat(20) { shadowOf(Looper.getMainLooper()).idle() }
-            assertEquals(CollectionContents(emptyList(), more = true, size = null), viewModel[saga.id])
+            assertEquals(emptyList<BaseItem>(), viewModel.arranged(listOf(saga)))
         }
         assertEquals(2, attempts)
         unmockkObject(GetItemsRequestHandler)

@@ -249,7 +249,7 @@ private fun RowStory(
 
     val collection = state.collections.firstOrNull { collectionRowKey(it) == row }
     if (collection != null) {
-        CollectionStory(collection, collectionRows[collection.id]?.items?.getOrNull(index), showLogos, rested, level)
+        CollectionStory(collectionRows[collection.id]?.items?.getOrNull(index), showLogos, rested, level)
         return
     }
     when (row) {
@@ -348,10 +348,9 @@ internal fun rememberRested(key: String): Boolean {
     return rested == key
 }
 
-/** The story of a card in a collection's row: its title, or "View more" & the collection */
+/** The story of a card in a collection's row: its title, or "View more". The row says whose */
 @Composable
 internal fun CollectionStory(
-    collection: BaseItem,
     item: BaseItem?,
     showLogos: Boolean,
     rested: Boolean,
@@ -360,6 +359,6 @@ internal fun CollectionStory(
     if (item != null) {
         ItemStory(item, showLogos, rested, level)
     } else {
-        Story(title = stringResource(R.string.view_more), compact = true, level = level, subtitle = collection.name)
+        Story(title = stringResource(R.string.view_more), compact = true, level = level)
     }
 }

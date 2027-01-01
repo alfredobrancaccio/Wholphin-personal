@@ -264,6 +264,8 @@ private fun ItemCard(
     subtitle: String? = item?.subtitle,
     showLabels: Boolean = true,
     action: String? = null,
+    /** In place of the one of the item's image */
+    aspectRatio: Float? = null,
 ) {
     // Wholphin-Personal: "No spoilers", the line under an episode has its name
     val shown = item?.let { spoilerFree(it) }
@@ -274,7 +276,7 @@ private fun ItemCard(
     @Suppress("NAME_SHADOWING")
     val item = shown
     MediaCard(
-        width = imageHeight * (item?.aspectRatio ?: AspectRatios.TALL).coerceAtLeast(AspectRatios.MIN),
+        width = imageHeight * (aspectRatio ?: item?.aspectRatio ?: AspectRatios.TALL).coerceAtLeast(AspectRatios.MIN),
         height = imageHeight,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -432,6 +434,8 @@ fun collectionRow(
                     title = item.title,
                     subtitle = item.subtitle,
                     showLabels = false,
+                    // One shape for all, whatever the kind
+                    aspectRatio = AspectRatios.TALL,
                 )
             }
         }

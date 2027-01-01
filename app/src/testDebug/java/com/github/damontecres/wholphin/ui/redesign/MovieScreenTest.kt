@@ -140,7 +140,16 @@ class MovieScreenTest {
                         destination = Destination.MediaItem(state.movie!!.id, type),
                         viewModel = viewModel,
                         playlists = {},
-                        collectionRows = NoCollectionRows,
+                        // A collection with more than its row shows: the row is its "View more" card
+                        collectionRows =
+                            object : CollectionRows {
+                                override fun get(collection: UUID) = CollectionContents(emptyList(), size = COLLECTION_ROW_LIMIT + 1)
+
+                                override fun request(
+                                    collection: BaseItem,
+                                    openTitle: UUID,
+                                ) = Unit
+                            },
                     )
                 }
             }

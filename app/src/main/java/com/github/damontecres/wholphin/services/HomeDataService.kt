@@ -13,6 +13,7 @@ import com.github.damontecres.wholphin.preferences.HomePagePreferences
 import com.github.damontecres.wholphin.services.hilt.AuthOkHttpClient
 import com.github.damontecres.wholphin.services.personal.SeriesGrouping
 import com.github.damontecres.wholphin.services.personal.onePerSeries
+import com.github.damontecres.wholphin.services.personal.seriesKey
 import com.github.damontecres.wholphin.ui.HomeItemFields
 import com.github.damontecres.wholphin.ui.ProgramItemFields
 import com.github.damontecres.wholphin.ui.components.getGenreImageMap
@@ -785,6 +786,7 @@ class HomeDataService
                 }
 
             var hasMore = false
+            var grouped = false
             // Asked again to count what is there, if the row is full
             var counted: GetItemsRequest? = null
             val items =
@@ -816,6 +818,7 @@ class HomeDataService
                                     parent == BaseItemKind.PLAYLIST ||
                                         (parent == BaseItemKind.BOX_SET && !row.recursive)
                                 }
+                        grouped = grouping != null
                         when {
                             grouping != null && usePaging -> {
                                 grouping.paged(request, scope)
@@ -920,9 +923,8 @@ class HomeDataService
                             .getItem(userId = userDto.id, itemId = row.parentId)
                             .content
                     parent.takeIf { it.type == BaseItemKind.BOX_SET }?.let {
-                        if (!row.recursive) {
-                            showViewMore = GetItemsRequestHandler.countMatching(api, request) > items.size
-                        }
+                        // Only after a full row, also of one which looks inside the series
+                        showViewMore = items.size >= limit && lacksSomething(request, items.size, grouped)
                         BaseItem(it)
                     }
                 }
@@ -935,6 +937,25 @@ class HomeDataService
                 collection = collection.takeIf { showViewMore },
             )
         }
+
+        /**
+         * Wholphin-Personal: whether a collection's row of [shown] cards leaves something out. Where a
+         * series stands for its episodes, what is counted is the series: all is read, without images
+         */
+        private suspend fun lacksSomething(
+            request: GetItemsRequest,
+            shown: Int,
+            grouped: Boolean,
+        ): Boolean =
+            if (grouped) {
+                GetItemsRequestHandler
+                    .execute(api, request.copy(limit = null, fields = null, enableImages = false, enableUserData = false))
+                    .content.items
+                    .distinctBy { it.seriesKey }
+                    .size > shown
+            } else {
+                GetItemsRequestHandler.countMatching(api, request) > shown
+            }
     }
 
 private val Library?.itemFields: List<ItemFields>

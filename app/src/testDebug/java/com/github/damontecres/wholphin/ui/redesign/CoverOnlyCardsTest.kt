@@ -113,7 +113,7 @@ class CoverOnlyCardsTest {
     private val collected = listOf(item("Second Part", year = 2003))
     private val rows =
         object : CollectionRows {
-            override fun get(collection: UUID) = CollectionContents(collected, more = true, size = 2)
+            override fun get(collection: UUID) = CollectionContents(collected, size = COLLECTION_ROW_LIMIT + 1)
 
             override fun request(
                 collection: BaseItem,

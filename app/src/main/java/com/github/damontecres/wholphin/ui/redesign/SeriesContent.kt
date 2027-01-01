@@ -444,7 +444,7 @@ private fun SeriesRowStory(
 
     val collection = state.collections.firstOrNull { collectionRowKey(it) == row }
     if (collection != null) {
-        CollectionStory(collection, collectionRows[collection.id]?.items?.getOrNull(index), showLogos, rested, level)
+        CollectionStory(collectionRows[collection.id]?.items?.getOrNull(index), showLogos, rested, level)
         return
     }
     when (row) {
