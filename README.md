@@ -34,6 +34,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - Library icons in the main menu are picked from the name, the content and the type (anime, cartoons, documentaries, family films), or by hand from 25 drawings. †
 - Wherever the focused title is described at the top (film, series and person pages, collections and libraries with details on, music suggestions), covers have no text under them. †
 - On a film or series page, Back from a lower row returns to the top of the page as it opened; a second Back leaves. †
+- In the main menu, Settings sits at the bottom of the screen. †
 - The ☰ button opens and closes the main menu from anywhere you browse, except on the episodes of a series page, where it opens the episode's menu. †
 - A title's menu opens next to the card you pressed.
 - Choose an app theme for the page background, separately from the secondary color.
@@ -65,6 +66,8 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - A series and its episodes share one page, with seasons as tabs; single episode and season pages are gone.
 - Home and library rows show the series in place of loose episodes or seasons; playlists and collections keep the episodes you put in them, and choosing one opens its series on that episode. †
 - A movie page has one row for each collection the movie is in.
+- Collection rows end with the "View more" card only when they don't show the whole collection, and it opens the collection; on a title's page the smallest collection comes first. †
+- Collections are shown and played in their own order (release date, name or list order), unless you choose another on the collection's page. †
 - Cast is in the More menu, and each episode has its own cast.
 - Search and person pages show the series in place of single episodes.
 

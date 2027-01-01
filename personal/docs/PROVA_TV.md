@@ -4,11 +4,14 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 ## Ultime funzioni (1 gennaio 2027): prima di tutto
 
+- [ ] **Collezioni**: «Vedi altro» solo se la riga non mostra tutto, e apre la collezione; righe dalla più piccola; ordine uguale in riga, pagina e riproduzione (anche una collezione in ordine di lista, con una serie dentro); nessuna riga che si sposta sotto il focus
+- [ ] **Menu**: Impostazioni in fondo, con poche e molte voci; giù e su dall'ultima voce
+- [ ] **Icone**: nuova Home; Kitsune nella griglia; chi aveva il fantasmino ha l'icona automatica
 - [ ] **Lingue** (Fire TV, Android 7.1): nei filtri di librerie e contenuti in evidenza ogni lingua una volta sola; le scelte di prima restano e trovano tutti i titoli; nelle lingue preferite nomi in italiano, ricerca «tedesco», «German», «ger»; tracce nel player e nelle schede
 - [ ] **Persona, collezione e librerie con «Mostra dettagli», consigliati della musica**: sole copertine, nessuno spazio vuoto; «Mostra titoli» non c'è nel pannello; con «Mostra dettagli» spento torna come prima; episodi di una serie tra i dati in alto
 - [ ] **Aggiorna i titoli**: «Ogni ora» e poi un ritorno dopo un'ora, da un'altra pagina e dall'app in background; mai mentre guardi la Home; «A ogni apertura dell'app» e «Solo a mano»; dopo un cambio la fascia parte dal primo e il focus c'è
 - [ ] **Rotazione**: con più cambi di fila i titoli non si ripetono finché ce ne sono altri; con Dinamico cambia «Perché hai visto…»
-- [ ] **Scheda di film e serie**: «Simili a questo», raccolta e «Scopri» senza scritte e senza spazio vuoto; titolo in alto segue il focus, anche sull'ultima copertina («Apri collezione», OK apre la collezione); senza locandina il nome è nel riquadro; episodi ed extra hanno ancora il nome; Indietro e menu accanto come prima
+- [ ] **Scheda di film e serie**: «Simili a questo», raccolta e «Scopri» senza scritte e senza spazio vuoto; titolo in alto segue il focus, anche sulla card finale della raccolta; senza locandina il nome è nel riquadro; episodi ed extra hanno ancora il nome; Indietro e menu accanto come prima
 - [ ] **Cambia titoli adesso** (ordine Casuale e Dinamico): «Titoli aggiornati»; tornando alla Home titoli nuovi dal primo, senza salti e con il focus; restano dopo il riavvio
 - [ ] **Classificazione per età**: una e più sigle; i titoli in evidenza le rispettano
 - [ ] **Qualità minima dello sfondo** 1080p e 4K: quanto ci mettono i titoli la prima volta e dopo un riavvio; la Home non scatta

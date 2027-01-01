@@ -52,7 +52,7 @@ Convenzione: ogni personalizzazione è un branch `personal/*` (basato su upstrea
 - **Comportamento atteso**:
   - Nuova preferenza `MovieCollectionNextUp`, "Next up for movies in collections" (predefinita **attiva** per le nuove installazioni, vedi voce 7).
   - Usa solo la collezione corrispondente alla collezione TMDb del film; collezioni manuali o tematiche sono ignorate.
-  - I film vengono accodati dal film selezionato, nell'ordine di visualizzazione della collezione, con ripiego sulla data di première; le parti aggiuntive di un film restano accodate come prima.
+  - I film vengono accodati dal film selezionato, nell'ordine della collezione come sulla sua pagina (voce 58); le parti aggiuntive di un film restano accodate come prima.
   - "Auto play next up" diventa a 3 valori: disabilitato / solo episodi / episodi e film. Le impostazioni esistenti mantengono il comportamento (mappate su `auto_play_next` + `auto_play_next_movies`). Predefinito per le nuove installazioni: Disabilitato (vedi voce 7).
   - Dopo essere passati a un altro film della collezione, tornando indietro si vedono i dettagli dell'ultimo film riprodotto, non del primo (`NavigationManager`).
 - **File** (`app/src/main/java/com/github/damontecres/wholphin/`): `data/model/Playlist.kt`, `preferences/AppPreference.kt`, `preferences/AppPreferencesSerializer.kt`, `services/NavigationManager.kt`, `services/PlaylistCreator.kt`, `ui/playback/PlaybackViewModel.kt`; `app/src/main/proto/WholphinDataStore.proto` (`PlaybackPreferences.movie_collection_next_up = 27`, `auto_play_next_movies = 28`); `app/src/main/res/values/strings.xml` (stringhe e array `auto_play_next_*`, `movie_collection_next_up*`).
@@ -651,3 +651,22 @@ Test: `LanguageCodesTest`, `FeaturedFiltersTest`. **Non provato** su Android 7.1
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.
+
+## 58. Collezioni: card «Vedi altro», ordine delle righe e ordine interno (2 gennaio 2027)
+
+**Card finale.** Le righe di una collezione (schede di film e serie, Home) finiscono con la card «Vedi altro» della Home (in italiano «Mostra altro», come nelle altre righe) solo se la riga non mostra tutto; apre la pagina della collezione. Sostituisce «Apri collezione» (testo `personal_open_collection` tolto). Nelle schede si conta tutto ciò che la collezione contiene oltre al titolo aperto, anche episodi e video; nella Home solo ciò che passa i filtri della riga. In alto si leggono il testo della card e il nome della collezione, anche al lettore dello schermo. File: `ui/redesign/CollectionRows.kt`, `MovieRows.kt`, `MovieContent.kt`, `SeriesContent.kt`, `home/StoryRow.kt` (`ViewMoreCard`), `home/FocusedStory.kt`, `home/HomeScreen.kt`, `services/HomeDataService.kt`, `util/LoadingState.kt`.
+
+**Ordine delle righe nelle schede**: dalla collezione con meno elementi, a parità l'ordine del server. Le righe compaiono insieme, quando si conosce il contenuto di tutte, e poi non si muovono. Se il titolo aperto è l'unico, la riga non c'è; se il caricamento fallisce resta la sola card, in fondo. Costo: due richieste per collezione (contenuto e conteggio).
+
+**Ordine dentro una collezione.** Richieste non ricorsive e senza `sortBy`: il server risponde secondo il `displayOrder` (data di uscita, nome, o l'ordine della lista). Verificato su un Jellyfin 12.4.0 ufficiale avviato in locale con file inventati, per i tre valori, con `excludeItemIds` (applicato prima di `limit`) e `startIndex`. Vale per righe, riproduzione della collezione (`PlaylistCreator.createInCollectionOrder`: una serie, al suo posto, diventa i suoi episodi; una collezione annidata i suoi titoli) e prossimo film. Se nella pagina è stato scelto un altro ordine, la riproduzione segue quello. La casuale non cambia. Nel pannello Ordina della collezione «Predefinita» diventa «Ordine della collezione».
+
+**Limiti.** La card non ha testo proprio: in italiano è «Mostra altro». Una riga di Home «ricorsiva» di una collezione (non creabile dalle impostazioni dell'app) tiene la card com'era, ma apre la collezione. Con un filtro attivo, una serie che il filtro esclude a livello di serie non contribuisce episodi alla riproduzione. Il prossimo film resta limitato ai film e alle prime 100 voci, come prima.
+
+## 59. Menu principale: Impostazioni in fondo (2 gennaio 2027)
+
+Impostazioni è un gruppo a sé (`SETTINGS_GROUP`), a 22 dp dal bordo basso, con almeno 10 dp dall'ultima voce; il resto del menu non si sposta. Con troppe voci è l'ultima della lista che scorre. `menu/MainMenuPanel.kt`, `menu/MainMenuScaffold.kt`.
+
+## 60. Icone: nuova Home, Kitsune al posto del fantasmino (2 gennaio 2027)
+
+`personal_ic_menu_home.xml` ridisegnata; nuova `personal_ic_kitsune.xml` (`kitsune`) nello stesso posto della griglia, tracciati da `icone_home_kitsune.svg`. Tolti disegno, testi e identificativo `ghost`: una scelta salvata torna ad «Automatica». Le regole automatiche non cambiano.
+

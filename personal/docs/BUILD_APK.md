@@ -8,19 +8,26 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `c182d5607bb6d0f833137d673ecdb50fb5618100` |
+| Commit | `b4bc4e5e86412bded4715a2814ef150d20b76d10` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat c182d5607bb6d0f833137d673ecdb50fb5618100 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat b4bc4e5e86412bded4715a2814ef150d20b76d10 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli su questo commit** (2 gennaio 2027: lingue, una sola voce per ogni lingua):
+**Controlli su questo commit** (2 gennaio 2027: collezioni, Impostazioni in fondo al menu, nuove icone):
+
+- Suite completa `testDefaultDebugUnitTest`: 1743 test, 0 falliti, 31 saltati.
+- `lintDefaultRelease`: 252 errori (il limite), 149 avvisi, 3 suggerimenti; nessun errore nei file cambiati. `ktlint` 1.8.0 sui file cambiati.
+- Ordine delle collezioni verificato su un Jellyfin 12.4.0 locale con file inventati.
+- **Non eseguite**: build release e debug. Non provato su TV né con un server vero.
+
+**Controlli precedenti** (2 gennaio 2027: lingue, una sola voce per ogni lingua):
 
 - Suite completa `testDefaultDebugUnitTest` eseguita una volta: 1738 test, 31 saltati, 1 fallito (`GetItemsFilterLanguagesTest`, aspettativa vecchia); corretto il test e ripetuta solo quella classe, passata.
 - `lintDefaultRelease`: 252 errori (il limite), 149 avvisi, 3 suggerimenti, nessuno nei file cambiati. `ktlint` 1.8.0 sui file cambiati.
