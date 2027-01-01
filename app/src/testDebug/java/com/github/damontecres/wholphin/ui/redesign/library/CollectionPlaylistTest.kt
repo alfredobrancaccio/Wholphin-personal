@@ -335,6 +335,24 @@ class CollectionPlaylistTest {
         assertEquals(1, count("card_0"))
     }
 
+    /** With the details above, a title under the posters is not written even if it was chosen */
+    @Test
+    fun withDetailsThereAreNoTitlesUnderThePosters() {
+        val options = CollectionViewOptions()
+        collectionState.value =
+            collectionState.value.copy(
+                viewOptions = options.copy(cardViewOptions = options.cardViewOptions.copy(showDetails = true, showTitles = true)),
+            )
+        showCollection()
+        // The poster alone, with no line under it
+        val card = composeTestRule.onNodeWithTag("card_type_MOVIE_1").getUnclippedBoundsInRoot()
+        assertEquals(1.5f, (card.bottom - card.top) / (card.right - card.left), .02f)
+        moveTo("key_view")
+        press("ok")
+        assertFalse(shown("Mostra titoli"))
+        assertTrue(shown("Mostra dettagli"))
+    }
+
     private fun gridState(size: Int) =
         CollectionState(
             loadingState = LoadingState.Success,

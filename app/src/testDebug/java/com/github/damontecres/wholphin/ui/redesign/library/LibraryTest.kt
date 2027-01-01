@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -1040,6 +1041,22 @@ class LibraryTest {
         focused("card_0")
         press("right", "right", "right", "down")
         focused("card_7")
+    }
+
+    @Test
+    fun withDetailsTheGridHasNoTitlesWhateverWasChosen() {
+        state = state.copy(viewOptions = ViewOptionsPoster.copy(showDetails = true, showTitles = true))
+        show()
+        focused("card_0")
+        val second = composeTestRule.onNodeWithTag("card_1").fetchSemanticsNode()
+        // The image alone, with no line under it, and its name for a screen reader
+        assertEquals(1.5f, second.size.height.toFloat() / second.size.width, .02f)
+        assertTrue(
+            second.config
+                .getOrNull(SemanticsProperties.ContentDescription)
+                .orEmpty()
+                .isNotEmpty(),
+        )
     }
 
     @Test

@@ -444,9 +444,14 @@ internal fun ViewPanel(
     onReset: (() -> Unit)? = null,
 ) {
     val entries =
-        options ?: when (viewOptions.type) {
-            ViewOptionsType.GRID -> ViewOptions.buildGridOptions(showArtistSource)
-            ViewOptionsType.LIST, ViewOptionsType.DENSE_LIST -> ViewOptions.buildListOptions(showArtistSource)
+        (
+            options ?: when (viewOptions.type) {
+                ViewOptionsType.GRID -> ViewOptions.buildGridOptions(showArtistSource)
+                ViewOptionsType.LIST, ViewOptionsType.DENSE_LIST -> ViewOptions.buildListOptions(showArtistSource)
+            }
+        ).filterNot {
+            // Wholphin-Personal: with the details above no title is written under the posters
+            viewOptions.showDetails && it === ViewOptions.ViewOptionsShowTitles
         }
     // By name: the entries are others when the layout changes
     var open by rememberSaveable { mutableStateOf<Int?>(null) }

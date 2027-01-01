@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -287,9 +289,10 @@ class PersonContentTest {
         press(Key.DirectionDown)
         focused("card_series_0")
         assert(shown("Serie TV (3)"))
-        assert(shown("1 episodio"))
-        assert(shown("3 episodi"))
+        // The episodes are told above, for the focused series
+        assert(!shown("episodi"))
         press(Key.DirectionRight)
+        assert(shown("1 episodio"))
         press(Key.DirectionCenter)
 
         press(Key.DirectionDown)
@@ -304,6 +307,23 @@ class PersonContentTest {
         press(Key.DirectionUp, 3)
         focused("favorite")
         assert(exists("person_photo"))
+    }
+
+    /** Nothing is written under the posters: the top of the page tells the focused one */
+    @Test
+    fun `posters alone, the episodes of a series are told above and everything to a screen reader`() {
+        show()
+        press(Key.DirectionDown, 2)
+        focused("card_series_0")
+        assert(!shown("episodi"))
+        press(Key.DirectionRight, 2)
+        focused("card_series_2")
+        assert(shown("3 episodi"))
+        val card = composeTestRule.onNodeWithTag("card_series_2").fetchSemanticsNode().config
+        assertEquals(listOf("Gamma, 3 episodi"), card.getOrNull(SemanticsProperties.ContentDescription))
+        // The poster alone, with no line under it
+        val poster = bounds("card_series_2")
+        assertEquals(1.5f, (poster.bottom - poster.top) / (poster.right - poster.left), .02f)
     }
 
     @Test

@@ -53,6 +53,8 @@ internal fun LibraryCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The top of the page tells the focused title: nothing is written under the posters */
+    coverOnly: Boolean = false,
 ) {
     // Wholphin-Personal: "No spoilers", only what is shown
     @Suppress("NAME_SHADOWING")
@@ -66,7 +68,8 @@ internal fun LibraryCard(
         modifier = modifier,
         title = item?.title,
         subtitle = item?.subtitle,
-        showLabels = showTitle,
+        showLabels = showTitle && !coverOnly,
+        description = if (coverOnly && item != null) listOfNotNull(item.title, item.subtitle).joinToString(", ") else null,
     ) {
         ItemCardImage(
             item = item,
@@ -78,7 +81,8 @@ internal fun LibraryCard(
             unwatchedCount = data?.userData?.unplayedItemCount ?: -1,
             watchedPercent = data?.userData?.playedPercentage,
             numberOfVersions = data?.mediaSourceCount ?: 0,
-            useFallbackText = false,
+            // Without a line under it, a missing poster has the name inside its frame
+            useFallbackText = coverOnly,
             contentScale = viewOptions.contentScale.scale,
             fillWidth = fillWidth,
             modifier = Modifier.fillMaxSize().background(LocalPageColors.current.emptyImage),

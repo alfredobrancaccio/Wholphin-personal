@@ -7,6 +7,7 @@ package com.github.damontecres.wholphin.ui.redesign.music
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import com.github.damontecres.wholphin.ui.data.SongSortOptions
 import com.github.damontecres.wholphin.ui.detail.CollectionFolderMusicViewModel
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.redesign.PageVeil
+import com.github.damontecres.wholphin.ui.redesign.home.LocalCoverOnly
 import com.github.damontecres.wholphin.ui.redesign.library.GenreGrid
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryPageViewModel
 import com.github.damontecres.wholphin.ui.redesign.library.LibraryScaffold
@@ -168,17 +170,20 @@ fun MusicLibraryPage(
                                 HomeRowViewOptions(
                                     aspectRatio = AspectRatio.SQUARE,
                                     heightDp = Cards.HEIGHT_EPISODE,
-                                    showTitles = true,
+                                    // The top of the page tells the focused album
+                                    showTitles = false,
                                 ),
                         )
                     },
                 )
-            RecommendedScreen(
-                preferences = preferences,
-                viewModel = recommended,
-                onFocusPosition = { showHeader = it.row < 1 },
-                modifier = content,
-            )
+            CompositionLocalProvider(LocalCoverOnly provides true) {
+                RecommendedScreen(
+                    preferences = preferences,
+                    viewModel = recommended,
+                    onFocusPosition = { showHeader = it.row < 1 },
+                    modifier = content,
+                )
+            }
         } else if (selected == 3) {
             LaunchedEffect(Unit) { showHeader = true }
             GenreGrid(

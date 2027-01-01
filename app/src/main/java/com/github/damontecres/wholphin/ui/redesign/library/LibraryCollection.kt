@@ -564,7 +564,8 @@ private fun CollectionRowsLayout(
     val collection = state.collection ?: return
     val showLogos = preferences.appPreferences.interfacePreferences.showLogos
     val details = state.viewOptions.cardViewOptions.showDetails
-    val showTitles = state.viewOptions.cardViewOptions.showTitles
+    // With the details above, nothing is written under the posters, whatever was chosen
+    val showTitles = state.viewOptions.cardViewOptions.showTitles && !details
     LaunchedEffect(Unit) {
         if (!memory.restoreFocus()) requestFocusUntilTaken { play }
     }
@@ -593,6 +594,7 @@ private fun CollectionRowsLayout(
                             height = height,
                             aspect = aspect,
                             showTitles = showTitles,
+                            coverOnly = details,
                             memory = memory,
                             key = rowKey(type),
                             onClick = { _, item -> actions.navigateTo(item.destination()) },
@@ -635,6 +637,7 @@ private fun CollectionRow(
     height: Dp,
     aspect: AspectRatio,
     showTitles: Boolean,
+    coverOnly: Boolean,
     memory: FocusMemory,
     key: String,
     onClick: (Int, BaseItem) -> Unit,
@@ -655,6 +658,7 @@ private fun CollectionRow(
             fillWidth = fillWidth,
             viewOptions = viewOptions,
             showTitle = showTitles,
+            coverOnly = coverOnly,
             onClick = { item?.let { onClick(index, it) } },
             onLongClick = { item?.let { onLongClick(index, it) } },
             modifier =
@@ -790,6 +794,7 @@ private fun CollectionGridLayout(
                 fillWidth = cell.widthPx,
                 viewOptions = viewOptions,
                 showTitle = viewOptions.showTitles,
+                coverOnly = viewOptions.showDetails,
                 onClick = details.onClick,
                 onLongClick = details.onLongClick,
                 modifier = details.mod.testTag("card_${details.index}"),

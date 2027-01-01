@@ -348,7 +348,16 @@ private fun RowStory(
     val rested = rememberRested(focused)
     when (val told = toldAt(focused, movies, series, discovered)) {
         is Told.Item -> {
-            ItemStory(told.item, showLogos, rested, level)
+            // The episodes they are in, for a series found through them
+            val episodes =
+                (series as? DataLoadingState.Success)
+                    ?.data
+                    ?.takeIf { focused.substringBefore(':') == SERIES }
+                    ?.firstOrNull { it.item.id == told.item.id }
+                    ?.episodes
+                    ?.size ?: 0
+            val fact = if (episodes > 0) pluralStringResource(R.plurals.personal_episodes, episodes, episodes) else null
+            ItemStory(told.item, showLogos, rested, level, fact = fact)
             return
         }
 
@@ -417,7 +426,7 @@ private fun moviesRow(
 ): LiftRow? {
     val name = stringResource(R.string.movies_title)
     return stateRow(MOVIES, name, movies) { items ->
-        val height = mediaRowHeight(Cards.height2x3, true, LocalDensity.current.fontScale)
+        val height = mediaRowHeight(Cards.height2x3, false, LocalDensity.current.fontScale)
         LiftRow(MOVIES, height, hidesControls = true) {
             // By position: reading every item of a paged list would load all of it
             val positions = remember(items.size) { List(items.size) { it } }
@@ -429,6 +438,7 @@ private fun moviesRow(
                     onClick = { item?.let(onClick) },
                     onLongClick = {},
                     showOverlay = false,
+                    coverOnly = true,
                     modifier = modifier.then(memory.element("$MOVIES:$index")).testTag("card_${MOVIES}_$index"),
                 )
             }
@@ -444,7 +454,7 @@ private fun seriesRow(
 ): LiftRow? {
     val name = stringResource(R.string.tv_shows_title)
     return stateRow(SERIES, name, series) { entries ->
-        val height = mediaRowHeight(Cards.height2x3, true, LocalDensity.current.fontScale)
+        val height = mediaRowHeight(Cards.height2x3, false, LocalDensity.current.fontScale)
         LiftRow(SERIES, height, hidesControls = true) {
             val count = remember(entries) { entries.count { it.item.type == BaseItemKind.SERIES } }
             MediaRow(title = "$name ($count)", items = entries, key = { it.item.id }) { index, entry, modifier ->
@@ -461,8 +471,10 @@ private fun seriesRow(
                         },
                     onClick = { onClick(entry) },
                     onLongClick = {},
-                    subtitle = if (episodes > 0) pluralStringResource(R.plurals.personal_episodes, episodes, episodes) else null,
                     showOverlay = false,
+                    // Read by a screen reader, the line itself is above
+                    subtitle = if (episodes > 0) pluralStringResource(R.plurals.personal_episodes, episodes, episodes) else null,
+                    coverOnly = true,
                     modifier = modifier.then(memory.element("$SERIES:$index")).testTag("card_${SERIES}_$index"),
                 )
             }
@@ -478,7 +490,8 @@ private fun discoverRow(
     actions: PersonActions,
 ): LiftRow {
     val title = stringResource(R.string.discover)
-    val height = mediaRowHeight(Cards.height2x3, true, LocalDensity.current.fontScale)
+    // Only the card after the last title has a name under it, and this is the last row
+    val height = mediaRowHeight(Cards.height2x3, viewMore, LocalDensity.current.fontScale)
     return LiftRow(DISCOVER, height, hidesControls = true) {
         // Null is the card after the last title
         val entries = remember(items, viewMore) { if (viewMore) items + null else items }
@@ -491,7 +504,13 @@ private fun discoverRow(
             if (item == null) {
                 MoreCard(onClick = actions.onClickViewMore, modifier = tracked)
             } else {
-                DiscoverCard(item = item, onClick = { actions.onClickDiscover(item) }, modifier = tracked)
+                DiscoverCard(
+                    item = item,
+                    onClick = { actions.onClickDiscover(item) },
+                    modifier = tracked,
+                    showLabels = false,
+                    describedAlone = true,
+                )
             }
         }
     }

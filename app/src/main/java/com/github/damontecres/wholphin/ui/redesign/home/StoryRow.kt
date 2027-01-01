@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -182,6 +183,12 @@ internal fun StoryRow(
     }
 }
 
+/**
+ * True where rows without titles, whose focused card is told above them, still say each card to a
+ * screen reader & write "View more" inside its card, as on the recommended music
+ */
+internal val LocalCoverOnly = staticCompositionLocalOf { false }
+
 /** A card with the image, the shape & the marks the row's settings ask for */
 @Composable
 private fun StoryCard(
@@ -212,6 +219,12 @@ private fun StoryCard(
         title = item?.title,
         subtitle = item?.subtitle,
         showLabels = options.showTitles && !named,
+        description =
+            if (LocalCoverOnly.current && item != null) {
+                listOfNotNull(item.title, item.subtitle).joinToString(", ")
+            } else {
+                null
+            },
         modifier = modifier,
     ) {
         if (item == null) {
@@ -329,11 +342,22 @@ private fun ViewMoreTile(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            androidx.tv.material3.Icon(
-                painter = painterResource(R.drawable.personal_ic_chevron),
-                contentDescription = stringResource(R.string.view_more),
-                modifier = Modifier.size(48.dp),
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val inside = LocalCoverOnly.current
+                androidx.tv.material3.Icon(
+                    painter = painterResource(R.drawable.personal_ic_chevron),
+                    contentDescription = stringResource(R.string.view_more).takeIf { !inside },
+                    modifier = Modifier.size(48.dp),
+                )
+                if (inside) {
+                    Text(
+                        text = stringResource(R.string.view_more),
+                        color = PlayerTheme.Content,
+                        fontSize = AppText.Body,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }

@@ -130,6 +130,8 @@ fun EntryCard(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     showOverlay: Boolean = true,
+    /** The top of the page tells the focused title: nothing is written under the poster */
+    coverOnly: Boolean = false,
 ) {
     // Wholphin-Personal: "No spoilers", only what is shown
     @Suppress("NAME_SHADOWING")
@@ -143,6 +145,13 @@ fun EntryCard(
         onLongClick = onLongClick,
         title = item?.title,
         subtitle = subtitle ?: time ?: item?.subtitle?.takeIf { !isPerson },
+        showLabels = !coverOnly,
+        description =
+            if (coverOnly && item != null) {
+                listOfNotNull(item.title, item.subtitle, subtitle).distinct().joinToString(", ")
+            } else {
+                null
+            },
         modifier = modifier,
     ) {
         when {
@@ -170,7 +179,8 @@ fun EntryCard(
                     unwatchedCount = item.data.userData?.unplayedItemCount ?: 0,
                     watchedPercent = item.data.userData?.playedPercentage ?: 0.0,
                     numberOfVersions = item.data.mediaSourceCount ?: 0,
-                    useFallbackText = false,
+                    // Without a line under it, a missing poster has the name inside its frame
+                    useFallbackText = coverOnly,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

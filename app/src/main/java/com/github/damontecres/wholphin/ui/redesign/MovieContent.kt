@@ -294,6 +294,8 @@ internal fun ItemStory(
     showLogos: Boolean,
     rested: Boolean,
     level: StoryLevel,
+    /** What the page knows of the title besides what the title says itself */
+    fact: String? = null,
 ) {
     // Wholphin-Personal: "No spoilers", only what is shown
     @Suppress("NAME_SHADOWING")
@@ -305,7 +307,7 @@ internal fun ItemStory(
         logoUrl = rememberSizedLogoUrl(item).takeIf { showLogos },
         plot = item.data.overview,
         rested = rested,
-        details = { TitleData(item, remaining = true) },
+        details = { TitleData(item, remaining = true, fact = fact) },
     )
 }
 

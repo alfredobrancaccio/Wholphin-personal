@@ -258,6 +258,7 @@ internal fun LibraryBody(
                                         fillWidth = cell.widthPx,
                                         viewOptions = viewOptions,
                                         showTitle = viewOptions.showTitles,
+                                        coverOnly = viewOptions.showDetails,
                                         onClick = details.onClick,
                                         onLongClick = details.onLongClick,
                                         modifier = details.mod.focusRequester(own).testTag("card_${details.index}"),

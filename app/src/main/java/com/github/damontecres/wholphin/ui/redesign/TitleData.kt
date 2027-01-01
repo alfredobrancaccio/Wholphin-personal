@@ -111,11 +111,12 @@ fun TitleData(
     seasons: Int? = null,
     remaining: Boolean = false,
     maxLines: Int = 1,
+    fact: String? = null,
 ) {
     val resources = LocalResources.current
     val wanted = LocalInterfaceCustomization.current.enabledDisplayToggles
     val text =
-        remember(item, seasons, remaining, wanted, resources) {
+        remember(item, seasons, remaining, fact, wanted, resources) {
             val ui = item.ui.quickDetails
             val ratings =
                 listOfNotNull(
@@ -124,7 +125,7 @@ fun TitleData(
                     ui.criticRating.takeIf { DisplayToggle.CRITIC_RATING in wanted },
                 ).map { it.withoutDot() }.filter { it.isNotEmpty() }
             buildAnnotatedString {
-                (titleData(resources, item, seasons, remaining).map { AnnotatedString(it) } + ratings)
+                ((titleData(resources, item, seasons, remaining) + listOfNotNull(fact)).map { AnnotatedString(it) } + ratings)
                     .forEachIndexed { index, part ->
                         if (index > 0) append(DATA_SEPARATOR)
                         append(part)
