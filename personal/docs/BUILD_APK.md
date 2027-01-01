@@ -8,19 +8,24 @@ Per l'agente che compila, firma e consegna l'APK. Le regole generali sono in [`C
 |---|---|
 | Repository | `alfredobrancaccio/Wholphin-personal` (pubblico) |
 | Ramo | `feature/app-ui-redesign`, **non** `main` |
-| Commit | `04fb72ab8caa8f92017a87d4e081ae30d6e94da3` |
+| Commit | `7a041250dfc20b66ed6897720ffbab4f402e0157` |
 | Tag `v*`/`p*` | **63** (upstream `993188dd`, ultimo tag `v1.1.2`) |
 | Variante | `defaultRelease`; mai `firetv` o `appstore` |
 
 I commit successivi contengono solo documenti. Per controllarlo (non deve stampare nulla):
 
 ```bash
-git diff --stat 04fb72ab8caa8f92017a87d4e081ae30d6e94da3 origin/feature/app-ui-redesign -- . ':!*.md'
+git diff --stat 7a041250dfc20b66ed6897720ffbab4f402e0157 origin/feature/app-ui-redesign -- . ':!*.md'
 ```
 
 Se stampa qualcosa, chiedere al proprietario quale commit usare.
 
-**Controlli su questo commit** (31 dicembre 2026, parte chiara attorno all'elemento con il menu aperto):
+**Controlli su questo commit** (1 gennaio 2027, sotto la copertina non resta chiaro niente):
+
+- Test di menu accanto, schede di film e serie e librerie **passati**; `ktlint` 1.8.0 sui file cambiati. Copertina ed episodio controllati su immagini ingrandite.
+- **Non eseguite** su questo commit: suite completa, lint, build release e debug. Non provato su TV.
+
+**Controlli precedenti** (31 dicembre 2026, parte chiara attorno all'elemento con il menu aperto):
 
 - Test di menu accanto, schede di film e serie, librerie, musica, TV, profili e «Guarda insieme» **passati**; `ktlint` 1.8.0 sui file cambiati. Bordi controllati su immagini ingrandite.
 - **Non eseguite** su questo commit: suite completa, lint, build release e debug. Non provato su TV.
