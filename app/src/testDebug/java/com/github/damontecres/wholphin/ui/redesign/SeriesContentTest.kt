@@ -520,6 +520,20 @@ class SeriesContentTest {
         focused("season_1")
     }
 
+    @Test
+    fun onALoadingSeasonBackwardsDoesNotOpenTheMenu() {
+        underMenu = true
+        onTheFirstEpisode(count = 3)
+        slow = true
+        // By the names, then down before the episodes are there
+        press(listOf(Key.DirectionUp, Key.DirectionRight, Key.DirectionDown))
+        focused("episode_0")
+        press(Key.DirectionLeft)
+        hold(Key.DirectionLeft)
+        assert(!composeTestRule.mainMenuOpen())
+        focused("episode_0")
+    }
+
     private fun intoASeasonWithNothing(failed: Boolean) {
         onTheFirstEpisode()
         press(List(5) { Key.DirectionRight })

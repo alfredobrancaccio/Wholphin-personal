@@ -78,6 +78,12 @@ class SeasonCrossing {
                     true
                 }
 
+                // On the first place of a season still loading, backwards would open the main menu
+                arrow && down && state.episodesLoading && state.season > 0 && memory.focused == "episode:0" &&
+                    (it.key == Key.DirectionRight) == rtl -> {
+                    true
+                }
+
                 !arrow || !down || repeat -> {
                     false
                 }

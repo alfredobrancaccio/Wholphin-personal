@@ -54,6 +54,8 @@ import androidx.tv.material3.Text
 import androidx.tv.material3.surfaceColorAtElevation
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.ui.FontAwesome
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
+import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
 import kotlinx.coroutines.delay
 
 private const val ERROR_AUTO_DISMISS_DELAY_MS = 3000L
@@ -314,8 +316,16 @@ internal fun VoiceSearchOverlay(
                     .fillMaxWidth(0.85f)
                     .wrapContentHeight()
                     .padding(vertical = 48.dp)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)),
+                    // Wholphin-Personal: in the new interface the curve of its panels, drawn & not clipped
+                    .then(
+                        if (LocalPanelWindows.current) {
+                            Modifier.background(MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp), PlayerTheme.PanelShape)
+                        } else {
+                            Modifier
+                                .clip(MaterialTheme.shapes.large)
+                                .background(MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp))
+                        },
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             Row(
