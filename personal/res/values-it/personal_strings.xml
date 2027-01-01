@@ -19,7 +19,7 @@
     <string name="player_chapter_value" tools:ignore="MissingTranslation">Capitolo %1$d</string>
     <string name="player_now_playing" tools:ignore="MissingTranslation">In riproduzione</string>
     <string name="player_watched" tools:ignore="MissingTranslation">Visto</string>
-    <string name="personal_open_collection">Apri collezione</string>
+    <string name="personal_open_collection">Apri raccolta</string>
     <string name="personal_episodes_failed">Impossibile caricare gli episodi</string>
     <string name="personal_go_to_discover">Vai a Scopri</string>
     <string name="personal_plot_and_info">Trama e informazioni</string>

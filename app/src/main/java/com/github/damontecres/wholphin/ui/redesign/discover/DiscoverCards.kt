@@ -34,6 +34,7 @@ import com.github.damontecres.wholphin.ui.AspectRatios
 import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.cards.ItemCardImage
+import com.github.damontecres.wholphin.ui.cards.ItemCardImageFallback
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.DATA_SEPARATOR
@@ -43,6 +44,7 @@ import com.github.damontecres.wholphin.ui.redesign.LiftRow
 import com.github.damontecres.wholphin.ui.redesign.LocalPageColors
 import com.github.damontecres.wholphin.ui.redesign.MediaCard
 import com.github.damontecres.wholphin.ui.redesign.MediaRow
+import com.github.damontecres.wholphin.ui.redesign.NameInside
 import com.github.damontecres.wholphin.ui.redesign.initials
 import com.github.damontecres.wholphin.ui.redesign.mediaRowHeight
 import com.github.damontecres.wholphin.ui.redesign.sizedImageUrl
@@ -68,7 +70,7 @@ internal fun posterUrl(
         sizedImageUrl(url, heightPx)
     }
 
-/** A row of titles, such as the similar ones */
+/** A row of titles of a movie or series page, such as the similar ones: posters alone */
 @Composable
 internal fun discoverTitlesRow(
     key: String,
@@ -79,7 +81,7 @@ internal fun discoverTitlesRow(
     onClick: (DiscoverItem) -> Unit,
     rowKey: String = key,
 ): LiftRow =
-    LiftRow(rowKey, mediaRowHeight(Cards.height2x3, true, LocalDensity.current.fontScale), hidesControls = true) {
+    LiftRow(rowKey, mediaRowHeight(Cards.height2x3, false, LocalDensity.current.fontScale), hidesControls = true) {
         val width = Cards.height2x3 * AspectRatios.TALL
         val (widthPx, heightPx) = with(LocalDensity.current) { width.roundToPx() to Cards.height2x3.roundToPx() }
         val logos = remember(items, showLogos) { items.map { item -> item.logoUrl.takeIf { showLogos } } }
@@ -90,6 +92,8 @@ internal fun discoverTitlesRow(
                 height = Cards.height2x3,
                 onClick = { onClick(item) },
                 modifier = modifier.then(memory.element("$key:$index")).testTag("card_${key}_$index"),
+                showLabels = false,
+                describedAlone = true,
             )
         }
     }
@@ -124,6 +128,8 @@ internal fun discoverPeopleRow(
  * A title of Discover, with the sign of how available it is
  *
  * @param showLabels its name & what it is under the image
+ * @param describedAlone for a card of a movie or series page without labels: a screen reader still
+ * gets the name & the year, and a missing poster has the name inside its frame
  */
 @Composable
 internal fun DiscoverCard(
@@ -134,10 +140,17 @@ internal fun DiscoverCard(
     height: Dp = Cards.height2x3,
     onLongClick: () -> Unit = {},
     showLabels: Boolean = true,
+    describedAlone: Boolean = false,
 ) {
     // With the focus the state is told in words, unless the page already does it above the rows
     var focused by remember { mutableStateOf(false) }
     val status = if (focused) statusText(item.availability) else null
+    val kind =
+        if (showLabels || describedAlone) {
+            listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString())
+        } else {
+            emptyList()
+        }
     val subtitle =
         when {
             // Every card of a row is made while it moves: nothing is prepared for what does not show
@@ -145,7 +158,7 @@ internal fun DiscoverCard(
 
             status != null -> stringResource(status)
 
-            else -> listOfNotNull(typeText(item.type), item.releaseDate?.year?.toString()).joinToString(DATA_SEPARATOR)
+            else -> kind.joinToString(DATA_SEPARATOR)
         }
     MediaCard(
         width = width,
@@ -155,13 +168,15 @@ internal fun DiscoverCard(
         title = item.title,
         subtitle = subtitle,
         showLabels = showLabels,
+        description = if (describedAlone) (listOfNotNull(item.title) + kind).joinToString(", ") else null,
         modifier = if (showLabels) modifier.onFocusChanged { focused = it.isFocused } else modifier,
     ) {
         val (widthPx, heightPx) = with(LocalDensity.current) { width.roundToPx() to height.roundToPx() }
         ItemCardImage(
             type = ItemCardImageType.from(item.type),
             imageUrl = remember(item.posterUrl, widthPx, heightPx) { posterUrl(item.posterUrl, widthPx, heightPx) },
-            name = item.title,
+            // The card says it already
+            name = item.title.takeIf { !describedAlone },
             showOverlay = false,
             favorite = false,
             watched = false,
@@ -171,6 +186,13 @@ internal fun DiscoverCard(
             useFallbackText = false,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize(),
+            fallback = {
+                if (describedAlone) {
+                    NameInside(item.title)
+                } else {
+                    ItemCardImageFallback(name = null, useFallbackText = false, modifier = Modifier)
+                }
+            },
         )
         AvailabilityMark(item.availability)
     }

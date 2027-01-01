@@ -523,7 +523,7 @@ class MovieContentTest {
         }
         // The same place as on the Home, over the row
         val story = composeTestRule.onNodeWithTag("story").fetchSemanticsNode().boundsInRoot
-        val rows = storyRowsMetrics(540.dp, mediaRowHeight(172.dp, true), places = RowPlaces.OfATitle)
+        val rows = storyRowsMetrics(540.dp, mediaRowHeight(172.dp, false), places = RowPlaces.OfATitle)
         assertEquals(RowPlaces.Home.storyTop.value, story.top / 2, 1f)
         assertEquals(rows.rowTop.value, top("rows"), 1f)
     }
@@ -537,7 +537,8 @@ class MovieContentTest {
         assertEquals(213, size("card_chapters_0").first)
         press(Key.DirectionDown)
         assertEquals(172 * 2 / 3, size("card_similar_0").first)
-        assertEquals(172 + 46, size("card_similar_0").second)
+        // Posters of movies & series go without a name under them
+        assertEquals(172, size("card_similar_0").second)
     }
 
     @Test
@@ -586,7 +587,8 @@ class MovieContentTest {
         composeTestRule.mainClock.autoAdvance = true
         settle()
         focused("card_similar_5")
-        assert(composeTestRule.onAllNodesWithText("Scirocco").fetchSemanticsNodes().size >= 2)
+        // Only above the rows: the poster has no name under it
+        assertEquals(1, composeTestRule.onAllNodesWithText("Scirocco").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -888,7 +890,7 @@ class MovieContentTest {
         assertEquals(230 * RedesignTokens.CARD_SCALE, first.width, 2f)
         val image = 344 * RedesignTokens.CARD_SCALE
         // The bounds are cut to the row, which the card comes out of: the middle is the same
-        val imageTop = first.center.y - (344 + 46 * 2) * RedesignTokens.CARD_SCALE / 2
+        val imageTop = first.center.y - 344 * RedesignTokens.CARD_SCALE / 2
         val middle = imageTop + image / 2
         val white = android.graphics.Color.WHITE
         // Just outside on the four sides of the image, also before the first card

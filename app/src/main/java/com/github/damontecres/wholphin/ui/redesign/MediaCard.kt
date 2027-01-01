@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -34,13 +37,18 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.github.damontecres.wholphin.ui.enableMarquee
@@ -70,6 +78,8 @@ fun mediaRowHeight(
  * step back. The size is the image's, so the user's card settings apply as they are.
  *
  * It does not decide what OK does, [onClick] does: the shape of a card is a user setting
+ *
+ * @param description what a screen reader says, for a card whose name is not written under it
  */
 @Composable
 fun MediaCard(
@@ -81,6 +91,7 @@ fun MediaCard(
     title: String? = null,
     subtitle: String? = null,
     showLabels: Boolean = true,
+    description: String? = null,
     image: @Composable BoxScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -110,7 +121,8 @@ fun MediaCard(
                 .width(width)
                 .focusOutline(progress, height)
                 .coverShaped(height)
-                .inFrontWith(focused),
+                .inFrontWith(focused)
+                .described(description),
     ) {
         Column {
             Box(
@@ -137,6 +149,33 @@ fun MediaCard(
                 }
             }
         }
+    }
+}
+
+private fun Modifier.described(description: String?) = if (description == null) this else semantics { contentDescription = description }
+
+/**
+ * The name inside the frame of a card which has neither an image nor a line under it. A screen reader
+ * has it from the card already, see [MediaCard]
+ */
+@Composable
+internal fun NameInside(
+    name: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
+    ) {
+        Text(
+            text = name.orEmpty(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = AppText.Note,
+            lineHeight = AppText.NoteLine,
+            textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { hideFromAccessibility() },
+        )
     }
 }
 

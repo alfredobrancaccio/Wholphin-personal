@@ -8,10 +8,14 @@ package com.github.damontecres.wholphin.ui.redesign
 
 import android.content.res.Resources
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +27,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -39,16 +48,23 @@ import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.cards.ItemCardImage
+import com.github.damontecres.wholphin.ui.cards.ItemCardImageFallback
+import com.github.damontecres.wholphin.ui.cards.ItemCardImageOverlay
 import com.github.damontecres.wholphin.ui.cards.ItemCardImageType
 import com.github.damontecres.wholphin.ui.cards.rememberImageUrl
+import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.discover.discoverTitlesRow
 import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.util.spoilerFree
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import java.util.UUID
 import kotlin.time.Duration
 
 private val ChapterHeight = 120.dp
+
+/** How dark the poster under the words of an action is */
+private const val ACTION_VEIL = .68f
 
 /** The first letters of the first and last word of a name */
 internal fun initials(name: String?): String? {
@@ -191,7 +207,10 @@ fun extrasRow(
     }
 }
 
-/** A row of items with their poster, such as the collections of the movie or similar titles */
+/**
+ * A row of items with their poster, such as the similar titles of a movie or series page. Movies &
+ * series go without a name under the poster: the top of the page tells the one with the focus
+ */
 @Composable
 fun itemsRow(
     key: String,
@@ -202,8 +221,10 @@ fun itemsRow(
     onClick: (BaseItem) -> Unit,
     onLongClick: (BaseItem) -> Unit,
     showLogos: Boolean,
-): LiftRow =
-    LiftRow(key, rowHeight(imageHeight, true), hidesControls = true) {
+): LiftRow {
+    // Wholphin-Personal: other videos keep their name, their image does not tell it
+    val labels = items.any { it.type != BaseItemKind.MOVIE && it.type != BaseItemKind.SERIES }
+    return LiftRow(key, rowHeight(imageHeight, labels), hidesControls = true) {
         val density = LocalDensity.current
         val imageUrlService = LocalImageUrlService.current
         val logos =
@@ -217,13 +238,19 @@ fun itemsRow(
                 onClick = { onClick(item) },
                 onLongClick = { onLongClick(item) },
                 modifier = modifier.then(memory.element("$key:$index")).testTag("card_${key}_$index"),
+                showLabels = labels,
             )
         }
     }
+}
 
 /**
  * The poster of an item with its marks, title & subtitle. Without an item an empty card of the same
  * kind: what arrives later fills it, and the focus stays where it is
+ *
+ * @param showLabels title & subtitle under the poster. Without them the name is written inside the
+ * frame of a poster which is missing, and both are still read by a screen reader
+ * @param action what OK does, written over the darkened poster. Only without labels
  */
 @Composable
 private fun ItemCard(
@@ -234,6 +261,8 @@ private fun ItemCard(
     modifier: Modifier = Modifier,
     title: String? = item?.title,
     subtitle: String? = item?.subtitle,
+    showLabels: Boolean = true,
+    action: String? = null,
 ) {
     // Wholphin-Personal: "No spoilers", the line under an episode has its name
     val shown = item?.let { spoilerFree(it) }
@@ -250,23 +279,98 @@ private fun ItemCard(
         onLongClick = onLongClick,
         title = title,
         subtitle = subtitle,
+        showLabels = showLabels,
+        description = if (showLabels || item == null) null else listOfNotNull(title, subtitle).joinToString(", "),
         modifier = modifier,
     ) {
         if (item == null) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
         } else {
+            val type = ItemCardImageType.from(item.type)
+            val imageUrl = rememberImageUrl(item, imageHeight)
+            val unwatched = item.data.userData?.unplayedItemCount ?: 0
+            val percent = item.data.userData?.playedPercentage ?: 0.0
+            val versions = item.data.mediaSourceCount ?: 0
+            // Wholphin-Personal: the name goes under the words of the action, if both are needed
+            var missing by remember(imageUrl) { mutableStateOf(imageUrl.isNullOrBlank()) }
             ItemCardImage(
-                type = ItemCardImageType.from(item.type),
-                imageUrl = rememberImageUrl(item, imageHeight),
-                name = item.name,
-                showOverlay = true,
+                type = type,
+                imageUrl = imageUrl,
+                // The card says it already
+                name = item.name.takeIf { showLabels },
+                showOverlay = action == null,
                 favorite = item.favorite,
                 watched = item.played,
-                unwatchedCount = item.data.userData?.unplayedItemCount ?: 0,
-                watchedPercent = item.data.userData?.playedPercentage ?: 0.0,
-                numberOfVersions = item.data.mediaSourceCount ?: 0,
+                unwatchedCount = unwatched,
+                watchedPercent = percent,
+                numberOfVersions = versions,
                 useFallbackText = false,
                 modifier = Modifier.fillMaxSize(),
+                fallback = {
+                    when {
+                        showLabels -> {
+                            ItemCardImageFallback(name = null, useFallbackText = false, modifier = Modifier)
+                        }
+
+                        action == null -> {
+                            NameInside(item.name)
+                        }
+
+                        else -> {
+                            SideEffect { missing = true }
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+                        }
+                    }
+                },
+            )
+            if (action != null) {
+                ActionOver(action, item.name.takeIf { missing })
+                // The marks stay over the darkened poster
+                ItemCardImageOverlay(
+                    type = type,
+                    favorite = item.favorite,
+                    watched = item.played,
+                    unwatchedCount = unwatched,
+                    watchedPercent = percent,
+                    numberOfVersions = versions,
+                )
+            }
+        }
+    }
+}
+
+/** What a card does, over its darkened image. [name] only if there is no image to tell it */
+@Composable
+private fun ActionOver(
+    action: String,
+    name: String?,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxSize().background(Veil.copy(alpha = ACTION_VEIL)).padding(6.dp),
+    ) {
+        // The card reads both to a screen reader
+        val unread = Modifier.semantics { hideFromAccessibility() }
+        Text(
+            text = action,
+            color = PlayerTheme.Content,
+            fontSize = AppText.Body,
+            lineHeight = AppText.Body * 1.25f,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = unread,
+        )
+        if (name != null) {
+            Text(
+                text = name,
+                color = PlayerTheme.Content.copy(alpha = .75f),
+                fontSize = AppText.Note,
+                lineHeight = AppText.NoteLine,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = unread,
             )
         }
     }
@@ -291,7 +395,7 @@ fun collectionRow(
 ): LiftRow {
     val key = collectionRowKey(collection)
     val openLabel = stringResource(R.string.personal_open_collection)
-    return LiftRow(key, rowHeight(imageHeight, true), hidesControls = true) {
+    return LiftRow(key, rowHeight(imageHeight, false), hidesControls = true) {
         LaunchedEffect(collection.id) { contents.request(collection, openTitle) }
         val items = contents[collection.id]
         val density = LocalDensity.current
@@ -320,6 +424,8 @@ fun collectionRow(
                 modifier = modifier.then(memory.element("$key:$index")).testTag("card_${tag}_$index"),
                 title = if (opens) openLabel else shown?.title,
                 subtitle = if (opens) collection.name else shown?.subtitle,
+                showLabels = false,
+                action = openLabel.takeIf { opens },
             )
         }
     }
