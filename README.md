@@ -31,7 +31,8 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - A new look for Home, movies, series, libraries, collections, playlists, Discover, search, people, settings, sign-in and dialogs, with full-screen artwork and buttons that always show their name.
 - A main menu that opens as a panel over the page, in place of the icon column; Back on Home opens it and never closes the app.
 - The main menu shows an icon beside every entry, with equal-width rows and a soft shade that leaves the page visible. †
-- Film and TV libraries that are at least 80% animation get a star icon in the main menu. †
+- Library icons in the main menu are picked from the name, the content and the type (anime, cartoons, documentaries, family films), or by hand from 25 drawings. †
+- On film and series pages, similar titles, collections and Discover rows show covers only; the title of the focused one is at the top. †
 - On a film or series page, Back from a lower row returns to the top of the page as it opened; a second Back leaves. †
 - The ☰ button opens and closes the main menu from anywhere you browse, except on the episodes of a series page, where it opens the episode's menu. †
 - A title's menu opens next to the card you pressed.
@@ -49,6 +50,8 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - The plot and details of the focused card are shown above the rows.
 - Choose which libraries, types, minimum rating and quality, year and number of titles are featured, or unwatched only, on a page in four groups that says how many titles are left. †
 - Featured titles can also be filtered by audio and subtitle language, and "Reset all" restores every choice. †
+- Filter featured titles by age rating and by the minimum size of the backdrop image. †
+- Choose how long each featured title stays (5 to 30 seconds, or never), and draw new titles on demand with the random and "Dynamic" orders. †
 - The minimum quality offers only the qualities your film libraries have, and the minimum year is picked on a table of decades. †
 - Pick the genres to show and those never to show on a single popup. †
 - Share the featured places between libraries: balanced (default), proportional to their size, or without distinction. †

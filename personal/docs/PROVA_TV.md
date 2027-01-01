@@ -2,6 +2,17 @@
 
 Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato controllato solo con i test, non su una Fire TV.
 
+## Ultime funzioni (1 gennaio 2027): prima di tutto
+
+- [ ] **Scheda di film e serie**: «Simili a questo», raccolta e «Scopri» senza scritte e senza spazio vuoto; titolo in alto segue il focus, anche sull'ultima copertina («Apri raccolta», OK apre la raccolta); senza locandina il nome è nel riquadro; episodi ed extra hanno ancora il nome; Indietro e menu accanto come prima
+- [ ] **Cambia titoli adesso** (ordine Casuale e Dinamico): «Titoli aggiornati»; tornando alla Home titoli nuovi dal primo, senza salti e con il focus; restano dopo il riavvio
+- [ ] **Classificazione per età**: una e più sigle; i titoli in evidenza le rispettano
+- [ ] **Qualità minima dello sfondo** 1080p e 4K: quanto ci mettono i titoli la prima volta e dopo un riavvio; la Home non scatta
+- [ ] **Durata di ogni titolo**: 5, 30 e «Mai» (lineetta piena, ← → funzionano)
+- [ ] **Icone automatiche**: dopo la Home, riaprendo il menu: cartoni, anime, documentari, famiglia
+- [ ] **Icone a mano**: Impostazioni → profilo → «Icone delle librerie»; scegline una, riavvia, torna ad «Automatica»; cambia utente; bordi della griglia
+- [ ] **Disegni dal divano**: occhiali 3D, palla, fiore di ciliegio
+
 ## Funzioni nuove (provale per prime)
 
 - [ ] **Home senza aver cambiato nulla**: stessi titoli in evidenza, stesso ordine e stessi tempi di prima

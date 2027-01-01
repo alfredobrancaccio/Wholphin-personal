@@ -591,6 +591,32 @@ Richiesta del proprietario: icone, righe di larghezza uguale, sfumatura al posto
 
 **Parte chiara attorno all'elemento con il menu aperto** (31 dicembre 2026). Prima: 3 dp di pagina non scurita attorno a tasti, linguette e righe. Ora la parte chiara segue la forma dell'elemento (`MenuBeside.kt`: `litShape`, `coverShaped`, `roundShaped`; `keyShaped()` aggiunto a brani, coda, programmi e canali TV; `MediaCard.kt`, `ProfileCircle.kt`). Di copertine ed episodi resta chiara solo l'immagine con il filo (1 gennaio 2027): i testi sotto si scuriscono. Scurimento, posizione dei menu e animazioni invariati. Test: `MenuBesideTest`. *Rimozione*: con la nuova interfaccia.
 
+## 51. Copertine senza scritte nelle schede (1 gennaio 2027)
+
+Nelle schede di film e serie (anche aperte da Scopri) le righe «Simili a questo», delle raccolte e «Scopri» mostrano solo le copertine. File in `ui/redesign/`: `MovieRows.kt`, `MediaCard.kt`, `discover/DiscoverCards.kt`; testo italiano `personal_open_collection` («Apri raccolta»). Dentro una riga di raccolta anche un eventuale video o episodio resta senza scritte. Test: `CoverOnlyCardsTest`, `MovieContentTest`. **Non provato** su TV.
+
+*Rimozione*: con la nuova interfaccia.
+
+## 52. Contenuti in evidenza: durata e «Cambia titoli adesso» (1 gennaio 2027)
+
+Durata di ogni titolo da 5 a 30 secondi o «Mai» (campo `seconds` in `FeaturedFilters`, fuori dal confronto che decide se estrarre titoli nuovi). «Cambia titoli adesso» (ordini Casuale e Dinamico) estrae subito altri titoli, evitando quelli mostrati. Usa le librerie delle righe «Aggiunti di recente» dell'ultima Home (`homeLibraries` in `DrawnTitles`). Limite di 8 secondi. Test: quelli dei contenuti in evidenza e `FeaturedSettingsTest`. **Non provato** su TV.
+
+*Rimozione*: con la nuova interfaccia.
+
+## 53. Contenuti in evidenza: età e qualità dello sfondo (1 gennaio 2027)
+
+Campi `ratings` e `backdrop` in `FeaturedFilters`; i filtri già salvati restano validi. Nuovo `ui/redesign/home/FeaturedBackdrops.kt`: misure da `/Items/{id}/Images`, al massimo 60 richieste per estrazione, 4 alla volta, salvate sul dispositivo. Il filtro per età c'era già in librerie, preferiti, raccolte, playlist, generi, studi, righe della Home e Scopri: non aggiunto altrove.
+
+**Limiti**: si guardano al massimo 60 candidati, quindi «nessun titolo» può comparire anche se ne esistono di più vecchi; con un server lento il controllo può superare gli 8 secondi (le misure lette restano); cambiando i filtri a server spento la fascia può restare vuota. Test: `FeaturedBackdropsTest` e quelli dei contenuti in evidenza. **Non provato** con un server vero.
+
+*Rimozione*: con la nuova interfaccia.
+
+## 54. Icone delle librerie (1 gennaio 2027)
+
+25 icone smussate, scelta per server e utente (preferenze `personal_menu_icons` sul dispositivo; niente proto né Room), icona automatica da nome, contenuto e tipo (`DESIGN_SYSTEM.md`, «Menu principale»). Sostituisce la regola dell'80% con la stella della voce 49. «Per tutti» = sigle a cui il server dà punteggio 0. File: `ui/redesign/menu/{LibraryIcons,AnimationLibraries,MenuIcons,MainMenuScaffold}.kt`, `ui/redesign/settings/LibraryIconsPanel.kt`, `AppSettingsPage.kt`, `NewInterface.kt`, poche righe in `preferences/AppPreference.kt`, `personal/res/drawable/personal_ic_*`, `personal_strings_icons.xml`. Test: `LibraryIconsTest`, `LibraryIconsPanelTest`, `MainMenuTest`. **Non provato** su TV.
+
+*Rimozione*: con la nuova interfaccia.
+
 ## Modifiche per l'indipendenza dell'applicazione (riepilogo)
 
 Nessun'altra modifica al codice dell'app. L'indipendenza è ottenuta con: applicationId/etichetta propri, chiave propria, updater disattivato. Restano invariati e puntano ancora all'upstream: l'URL di default dell'aggiornamento in `AppPreference.UpdateUrl` e i commenti con link GitHub (inerti con updater disattivato); Discover/Seerr (`DISCOVER_ENABLED`) segue il flavor.

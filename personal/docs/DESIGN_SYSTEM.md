@@ -61,11 +61,15 @@ Raggi: 4 (immagini), 8 (pannelli), 12 (popup). Spazi 4, 8, 16, 24, 48; margine d
 
 Nei contenuti in evidenza titolo e riga dei dati non superano la larghezza della trama (`PlotWidth`, 500 dp): il titolo si rimpicciolisce e sta in due righe, i dati in una.
 
+**Durata e filtri**: ogni titolo resta da 5 a 30 secondi (8 di base) oppure non passa da solo («Mai»: lineetta piena, si cambia con ← e →). Quando un filtro è controllato dopo (qualità dello sfondo) il numero dei titoli non si mostra.
+
 **Il focus resta sul tasto scelto** finché non lo muove l'utente, anche se il tasto si sposta perché altri compaiono o spariscono (ogni tasto e voce del menu principale ha la sua identità, `FocusKeeper.kt`). Se sparisce proprio quello, va al più vicino della stessa riga, salvo dove la pagina sceglie già (Scopri: il tasto principale). Una riga nuova con tasti che cambiano usa `NamedKeys` o `rememberFocusKeeper`.
 
 Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo tasto resta bianco e gli altri scendono al 45%. Ciò che non è disponibile non compare.
 
 ## Schede
+
+Nelle schede di film e serie (anche aperte da Scopri) le copertine di «Simili a questo», delle raccolte e di «Scopri» **non hanno titolo e anno sotto**: li dice la parte alta per la copertina con il focus, e il lettore dello schermo li legge. Senza locandina il nome è dentro il riquadro. L'ultima copertina di una raccolta è scurita, con «Apri raccolta». Episodi, extra, capitoli, cast e le altre pagine tengono le scritte.
 
 - Focus: ingrandimento 1,06, filo bianco di 2 dp attorno all'immagine, altre schede della riga al 62%. È solo disegno: nessuna nuova composizione.
 - **Tasto tenuto**: la riga scorre a velocità costante, una scheda ogni 150 ms, e al rilascio frena su una scheda intera. La pressione singola risponde subito (`FocusRow.kt`).
@@ -95,8 +99,9 @@ Aspetto rivisto il 31 dicembre 2026 (`menu/MainMenuPanel.kt`, `menu/MenuIcons.kt
 - **Colori**: a riposo bianco al 70%; la sezione corrente bianca piena e semigrassetto, anche con il focus altrove; con il focus scuro su bianco.
 - **Profilo**: foto tonda di 24 dp centrata sulla colonna delle icone (senza foto, `personal_ic_person`), nome al bianco 85%. Il focus iniziale non è mai lì, ma sulla sezione corrente.
 - **Gruppi**: profilo; In riproduzione, Cerca, Home, Scopri; librerie; Preferiti, altre voci e Impostazioni. 12 dp sotto il profilo, 10 tra gli altri.
-- **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Scopri: la bussola (`personal_ic_compass`), solo qui. Librerie per tipo; prima il nome: con «anime» la stella, con «documentar» il globo; poi l'animazione, poi il tipo.
-- **Librerie di animazione** (`menu/AnimationLibraries.kt`): una libreria di film o serie con almeno 5 titoli, di cui l'80% o più con genere «Animazione», «Animation» o «Anime», ha la stella. Al server si chiedono solo due numeri (film o serie, mai episodi; un titolo con più generi conta una volta), 3 secondi dopo che la Home è pronta, al massimo un tentativo al giorno per libreria. Il risultato resta sul dispositivo, per server e utente; se il server non risponde vale l'ultimo, altrimenti l'icona del tipo. Il menu non aspetta mai e le icone non cambiano mentre è aperto. Nei log nessun nome, titolo o indirizzo.
+- **Icone**: ogni voce ne ha una, decorativa (il lettore dello schermo legge il nome). Disegni smussati su griglia 24, tratto 1,7 (1,5 in occhiali 3D e fiore di ciliegio), un solo colore, vuoti trasparenti; Home e Impostazioni hanno nel menu disegni propri (`personal_ic_menu_home`, `personal_ic_menu_settings`). Scopri: la bussola (`personal_ic_compass`), solo qui.
+- **Icona di una libreria**: quella scelta a mano («Icone delle librerie», 25 disegni in griglia 5 × 5, per server e utente); altrimenti la prima regola che vale: nome con «anime» fiore di ciliegio, con «documentar» globo; più di metà dei titoli di animazione: se almeno metà di questi è anime fiore, altrimenti TV che sorride (serie) o palla (film); solo film, più di metà per tutti o più di metà di genere famiglia: mongolfiera; il tipo. La stella si ha solo a scelta.
+- **Conteggio** (`menu/AnimationLibraries.kt`): almeno 5 titoli; al server solo numeri, 3 secondi dopo la Home, una volta al giorno per libreria; il risultato resta sul dispositivo. Se il server non risponde resta l'icona di prima. Il menu non aspetta mai e le icone non cambiano mentre è aperto. Nei log nessun nome o indirizzo.
 
 ## Indietro nelle schede dei titoli
 

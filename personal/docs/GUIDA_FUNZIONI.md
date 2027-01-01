@@ -34,6 +34,11 @@ Il nome di un tasto del player sta su una riga: dev'essere corto anche in italia
 5. **Posizione.** Aggiungerla alla lista giusta in `AppPreference.kt` (`ExoPlayerSettings`, `SkipSegmentPreferences`, `advancedPreferences`…). La nuova interfaccia e l'originale leggono le stesse liste. Dal 29 dicembre 2026: audio e sottotitoli (lingue preferite, lingua originale, cambio audio, tornando indietro, stile) stanno nel gruppo «Audio e sottotitoli» di `basicPreferences`, il salto dei segmenti in «Riproduzione» e i contenuti in evidenza in «Impostazioni profilo utente» della pagina principale, non più in Avanzate. `SettingsListsTest` controlla che mostrino le stesse righe.
 6. **Testi.** Inglese in `personal/res/values/personal_strings.xml`, italiano in `personal/res/values-it/personal_strings.xml`, nomi `personal_…`. Non toccare gli `strings.xml` di upstream; riusare i testi che esistono già. La spiegazione dice che cosa cambia per chi guarda, in una frase. `summaryOn`/`summaryOff` servono solo se dicono più di «attivato/disattivato».
 
+## Icone delle librerie e copertine nelle schede
+
+- Un'icona nuova: il drawable e la voce in `LibraryIcon` (`P/ui/redesign/menu/LibraryIcons.kt`); l'`id` salvato non si cambia mai. Le regole automatiche sono in `automaticIcon` (`MenuIcons.kt`) e `libraryContent` (`AnimationLibraries.kt`).
+- Nelle schede di film e serie le copertine sono senza scritte (`MovieRows.kt`): una riga nuova di copertine lì segue la stessa regola.
+
 ## Focus, telecomando, testi, fluidità
 
 - **Focus**: PLAYBACK_UI «Focus» e «Pannelli». Il primo tasto della riga ha `left = FocusRequester.Cancel`, tutti hanno `up = focus.play`. Un pannello si apre sulla voce in uso e, chiudendosi, rende il focus al suo tasto. Non togliere mai dallo schermo l'elemento che ha il focus.
