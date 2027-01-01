@@ -25,6 +25,7 @@ import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.redesign.LocalMainMenu
 import com.github.damontecres.wholphin.ui.redesign.MainMenu
 import com.github.damontecres.wholphin.ui.redesign.dialogs.LocalPanelWindows
+import com.github.damontecres.wholphin.ui.redesign.home.BackdropQuality
 import com.github.damontecres.wholphin.ui.redesign.home.FEATURED_NEVER
 import com.github.damontecres.wholphin.ui.redesign.home.FEATURED_SECONDS
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedFilters
@@ -79,6 +80,7 @@ class FeaturedSettingsTest {
             coEvery { save(any()) } answers { saved = firstArg() }
             coEvery { languages(any(), any(), any()) } returns
                 listOf(FilterValueOption("Inglese", listOf("eng")), FilterValueOption("Italiano", listOf("it", "ita")))
+            coEvery { ratings(any(), any()) } returns listOf("T", "6+", "14+")
             coEvery { qualities(any()) } answers { this@FeaturedSettingsTest.qualities }
             coEvery { count(any()) } answers {
                 val asked = firstArg<FeaturedFilters>()
@@ -156,7 +158,7 @@ class FeaturedSettingsTest {
         assertEquals(1, dialogs())
         press(Key.Back)
         focused("Serie TV")
-        line(2, 1)
+        line(2, 2)
         press(Key.DirectionCenter)
         press(Key.DirectionUp, 3)
         press(Key.DirectionCenter)
@@ -210,7 +212,7 @@ class FeaturedSettingsTest {
     @Test
     fun whileChoosingItSaysHowManyAreLeft() {
         show()
-        line(2, 1)
+        line(2, 2)
         press(Key.DirectionCenter)
         settle {
             composeTestRule
@@ -228,7 +230,7 @@ class FeaturedSettingsTest {
     fun withoutAnAnswerNothingIsSaidOfHowMany() {
         coEvery { titles.count(any()) } throws IllegalStateException("offline")
         show()
-        line(2, 1)
+        line(2, 2)
         press(Key.DirectionCenter)
         coVerify(timeout = 5000) { titles.count(any()) }
         composeTestRule.waitForIdle()
@@ -242,7 +244,7 @@ class FeaturedSettingsTest {
         // The titles of always are not checked
         coVerify(exactly = 0) { titles.find(any()) }
         assertTrue(composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isEmpty())
-        line(2, 6)
+        line(2, 8)
         press(Key.DirectionCenter)
         settle { composeTestRule.onAllNodes(hasText("Nessun titolo", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithTag("featured_unwatched").assertIsFocused()
@@ -254,7 +256,7 @@ class FeaturedSettingsTest {
     @Test
     fun theLanguagesAreChosenAsInTheLibraries() {
         show()
-        line(2, 4)
+        line(2, 6)
         focused("Lingua audio")
         focused("Qualsiasi")
         press(Key.DirectionCenter)
@@ -263,7 +265,7 @@ class FeaturedSettingsTest {
         settle { saved.audioLanguages == setOf("it", "ita") }
         press(Key.Back)
         focused("Italiano")
-        line(2, 5)
+        line(2, 7)
         focused("Lingua sottotitoli")
     }
 
@@ -271,7 +273,7 @@ class FeaturedSettingsTest {
     fun aLanguageTheServerNoLongerHasIsTakenOutAlone() {
         saved = FeaturedFilters(audioLanguages = setOf("it", "ita", "fra"))
         show()
-        line(2, 4)
+        line(2, 6)
         focused("Francese, Italiano")
         press(Key.DirectionCenter)
         // "Qualsiasi", then "Francese", which the server does not offer, then the others
@@ -287,7 +289,7 @@ class FeaturedSettingsTest {
     fun oneLineForTheGenres() {
         saved = FeaturedFilters(genres = setOf(uuid("Azione"), uuid("Giallo")), excludedGenres = setOf(uuid("Giallo")))
         show()
-        line(2, 3)
+        line(2, 4)
         // Saved both as wanted & as left out: left out
         focused("1 scelto, 1 escluso")
         press(Key.DirectionCenter)
@@ -306,7 +308,7 @@ class FeaturedSettingsTest {
         show()
         line(1, 0)
         focused("Film")
-        line(2, 6)
+        line(2, 8)
         press(Key.DirectionCenter)
         settle { !saved.onlyUnwatched }
         assertEquals(setOf(uuid("Film")), saved.libraries)
@@ -385,6 +387,51 @@ class FeaturedSettingsTest {
             composeTestRule.onAllNodes(hasText("restano i titoli di prima", true)).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithTag("featured_redraw").assertIsFocused()
+    }
+
+    @Test
+    fun oneAgeOrMore() {
+        saved = FeaturedFilters(minRating = 7)
+        show()
+        line(2, 5)
+        focused("Classificazione per età")
+        focused("Qualsiasi")
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        settle { saved.ratings == setOf("T", "6+") }
+        assertEquals(1, dialogs())
+        press(Key.Back)
+        focused("T, 6+")
+        assertEquals(7, saved.minRating)
+        line(0, 3)
+        press(Key.DirectionCenter)
+        settle { saved == FeaturedFilters() }
+    }
+
+    @Test
+    fun theBackdropHasNoCount() {
+        show()
+        line(2, 1)
+        focused("Qualità minima dello sfondo")
+        settle { composeTestRule.onAllNodes(hasText("Viene controllata dopo", true)).fetchSemanticsNodes().isNotEmpty() }
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp, 4)
+        press(Key.DirectionCenter)
+        settle { saved.backdrop == BackdropQuality.UHD }
+        focused("4K")
+        line(2, 2)
+        press(Key.DirectionCenter)
+        Thread.sleep(1500)
+        composeTestRule.waitForIdle()
+        assertTrue(composeTestRule.onAllNodes(hasText(" su ", true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        coVerify(exactly = 0) { titles.count(any()) }
+        press(Key.Back)
+        line(0, 3)
+        press(Key.DirectionCenter)
+        settle { saved == FeaturedFilters() }
     }
 
     @Test

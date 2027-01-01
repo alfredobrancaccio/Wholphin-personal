@@ -13,6 +13,7 @@ import com.github.damontecres.wholphin.data.filter.CommunityRatingFilter
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
 import com.github.damontecres.wholphin.data.filter.ItemFilterBy
+import com.github.damontecres.wholphin.data.filter.OfficialRatingFilter
 import com.github.damontecres.wholphin.data.filter.PlayedFilter
 import com.github.damontecres.wholphin.data.filter.SubtitleLanguageFilter
 import com.github.damontecres.wholphin.data.filter.YearFilter
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.yearApi
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -58,6 +60,7 @@ import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.random.Random
 
 /** How long each title is shown before the next one, in seconds */
 internal const val FEATURED_SECONDS = 8
@@ -119,6 +122,10 @@ data class FeaturedFilters(
     val subtitleLanguages: Set<String> = emptySet(),
     /** How long each title stays, [FEATURED_NEVER] not to move on. Only how it looks, see [chosen] */
     val seconds: Int = FEATURED_SECONDS,
+    /** The age classifications of the server, any of which a title has, none for any */
+    val ratings: Set<String> = emptySet(),
+    /** Of the image shown behind the title, not of the video as [quality] */
+    val backdrop: BackdropQuality = BackdropQuality.ANY,
 ) {
     /** What decides which titles: to compare, & to ask for them */
     val chosen: FeaturedFilters get() = copy(showReason = false, seconds = FEATURED_SECONDS)
@@ -130,6 +137,9 @@ data class FeaturedFilters(
 /** From a small answer: only what the server cannot leave out */
 private const val CHECKED_HERE = 30
 private const val SIMILAR_ASKED = 12
+
+/** From a library, when some are to be left out for their image */
+private const val BACKDROP_CANDIDATES = 60
 
 private val filmsAndSeries = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
 
@@ -204,7 +214,12 @@ internal fun featuredRequests(
                     // A library which shows its collections would answer with them
                     collapseBoxSetItems = false,
                     fields = HomeItemFields + ItemFields.DATE_CREATED,
-                    limit = if (more) maxOf(CHECKED_HERE, filters.count * 3) else filters.count,
+                    limit =
+                        when {
+                            filters.backdrop != BackdropQuality.ANY -> maxOf(BACKDROP_CANDIDATES, filters.count * 3)
+                            more -> maxOf(CHECKED_HERE, filters.count * 3)
+                            else -> filters.count
+                        },
                 ),
                 overwriteIncludeTypes = false,
             )
@@ -244,6 +259,7 @@ private fun FeaturedFilters.itemsFilter(thisYear: Int): GetItemsFilter {
     return GetItemsFilter()
         .with(GenreFilter, genres.toList().takeIf { it.isNotEmpty() })
         .with(CommunityRatingFilter, minRating)
+        .with(OfficialRatingFilter, ratings.sorted().takeIf { it.isNotEmpty() })
         .with(PlayedFilter, false.takeIf { onlyUnwatched })
         .with(AudioLanguageFilter, audioLanguages.sorted().takeIf { it.isNotEmpty() })
         .with(SubtitleLanguageFilter, subtitleLanguages.sorted().takeIf { it.isNotEmpty() })
@@ -274,6 +290,8 @@ internal data class FeaturedAnswer(
 internal fun featuredFromAnswers(
     answers: List<FeaturedAnswer>,
     filters: FeaturedFilters,
+    /** The same one gives the same order, also without some of the titles */
+    seed: Long = Random.nextLong(),
 ): List<BaseItem> {
     fun List<FeaturedAnswer>.titles(): List<BaseItem> {
         val items =
@@ -284,7 +302,7 @@ internal fun featuredFromAnswers(
             size < 2 -> items
             filters.order == FeaturedOrder.RECENT -> items.sortedByDescending { it.data.dateCreated }
             filters.order == FeaturedOrder.RATING -> items.sortedByDescending { it.data.communityRating ?: 0f }
-            else -> items.shuffled()
+            else -> items.sortedBy { Random(seed + it.id.leastSignificantBits).nextInt() }
         }
     }
     if (filters.distribution == FeaturedDistribution.NONE) return answers.titles().take(filters.count)
@@ -478,6 +496,59 @@ class FeaturedTitles
         }
 
         /**
+         * The age classifications of the chosen libraries & type, as the filters of the libraries
+         * offer them, empty if the server does not answer
+         */
+        suspend fun ratings(
+            chosen: Set<UUID>,
+            type: FeaturedType,
+        ): List<String> {
+            val parents: Collection<UUID?> = chosen.ifEmpty { setOf(null) }
+            return parents
+                .flatMap { filterOptionCache.getFilterOptionValues(it, OfficialRatingFilter, type.kinds) }
+                .distinctBy { it.name }
+                .sortedWith(compareBy({ it.value as? Int ?: 0 }, { it.name }))
+                .map { it.name }
+        }
+
+        private suspend fun backdropSizes(): BackdropSizes {
+            val current = serverRepository.current.value ?: return BackdropSizes()
+            return try {
+                keyValueService.get(current.user.id, sizesKey(current.server.id), BackdropSizes()).first()
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Cannot read the sizes of the images")
+                BackdropSizes()
+            }
+        }
+
+        /** What [pick] chooses, without the images too small for [filters], see [wideBackdrops] */
+        private suspend fun withBackdrops(
+            filters: FeaturedFilters,
+            pick: (rejected: Set<UUID>) -> List<BaseItem>,
+        ): List<BaseItem> {
+            val minWidth = filters.backdrop.minWidth ?: return pick(emptySet())
+            return wideBackdrops(
+                minWidth = minWidth,
+                known = backdropSizes(),
+                images = { api.imageApi.getItemImageInfos(it).content },
+                keep = { new ->
+                    serverRepository.current.value?.let {
+                        keyValueService.save(it.user.id, sizesKey(it.server.id), backdropSizes().with(new))
+                    }
+                },
+                pick = pick,
+            )
+        }
+
+        /** [items] without those whose image is now too small */
+        suspend fun stillWide(
+            items: List<BaseItem>,
+            filters: FeaturedFilters,
+        ): List<BaseItem> = withBackdrops(filters) { rejected -> items.filter { it.id !in rejected } }
+
+        /**
          * Throws if the server does not answer
          *
          * @param homeLibraries see [featuredRequests]
@@ -647,18 +718,25 @@ class FeaturedTitles
                 dynamicCandidates(server, filters, libraries, serverRepository.currentUser?.id, homeLibraries)
             val today = LocalDate.now().toEpochDay()
             val resting = shownBefore().resting(found.candidates, today)
-            val chosen =
-                avoiding(avoid, filters.count) { avoided, places ->
-                    dynamicPick(
-                        found.candidates.filter { (it.item.id in avoid) == avoided },
-                        places,
-                        filters.distribution,
-                        found.totals,
-                        resting,
-                    )
+            var chosen = emptyList<Candidate>()
+            val items =
+                withBackdrops(filters) { rejected ->
+                    chosen =
+                        avoiding(avoid, filters.count) { avoided, places ->
+                            dynamicPick(
+                                found.candidates.filter {
+                                    it.item.id !in rejected && (it.item.id in avoid) == avoided
+                                },
+                                places,
+                                filters.distribution,
+                                found.totals,
+                                resting,
+                            )
+                        }
+                    chosen.map { it.item }
                 }
             return Draw(
-                chosen.map { it.item },
+                items,
                 chosen.associate {
                     it.item.id to
                         DrawnTitle(it.item.id, it.library, it.kind, it.about, it.fresh, it.newSeason, it.episodes)
@@ -743,12 +821,18 @@ class FeaturedTitles
                     featuredRequests(asked, libraries, serverRepository.currentUser?.id, homeLibraries = homeLibraries)
                         .map { request -> async { counted(filters, request) } }
                         .awaitAll()
+                val seed = Random.nextLong()
                 val items =
-                    avoiding(avoid, filters.count) { avoided, places ->
-                        featuredFromAnswers(
-                            answers.map { answer -> answer.copy(items = answer.items.filter { (it.id in avoid) == avoided }) },
-                            filters.copy(count = places),
-                        )
+                    withBackdrops(filters) { rejected ->
+                        avoiding(avoid, filters.count) { avoided, places ->
+                            featuredFromAnswers(
+                                answers.map { answer ->
+                                    answer.copy(items = answer.items.filter { it.id !in rejected && (it.id in avoid) == avoided })
+                                },
+                                filters.copy(count = places),
+                                seed,
+                            )
+                        }
                     }
                 val of = answers.flatMap { answer -> answer.items.map { it.id to answer.request.parentId } }.toMap()
                 Draw(items, items.associate { it.id to DrawnTitle(it.id, of[it.id]) })
@@ -804,4 +888,6 @@ class FeaturedTitles
         private fun drawnKey(serverId: UUID) = "featured_drawn_$serverId"
 
         private fun shownKey(serverId: UUID) = "featured_shown_$serverId"
+
+        private fun sizesKey(serverId: UUID) = "featured_backdrops_$serverId"
     }

@@ -32,6 +32,7 @@ import com.github.damontecres.wholphin.ui.main.settings.Library
 import com.github.damontecres.wholphin.ui.preferences.ConditionalPreferences
 import com.github.damontecres.wholphin.ui.preferences.PreferenceGroup
 import com.github.damontecres.wholphin.ui.redesign.HomeFeaturedPreference
+import com.github.damontecres.wholphin.ui.redesign.home.BackdropQuality
 import com.github.damontecres.wholphin.ui.redesign.home.FEATURED_NEVER
 import com.github.damontecres.wholphin.ui.redesign.home.FILTERED_TIMEOUT_MS
 import com.github.damontecres.wholphin.ui.redesign.home.FeaturedDistribution
@@ -123,6 +124,11 @@ class FeaturedSettingsViewModel
         private val _subtitles = MutableStateFlow<List<FilterValueOption>>(emptyList())
         val subtitles: StateFlow<List<FilterValueOption>> = _subtitles
 
+        private val _ratings = MutableStateFlow<List<String>>(emptyList())
+
+        /** The age classifications of the chosen libraries & type */
+        val ratings: StateFlow<List<String>> = _ratings
+
         private val asked = MutableStateFlow<FeaturedFilters?>(null)
         private val _count = MutableStateFlow<Pair<Int, Int>?>(null)
 
@@ -131,7 +137,8 @@ class FeaturedSettingsViewModel
 
         /** Counts the titles of [filters] once they stop changing, null to stop */
         fun countFor(filters: FeaturedFilters?) {
-            asked.value = filters
+            // The size of the images is checked only later: a number without it would be wrong
+            asked.value = filters?.takeIf { it.backdrop == BackdropQuality.ANY }
         }
 
         init {
@@ -149,6 +156,7 @@ class FeaturedSettingsViewModel
                     libraries,
                     ::Pair,
                 ).collectLatest { (chosen, _) ->
+                    _ratings.value = orNull("ratings") { titles.ratings(chosen.first, chosen.second) }.orEmpty()
                     _audio.value =
                         orNull("audio languages") { titles.languages(AudioLanguageFilter, chosen.first, chosen.second) }.orEmpty()
                     _subtitles.value =
@@ -282,6 +290,8 @@ internal data class FeaturedSettings(
     /** Whether there are languages to choose, or some are chosen */
     val audio: Boolean = false,
     val subtitles: Boolean = false,
+    /** The same for the age classifications */
+    val ages: Boolean = false,
 )
 
 private fun line(title: Int) = AppClickablePreference<FeaturedSettings>(title)
@@ -293,6 +303,8 @@ private val Type = line(R.string.personal_featured_type)
 private val Rating = line(R.string.personal_featured_rating)
 private val Quality = line(R.string.personal_featured_quality)
 private val Genres = line(R.string.genres)
+private val Age = line(R.string.official_rating)
+private val Backdrop = line(R.string.personal_featured_backdrop)
 private val Audio = line(R.string.personal_filter_audio_language)
 private val Subtitles = line(R.string.personal_filter_subtitle_language)
 private val FromYear = line(R.string.personal_featured_from_year)
@@ -326,7 +338,8 @@ private val groups =
             preferences = emptyList(),
             conditionalPreferences =
                 listOf(
-                    ConditionalPreferences({ it.shown }, listOf(Quality, Rating, FromYear, Genres)),
+                    ConditionalPreferences({ it.shown }, listOf(Quality, Backdrop, Rating, FromYear, Genres)),
+                    ConditionalPreferences({ it.shown && it.ages }, listOf(Age)),
                     ConditionalPreferences({ it.shown && it.audio }, listOf(Audio)),
                     ConditionalPreferences({ it.shown && it.subtitles }, listOf(Subtitles)),
                     ConditionalPreferences({ it.shown }, listOf(Unwatched)),
@@ -379,6 +392,7 @@ fun FeaturedSettingsPage(
     val audio by viewModel.audio.collectAsStateWithLifecycle()
     val subtitles by viewModel.subtitles.collectAsStateWithLifecycle()
     val redraw by viewModel.redraw.collectAsStateWithLifecycle()
+    val ages by viewModel.ratings.collectAsStateWithLifecycle()
 
     SettingsLayout(
         title = stringResource(R.string.personal_home_featured),
@@ -390,6 +404,7 @@ fun FeaturedSettingsPage(
                 filters = now,
                 audio = audio.isNotEmpty() || now.audioLanguages.isNotEmpty(),
                 subtitles = subtitles.isNotEmpty() || now.subtitleLanguages.isNotEmpty(),
+                ages = ages.isNotEmpty() || now.ratings.isNotEmpty(),
             )
         },
         modifier = modifier,
@@ -473,6 +488,18 @@ fun FeaturedSettingsPage(
             }
 
             // Values with an order are scrolled on their line
+            Backdrop -> {
+                SelectorRow(
+                    title = title,
+                    description = stringResource(R.string.personal_featured_backdrop_about),
+                    options = BackdropQuality.entries,
+                    value = filters.backdrop,
+                    label = { stringResource(it.label) },
+                    onSelect = { value -> viewModel.change { it.copy(backdrop = value) } },
+                    modifier = rowModifier,
+                )
+            }
+
             Rating -> {
                 SelectorRow(
                     title = title,
@@ -543,6 +570,16 @@ fun FeaturedSettingsPage(
 
                                 Genres -> {
                                     genresValue(GenreMarks(filters.genres, filters.excludedGenres))
+                                }
+
+                                Age -> {
+                                    if (filters.ratings.isEmpty()) {
+                                        stringResource(R.string.personal_featured_any)
+                                    } else {
+                                        // In the order of the panel
+                                        (ages.filter { it in filters.ratings } + (filters.ratings - ages.toSet()))
+                                            .joinToString(", ")
+                                    }
                                 }
 
                                 Audio -> {
@@ -627,6 +664,12 @@ fun FeaturedSettingsPage(
                 all = R.string.personal_featured_all_libraries,
                 set = { it, ids -> it.copy(libraries = ids) },
             )
+        }
+
+        Age -> {
+            Ages(open!!.title, ages, filters.ratings, close) { chosen ->
+                viewModel.change { it.copy(ratings = chosen) }
+            }
         }
 
         Audio -> {
@@ -773,6 +816,35 @@ private fun Languages(
     )
 }
 
+/** As [Languages]: the first line is any, which is none chosen */
+@Composable
+private fun Ages(
+    title: Int,
+    offered: List<String>,
+    chosen: Set<String>,
+    onDismiss: () -> Unit,
+    onChoose: (Set<String>) -> Unit,
+) {
+    // With those chosen which the server no longer has, to take them out
+    val lines = remember(offered) { offered + (chosen - offered.toSet()).sorted() }
+    MultiChoicePanel(
+        title = stringResource(title),
+        options = listOf(stringResource(R.string.personal_featured_any)) + lines,
+        checked = listOf(chosen.isEmpty()) + lines.map { it in chosen },
+        onToggle = { index ->
+            val rating = lines.getOrNull(index - 1)
+            onChoose(
+                when (rating) {
+                    null -> emptySet()
+                    in chosen -> chosen - rating
+                    else -> chosen + rating
+                },
+            )
+        },
+        onDismiss = onDismiss,
+    )
+}
+
 /** Their names if few, else how many */
 @Composable
 private fun chosenNames(
@@ -827,6 +899,16 @@ private val FeaturedType.label
             FeaturedType.ALL -> R.string.personal_featured_type_all
             FeaturedType.MOVIES -> R.string.personal_featured_type_movies
             FeaturedType.SERIES -> R.string.personal_featured_type_series
+        }
+
+private val BackdropQuality.label
+    get() =
+        when (this) {
+            BackdropQuality.ANY -> R.string.personal_featured_any
+            BackdropQuality.HD -> R.string.personal_featured_quality_hd
+            BackdropQuality.FULL_HD -> R.string.personal_featured_quality_1080
+            BackdropQuality.QHD -> R.string.personal_featured_quality_1440
+            BackdropQuality.UHD -> R.string.personal_featured_quality_4k
         }
 
 private val FeaturedQuality.label

@@ -181,7 +181,9 @@ class FeaturedViewModel
             if (filters.order != FeaturedOrder.DYNAMIC) return FilteredTitles(filters, emptyList())
             val before = titles.drawn()?.takeIf { it.filters == filters && it.items.isNotEmpty() }
             return if (before == null) {
-                FilteredTitles(filters, featuredFromRows(rows, filters.count))
+                // The rows know nothing of the age nor of the size of the image: then none
+                val unchecked = filters.ratings.isEmpty() && filters.backdrop == BackdropQuality.ANY
+                FilteredTitles(filters, if (unchecked) featuredFromRows(rows, filters.count) else emptyList())
             } else {
                 FilteredTitles(filters, before.items.map { BaseItem(it, false) }, before.titles.associateBy { it.id })
             }
@@ -198,12 +200,14 @@ class FeaturedViewModel
                 if (before == null) {
                     titles.draw(filters, homeLibraries)
                 } else {
-                    val still =
+                    val good =
                         if (dynamic) {
                             titles.stillGood(before.titles)
                         } else {
                             titles.refresh(before.titles.map { it.id }, filters)
                         }
+                    // An image may have been changed since
+                    val still = titles.stillWide(good, filters)
                     if (still.size >= before.titles.size) {
                         Draw(still, before.titles.associateBy { it.id })
                     } else {

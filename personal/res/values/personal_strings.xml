@@ -304,4 +304,6 @@
     <string name="personal_featured_redraw_working">Updating…</string>
     <string name="personal_featured_redraw_done">Titles updated</string>
     <string name="personal_featured_redraw_failed">The server does not answer: the previous titles stay</string>
+    <string name="personal_featured_backdrop">Minimum background image quality</string>
+    <string name="personal_featured_backdrop_about">The large image behind the title, not the video. It is checked afterwards: the title counts do not include it</string>
 </resources>

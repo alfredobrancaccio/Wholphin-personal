@@ -7,6 +7,7 @@ import com.github.damontecres.wholphin.data.CurrentUser
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.filter.FilterValueOption
 import com.github.damontecres.wholphin.data.filter.GenreFilter
+import com.github.damontecres.wholphin.data.filter.OfficialRatingFilter
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
 import com.github.damontecres.wholphin.data.model.HomeRowViewOptions
@@ -21,9 +22,11 @@ import com.github.damontecres.wholphin.util.GetItemsRequestHandler
 import com.github.damontecres.wholphin.util.HomeRowLoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,10 +38,13 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.Response
+import org.jellyfin.sdk.api.client.extensions.imageApi
+import org.jellyfin.sdk.api.operations.ImageApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.ImageInfo
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.NameGuidPair
@@ -377,7 +383,7 @@ class FeaturedFiltersTest {
 
     private fun viewModel() = FeaturedViewModel(mockk(), mockk(relaxed = true), titles(), FeaturedVisits(KeyValueService(store)))
 
-    private fun titles(): FeaturedTitles {
+    private fun titles(api: ApiClient = mockk(relaxed = true)): FeaturedTitles {
         val server =
             mockk<ServerRepository>(relaxed = true) {
                 every { current } returns
@@ -393,7 +399,6 @@ class FeaturedFiltersTest {
             mockk<NavDrawerService> {
                 every { state } returns MutableStateFlow(NavDrawerItemState(allLibraries = listOf(films, series)))
             }
-        val api = mockk<ApiClient>(relaxed = true)
         return FeaturedTitles(api, server, KeyValueService(store), drawer, genres)
     }
 
@@ -590,6 +595,90 @@ class FeaturedFiltersTest {
                     .titles.items
                     .map { it.id },
             )
+        }
+
+    @Test
+    fun theAgeGoesToTheServerWithEveryOrderAndCounts() =
+        runBlocking {
+            val one = FeaturedFilters(ratings = setOf("T"))
+            assertTrue(one.asksServer)
+            FeaturedOrder.entries.forEach { order ->
+                ask(one.copy(order = order, ratings = setOf("T", "6+"))).forEach {
+                    assertEquals(listOf("6+", "T"), it.officialRatings?.toList())
+                }
+            }
+            assertNull(ask(FeaturedFilters()).first().officialRatings)
+            // The server leaves out those without one
+            titles().count(one)
+            titles().find(one.copy(order = FeaturedOrder.DYNAMIC))
+            assertTrue(asked.filter { it.parentId != null }.all { it.officialRatings?.toList() == listOf("T") })
+        }
+
+    @Test
+    fun theAgesAreThoseOfTheChosenLibrariesAndType() =
+        runBlocking {
+            val movies = listOf(BaseItemKind.MOVIE)
+            coEvery { genres.getFilterOptionValues(films.itemId, OfficialRatingFilter, movies) } returns
+                listOf(FilterValueOption("14+", 14), FilterValueOption("T", 0))
+            coEvery { genres.getFilterOptionValues(series.itemId, OfficialRatingFilter, movies) } returns
+                listOf(FilterValueOption("6+", 6), FilterValueOption("T", 0))
+            val chosen = setOf(films.itemId, series.itemId)
+            assertEquals(listOf("T", "6+", "14+"), titles().ratings(chosen, FeaturedType.MOVIES))
+        }
+
+    @Test
+    fun filtersSavedBeforeHaveNeitherAgeNorBackdrop() {
+        val saved = Json.decodeFromString<FeaturedFilters>("""{"minRating":7,"order":"RANDOM","quality":"UHD"}""")
+        assertEquals(emptySet<String>(), saved.ratings)
+        assertEquals(BackdropQuality.ANY, saved.backdrop)
+        assertEquals(7, saved.minRating)
+        val all = FeaturedFilters(ratings = setOf("T"), backdrop = BackdropQuality.QHD)
+        assertEquals(all, Json.decodeFromString<FeaturedFilters>(Json.encodeToString(all)))
+    }
+
+    @Test
+    fun withoutTheServerTheRowsDoNotStandInForAnAge() {
+        answer = { error("offline") }
+        val rows =
+            listOf(
+                HomeRowLoadingState.Success(
+                    StringStringProvider("Riga"),
+                    listOf(BaseItem(title("B"), false)),
+                    rowType = HomeRowConfig.RecentlyAdded(films.itemId, HomeRowViewOptions()),
+                ),
+            )
+        val home = viewModel()
+        home.loadFiltered(FeaturedFilters(order = FeaturedOrder.DYNAMIC, ratings = setOf("T")), rows)
+        assertTrue(
+            home.filtered.value!!
+                .items
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun theSizesAreAskedOnlyWithALeastQuality() =
+        runBlocking {
+            val api = mockk<ApiClient>(relaxed = true)
+            mockkStatic("org.jellyfin.sdk.api.client.extensions.ApiClientExtensionsKt")
+            val images = mockk<ImageApi>()
+            every { api.imageApi } returns images
+            val widths = mapOf(uuid("A") to 3840, uuid("B") to 1280)
+            coEvery { images.getItemImageInfos(any()) } answers {
+                val width = widths.getValue(firstArg())
+                val info = ImageInfo(imageType = ImageType.BACKDROP, imageIndex = 0, imageTag = "tag", width = width, size = 1)
+                Response(listOf(info), 200, emptyMap())
+            }
+            answer = { listOf(title("A"), title("B")) }
+            val filters = FeaturedFilters(distribution = FeaturedDistribution.NONE, order = FeaturedOrder.RATING)
+            assertEquals(2, titles(api).find(filters).size)
+            coVerify(exactly = 0) { images.getItemImageInfos(any()) }
+            FeaturedOrder.entries.forEach { order ->
+                val found = titles(api).find(filters.copy(order = order, backdrop = BackdropQuality.FULL_HD))
+                assertEquals(order.name, listOf("A"), found.map { it.name })
+            }
+            // Kept on the device: one request for each title
+            coVerify(exactly = 2) { images.getItemImageInfos(any()) }
         }
 
     @Test

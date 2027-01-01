@@ -78,7 +78,7 @@ class FilterOptionCache
         suspend fun getFilterOptionValues(
             parentId: UUID?,
             filterOption: FilterBy<*, *>,
-            /** Wholphin-Personal: the kinds shown, which the languages are asked for */
+            /** Wholphin-Personal: the kinds shown, which the languages & the featured ratings are asked for */
             includeItemTypes: List<BaseItemKind>? = null,
         ): List<FilterValueOption> {
             val cacheKey = FilterOptionCacheKey(serverRepository.currentUser?.id, parentId, filterOption, includeItemTypes)
@@ -142,6 +142,8 @@ class FilterOptionCache
                     .getQueryFiltersLegacy(
                         parentId = parentId,
                         userId = userId,
+                        // Wholphin-Personal: only those of these kinds, if said
+                        includeItemTypes = includeItemTypes,
                     ).content.officialRatings
                     ?.map { r ->
                         val value = ratings[r] ?: 0
