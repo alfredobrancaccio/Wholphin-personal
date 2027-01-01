@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -348,7 +349,7 @@ private fun Panel(
                     .wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset { IntOffset(0, -state.scroll.value) }
             }
-        Box(
+        BoxWithConstraints(
             Modifier
                 // Only drawn again while it comes & goes
                 .graphicsLayer {
@@ -361,14 +362,16 @@ private fun Panel(
                 .then(modifier)
                 .clipToBounds(),
         ) {
+            // At least as high as the screen, so the last group can be at its foot. Longer lists scroll
             Column(
-                modifier = list.padding(vertical = PanelVertical),
+                modifier = list.heightIn(min = maxHeight).padding(vertical = PanelVertical),
             ) {
                 groups.forEachIndexed { number, group ->
                     key(group.key) {
                         if (number > 0) {
                             Spacer(Modifier.height(if (groups[number - 1].key == PROFILE) ProfileGap else GroupGap))
                         }
+                        if (group.key == SETTINGS_GROUP) Spacer(Modifier.weight(1f))
                         Column(if (live) Modifier.testTag("menu_group_${group.key}") else Modifier) {
                             group.entries.forEach {
                                 // By name: some come later, such as what is playing

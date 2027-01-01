@@ -432,9 +432,9 @@ class MainMenuTest {
         assertEquals(36.dp, tops[2] - tops[1])
         assertEquals(46.dp, tops[4] - tops[3])
         assertEquals(48.dp, tops[1] - tops[0])
-        // Favorites, what was put aside & the settings are one group
+        // Favorites & what was put aside are one group, the settings are on their own
         assertEquals(36.dp, tops[7] - tops[6])
-        assertEquals(36.dp, tops[9] - tops[8])
+        assertTrue(tops[9] - tops[8] >= 46.dp)
         press(Key.DirectionDown, Key.DirectionDown)
         focused("menu_${libraries(2)[0].id}")
         press(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown)
@@ -447,13 +447,53 @@ class MainMenuTest {
         focused("card_0")
     }
 
+    private fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+
+    @Test
+    fun theSettingsStayAtTheFootWithFewEntries() {
+        show()
+        press(Key.DirectionLeft)
+        val foot = bounds("main_menu").bottom - 22.dp
+        assertEquals(foot, bounds("menu_settings").bottom)
+        // The rest is where it was, from the top
+        assertEquals(22.dp, bounds("menu_profile").top)
+        val home = bounds("menu_home")
+        // Down from the last entry gets there, up goes back to it
+        press(List(8) { Key.DirectionDown })
+        focused("menu_settings")
+        press(Key.DirectionUp)
+        focused("menu_${libraries(2)[1].id}")
+        // An entry coming while it is open moves neither them nor the focus
+        items = items.copy(nowPlayingEnabled = true, nowPlayingTitle = "Un brano")
+        settle()
+        composeTestRule.onNodeWithTag("menu_now_playing").assertExists()
+        assertEquals(foot, bounds("menu_settings").bottom)
+        focused("menu_${libraries(2)[1].id}")
+        items = items.copy(nowPlayingEnabled = false)
+        settle()
+        assertEquals(home, bounds("menu_home"))
+    }
+
+    @Test
+    fun withTooManyEntriesTheSettingsEndTheList() {
+        items = NavDrawerItemState(items = libraries(30))
+        show()
+        press(Key.DirectionLeft)
+        press(List(40) { Key.DirectionDown })
+        focused("menu_settings")
+        assertEquals(10.dp, bounds("menu_settings").top - bounds("menu_${libraries(30)[29].id}").bottom)
+        press(Key.DirectionUp)
+        focused("menu_${libraries(30)[29].id}")
+    }
+
     @Test
     fun aGroupWithNothingIsNotThere() {
         items = NavDrawerItemState()
         show()
         press(Key.DirectionLeft)
         composeTestRule.onNodeWithTag("menu_group_libraries").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("menu_group_more").assertExists()
+        composeTestRule.onNodeWithTag("menu_group_more").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("menu_group_settings").assertExists()
     }
 
     /** The proportions chosen by the owner */

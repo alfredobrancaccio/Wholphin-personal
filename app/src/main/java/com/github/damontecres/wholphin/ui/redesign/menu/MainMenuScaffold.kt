@@ -105,6 +105,9 @@ internal const val NOW_PLAYING_INDEX = -3
 
 internal const val PROFILE = "profile"
 
+/** The group the menu keeps at the foot of the screen */
+internal const val SETTINGS_GROUP = "settings"
+
 private const val GROUPS_REFRESH_MS = 10_000L
 
 /**
@@ -599,8 +602,10 @@ internal fun MainMenuScaffold(
                     MenuGroup(PROFILE, listOf(profile)),
                     MenuGroup("main", first),
                     MenuGroup("libraries", libraries.map { entry(it.first, it.second) }),
-                    // Favorites, what the user put aside & the settings
-                    MenuGroup("more", last + settings),
+                    // Favorites & what the user put aside
+                    MenuGroup("more", last),
+                    // Alone, at the foot of the screen
+                    MenuGroup(SETTINGS_GROUP, settings),
                 )
             shownLast[0] = MenuContent(groups)
         }
