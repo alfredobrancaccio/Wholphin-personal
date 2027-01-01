@@ -1,6 +1,7 @@
 package com.github.damontecres.wholphin.ui.redesign
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -256,11 +257,34 @@ fun SeriesContent(
 
     val logoUrl = rememberSizedLogoUrl(series).takeIf { showLogos }
 
+    // The focus is on an episode, or on its way there: the episode takes the place of all above the seasons
+    val onEpisode = {
+        memory.focused.startsWith("episode:") ||
+            (currentState.entry?.focus == true && presses == 0 && currentState.entry?.id != appliedEntry)
+    }
+    val covered by remember { derivedStateOf(onEpisode) }
+    // Opened or taken up again there, it is there at once
+    val change = remember { Animatable(if (onEpisode()) 1f else 0f) }
+    LaunchedEffect(covered) {
+        val to = if (covered) 1f else 0f
+        if (presses == 0) change.snapTo(to) else change.animateTo(to, tween(Motion.MOVE_MS))
+    }
+    // The darkening behind goes as far as a wider plot
+    var plotWidth by remember { mutableStateOf(RedesignTokens.PlotWidth) }
+    val margin = LocalStartMargin.current
+    val reach = remember { Animatable(1f) }
+    val wanted = if (covered) (margin + plotWidth) / (margin + RedesignTokens.PlotWidth) else 1f
+    LaunchedEffect(wanted) {
+        if (presses == 0) reach.snapTo(wanted) else reach.animateTo(wanted, tween(Motion.MOVE_MS))
+    }
+    // The one shown, kept while it leaves
+    val shownEpisode = remember { arrayOfNulls<BaseItem>(1) }
+
     LiftLayout(
         rows = rows,
         places = LiftPlaces.Series,
         modifier =
-            modifier.pageVeil(PageVeil.Series).onPreviewKeyEvent {
+            modifier.pageVeil(PageVeil.Series) { reach.value }.onPreviewKeyEvent {
                 if (it.type == KeyEventType.KeyDown && it.key != Key.Back) presses++
                 false
             },
@@ -288,10 +312,36 @@ fun SeriesContent(
                 // Opened on an episode & not touched yet: Back leaves at once
                 isOn = { !(untouched && openedOnEpisode) },
             ),
+        panel =
+            LiftPanel(
+                on = { covered },
+                progress = { change.value },
+                top = EpisodeStoryTop,
+                gap = EpisodeStoryGap,
+            ) {
+                val focused = memory.focused
+                val index =
+                    if (focused.startsWith("episode:")) focused.substringAfter(':').toInt() else entryEpisode
+                if (covered && !state.episodesLoading) {
+                    state.episodes
+                        .takeIf { index in it.indices }
+                        ?.get(index)
+                        ?.let { shownEpisode[0] = it }
+                }
+                // Wholphin-Personal: "No spoilers"
+                shownEpisode[0]?.let { spoilerFree(it) }?.let { episode ->
+                    val streams = state.chosenStreams?.takeIf { it.first == episode.id }?.second
+                    EpisodeStory(
+                        episode = episode,
+                        streams = remember(streams, resources) { episodeStreamLine(resources, streams) },
+                        moving = { change.value == 1f },
+                        onPlotWidth = { plotWidth = it },
+                    )
+                }
+            },
         story = { lifted, level ->
-            val onEpisodes = memory.focused.startsWith("episode:")
-            if (lifted || onEpisodes) {
-                SeriesRowStory(series, state, collectionRows, memory.focused, showLogos, level, compact = lifted)
+            if (lifted) {
+                SeriesRowStory(series, state, collectionRows, memory.focused, showLogos, level)
             } else {
                 Story(
                     title = series.title.orEmpty(),
@@ -318,14 +368,7 @@ fun SeriesContent(
                     resumable -> stringResource(R.string.resume) + " " + number
                     else -> stringResource(R.string.play) + " " + number
                 }
-            // Of the episode with the focus, as soon as they are known
-            val onChosen by
-                remember(state.chosenStreams, state.episodes) {
-                    val at = state.episodes.indexOfFirst { it != null && it.id == state.chosenStreams?.first }
-                    derivedStateOf { at >= 0 && memory.focused == "episode:$at" }
-                }
-            val streams = state.chosenStreams?.second.takeIf { onChosen }
-            CommandRow(remember(streams, resources) { streamLine(resources, streams) }) {
+            CommandRow(null) {
                 MainKey(
                     label = label,
                     remaining =
@@ -423,11 +466,7 @@ private const val PLOT_LINES = 2
 /** Some ten seconds, as [requestFocusUntilTaken] */
 private const val FOCUS_FRAMES = 600
 
-/**
- * The story while a row has the focus: only an episode or another title change it
- *
- * @param compact the row took the place of the commands. On the episodes they stay, with the whole story
- */
+/** The story while a row below the episodes has the focus: only another title changes it */
 @Composable
 private fun SeriesRowStory(
     series: BaseItem,
@@ -436,7 +475,6 @@ private fun SeriesRowStory(
     focused: String,
     showLogos: Boolean,
     level: StoryLevel,
-    compact: Boolean,
 ) {
     val row = focused.substringBefore(':')
     val index = focused.substringAfter(':', "").toIntOrNull() ?: 0
@@ -448,28 +486,6 @@ private fun SeriesRowStory(
         return
     }
     when (row) {
-        "episode" -> {
-            // Wholphin-Personal
-            val episode =
-                state.episodes
-                    .takeIf { index in it.indices }
-                    ?.get(index)
-                    ?.let { spoilerFree(it) }
-            if (episode != null) {
-                Story(
-                    title = episode.name.orEmpty(),
-                    compact = compact,
-                    level = level,
-                    kicker = series.title,
-                    plot = episode.data.overview,
-                    plotLines = PLOT_LINES,
-                    details = { TitleData(episode, remaining = true) },
-                )
-            } else {
-                TitleStory(series, showLogos, emptyList(), level, state.seasons.size)
-            }
-        }
-
         "similar" -> {
             state.similar.getOrNull(index)?.let { ItemStory(it, showLogos, rested, level) }
         }
@@ -478,7 +494,7 @@ private fun SeriesRowStory(
             state.discovered.getOrNull(index)?.let { DiscoverStory(it, showLogos, rested, level) }
         }
 
-        // Seasons & extras are of the series, which stays above
+        // Extras are of the series, which stays above
         else -> {
             TitleStory(series, showLogos, emptyList(), level, state.seasons.size)
         }

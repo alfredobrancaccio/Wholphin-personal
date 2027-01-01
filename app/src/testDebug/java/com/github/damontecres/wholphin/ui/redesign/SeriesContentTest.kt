@@ -80,6 +80,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 
@@ -358,9 +359,9 @@ class SeriesContentTest {
         show()
         focused("episode_3")
         assertEquals("Episodio 1-4", storyTitle())
-        assert(shown("Le maree"))
-        // The commands stay, and are the series'
-        assert(exists("controls"))
+        // The episode has the place of the series' name & commands
+        assert(!shown("Le maree"))
+        assert(!exists("control_shuffle"))
         press(Key.DirectionCenter)
         assertEquals(listOf("play Episodio 1-4"), calls)
     }
@@ -425,22 +426,97 @@ class SeriesContentTest {
         }
     }
 
-    /** Two lines of plot, a series name & an episode name: all under the top margin */
+    private val sentence = "La tempesta isola il villaggio e il vecchio registro del faro torna alla luce. "
+
+    private fun plots(vararg times: Int) {
+        state =
+            state.copy(
+                episodes =
+                    state.episodes.mapIndexed { index, episode ->
+                        episode?.copy(data = episode.data.copy(overview = sentence.repeat(times.getOrElse(index) { 1 })))
+                    },
+            )
+    }
+
+    private fun bounds(tag: String) = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+
+    /** The plot is whole lines, as wide as it takes, under a title which never moves, above the seasons */
+    private fun checkPlot(name: String): Float {
+        val plot = bounds("story_plot")
+        val season = bounds("season_0")
+        assertTrue("$name ${plot.bottom} ${season.top}", plot.bottom <= season.top)
+        val lines = (plot.bottom - plot.top).value / 23f
+        // The first & the last line are trimmed by a few dp
+        assertEquals(name, lines.roundToInt().toFloat(), lines, .25f)
+        assertEquals(name, 36f, bounds("story_title").top.value, 1f)
+        return (plot.right - plot.left).value
+    }
+
     @Test
-    fun aLongPlotStaysWithinThePage() {
-        val long = "Una trama lunga che non sta su due righe, e che per questo finisce con i puntini di sospensione. ".repeat(4)
-        state = state.copy(episodes = state.episodes.map { episode -> episode?.copy(data = episode.data.copy(overview = long)) })
+    fun theWholePlotOfTheEpisodeFitsAboveTheSeasons() {
+        plots(1, 5, 9, 30)
         show()
         press(listOf(Key.DirectionDown, Key.DirectionDown))
-        shot("serie_trama_lunga")
-        val top =
-            composeTestRule
-                .onAllNodes(
-                    androidx.compose.ui.test
-                        .hasText("Le maree"),
-                ).fetchSemanticsNodes()
-                .minOf { it.boundsInRoot.top } / 2
-        assertTrue("$top", top >= 26f)
+        press(Key.DirectionLeft)
+        val widths =
+            listOf("corta", "media", "lunga", "troppo").map { name ->
+                checkPlot(name).also {
+                    shot("serie_trama_$name")
+                    press(Key.DirectionRight)
+                }
+            }
+        assertTrue("$widths", widths[0] <= 500f)
+        assertTrue("$widths", widths[2] > 500f)
+        assertEquals("$widths", 760f, widths[3], 1f)
+    }
+
+    @Test
+    fun theCommandsLeaveTheirPlaceAndComeBack() {
+        show()
+        shot("serie_comandi")
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        focused("episode_1")
+        assert(!exists("control_more"))
+        assert(!shown("Le maree"))
+        press(Key.DirectionUp)
+        focused("season_0")
+        shot("serie_stagioni")
+        assert(exists("control_more"))
+        assert(shown("Le maree"))
+        press(Key.DirectionUp)
+        focused("resume_button")
+    }
+
+    @Test
+    fun openedOnAnEpisodeItIsAtOnceAsWithTheFocusThere() {
+        state = state.copy(entry = SeriesEntry(1, 3, focus = true))
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent(page)
+        // Far less than the change takes
+        repeat(6) { composeTestRule.mainClock.advanceTimeByFrame() }
+        assertEquals("Episodio 1-4", storyTitle())
+        assert(!exists("control_shuffle"))
+        composeTestRule.mainClock.autoAdvance = true
+    }
+
+    @Test
+    @Config(qualifiers = "it-w960dp-h540dp-land-xhdpi", fontScale = 1.3f)
+    fun withLargeFontsThePlotStillFits() {
+        plots(1, 30)
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        assertTrue(bounds("story_plot").bottom <= bounds("season_0").top)
+    }
+
+    @Test
+    @Config(qualifiers = "ar-ldrtl-w960dp-h540dp-land-xhdpi")
+    fun rightToLeftTheEpisodeStartsFromTheRight() {
+        plots(1, 30)
+        show()
+        press(listOf(Key.DirectionDown, Key.DirectionDown))
+        assertEquals(912f, bounds("story_title").right.value, 1f)
+        assertEquals(912f, bounds("story_plot").right.value, 1f)
+        assertTrue(bounds("story_plot").bottom <= bounds("season_0").top)
     }
 
     @Test

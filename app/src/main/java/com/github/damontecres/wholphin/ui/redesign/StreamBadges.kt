@@ -90,4 +90,27 @@ fun streamLine(
     ).joinToString(DATA_SEPARATOR).takeIf { it.isNotBlank() }
 }
 
+/** [streamLine] as under the data of an episode: quality, sound & subtitles */
+fun episodeStreamLine(
+    resources: Resources,
+    chosenStreams: ChosenStreams?,
+): String? {
+    val video = chosenStreams?.videoStream
+    val width = video?.width
+    val height = video?.height
+    val resolution = if (width != null && height != null) resolutionString(width, height, video.isInterlaced) else null
+    val range = video?.let { formatVideoRange(resources, it.videoRange, it.videoRangeType, it.videoDoViTitle) }
+    val audio = chosenStreams?.audioStream?.stream
+    val subtitle = chosenStreams?.subtitleStream?.stream
+    return listOfNotNull(
+        resolution.concatWithSpace(range),
+        audio?.let {
+            listOfNotNull(languageName(it.language), it.channelLayout)
+                .joinToString(" ")
+                .takeIf { text -> text.isNotBlank() }
+        },
+        subtitle?.language?.let { languageName(it) }?.let { resources.getString(R.string.personal_subtitles_line, it) },
+    ).joinToString(DATA_SEPARATOR).takeIf { it.isNotBlank() }
+}
+
 private fun String.withOthers(others: Int) = if (others > 0) "$this (+$others)" else this

@@ -221,7 +221,7 @@ private data class TitleKey(
 private val titleSizes = LruCache<TitleKey, TextUnit>(64)
 
 @Composable
-private fun TitleText(
+internal fun TitleText(
     title: String,
     size: TextUnit,
     maxLines: Int,

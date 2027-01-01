@@ -129,6 +129,7 @@ fun SeriesScreen(
         extraItems = extraItems,
         firstItems = firstItems,
         onPage = onPage,
+        namesPlot = episode,
         // Already there. A title of a row may be an episode of another series
         showGoToSeries = !ofSeries,
     )

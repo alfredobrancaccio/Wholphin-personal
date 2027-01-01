@@ -62,6 +62,8 @@ sealed interface ContextMenu {
         val extraItems: List<DialogItem> = emptyList(),
         /** Opened from the page of the item: what the page has a command for is not repeated */
         val onPage: Boolean = false,
+        /** Wholphin-Personal: its information entry is "Plot & information" */
+        val namesPlot: Boolean = false,
         /** False on the page of that very series */
         val showGoToSeries: Boolean = true,
     ) : ContextMenu
@@ -680,7 +682,7 @@ internal fun buildContextMenuItems(
             add(
                 DialogItem(
                     resources.getString(
-                        if (contextMenu.onPage) R.string.personal_plot_and_info else R.string.media_information,
+                        if (contextMenu.onPage || contextMenu.namesPlot) R.string.personal_plot_and_info else R.string.media_information,
                     ),
                     Icons.Default.Info,
                     dismissOnClick = true,

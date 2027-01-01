@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -48,8 +50,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import com.github.damontecres.wholphin.ui.playback.personal.PlayerTheme
 import com.github.damontecres.wholphin.ui.redesign.home.StoryToRow
 import kotlinx.coroutines.CancellationException
@@ -74,6 +78,32 @@ data class LiftRow(
     val content: @Composable () -> Unit,
 )
 
+/** How far what gives way to a [LiftPanel] goes up as it leaves */
+private val PanelRise = 8.dp
+
+/** The share of the change in which what was there leaves: the new comes only after */
+private const val PANEL_LEAVES = .4f
+
+/** What is left of the story & the commands at [progress] of the change */
+internal fun underPanel(progress: Float): Float = (1f - progress / PANEL_LEAVES).coerceIn(0f, 1f)
+
+/** How much of the panel is there */
+internal fun overPanel(progress: Float): Float = ((progress - PANEL_LEAVES) / (1f - PANEL_LEAVES)).coerceIn(0f, 1f)
+
+/**
+ * What takes the place of the story & of the commands together, from the top of the screen to the rows
+ *
+ * @param on whether it has their place: they are then not read
+ * @param progress from them (0) to it (1), read only while drawing
+ */
+class LiftPanel(
+    val on: () -> Boolean,
+    val progress: () -> Float,
+    val top: Dp,
+    val gap: Dp,
+    val content: @Composable () -> Unit,
+)
+
 /**
  * The structure shared by Home, movie, series and Discover: the story above, the controls,
  * then the rows. While a row has the focus it is lifted, always to the same height, and the story
@@ -90,6 +120,7 @@ fun LiftLayout(
     backdrop: @Composable BoxScope.() -> Unit = {},
     /** For the page of a title: Back from a row goes back to how the page was when opened */
     start: PageStart? = null,
+    panel: LiftPanel? = null,
 ) {
     var inRows by remember { mutableStateOf(false) }
     // Kept while another page is open: back from a title the rows are where they were
@@ -198,6 +229,16 @@ fun LiftLayout(
 
         backdrop()
 
+        val covered = panel?.on?.invoke() == true
+        // Not read while the panel has their place. Going up they are only reached from the seasons
+        val unread = if (covered) Modifier.clearAndSetSemantics {} else Modifier
+
+        fun GraphicsLayerScope.leaving(alpha: Float) {
+            val left = panel?.progress?.invoke()?.let(::underPanel) ?: 1f
+            this.alpha = alpha * left
+            translationY = -PanelRise.toPx() * (1f - left)
+        }
+
         // At rest it grows up from the controls, compact it starts at a fixed height
         val storyToRow = if (places.lifted != null) StoryToRow else StoryGap
         val storyBottom =
@@ -221,8 +262,9 @@ fun LiftLayout(
                         val limit = animatedTop.value - below - storyTop
                         clipRect(top = -storyTop.toPx(), bottom = limit.toPx()) { this@drawWithContent.drawContent() }
                     }.padding(horizontal = LocalStartMargin.current)
-                    .graphicsLayer { alpha = storyAlpha.value }
-                    .testTag("story"),
+                    .graphicsLayer { leaving(storyAlpha.value) }
+                    .testTag("story")
+                    .then(unread),
         ) {
             CompositionLocalProvider(LocalCompactPlotLines provides metrics.plotLines, LocalPageScroll provides scroll) {
                 story(lifted, if (lifted) metrics.story else StoryLevel.FULL)
@@ -237,10 +279,32 @@ fun LiftLayout(
                 // Coming back from the plot or a row finds the last used command
                 .focusRestorer()
                 .focusGroup()
-                .graphicsLayer { alpha = controlsAlpha.value }
-                .testTag(if (controlsHidden) "controls_hidden" else "controls"),
+                .graphicsLayer { leaving(controlsAlpha.value) }
+                .testTag(if (controlsHidden) "controls_hidden" else "controls")
+                .then(unread),
         ) {
             controls()
+        }
+
+        if (panel != null) {
+            val there by remember(panel) { derivedStateOf { panel.on() || panel.progress() > 0f } }
+            if (there) {
+                Box(
+                    Modifier
+                        .padding(top = panel.top)
+                        .height((places.firstRowTop - panel.gap - panel.top).coerceAtLeast(0.dp))
+                        .fillMaxWidth()
+                        // Never over a row which is on its way up
+                        .drawWithContent {
+                            val limit = animatedTop.value - panel.gap - panel.top
+                            clipRect(bottom = limit.toPx()) { this@drawWithContent.drawContent() }
+                        }.padding(horizontal = LocalStartMargin.current)
+                        .graphicsLayer { alpha = overPanel(panel.progress()) }
+                        .then(if (covered) Modifier else Modifier.clearAndSetSemantics {}),
+                ) {
+                    panel.content()
+                }
+            }
         }
 
         val defaultSpec = LocalBringIntoViewSpec.current

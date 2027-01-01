@@ -29,12 +29,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -398,7 +400,11 @@ class PageVeil(
 
 /** Darkens what is behind with [veil], in the color of the image. Without images there is nothing to darken */
 @Composable
-fun Modifier.pageVeil(veil: PageVeil): Modifier {
+fun Modifier.pageVeil(
+    veil: PageVeil,
+    /** How far the darkening of the start goes, 1 as usual: read only while drawing */
+    reach: () -> Float = { 1f },
+): Modifier {
     val state = LocalPageBackdrop.current ?: return this
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // With a theme of its own the page is darkened with it, otherwise with the image's color
@@ -417,7 +423,7 @@ fun Modifier.pageVeil(veil: PageVeil): Modifier {
         val up = Brush.verticalGradient(*stops(veil.bottom).reversed().map { (at, it) -> 1f - at to it }.toTypedArray())
         onDrawBehind {
             if (!state.isEmpty) {
-                drawRect(across)
+                scale(reach(), 1f, pivot = Offset(if (rtl) size.width else 0f, 0f)) { drawRect(across) }
                 drawRect(up)
             }
         }

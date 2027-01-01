@@ -293,4 +293,5 @@
     <string name="personal_featured_redraw_failed">Il server non risponde: restano i titoli di prima</string>
     <string name="personal_featured_backdrop">Qualità minima dello sfondo</string>
     <string name="personal_featured_backdrop_about">L\'immagine grande dietro il titolo, non il video. Viene controllata dopo: il numero di titoli non ne tiene conto</string>
+    <string name="personal_subtitles_line">Sottotitoli: %s</string>
 </resources>
