@@ -69,7 +69,7 @@ Con il focus: bianco pieno, senza ingrandimento. Con un pannello aperto il suo t
 
 ## Schede
 
-Nelle schede di film e serie (anche aperte da Scopri) le copertine di «Simili a questo», delle raccolte e di «Scopri» **non hanno titolo e anno sotto**: li dice la parte alta per la copertina con il focus, e il lettore dello schermo li legge. Senza locandina il nome è dentro il riquadro. La riga di una raccolta finisce con la card «Vedi altro» della Home (solo se manca qualcosa); le righe delle raccolte vanno dalla più piccola alla più grande e compaiono insieme.
+Nelle schede di film e serie (anche aperte da Scopri) le copertine di «Simili a questo», delle raccolte e di «Scopri» **non hanno titolo e anno sotto**: li dice la parte alta per la copertina con il focus, e il lettore dello schermo li legge. Senza locandina il nome è dentro il riquadro. La riga di una raccolta finisce con la card «Mostra altro» della Home solo se è piena e manca qualcosa; in alto non si ripete il nome della raccolta; le righe delle raccolte vanno dalla più piccola alla più grande e compaiono insieme.
 
 **Regola generale**: dove in alto compaiono titolo e informazioni della copertina con il focus, sotto non ci sono scritte: vale anche per la pagina di una persona, per collezioni e librerie a griglia con «Mostra dettagli» e per i consigliati della musica. Dove in alto non compaiono (ricerca, generi, «Vedi tutti», griglie di Scopri, album, artisti), e per episodi, extra, capitoli, cast e righe della Home con «Mostra titoli», le scritte restano.
 

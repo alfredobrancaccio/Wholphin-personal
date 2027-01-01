@@ -4,7 +4,7 @@ Da spuntare dopo l'installazione, in ordine di importanza. Tutto questo è stato
 
 ## Ultime funzioni (1 gennaio 2027): prima di tutto
 
-- [ ] **Collezioni**: «Vedi altro» solo se la riga non mostra tutto, e apre la collezione; righe dalla più piccola; ordine uguale in riga, pagina e riproduzione (anche una collezione in ordine di lista, con una serie dentro); nessuna riga che si sposta sotto il focus
+- [ ] **Collezioni**: «Mostra altro» solo in fondo a una riga piena (mai dopo pochi titoli), e apre la collezione; episodi con la locandina della serie, OK apre la serie su quell'episodio; righe dalla più piccola; ordine uguale in riga, pagina e riproduzione (anche una collezione in ordine di lista, con una serie dentro); nessuna riga che si sposta sotto il focus
 - [ ] **Menu**: Impostazioni in fondo, con poche e molte voci; giù e su dall'ultima voce
 - [ ] **Icone**: nuova Home; Kitsune nella griglia; chi aveva il fantasmino ha l'icona automatica
 - [ ] **Lingue** (Fire TV, Android 7.1): nei filtri di librerie e contenuti in evidenza ogni lingua una volta sola; le scelte di prima restano e trovano tutti i titoli; nelle lingue preferite nomi in italiano, ricerca «tedesco», «German», «ger»; tracce nel player e nelle schede

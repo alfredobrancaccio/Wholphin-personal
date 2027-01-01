@@ -66,7 +66,7 @@ The redesigned interface is the only one: there is no setting to go back to Whol
 - A series and its episodes share one page, with seasons as tabs; single episode and season pages are gone.
 - Home and library rows show the series in place of loose episodes or seasons; playlists and collections keep the episodes you put in them, and choosing one opens its series on that episode. †
 - A movie page has one row for each collection the movie is in.
-- Collection rows end with the "View more" card only when they don't show the whole collection, and it opens the collection; on a title's page the smallest collection comes first. †
+- A collection row shows everything in the collection, episodes and videos too; only a full row that leaves something out ends with "View more", which opens the collection. On a title's page the smallest collection comes first. †
 - Collections are shown and played in their own order (release date, name or list order), unless you choose another on the collection's page. †
 - Cast is in the More menu, and each episode has its own cast.
 - Search and person pages show the series in place of single episodes.
