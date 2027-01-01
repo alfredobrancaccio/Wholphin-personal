@@ -272,6 +272,13 @@ La prova si può fare anche con **un solo utente** su TV e browser: il server lo
 - [ ] Permesso tolto all'utente della TV: nessuna voce; con «solo entrare»: niente «Crea un gruppo»
 - [ ] Senza gruppo: player come prima
 
+## Serie, Riprendi e copertine (2 gennaio 2027)
+
+- [ ] Serie: da una stagione a un episodio comandi e trama si danno il cambio senza sovrapporsi, senza scatti anche tornando a metà
+- [ ] Trama lunga su un'immagine chiara: leggibile; non tocca le stagioni
+- [ ] «Riprendi» con poco visto: l'inizio della barra si vede
+- [ ] Copertine: angoli lisci (nessuna scaletta), bordo bianco senza fessure, righe fluide
+
 ## Musica (mai provata su TV)
 
 - Libreria e le sue schede; artista e album; Indietro dopo alcuni brani.

@@ -246,3 +246,9 @@ Si anima solo in disegno. Compose applica la scala di sistema; il countdown di U
 ## Icone
 
 `personal/res/drawable/personal_ic_*`: a contorno; piene quando la funzione è attiva.
+
+## Copertine e pagina della serie (2 gennaio 2027)
+
+- **Copertine**: curva continua come quella dei tasti, misura massima 23 dp (`PlayerTheme.ImageShape`); tasti e righe 46 dp. Segni, lettere dell'indice e riquadro della trama 4 dp (`SmallShape`). Mai `clip` con la forma delle copertine: disegnare con la forma (`CoverImage`, `background(colore, forma)`).
+- **Episodio con il focus**: titolo a 36 dp dall'alto, 36 sp; dati; qualità, audio e sottotitoli; trama in righe intere fino a 12 dp sopra le stagioni. Comandi e testi della serie salgono di 8 dp e sfumano nel primo 40% di 280 ms, poi entra l'episodio: mai insieme.
+- **Barra dei tasti principali**: è il fondo del tasto, fino al suo bordo, almeno 16 dp.

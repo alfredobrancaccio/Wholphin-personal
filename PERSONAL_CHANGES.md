@@ -670,3 +670,19 @@ Impostazioni è un gruppo a sé (`SETTINGS_GROUP`), a 22 dp dal bordo basso, con
 
 `personal_ic_menu_home.xml` ridisegnata; nuova `personal_ic_kitsune.xml` (`kitsune`) nello stesso posto della griglia, tracciati da `icone_home_kitsune.svg`. Tolti disegno, testi e identificativo `ghost`: una scelta salvata torna ad «Automatica». Le regole automatiche non cambiano.
 
+
+## 61. Pagina della serie: trama intera dell'episodio (2 gennaio 2027)
+
+Con il focus su un episodio comandi e nome della serie lasciano il posto all'episodio: titolo (36 sp, una riga, sempre alla stessa altezza), dati, qualità · lingua e canali dell'audio · sottotitoli (riga riservata anche in attesa), trama in tutte le righe intere fino alle stagioni. Larga 500 dp, se non basta 630, 700 o 760 con lo scurimento che si estende altrettanto; oltre, puntini. Scelte dove mancava un dettaglio: i tre passi di larghezza; il codec dell'audio non è nella riga dell'episodio (come nel disegno); al cambio di episodio il nuovo testo entra in dissolvenza di 180 ms; senza un tasto premuto dall'apertura il cambio è immediato. Nel menu dell'episodio «Informazioni sui media» è «Trama e informazioni». File: `ui/redesign/EpisodeStory.kt` (nuovo), `SeriesContent.kt`, `LiftLayout.kt` (`LiftPanel`), `PageBackdrop.kt` (`reach` di `pageVeil`), `StreamBadges.kt`, `Story.kt`, `SeriesScreen.kt`, `ui/components/ContextMenu.kt` (`namesPlot`). Test: `SeriesContentTest`. **Non provato** su TV.
+
+## 62. Barra di avanzamento di «Riprendi» fino al bordo (2 gennaio 2027)
+
+Difetto: la barra era un rettangolo dentro il tasto, e la curva del tasto (alta quanto il tasto) ne tagliava l'inizio: all'1% non si vedeva nulla. Ora è l'intersezione tra la forma del tasto e la sua striscia di 3 dp, disegnata sopra il tasto, lunga almeno 16 dp (`progressBar` in `ui/redesign/NamedKeys.kt`). Test: `KeyProgressTest`.
+
+## 63. Copertine con la curva continua (2 gennaio 2027)
+
+Al posto degli angoli da 4 dp, la curva dei tasti con misura massima 23 dp (`CoverCurve` in `ui/playback/personal/ContinuousShape.kt`, `PlayerTheme.ImageShape`: si cambia lì). Vale per copertine, immagini dello stesso tipo, riquadri senza immagine o in caricamento, «Mostra altro», foto nella griglia; segni sopra le copertine, lettere e riquadro della trama restano a 4 dp (`SmallShape`).
+
+**Bordi.** Prima di Android 9 Compose ritaglia una forma libera con `canvas.clipPath` (`OutlineResolver`), che non sfuma i bordi. Quindi nessun ritaglio: l'immagine è il riempimento della forma (`ui/redesign/CoverImage.kt`, `BitmapShader` dentro `AsyncImage`), fondi, oscuramento e barra sono disegnati con la stessa forma, senza livelli fuori schermo. Il bordo del focus è il contorno con tratto di 4 dp dietro l'immagine (`FocusOutline.kt`); il menu accanto lascia chiara immagine più 2 dp (`MenuBeside.kt`). Nuove immagini di questo tipo: usare `CoverImage`.
+
+**Limiti.** Un'immagine non bitmap (GIF animata) in una copertina resta con gli angoli vivi. Bordi e fluidità **non provati** su TV. File di upstream toccato: `ui/cards/ItemCardImage.kt` (solo con la nuova interfaccia). Test: `CoverCurveTest`, `ContinuousShapeTest`, `MenuBesideTest`.

@@ -16,6 +16,10 @@ Aggiornare questo file a ogni sincronizzazione (aggiungere una nuova sezione in 
 
 ## Interventi dopo la sincronizzazione del 2026-12-21
 
+### 2027-01-02 — Trama dell'episodio, barra di «Riprendi», curva delle copertine (nessuna nuova sync upstream)
+
+- Voci 61, 62 e 63 di `PERSONAL_CHANGES.md`. Nessun dato salvato cambiato. Nuovo punto di attrito: `ui/cards/ItemCardImage.kt`. Controlli in `personal/docs/BUILD_APK.md`.
+
 ### 2027-01-02 — «Mostra altro» solo dopo una riga piena (nessuna nuova sync upstream)
 
 - Voce 58 di `PERSONAL_CHANGES.md` aggiornata. Nessun dato salvato cambiato. Solo i test delle parti toccate.
