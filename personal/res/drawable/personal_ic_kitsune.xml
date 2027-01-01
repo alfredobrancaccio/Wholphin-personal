@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wholphin-Personal icon set: 24dp grid, round caps, see docs/DESIGN_SYSTEM.md -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12,20.6C7.2,18 3.8,12.6 3.8,7.6C3.8,6.4 3.85,5.4 4,4.5C4.2,3.3 5.3,3.1 6.2,3.9C7.1,4.7 7.8,5.6 8.4,6.4C8.8,6.95 9.2,7.15 9.8,7.1C11.2,6.95 12.8,6.95 14.2,7.1C14.8,7.15 15.2,6.95 15.6,6.4C16.2,5.6 16.9,4.7 17.8,3.9C18.7,3.1 19.8,3.3 20,4.5C20.15,5.4 20.2,6.4 20.2,7.6C20.2,12.6 16.8,18 12,20.6z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M7.6,10.55L9.9,11.9" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M16.4,10.55L14.1,11.9" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M12,14.85a1.1,1.1 0,1 0,0 2.2a1.1,1.1 0,1 0,0 -2.2z" android:fillColor="#FFFFFFFF" />
+</vector>

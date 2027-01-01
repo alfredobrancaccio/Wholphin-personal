@@ -263,6 +263,15 @@ class LibraryIconsTest {
     }
 
     @Test
+    fun aSavedIconWhichIsGoneIsTheAutomaticOne() {
+        val library = UUID.randomUUID()
+        // The little ghost, which the fox took the place of
+        store.edit().putString("icon/$server/$user/$library", "ghost").commit()
+        assertEquals(emptyMap<UUID, LibraryIcon>(), IconChoices(store).of(server, user))
+        assertEquals("kitsune", LibraryIcon.entries[16].id)
+    }
+
+    @Test
     fun theGridHasTwentyFiveIconsEachWithItsOwnName() {
         assertEquals(25, LibraryIcon.entries.size)
         assertEquals(

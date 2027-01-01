@@ -208,7 +208,7 @@ class MainMenuTest {
         press(Key.DirectionLeft)
         val before = drawn(id)
         backInMenu()
-        chosen = mapOf(id to LibraryIcon.GHOST)
+        chosen = mapOf(id to LibraryIcon.KITSUNE)
         press(Key.DirectionLeft)
         assert(!before.sameAs(drawn(id)))
     }

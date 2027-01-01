@@ -49,7 +49,7 @@ enum class LibraryIcon(
     WAND("wand", R.drawable.personal_ic_wand, R.string.personal_icon_wand),
     PENCIL("pencil", R.drawable.personal_ic_pencil, R.string.personal_icon_pencil),
     PALETTE("palette", R.drawable.personal_ic_palette, R.string.personal_icon_palette),
-    GHOST("ghost", R.drawable.personal_ic_ghost, R.string.personal_icon_ghost),
+    KITSUNE("kitsune", R.drawable.personal_ic_kitsune, R.string.personal_icon_kitsune),
     PENCIL_TRAIL("pencil_trail", R.drawable.personal_ic_pencil_trail, R.string.personal_icon_pencil_trail),
     MASK("mask", R.drawable.personal_ic_mask, R.string.personal_icon_mask),
     CLAPPER("clapper", R.drawable.personal_ic_clapper, R.string.personal_icon_clapper),
